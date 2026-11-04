@@ -1,0 +1,9 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "extraPaths": [
+    "ml-service/.venv/lib/python3.12/site-packages",
+    "ml-service",
+    "ai-pipeline"
+  ]
+}

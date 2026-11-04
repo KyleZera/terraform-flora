@@ -1,0 +1,291 @@
+{
+  "Apple___Apple_scab": {
+    "disease_name": "Ghẻ táo (Apple Scab)",
+    "pathogen": "Nấm Venturia inaequalis",
+    "severity": "Cao",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Score 250EC liều 0.3 - 0.5 ml/L nước khi phát hiện vết ghẻ non đầu tiên.",
+      "Luân phiên Mancozeb 80WP (2g/L) hoặc Daconil 75WP (1.5g/L) để phòng ngừa nấm kháng thuốc.",
+      "Phun định kỳ 7-10 ngày/lần trong mùa mưa ẩm."
+    ],
+    "prevention": "Thu gom lá rụng tiêu hủy vào mùa thu đông, tỉa cành tạo tán thông thoáng, tránh tưới phun mưa lên tán lá vào buổi chiều tối."
+  },
+  "Apple___Black_rot": {
+    "disease_name": "Thối đen táo (Black Rot)",
+    "pathogen": "Nấm Botryosphaeria obtusa",
+    "severity": "Cao",
+    "spread_speed": "Trung bình",
+    "treatment": [
+      "Cắt bỏ và bôi keo liền sẹo chứa hoạt chất gốc đồng (Coc 85WP) lên các vết nứt, vết loét trên thân cành.",
+      "Phun phòng ngừa bằng Nativo 750WG (0.3g/L) hoặc Antracol 70WP (2g/L) vào giai đoạn nở hoa đến đậu quả non."
+    ],
+    "prevention": "Vệ sinh vườn sau thu hoạch, tiêu hủy triệt để quả khô úng còn treo trên cành, kiểm soát côn trùng gây vết thương cơ giới."
+  },
+  "Apple___Cedar_apple_rust": {
+    "disease_name": "Rỉ sắt táo (Cedar Apple Rust)",
+    "pathogen": "Nấm Gymnosporangium juniperi-virginianae",
+    "severity": "Trung bình",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Amistar Top 325SC: Pha 0.5ml/L nước, phun ướt đều 2 mặt lá.",
+      "Sử dụng Myclobutanil 40WSP hoặc Score 250EC khi bào tử nấm bắt đầu phát tán từ đầu mùa xuân."
+    ],
+    "prevention": "Chặt tỉa hoặc loại bỏ cây bách xù/tùng trong bán kính cách ly quanh vườn táo, phun thuốc phòng ngừa vào giai đoạn chồi non phát triển."
+  },
+  "Apple___healthy": {
+    "disease_name": "Cây táo khỏe mạnh (Healthy Apple)",
+    "pathogen": "Không có mầm bệnh",
+    "severity": "Không",
+    "spread_speed": "Không",
+    "treatment": [
+      "Không cần dùng thuốc bảo vệ thực vật đặc trị.",
+      "Bón bổ sung phân bón lá trung vi lượng (Canxi - Bo) để củng cố vách tế bào lá."
+    ],
+    "prevention": "Duy trì chế độ tưới tiêu hợp lý, bón phân hữu cơ hoai mục định kỳ và kiểm tra đồng ruộng hàng tuần."
+  },
+  "Coffee___Leaf_Rust": {
+    "disease_name": "Gỉ sắt cà phê (Coffee Leaf Rust)",
+    "pathogen": "Nấm Hemileia vastatrix",
+    "severity": "Cao",
+    "spread_speed": "Rất nhanh",
+    "treatment": [
+      "Phun Anvil 5SC (liều 1-1.5L/ha) hoặc Tilt Super 300EC (0.4L/ha) khi thấy bào tử màu phấn cam dưới mặt lá.",
+      "Phun rửa vườn định kỳ bằng hoạt chất Đồng đỏ (Champion 77WP, Coc 85WP) đầu mùa mưa."
+    ],
+    "prevention": "Trồng giống cà phê kháng rỉ sắt (như Catimor, TRS1), tỉa cành tạo tán thông thoáng, bón đủ kali và vôi khử chua cho đất."
+  },
+  "Corn___Cercospora_leaf_spot": {
+    "disease_name": "Đốm xám ngô (Grey Leaf Spot)",
+    "pathogen": "Nấm Cercospora zeae-maydis",
+    "severity": "Trung bình",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Amistar Top 325SC (liều 0.5ml/L) hoặc Quadris 250SC khi vết bệnh hình chữ nhật hẹp xuất hiện ở các tầng lá dưới.",
+      "Luân phiên thuốc trừ nấm gốc Triazole (Score 250EC)."
+    ],
+    "prevention": "Luân canh cây trồng khác họ (như đậu đỗ), cày vùi tàn dư rơm rạ thân ngô sau thu hoạch, chọn giống ngô lai kháng đốm xám."
+  },
+  "Corn___Common_rust": {
+    "disease_name": "Rỉ sắt ngô (Common Corn Rust)",
+    "pathogen": "Nấm Puccinia sorghi",
+    "severity": "Trung bình",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Tilt 250EC (liều 0.4 - 0.5L/ha) hoặc Antracol 70WP ngay khi ổ bào tử nổi màu nâu đỏ trên phiến lá.",
+      "Xử lý sớm ở giai đoạn ngô trỗ cờ - phun râu để bảo vệ diện tích quang hợp nuôi bắp."
+    ],
+    "prevention": "Gieo trồng đúng khung lịch thời vụ né sương lạnh ẩm, sử dụng hạt giống sạch bệnh đã xử lý thuốc trừ nấm."
+  },
+  "Corn___Northern_Leaf_Blight": {
+    "disease_name": "Cháy lá bắc ngô (Northern Corn Leaf Blight)",
+    "pathogen": "Nấm Exserohilum turcicum (Setosphaeria turcica)",
+    "severity": "Cao",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Tilt Super 300EC hoặc Nativo 750WG khi xuất hiện các vết cháy xám dài hình con thoi trên phiến lá.",
+      "Phun nhắc lại sau 7 - 10 ngày nếu thời tiết tiếp tục mưa âm u, ẩm ướt kéo dài."
+    ],
+    "prevention": "Trồng luân canh với cây họ đậu, dọn sạch tàn dư lá bệnh sau thu hoạch, bón cân đối đạm - lân - kali, tránh bón thừa đạm."
+  },
+  "Corn___healthy": {
+    "disease_name": "Cây ngô khỏe mạnh (Healthy Corn)",
+    "pathogen": "Không có mầm bệnh",
+    "severity": "Không",
+    "spread_speed": "Không",
+    "treatment": [
+      "Không cần sử dụng thuốc hóa học.",
+      "Tiếp tục bón thúc đợt 2 (vun gốc) bằng phân NPK kết hợp tưới đủ ẩm."
+    ],
+    "prevention": "Kiểm tra sâu keo mùa thu định kỳ, giữ ruộng thoát nước tốt không để úng rễ."
+  },
+  "Grape___Black_rot": {
+    "disease_name": "Thối đen nho (Grape Black Rot)",
+    "pathogen": "Nấm Guignardia bidwellii",
+    "severity": "Cao",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Score 250EC (0.3ml/L) hoặc Dithane M-45 (2g/L) từ khi chồi mới nhú 10-15cm đến sau khi đậu quả non.",
+      "Cắt bỏ chùm quả hoặc lá bị khô đen teo tóp mang ra xa vườn tiêu hủy."
+    ],
+    "prevention": "Bao chùm nho sau tỉa thưa trái non, cắt tỉa cành định kỳ tạo độ thông thoáng tối đa cho giàn nho."
+  },
+  "Grape___Esca": {
+    "disease_name": "Bệnh Esca nho (Esca / Black Measles)",
+    "pathogen": "Phức hợp nấm Phaeomoniella chlamydospora & Fomitiporia mediterranea",
+    "severity": "Nghiêm trọng",
+    "spread_speed": "Chậm",
+    "treatment": [
+      "Không có thuốc hóa học chữa khỏi hoàn toàn vết hoại tử thân gỗ.",
+      "Quét vôi đặc pha phèn xanh (Boóc-đô 1%) hoặc sơn bôi keo liền sẹo vào tất cả các vết cắt cành.",
+      "Tưới gốc bằng Ridomil Gold hoặc thuốc sinh học Trichoderma để phục hồi hệ rễ."
+    ],
+    "prevention": "Khử trùng kéo cắt cành bằng cồn 70 độ giữa các cây, nhổ bỏ cây bị suy thoái nặng để tránh lây qua gốc ghép."
+  },
+  "Grape___Leaf_blight": {
+    "disease_name": "Cháy lá nho (Grape Leaf Blight / Phomopsis)",
+    "pathogen": "Nấm Pseudocercospora vitis / Phomopsis viticola",
+    "severity": "Trung bình",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Antracol 70WP (2g/L) hoặc Ridomil Gold 68WG (2.5g/L) khi mép lá xuất hiện viền cháy khô.",
+      "Luân phiên chế phẩm sinh học Bacillus subtilis trong giai đoạn nuôi trái sắp thu hoạch."
+    ],
+    "prevention": "Làm giàn che mưa ni-lông nông nghiệp, hạn chế nước mưa xối trực tiếp lên lá non, tăng cường bón kali và silic."
+  },
+  "Grape___healthy": {
+    "disease_name": "Cây nho khỏe mạnh (Healthy Grape)",
+    "pathogen": "Không có mầm bệnh",
+    "severity": "Không",
+    "spread_speed": "Không",
+    "treatment": [
+      "Không cần dùng thuốc đặc trị.",
+      "Duy trì cắt tỉa chồi nách phụ để tập trung dinh dưỡng nuôi cành quả chính."
+    ],
+    "prevention": "Theo dõi bọ trĩ và nấm phấn trắng đầu mùa vụ, che chắn gió và thoát nước tốt rãnh luống."
+  },
+  "Orange___Haunglongbing": {
+    "disease_name": "Vàng lá greening cam quýt (Citrus Huanglongbing / HLB)",
+    "pathogen": "Vi khuẩn Candidatus Liberibacter asiaticus (Rầy chổng cánh truyền bệnh)",
+    "severity": "Nghiêm trọng",
+    "spread_speed": "Rất nhanh",
+    "treatment": [
+      "Bệnh do vi khuẩn nội bào mạch rây nên không thể chữa khỏi bằng thuốc trừ nấm thông thường.",
+      "Cắt tỉa cành vàng loang lổ cục bộ và tiêu hủy ngay; nếu cây suy kiệt toàn phần cần đào gốc khử trùng vôi.",
+      "Phun diệt triệt để rầy chổng cánh (môi giới truyền bệnh) bằng Trebon 10EC, Actara 25WG hoặc dầu khoáng SK Enspray 99EC."
+    ],
+    "prevention": "Sử dụng cây giống sạch bệnh có chứng nhận từ viện giống, trồng xen ổi để xua đuổi rầy chổng cánh, nuôi kiến vàng bảo vệ vườn."
+  },
+  "Peach___Bacterial_spot": {
+    "disease_name": "Đốm vi khuẩn đào (Peach Bacterial Spot)",
+    "pathogen": "Vi khuẩn Xanthomonas arboricola pv. pruni",
+    "severity": "Cao",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun thuốc gốc đồng Oxytetracycline hoặc Kasugamycin (Kasumin 2SL) liều 1.5 - 2ml/L.",
+      "Phun Bordeaux mixture (Boóc-đô 1%) vào giai đoạn rụng lá mùa đông và trước khi bung nụ xuân."
+    ],
+    "prevention": "Chọn giống đào kháng bệnh vi khuẩn, tránh trồng ở vùng trũng tích tụ sương ẩm, bón phân đạm vừa đủ."
+  },
+  "Pepper___Bacterial_spot": {
+    "disease_name": "Đốm vi khuẩn ớt (Pepper Bacterial Spot)",
+    "pathogen": "Vi khuẩn Xanthomonas campestris pv. vesicatoria",
+    "severity": "Cao",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun luân phiên Kasumin 2SL (2ml/L) hoặc Starner 20WP (1g/L) kết hợp thuốc gốc đồng hữu cơ.",
+      "Ngưng tưới nước lên tán lá, chỉ tưới nhỏ giọt quanh gốc để tránh vi khuẩn bắn toé lây lan."
+    ],
+    "prevention": "Xử lý ngâm hạt giống trong nước ấm 50°C trong 25 phút trước khi ươm, luân canh với cây khác họ cà."
+  },
+  "Potato___Early_blight": {
+    "disease_name": "Cháy lá sớm khoai tây (Potato Early Blight)",
+    "pathogen": "Nấm Alternaria solani",
+    "severity": "Trung bình",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Daconil 75WP (liều 1.5 - 2g/L) hoặc Score 250EC khi thấy vết bệnh có các vòng tròn đồng tâm đặc trưng.",
+      "Luân phiên Antracol 70WP để tăng cường áo giáp kẽm cho bản lá."
+    ],
+    "prevention": "Vun luống cao thoát nước, bón phân cân đối kali giúp củ chắc và lá dày kháng nấm, thu gom sạch tàn dư sau thu hoạch."
+  },
+  "Potato___Late_blight": {
+    "disease_name": "Mốc sương / Cháy lá muộn khoai tây (Potato Late Blight)",
+    "pathogen": "Nấm Oomycete Phytophthora infestans",
+    "severity": "Nghiêm trọng",
+    "spread_speed": "Rất nhanh",
+    "treatment": [
+      "Phun phòng và trị khẩn cấp bằng Ridomil Gold 68WG (pha 50g/16L nước) ngay khi thời tiết âm u có sương muối.",
+      "Phun luân phiên Curzate M8 hoặc Profiler 711.07WG để chặn đứng mầm bệnh phát tán."
+    ],
+    "prevention": "Sử dụng củ giống sạch bệnh, tuyệt đối không dùng củ từ ruộng từng bị mốc sương, tiêu hủy toàn bộ cây bệnh nặng."
+  },
+  "Strawberry___Leaf_scorch": {
+    "disease_name": "Cháy đốm lá dâu tây (Strawberry Leaf Scorch)",
+    "pathogen": "Nấm Diplocarpon earlianum",
+    "severity": "Trung bình",
+    "spread_speed": "Trung bình",
+    "treatment": [
+      "Cắt tỉa toàn bộ lá già, lá có đốm tím cháy mang đi tiêu hủy xa vườn.",
+      "Phun Score 250EC (0.3ml/L) hoặc Aliette 800WG (1.5g/L) vào buổi sáng sớm."
+    ],
+    "prevention": "Trồng dâu trên luống cao phủ màng bạt PE chống úng bẩn, tưới nhỏ giọt tránh tưới ngập gốc và lá."
+  },
+  "Tomato___Bacterial_spot": {
+    "disease_name": "Đốm vi khuẩn cà chua (Tomato Bacterial Spot)",
+    "pathogen": "Vi khuẩn Xanthomonas perforans / vesicatoria",
+    "severity": "Cao",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Kasumin 2SL (pha 30ml/bình 16L) hoặc Starner 20WP.",
+      "Kết hợp thuốc bảo vệ gốc đồng Cuproxat 345SC để sát khuẩn bề mặt mô lá."
+    ],
+    "prevention": "Khử trùng giá thể ươm cây con, tránh làm trầy xước thân lá khi tỉa chồi, không làm việc trong vườn khi lá ướt."
+  },
+  "Tomato___Early_blight": {
+    "disease_name": "Đốm vòng / Cháy lá sớm cà chua (Tomato Early Blight)",
+    "pathogen": "Nấm Alternaria solani",
+    "severity": "Trung bình",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Antracol 70WP hoặc Daconil 75WP ngay khi vết đốm hình vân tròn đồng tâm xuất hiện ở lá tầng dưới.",
+      "Bổ sung Score 250EC khi vết bệnh có dấu hiệu lan lên chùm hoa và quả non."
+    ],
+    "prevention": "Vặt bỏ lá sát đất sau khi đậu chùm quả đầu tiên, phủ rơm hoặc màng bạt nông nghiệp cách ly đất với tán lá."
+  },
+  "Tomato___Late_blight": {
+    "disease_name": "Mốc sương / Cháy lá muộn cà chua (Tomato Late Blight)",
+    "pathogen": "Nấm Phytophthora infestans",
+    "severity": "Nghiêm trọng",
+    "spread_speed": "Rất nhanh",
+    "treatment": [
+      "Phun Ridomil Gold 68WG (pha 50g/16L nước) khẩn cấp ngay khi thấy vết úng nước thâm đen xuất hiện.",
+      "Luân phiên thuốc nội hấp Acrobat MZ 90/600WP hoặc Aliette 800WG định kỳ 5-7 ngày/lần trong mùa mưa."
+    ],
+    "prevention": "Lên luống cao, làm nhà màng che mưa, thông gió tốt và tuyệt đối không tưới phun đẫm lá vào chiều tối."
+  },
+  "Tomato___Leaf_Mold": {
+    "disease_name": "Mốc lá cà chua (Tomato Leaf Mold)",
+    "pathogen": "Nấm Passalora fulva (Cladosporium fulvum)",
+    "severity": "Trung bình",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Amistar Top 325SC (0.5ml/L) hoặc Dithane M-45 (2g/L) ướt đều mặt dưới lá - nơi có lớp mốc nhung xanh ô liu.",
+      "Cắt bỏ các lá gốc bị vàng úa để vườn thông thoáng."
+    ],
+    "prevention": "Giảm độ ẩm trong nhà lưới/nhà kính xuống dưới 85%, tăng cường thông gió và duy trì khoảng cách trồng thưa hợp lý."
+  },
+  "Tomato___Septoria_leaf_spot": {
+    "disease_name": "Đốm mắt cua Septoria cà chua (Septoria Leaf Spot)",
+    "pathogen": "Nấm Septoria lycopersici",
+    "severity": "Trung bình",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Daconil 75WP (2g/L) hoặc Copper Oxychloride (Coc 85WP) khi thấy vết đốm nhỏ hình mắt cua tâm xám viền nâu đen.",
+      "Phun đều cả 2 mặt lá và lặp lại sau 7 ngày nếu còn mưa ẩm."
+    ],
+    "prevention": "Dọn dẹp sạch sẽ tàn dư sau mỗi vụ thu hoạch, luân canh với bắp hoặc các loại đậu ít nhất 2 vụ."
+  },
+  "Tomato___Spider_mites": {
+    "disease_name": "Nhện đỏ hại cà chua (Two-spotted Spider Mite)",
+    "pathogen": "Côn trùng gây hại: Nhện đỏ hai đốm (Tetranychus urticae)",
+    "severity": "Cao",
+    "spread_speed": "Rất nhanh",
+    "treatment": [
+      "Phun thuốc đặc trị nhện đỏ Ortus 5SC (1ml/L) hoặc Nissorun 5EC (1.5ml/L), phun kỹ mặt dưới lá nơi nhện giăng tơ.",
+      "Luân phiên sử dụng dầu khoáng nông nghiệp SK Enspray 99EC hoặc thuốc trừ sâu sinh học Abamectin để tránh nhện kháng thuốc."
+    ],
+    "prevention": "Phun tưới nước áp lực cao rửa trôi mạng nhện vào buổi sáng nắng, bảo vệ thiên địch bọ rùa và nhện bắt mồi."
+  },
+  "Rice___Brownspot": {
+    "disease_name": "Đốm nâu lúa (Rice Brownspot)",
+    "pathogen": "Nấm Bipolaris oryzae (Cochliobolus miyabeanus)",
+    "severity": "Trung bình",
+    "spread_speed": "Nhanh",
+    "treatment": [
+      "Phun Antracol 70WP liều 2 - 2.5kg/ha để bổ sung kẽm vi lượng giúp lá cứng cáp, kháng nấm.",
+      "Kết hợp Amistar Top 325SC hoặc Tilt Super 300EC vào giai đoạn lúa đẻ nhánh rộ và làm đòng."
+    ],
+    "prevention": "Bón vôi cải tạo đất khử chua phèn, bón phân cân đối đạm - lân - kali, bổ sung phân chuồng hoai mục hoai mục hoặc phân hữu cơ vi sinh."
+  }
+}

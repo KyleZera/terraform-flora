@@ -1,0 +1,18 @@
+{
+  "python.defaultInterpreterPath": "${workspaceFolder}/ml-service/.venv/bin/python",
+  "python.terminal.activateEnvironment": true,
+  "python.analysis.extraPaths": [
+    "${workspaceFolder}/ml-service/.venv/lib/python3.12/site-packages",
+    "${workspaceFolder}/ml-service",
+    "${workspaceFolder}/ai-pipeline"
+  ],
+  "python.autoComplete.extraPaths": [
+    "${workspaceFolder}/ml-service/.venv/lib/python3.12/site-packages",
+    "${workspaceFolder}/ml-service",
+    "${workspaceFolder}/ai-pipeline"
+  ],
+  "editor.formatOnSave": true,
+  "[python]": {
+    "editor.defaultFormatter": "ms-python.python"
+  }
+}
