@@ -38,33 +38,40 @@
 ## 📁 Project Structure
 
 ```
-terraform-flora/
-├── client/                      # React + Vite Frontend (Port 5173)
+agritech/
+├── ai-pipeline/                 # Standalone Computer Vision & DB Scripts
+│   ├── preprocess_opencv.py     # CLI: Bilateral filter + CLAHE preprocessing
+│   ├── eda_statistics.py        # CLI: PlantDoc dataset statistics & analysis
+│   └── supabase_schema.sql      # Clean PostgreSQL schema for Supabase
+│
+├── chatbot/                     # Agriculture AI Advisor Knowledge Base
+│   ├── chatbot_knowledge_base.json # Intent patterns & 26 PlantDoc disease classes
+│   ├── diseases.json            # Vietnamese disease dictionary & treatments
+│   ├── CHATBOT_KNOWLEDGE_BASE.md# Chatbot technical architecture guide
+│   └── README.md                # Chatbot documentation overview
+│
+├── client/                      # React 18 + Vite Frontend (Port 5173)
 │   ├── src/
-│   │   ├── App.jsx              # Main app — all pages & components
-│   │   ├── App.css              # Full design system (CSS variables + classes)
-│   │   ├── assetsData.js        # 17 Base64 image assets (offline-capable)
+│   │   ├── App.jsx              # Main app — all pages & modules
+│   │   ├── App.css              # AgriTech design system & sticky footer
+│   │   ├── assetsData.js        # Offline-capable image assets
+│   │   ├── diseases.json        # Client-side disease dictionary
 │   │   └── main.jsx             # React entry point
 │   ├── index.html               # HTML entry with SEO meta tags
 │   ├── package.json
 │   └── vite.config.js           # Vite config with API proxy to port 8000
 │
 ├── ml-service/                  # Python FastAPI Backend (Port 8000)
-│   ├── .venv/                   # Python 3.12 virtual environment
-│   ├── main.py                  # FastAPI app: /api/health, /api/predict, /api/history
+│   ├── main.py                  # FastAPI app: YOLO11 + OpenCV + Gemini API + SMTP
 │   ├── requirements.txt         # Python dependencies
-│   ├── .env                     # Your secrets (gitignored)
-│   └── .env.example             # Template for .env
+│   ├── yolo11n.pt               # Pretrained weights
+│   ├── deleted_user_ids.json    # Admin user management state
+│   └── .env.example             # Backend environment template
 │
-├── ai-pipeline/                 # Standalone AI scripts
-│   ├── preprocess_opencv.py     # CLI: bilateral filter + CLAHE preprocessing
-│   ├── eda_statistics.py        # CLI: PlantDoc dataset statistics & analysis
-│   └── supabase_schema.sql      # PostgreSQL schema for Supabase
-│
-├── diseases.json                # Vietnamese PlantDoc 26-class disease dictionary
-├── .gitignore
-├── .vscode/settings.json        # Python interpreter → ml-service/.venv
-└── README.md
+├── .env.example                 # Root environment variables template
+├── .gitignore                   # Centralized Git ignore rules
+├── pyrightconfig.json           # IDE & Python typing config
+└── README.md                    # Project documentation
 ```
 
 ---
@@ -74,7 +81,7 @@ terraform-flora/
 ### 1. Clone & Setup
 
 ```bash
-cd terraform-flora
+cd agritech
 ```
 
 ### 2. Backend Setup (Python 3.12 + FastAPI)

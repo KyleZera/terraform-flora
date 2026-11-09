@@ -14,5 +14,8 @@ Bản quyền thuộc về **TLA Group** © 2026.
   - **Thư viện hoạt chất BVTV & phân bón an toàn.**
   - **Quy trình canh tác chuẩn & FAQ thường gặp.**
 
+- [`diseases.json`](diseases.json):
+  - Từ điển tiếng Việt chi tiết cho 26 lớp bệnh PlantDoc (triệu chứng, tác nhân gây bệnh, phác đồ điều trị, biện pháp phòng ngừa).
+
 - [`CHATBOT_KNOWLEDGE_BASE.md`](CHATBOT_KNOWLEDGE_BASE.md):
   - Sổ tay kỹ thuật hướng dẫn chi tiết cách thức hoạt động của Intent Matching, thuật toán chấm điểm triệu chứng và kết nối mô hình Google Gemini API.
