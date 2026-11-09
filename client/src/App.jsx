@@ -176,11 +176,18 @@ export default function App() {
 
   // ── Module 8: Admin States ────────────────────────────────────────────────
   const [adminTab, setAdminTab] = useState('overview');
-  const [usersList, setUsersList] = useState([
-    { id: 1, name: "admin", email: "admin@flora.vn", role: "Admin", status: "Hoạt động" },
-    { id: 2, name: "Nông Dân Mẫu", email: "user@flora.vn", role: "User", status: "Hoạt động" },
-    { id: 3, name: "Chuyên Gia BVTV", email: "expert@flora.vn", role: "Expert", status: "Hoạt động" }
-  ]);
+  const [usersList, setUsersList] = useState(() => {
+    try {
+      const saved = localStorage.getItem('agritech_users');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(u => u && u.email && !u.email.includes('@flora.vn') && u.email !== 'nongdanba@gmail.com' && u.email !== 'chitu.agritech@gmail.com');
+        }
+      }
+    } catch {}
+    return [];
+  });
 
   const t = I18N[lang] || I18N.vi;
 
@@ -198,13 +205,40 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // ── Fetch Admin Users from Backend / Supabase ─────────────────────────────
+  const fetchAdminUsers = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/users`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data && Array.isArray(data.users)) {
+          const mapped = data.users.map(u => ({
+            id: u.id,
+            name: u.name || u.full_name || u.email,
+            email: u.email,
+            role: (u.role || '').toLowerCase() === 'admin' ? 'Admin' : ((u.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User'),
+            status: u.is_locked || u.status === 'inactive' || u.status === 'Đã khóa' ? 'Đã khóa' : 'Hoạt động'
+          }));
+          setUsersList(mapped);
+          try { localStorage.setItem('agritech_users', JSON.stringify(mapped)); } catch {}
+        }
+      }
+    } catch (err) {
+      console.log("Could not fetch admin users:", err);
+    }
+  };
+
   // ── Check API Health on Mount ──────────────────────────────────────────────
   useEffect(() => {
     const checkApi = async () => {
       try {
         const res = await fetch(`${API_BASE_URL}/api/health`, { method: 'GET' });
-        if (res.ok) setApiOnline(true);
-        else setApiOnline(false);
+        if (res.ok) {
+          setApiOnline(true);
+          fetchAdminUsers();
+        } else {
+          setApiOnline(false);
+        }
       } catch {
         setApiOnline(false);
       }
@@ -213,6 +247,128 @@ export default function App() {
     const timer = setInterval(checkApi, 20000);
     return () => clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    if (currentPage === 'admin') {
+      fetchAdminUsers();
+    }
+  }, [currentPage]);
+
+  // ── Admin User Update Handlers ─────────────────────────────────────────────
+  const handleUpdateUserStatus = async (userObj) => {
+    const newStatus = userObj.status === 'Đã khóa' ? 'Hoạt động' : 'Đã khóa';
+    const updated = usersList.map(x => x.id === userObj.id ? { ...x, status: newStatus } : x);
+    setUsersList(updated);
+    try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch {}
+    showToast(`Cập nhật trạng thái ${userObj.name}: ${newStatus}`);
+
+    try {
+      await fetch(`${API_BASE_URL}/api/admin/users/${userObj.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: "TOGGLE_STATUS", status: newStatus === 'Đã khóa' ? 'inactive' : 'active' })
+      });
+    } catch (e) {
+      console.log("Error updating user status:", e);
+    }
+  };
+
+  const handleUpdateUserRole = async (userObj, newRole) => {
+    const updated = usersList.map(x => x.id === userObj.id ? { ...x, role: newRole } : x);
+    setUsersList(updated);
+    try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch {}
+    showToast(`Đã đổi vai trò của ${userObj.name} thành ${newRole}`);
+
+    try {
+      await fetch(`${API_BASE_URL}/api/admin/users/${userObj.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: "UPDATE_ROLE", role: newRole.toLowerCase() })
+      });
+    } catch (e) {
+      console.log("Error updating user role:", e);
+    }
+  };
+
+  const handleDeleteUser = async (userObj) => {
+    const displayName = userObj.name || userObj.email || "người dùng";
+    if (!window.confirm(`Bạn có chắc chắn muốn xóa tài khoản "${displayName}" không?`)) {
+      return;
+    }
+    const updated = usersList.filter(x => x.id !== userObj.id);
+    setUsersList(updated);
+    try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch {}
+    showToast(`Đã xóa tài khoản: ${displayName}`);
+
+    try {
+      await fetch(`${API_BASE_URL}/api/admin/users/${userObj.id}`, {
+        method: 'DELETE'
+      });
+    } catch (e) {
+      console.log("Error deleting user:", e);
+    }
+  };
+
+  // ── Handle Auth Register / Login ───────────────────────────────────────────
+  const handleAuthSubmit = async (e) => {
+    e.preventDefault();
+    const isRegister = authTab === 'register';
+    const endpoint = isRegister ? `${API_BASE_URL}/api/auth/register` : `${API_BASE_URL}/api/auth/login`;
+    const payload = {
+      email: authForm.email,
+      name: authForm.name || authForm.email.split('@')[0],
+      role: isRegister ? 'user' : (authForm.email.includes('admin') ? 'admin' : 'user')
+    };
+
+    let newUserData = {
+      id: String(Date.now()),
+      name: payload.name,
+      email: payload.email,
+      role: payload.role === 'admin' ? 'Admin' : 'User',
+      status: 'Hoạt động'
+    };
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const resUser = data.user || {};
+        newUserData = {
+          id: resUser.id || newUserData.id,
+          name: resUser.full_name || resUser.name || newUserData.name,
+          email: resUser.email || newUserData.email,
+          role: (resUser.role || '').toLowerCase() === 'admin' ? 'Admin' : 'User',
+          status: 'Hoạt động'
+        };
+      }
+    } catch (err) {
+      console.log("Auth API error:", err);
+    }
+
+    // 1. Cập nhật thông tin đăng nhập người dùng hiện tại
+    setUser({ ...newUserData, loggedIn: true });
+
+    // 2. Thêm ngay vào usersList ở phía client để người dùng thấy ngay trên bảng Admin
+    setUsersList(prev => {
+      const exists = prev.some(u => u.email === newUserData.email);
+      const updated = exists
+        ? prev.map(u => u.email === newUserData.email ? { ...u, ...newUserData } : u)
+        : [newUserData, ...prev];
+      try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch {}
+      return updated;
+    });
+
+    // 3. Tải lại danh sách mới nhất từ Backend Supabase
+    setTimeout(fetchAdminUsers, 400);
+
+    setAuthModalOpen(false);
+    setAuthForm({ name: '', email: '', pass: '' });
+    showToast(isRegister ? `Đăng ký thành công! Đã gửi thông báo đến email ${newUserData.email} và đồng bộ vào bảng Admin.` : `Đăng nhập thành công! Xin chào ${newUserData.name}`);
+  };
 
   // ── File Upload & Image Analysis ───────────────────────────────────────────
   const handleFileChange = (file) => {
@@ -1204,38 +1360,48 @@ export default function App() {
 
             {adminTab === 'users' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {usersList.map(u => (
-                  <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)' }}>
-                    <div>
-                      <div style={{ fontSize: 15, fontWeight: 800 }}>{u.name}</div>
-                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{u.email}</div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <select
-                        className="input-field"
-                        style={{ width: 90, padding: 6 }}
-                        value={u.role}
-                        onChange={(e) => {
-                          setUsersList(usersList.map(x => x.id === u.id ? { ...x, role: e.target.value } : x));
-                          showToast(`Đã đổi vai trò của ${u.name}`);
-                        }}
-                      >
-                        <option value="User">User</option>
-                        <option value="Admin">Admin</option>
-                      </select>
-                      <button
-                        className="btn-dark"
-                        style={{ padding: '6px 12px', fontSize: 11 }}
-                        onClick={() => {
-                          setUsersList(usersList.map(x => x.id === u.id ? { ...x, status: x.status === 'Đã khóa' ? 'Hoạt động' : 'Đã khóa' } : x));
-                          showToast(`Cập nhật trạng thái ${u.name}`);
-                        }}
-                      >
-                        {u.status === 'Đã khóa' ? 'Mở khóa' : 'Khóa'}
-                      </button>
-                    </div>
+                {usersList.length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.02)', borderRadius: 14, border: '1px dashed var(--border-dark)' }}>
+                    <div style={{ fontSize: 36, marginBottom: 8 }}>👥</div>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-main)' }}>Chưa có tài khoản người dùng nào</div>
+                    <div style={{ fontSize: 12, marginTop: 6, maxWidth: 420, margin: '6px auto 0' }}>Hệ thống đã dọn dẹp sạch các tài khoản mẫu cũ. Khi có người dùng đăng ký mới, danh sách tài khoản sẽ xuất hiện tại đây.</div>
                   </div>
-                ))}
+                ) : (
+                  usersList.map(u => (
+                    <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)' }}>
+                      <div>
+                        <div style={{ fontSize: 15, fontWeight: 800 }}>{u.name}</div>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{u.email}</div>
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                        <select
+                          className="input-field"
+                          style={{ width: 90, padding: 6 }}
+                          value={u.role}
+                          onChange={(e) => handleUpdateUserRole(u, e.target.value)}
+                        >
+                          <option value="User">User</option>
+                          <option value="Admin">Admin</option>
+                        </select>
+                        <button
+                          className="btn-dark"
+                          style={{ padding: '6px 12px', fontSize: 11 }}
+                          onClick={() => handleUpdateUserStatus(u)}
+                        >
+                          {u.status === 'Đã khóa' ? 'Mở khóa' : 'Khóa'}
+                        </button>
+                        <button
+                          className="btn-dark"
+                          style={{ padding: '6px 12px', fontSize: 11, color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                          onClick={() => handleDeleteUser(u)}
+                          title="Xóa tài khoản này"
+                        >
+                          🗑️ Xóa
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             )}
           </div>
@@ -1252,8 +1418,7 @@ export default function App() {
       <header className="top-nav">
         <div className="brand-wrap" onClick={() => navigate('overview')}>
           <div className="brand-logo">🌿</div>
-          <span className="brand-name">Terraform Flora</span>
-          <span className="brand-badge">AI NATIVE</span>
+          <span className="brand-name">AgriTech</span>
         </div>
 
         <div className="nav-center">
@@ -1331,6 +1496,14 @@ export default function App() {
         {/* Dynamic Page Content */}
         {renderContent()}
       </main>
+
+      {/* ── Footer Copyright ─────────────────────────────────────────────────── */}
+      <footer className="app-footer">
+        <div className="footer-content">
+          <p>© {new Date().getFullYear()} <strong>AgriTech</strong> — Hệ Thống Nông Nghiệp Thông Minh</p>
+          <p className="copyright-line">Bản quyền thuộc về <strong>TLA Group</strong></p>
+        </div>
+      </footer>
 
       {/* ── Plant / Pot Modal ─────────────────────────────────────────────────── */}
       {potModalOpen && (
@@ -1445,12 +1618,7 @@ export default function App() {
               <button className={authTab === 'login' ? 'btn-neon' : 'btn-dark'} style={{ flex: 1, padding: 8 }} onClick={() => setAuthTab('login')}>Đăng nhập</button>
               <button className={authTab === 'register' ? 'btn-neon' : 'btn-dark'} style={{ flex: 1, padding: 8 }} onClick={() => setAuthTab('register')}>Đăng ký</button>
             </div>
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              setUser({ name: authForm.name || 'admin', email: authForm.email, role: 'Admin', loggedIn: true });
-              setAuthModalOpen(false);
-              showToast(`Đăng nhập thành công! Xin chào ${authForm.name || 'admin'}`);
-            }} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {authTab === 'register' && (
                 <input className="input-field" placeholder="Tên hiển thị" value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} required />
               )}

@@ -1,8 +1,9 @@
 
-# 🌿 Terraform Flora AI Native
+# 🌿 AgriTech
 ## Hệ Thống Nông Nghiệp Thông Minh
+> Bản quyền thuộc về TLA Group
 
-> **AI-powered smart agriculture platform** — Plant disease detection using YOLO11 + OpenCV, full-stack React + FastAPI + Supabase.
+> **AI-powered smart agriculture platform** — Plant disease detection using YOLO11 + OpenCV, full-stack React + FastAPI + Supabase. Chẩn đoán thông minh tích hợp Google Gemini API.
 
 ![Tech Stack](https://img.shields.io/badge/React-18-61DAFB?logo=react) ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python) ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase)
 
@@ -206,7 +207,7 @@ python ai-pipeline/eda_statistics.py \
 ```json
 {
   "status": "ok",
-  "service": "Terraform Flora ML Service",
+  "service": "AgriTech",
   "model": "best.pt",
   "supabase": true,
   "timestamp": "2026-10-24T16:00:00.000Z"
@@ -294,4 +295,4 @@ The YOLO11 model is trained on 26 plant disease classes from the PlantDoc datase
 
 ## 📄 License
 
-MIT License — Terraform Flora AI Native © 2026
+Bản quyền thuộc về TLA Group — AgriTech © 2026

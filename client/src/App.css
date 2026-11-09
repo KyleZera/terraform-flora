@@ -36,6 +36,12 @@ body {
   overflow-x: hidden;
 }
 
+#app-root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
 /* ── Top Navigation Bar ────────────────────────────────────────── */
 .top-nav {
   position: sticky;
@@ -902,4 +908,40 @@ body {
   0% { transform: scale(0.95); opacity: 0.8; }
   50% { transform: scale(1.15); opacity: 1; }
   100% { transform: scale(0.95); opacity: 0.8; }
+}
+
+/* ── Footer Copyright ──────────────────────────────────────────── */
+.app-footer {
+  width: 100%;
+  margin-top: auto;
+  padding: 24px 20px 32px;
+  background: rgba(7, 17, 13, 0.95);
+  border-top: 1px solid var(--border-dark);
+  text-align: center;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  position: relative;
+  z-index: 10;
+}
+
+.footer-content {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.footer-content strong {
+  color: var(--neon);
+  font-weight: 700;
+}
+
+.footer-content .copyright-line {
+  font-size: 13.5px;
+  color: #ecfdf5;
+  letter-spacing: 0.3px;
 }

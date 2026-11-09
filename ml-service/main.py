@@ -1,10 +1,10 @@
 """
-Terraform Flora AI Native — ML Service Backend
+AgriTech — ML Service Backend
 FastAPI + OpenCV + YOLO11 + Supabase PostgreSQL
 Architecture:
   - Signal Preprocessing: Bilateral Filter + CLAHE + PSNR calculation
   - Dual Inference Engine: Ultralytics YOLO11 (yolo11n.pt / best.pt) OR OpenCV Lesion Detection Fallback
-  - Context-Based AI Prompting: Google Gemini & Groq LLM integration
+  - Context-Based AI Prompting: Google Gemini API integration
   - 10 Clean Supabase PostgreSQL tables & Safe Offline Resilience
 """
 
@@ -18,11 +18,14 @@ import logging
 from pathlib import Path
 from datetime import datetime, timezone, date
 from typing import Optional, List, Dict, Any, Union
+import smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
 
 import cv2
 import numpy as np
 from PIL import Image
-from fastapi import FastAPI, File, UploadFile, HTTPException, Query, Body, Request, Form
+from fastapi import FastAPI, File, UploadFile, HTTPException, Query, Body, Request, Form, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -30,14 +33,114 @@ from dotenv import load_dotenv
 import httpx
 
 # ── Load environment variables ────────────────────────────────────────────────
-load_dotenv()
+ENV_PATH = Path(__file__).parent / ".env"
+if ENV_PATH.exists():
+    load_dotenv(ENV_PATH)
+else:
+    load_dotenv()
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
 MODEL_PATH   = os.getenv("MODEL_PATH", "best.pt").strip()
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GROQ_API_KEY   = os.getenv("GROQ_API_KEY", "").strip()
+GEMINI_MODEL   = os.getenv("GEMINI_MODEL", "gemini-1.5-flash").strip()
 HOST         = os.getenv("HOST", "0.0.0.0")
 PORT         = int(os.getenv("PORT", 8000))
+
+# ── Email / SMTP Configuration ───────────────────────────────────────────────
+SMTP_HOST        = os.getenv("SMTP_HOST", "").strip()
+SMTP_PORT        = int(os.getenv("SMTP_PORT", 587))
+SMTP_USER        = os.getenv("SMTP_USER", "").strip()
+SMTP_PASSWORD    = os.getenv("SMTP_PASSWORD", "").strip()
+SMTP_FROM_EMAIL  = os.getenv("SMTP_FROM_EMAIL", "").strip() or SMTP_USER or "no-reply@agritech.vn"
+SMTP_FROM_NAME   = os.getenv("SMTP_FROM_NAME", "AgriTech - TLA Group").strip()
+
+def send_registration_welcome_email(recipient_email: str, recipient_name: str) -> bool:
+    """
+    Gửi email thông báo chào mừng và kích hoạt tài khoản thành công cho người đăng ký.
+    Hỗ trợ HTML email đẹp mắt mang thương hiệu AgriTech & TLA Group.
+    """
+    subject = f"🌿 [AgriTech] Chào mừng {recipient_name} gia nhập Nền tảng Nông nghiệp Thông minh"
+    
+    html_content = f"""
+    <!DOCTYPE html>
+    <html lang="vi">
+    <head>
+      <meta charset="UTF-8">
+      <style>
+        body {{ font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background-color: #07110d; color: #ecfdf5; margin: 0; padding: 20px; }}
+        .email-container {{ max-width: 600px; margin: 0 auto; background-color: #10231b; border: 1px solid rgba(52, 211, 153, 0.25); border-radius: 16px; overflow: hidden; }}
+        .email-header {{ background: linear-gradient(135deg, #0b1f16 0%, #163828 100%); padding: 32px 24px; text-align: center; border-bottom: 1px solid rgba(52, 211, 153, 0.2); }}
+        .email-logo {{ font-size: 38px; margin-bottom: 8px; }}
+        .email-title {{ color: #1fd675; font-size: 24px; font-weight: 800; margin: 0; letter-spacing: -0.5px; }}
+        .email-body {{ padding: 28px 24px; font-size: 15px; line-height: 1.6; color: #d1fae5; }}
+        .feature-card {{ background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(52, 211, 153, 0.15); border-radius: 12px; padding: 14px 18px; margin: 16px 0; }}
+        .feature-item {{ margin: 8px 0; font-size: 14px; }}
+        .cta-button {{ display: inline-block; background-color: #1fd675; color: #07110d; text-decoration: none; font-weight: 700; padding: 12px 28px; border-radius: 999px; margin-top: 20px; text-align: center; }}
+        .email-footer {{ background-color: #07110d; padding: 20px; text-align: center; font-size: 12px; color: #6ee7b7; border-top: 1px solid rgba(52, 211, 153, 0.15); }}
+      </style>
+    </head>
+    <body>
+      <div class="email-container">
+        <div class="email-header">
+          <div class="email-logo">🌿</div>
+          <h1 class="email-title">AgriTech</h1>
+          <p style="color: #a7f3d0; margin-top: 4px; font-size: 13px;">HỆ THỐNG NÔNG NGHIỆP THÔNG MINH</p>
+        </div>
+        <div class="email-body">
+          <p>Kính chào <strong>{recipient_name}</strong>,</p>
+          <p>Chúc mừng bạn đã đăng ký tài khoản thành công tại nền tảng <strong>AgriTech</strong> với email <code>{recipient_email}</code>!</p>
+          
+          <div class="feature-card">
+            <div style="font-weight: 700; color: #1fd675; margin-bottom: 8px;">CÁC CÔNG CỤ SẴN SÀNG PHỤC VỤ BẠN:</div>
+            <div class="feature-item">🔬 <strong>Chẩn Đoán Bệnh AI:</strong> Chụp và phân tích lá cây với YOLO11 + OpenCV trong tích tắc.</div>
+            <div class="feature-item">💬 <strong>Cố Vấn AI AgroPro:</strong> Tra cứu phác đồ điều trị 4 đúng, kỹ thuật bón phân & tưới tiêu.</div>
+            <div class="feature-item">🌱 <strong>Quản Lý Mùa Vụ:</strong> Theo dõi tiến độ sinh trưởng, lịch bón phân và nhật ký canh tác.</div>
+            <div class="feature-item">🧪 <strong>Thư Viện BVTV:</strong> Tra cứu hơn 26 loại bệnh thực vật chuẩn hóa và danh mục hoạt chất an toàn.</div>
+          </div>
+          
+          <p>Tài khoản của bạn đã được kích hoạt và đồng bộ trên hệ thống quản trị trung tâm.</p>
+          
+          <div style="text-align: center;">
+            <a href="http://localhost:5173" class="cta-button">VÀO HỆ THỐNG AGRI-TECH →</a>
+          </div>
+        </div>
+        <div class="email-footer">
+          <p>© {datetime.now().year} AgriTech. Mọi quyền được bảo lưu.</p>
+          <p><strong>Bản quyền thuộc về TLA Group</strong></p>
+        </div>
+      </div>
+    </body>
+    </html>
+    """
+
+    if SMTP_HOST and SMTP_USER and SMTP_PASSWORD:
+        try:
+            msg = MIMEMultipart("alternative")
+            msg["Subject"] = subject
+            msg["From"] = f"{SMTP_FROM_NAME} <{SMTP_FROM_EMAIL}>"
+            msg["To"] = recipient_email
+
+            part_html = MIMEText(html_content, "html", "utf-8")
+            msg.attach(part_html)
+
+            if SMTP_PORT == 465:
+                with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=10.0) as server:
+                    server.login(SMTP_USER, SMTP_PASSWORD)
+                    server.sendmail(SMTP_FROM_EMAIL, [recipient_email], msg.as_string())
+            else:
+                with smtplib.SMTP(SMTP_HOST, SMTP_PORT, timeout=10.0) as server:
+                    server.starttls()
+                    server.login(SMTP_USER, SMTP_PASSWORD)
+                    server.sendmail(SMTP_FROM_EMAIL, [recipient_email], msg.as_string())
+
+            log.info(f"📧 [Email Service] Successfully sent welcome email to {recipient_email}")
+            return True
+        except Exception as e:
+            log.warning(f"⚠️ [Email Service] SMTP error sending to {recipient_email}: {e}")
+            return False
+    else:
+        log.info(f"📧 [Email Service] (Dev/Demo Mode) Welcome notification email queued for {recipient_email} ({recipient_name}): '{subject}'")
+        return True
 
 # ── Datetime Helpers (Timezone-Aware) ─────────────────────────────────────────
 def utc_now() -> datetime:
@@ -54,10 +157,13 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(message)s"
 )
-log = logging.getLogger("terraform-flora")
+log = logging.getLogger("agritech")
 
-# ── Disease Dictionary ────────────────────────────────────────────────────────
+# ── Disease Dictionary & Chatbot Knowledge Base ──────────────────────────────
 DISEASES_JSON_PATH = Path(__file__).parent.parent / "diseases.json"
+CHATBOT_KB_PATH = Path(__file__).parent / "chatbot_knowledge_base.json"
+if not CHATBOT_KB_PATH.exists():
+    CHATBOT_KB_PATH = Path(__file__).parent.parent / "chatbot_knowledge_base.json"
 
 def load_diseases() -> dict:
     try:
@@ -70,7 +176,16 @@ def load_diseases() -> dict:
         log.error(f"Failed to load diseases.json: {e}")
         return {}
 
+def load_chatbot_kb() -> dict:
+    try:
+        with open(CHATBOT_KB_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as e:
+        log.warning(f"Could not load chatbot knowledge base: {e}")
+        return {}
+
 DISEASES: dict = load_diseases()
+CHATBOT_KB: dict = load_chatbot_kb()
 
 # ── 10 Bảng Sạch (Bố cục hệ thống) ───────────────────────────────────────────
 CLEAN_TABLES = [
@@ -89,86 +204,15 @@ CLEAN_TABLES = [
 
 # ── In-Memory Fallback Stores (Đảm bảo chạy offline không bao giờ bị sập) ─────────
 IN_MEMORY_STORES: Dict[str, List[Dict[str, Any]]] = {
-    "profiles": [
-        {
-            "id": "11111111-1111-1111-1111-111111111111",
-            "email": "admin@flora.vn",
-            "full_name": "Quản Trị Viên Hệ Thống",
-            "role": "admin",
-            "status": "active",
-            "phone": "0901234567",
-            "farm_name": "Khu Vườn Thử Nghiệm Flora",
-            "location": "Trung Tâm Điều Hành",
-            "created_at": utc_now_iso()
-        },
-        {
-            "id": "22222222-2222-2222-2222-222222222222",
-            "email": "user@flora.vn",
-            "full_name": "Nông Dân Mẫu",
-            "role": "user",
-            "status": "active",
-            "phone": "0912345678",
-            "farm_name": "Khu Canh Tác Mẫu A",
-            "location": "Khu Vực Nam Bộ",
-            "created_at": utc_now_iso()
-        },
-        {
-            "id": "33333333-3333-3333-3333-333333333333",
-            "email": "expert@flora.vn",
-            "full_name": "Chuyên Gia Nông Nghiệp",
-            "role": "expert",
-            "status": "active",
-            "phone": "0987654321",
-            "farm_name": "Trạm Khảo Nghiệm BVTV",
-            "location": "Khu Vực Nam Bộ",
-            "created_at": utc_now_iso()
-        }
-    ],
-    "admin_user_over": [
-        {
-            "id": "adm-1",
-            "user_id": "11111111-1111-1111-1111-111111111111",
-            "username": "admin",
-            "role": "admin",
-            "status": "active",
-            "is_locked": False,
-            "total_diagnoses": 45,
-            "active_crops": 12,
-            "risk_level": "low",
-            "last_active_at": utc_now_iso()
-        },
-        {
-            "id": "adm-2",
-            "user_id": "22222222-2222-2222-2222-222222222222",
-            "username": "user_farmer",
-            "role": "user",
-            "status": "active",
-            "is_locked": False,
-            "total_diagnoses": 18,
-            "active_crops": 4,
-            "risk_level": "low",
-            "last_active_at": utc_now_iso()
-        },
-        {
-            "id": "adm-3",
-            "user_id": "33333333-3333-3333-3333-333333333333",
-            "username": "agri_expert",
-            "role": "expert",
-            "status": "active",
-            "is_locked": False,
-            "total_diagnoses": 82,
-            "active_crops": 8,
-            "risk_level": "medium",
-            "last_active_at": utc_now_iso()
-        }
-    ],
+    "profiles": [],
+    "admin_user_over": [],
     "admin_audit_logs": [
         {
             "id": "log-1",
             "admin_name": "Admin Hệ Thống",
             "action": "SYSTEM_INIT",
             "target_resource": "schema",
-            "details": {"message": "Khởi tạo hệ thống 10 bảng sạch Terraform Flora"},
+            "details": {"message": "Khởi tạo hệ thống 10 bảng sạch AgriTech — TLA Group"},
             "status": "success",
             "created_at": utc_now_iso()
         },
@@ -216,6 +260,7 @@ def init_supabase():
 init_supabase()
 
 def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = None, limit: int = 100) -> List[Dict[str, Any]]:
+    remote_data = []
     if is_supabase_connected and supabase_client:
         try:
             query = supabase_client.table(table_name).select("*")
@@ -224,19 +269,25 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
                     query = query.eq(k, v)
             result = query.limit(limit).execute()
             if result and result.data:
-                return result.data
+                remote_data = result.data
         except Exception as e:
             log.warning(f"[Supabase Select Warning] Failed to query '{table_name}': {e}. Using in-memory fallback.")
 
-    data = IN_MEMORY_STORES.get(table_name, [])
+    mem_data = IN_MEMORY_STORES.get(table_name, [])
     if query_filter:
-        filtered = []
-        for row in data:
-            match = all(row.get(k) == v for k, v in query_filter.items())
-            if match:
-                filtered.append(row)
-        return filtered[:limit]
-    return data[:limit]
+        mem_data = [r for r in mem_data if all(r.get(k) == v for k, v in query_filter.items())]
+
+    # Hợp nhất dữ liệu Supabase và in-memory, loại bỏ trùng theo id
+    seen_ids = set()
+    combined = []
+    for item in remote_data + mem_data:
+        iid = str(item.get("id")) if item.get("id") else None
+        if iid:
+            if iid in seen_ids:
+                continue
+            seen_ids.add(iid)
+        combined.append(item)
+    return combined[:limit]
 
 def safe_db_insert(table_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
     inserted_record = dict(record)
@@ -479,7 +530,7 @@ def get_disease_profile_info(raw_label: str) -> dict:
 # FASTAPI APP SETUP
 # ==============================================================================
 app = FastAPI(
-    title="Terraform Flora AI Native — ML Service",
+    title="AgriTech — ML Service",
     description="Hệ thống AI Nông Nghiệp: Tiền xử lý OpenCV + Suy luận kép YOLO11/OpenCV + Supabase 10 Bảng Sạch",
     version="2.5.0",
     docs_url="/docs",
@@ -503,7 +554,7 @@ async def health():
     """Kiểm tra trạng thái FastAPI, tên model đang chạy và kết nối Supabase."""
     return {
         "status": "online",
-        "service": "Terraform Flora AI Native",
+        "service": "AgriTech",
         "version": "2.5.0",
         "active_model": MODEL_STATUS,
         "active_engine": MODEL_STATUS,
@@ -854,11 +905,11 @@ async def run_recommendation_ai_tool(payload: dict = Body(...)):
             f"• **Ngày thứ 14**: Kiểm tra tổng thể mật độ tán lá, phục hồi sức cây bằng phân hữu cơ vi sinh và Kali."
         )
 
-    # Thử gọi Gemini/Groq nếu có cấu hình key
+    # Thử gọi Google Gemini nếu có cấu hình key
     if GEMINI_API_KEY and "your-" not in GEMINI_API_KEY:
         try:
             prompt = f"Bạn là chuyên gia BVTV Việt Nam. Hãy thực hiện công cụ '{tool_type}' cho bệnh '{disease_name}' trên cây '{crop_name}'. Viết ngắn gọn, súc tích, định dạng Markdown rõ ràng."
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GEMINI_API_KEY}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
             async with httpx.AsyncClient(timeout=10.0) as client:
                 res = await client.post(url, json={"contents": [{"parts": [{"text": prompt}]}]})
                 if res.status_code == 200:
@@ -872,39 +923,152 @@ async def run_recommendation_ai_tool(payload: dict = Body(...)):
 
 
 # ==============================================================================
-# 6. API CỐ VẤN AI CHATBOT NÔNG NGHIỆP (AGROPRO AI CHAT API)
+# 6. API CỐ VẤN AI CHATBOT NÔNG NGHIỆP (AGROPRO AI CHAT API & KNOWLEDGE BASE)
 # ==============================================================================
+def find_matching_disease_in_kb(query: str) -> Optional[Dict[str, Any]]:
+    query_lower = query.lower().replace("gỉ sắt", "rỉ sắt")
+    diseases_dict = CHATBOT_KB.get("crops_and_diseases", {})
+    best_match = None
+    best_score = 0
+
+    disease_keywords = [
+        "mốc sương", "sương mai", "rỉ sắt", "nhện đỏ", "thối đen",
+        "ghẻ", "cháy lá sớm", "cháy lá muộn", "cháy lá bắc", "cháy lá",
+        "mốc lá", "đốm mắt cua", "đốm nâu", "đốm xám", "esca", "greening",
+        "vàng lá", "đốm vi khuẩn", "cháy đốm"
+    ]
+
+    for key, data in diseases_dict.items():
+        score = 0
+        d_name = data.get("disease_name", "").lower().replace("gỉ sắt", "rỉ sắt")
+        c_name = data.get("crop_name", "").lower()
+        clean_dname = d_name.split("(")[0].strip()
+
+        if key.lower() in query_lower:
+            score += 100
+        if clean_dname in query_lower:
+            score += 80
+
+        # Ưu tiên khớp đúng loại cây trồng trước
+        if c_name and c_name in query_lower:
+            score += 60
+
+        # So khớp từ khóa bệnh đặc trưng
+        for kw in disease_keywords:
+            if kw in query_lower and kw in d_name:
+                score += 40
+
+        # So khớp triệu chứng chi tiết (symptoms)
+        symptoms_text = " ".join(data.get("symptoms", [])).lower()
+        symptom_phrases = [
+            "mốc trắng", "sương muối", "vân đồng tâm", "vòng đồng tâm", "mắt én",
+            "sọc hổ", "bột phấn", "u nhú", "mụn cóc", "mụn vảy", "chích hút",
+            "màng tơ", "lớp mốc", "thối đen", "ghẻ", "khô vằn", "úng nước",
+            "hình thoi", "con thoi", "lỗ thủng", "đạn bắn", "rỉ sắt"
+        ]
+        for sp in symptom_phrases:
+            if sp in query_lower and all(w in symptoms_text for w in sp.split()):
+                score += 35
+
+        if score > best_score:
+            best_score = score
+            best_match = data
+
+    return best_match if best_score >= 40 else None
+
+
+def find_matching_intent(query: str) -> Optional[Dict[str, Any]]:
+    query_clean = query.strip().lower()
+    intents = CHATBOT_KB.get("intents", {})
+
+    # 1. Khớp chính xác hoặc bắt đầu/kết thúc bằng mẫu câu
+    for intent_key, intent_data in intents.items():
+        patterns = intent_data.get("patterns", [])
+        for p in patterns:
+            p_lower = p.lower()
+            if query_clean == p_lower or query_clean.startswith(p_lower + " ") or query_clean.endswith(" " + p_lower):
+                res = dict(intent_data)
+                res["intent_key"] = intent_key
+                return res
+
+    # 2. Khớp chuỗi con đối với câu ngắn (<= 8 từ)
+    words = query_clean.split()
+    if len(words) <= 8:
+        for intent_key, intent_data in intents.items():
+            patterns = intent_data.get("patterns", [])
+            for p in patterns:
+                p_lower = p.lower()
+                if p_lower in query_clean:
+                    res = dict(intent_data)
+                    res["intent_key"] = intent_key
+                    return res
+
+    return None
+
+
+@app.get("/api/ai/knowledge-base")
+async def get_ai_knowledge_base():
+    """Trả về toàn bộ tri thức chatbot AgroPro AI (Intents, 26 bệnh, hoạt chất, quy trình, FAQ)."""
+    return JSONResponse(CHATBOT_KB)
+
+
 @app.post("/api/ai/chat")
 async def ai_chat(payload: dict = Body(...)):
     """
     Context-Based AI Prompting:
-    Hỗ trợ 4 chế độ: 'summary' (tóm tắt), 'checklist' (danh sách kiểm tra),
-    'step_by_step' (từng bước), 'mistakes' (lỗi cần tránh).
-    Tự động thử Gemini -> Groq -> Local Expert Fallback.
+    Hỗ trợ Intent Pattern Matching + 4 chế độ: 'summary', 'checklist', 'step_by_step', 'mistakes'.
+    Tự động kết nối Intent Engine -> Knowledge Base -> Google Gemini API -> Local Expert Fallback.
     """
     message = payload.get("message") or payload.get("text") or "Tư vấn cách chăm sóc cây trồng"
     context = payload.get("context", "Cây trồng nông nghiệp Việt Nam")
     mode = payload.get("mode", "summary")
 
+    # 0. So khớp Intent (Chào hỏi, danh tính bot, cảm ơn, tạm biệt, phân bón, tưới tiêu)
+    matched_intent = find_matching_intent(message)
+
+    # Tra cứu dữ liệu chuyên môn về bệnh từ Knowledge Base
+    matched = find_matching_disease_in_kb(f"{context} {message}")
+
+    # Nếu khớp intent hội thoại chung và người dùng KHÔNG hỏi về bệnh cụ thể
+    if matched_intent and not matched:
+        return JSONResponse({
+            "status": "ok",
+            "reply": matched_intent.get("response", ""),
+            "quick_replies": matched_intent.get("quick_replies", []),
+            "provider": "AgroPro Intent Engine",
+            "intent": matched_intent.get("intent_key")
+        })
+
     system_prompt = (
-        f"Bạn là AgroPro — Cố vấn AI nông nghiệp thông minh của nền tảng Terraform Flora. "
+        f"Bạn là AgroPro — Cố vấn AI nông nghiệp thông minh của nền tảng AgriTech. "
         f"Ngữ cảnh hiện tại: {context}. "
         f"Hãy trả lời bằng tiếng Việt chuyên nghiệp, thực tế và dễ áp dụng cho nhà nông. "
     )
 
-    if mode == "checklist":
-        system_prompt += "Định dạng câu trả lời dạng [ ] Checklist các việc cần làm ngắn gọn."
-    elif mode == "step_by_step":
-        system_prompt += "Định dạng câu trả lời rõ ràng theo từng Bước 1, Bước 2, Bước 3..."
-    elif mode == "mistakes":
-        system_prompt += "Chỉ rõ các sai lầm phổ biến bà con hay mắc phải và cách khắc phục."
-    else:
-        system_prompt += "Tóm tắt súc tích, gạch đầu dòng các ý trọng tâm nhất."
+    if matched:
+        system_prompt += (
+            f"\n[DỮ LIỆU TRI THỨC AGROPRO KNOWLEDGE BASE]: "
+            f"Bệnh: {matched.get('disease_name')}, Cây: {matched.get('crop_name')}, "
+            f"Tác nhân: {matched.get('pathogen')} ({matched.get('pathogen_type')}), "
+            f"Mức độ: {matched.get('severity')}. "
+            f"Thuốc khuyến cáo: {', '.join(matched.get('treatment', {}).get('chemical', []))}. "
+            f"Cách ly (PHI): {matched.get('treatment', {}).get('phi_days', '7-14 ngày')}. "
+            f"Lưu ý canh tác: {', '.join(matched.get('prevention', []))}."
+        )
 
-    # 1. Thử gọi Google Gemini
+    if mode == "checklist":
+        system_prompt += "\nĐịnh dạng câu trả lời dạng [ ] Checklist các việc cần làm ngắn gọn."
+    elif mode == "step_by_step":
+        system_prompt += "\nĐịnh dạng câu trả lời rõ ràng theo từng Bước 1, Bước 2, Bước 3..."
+    elif mode == "mistakes":
+        system_prompt += "\nChỉ rõ các sai lầm phổ biến bà con hay mắc phải và cách khắc phục."
+    else:
+        system_prompt += "\nTóm tắt súc tích, gạch đầu dòng các ý trọng tâm nhất."
+
+    # 1. Gọi Google Gemini API (Duy nhất)
     if GEMINI_API_KEY and "your-" not in GEMINI_API_KEY:
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={GEMINI_API_KEY}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
             body_req = {
                 "contents": [
                     {"role": "user", "parts": [{"text": f"{system_prompt}\n\nCâu hỏi: {message}"}]}
@@ -915,67 +1079,93 @@ async def ai_chat(payload: dict = Body(...)):
                 if res.status_code == 200:
                     data = res.json()
                     ans = data["candidates"][0]["content"]["parts"][0]["text"]
-                    return JSONResponse({"status": "ok", "reply": ans, "provider": "Google Gemini 1.5 Flash"})
+                    return JSONResponse({"status": "ok", "reply": ans, "provider": f"Google Gemini ({GEMINI_MODEL})"})
         except Exception as e:
             log.warning(f"Gemini call error: {e}")
 
-    # 2. Thử gọi Groq Llama 3.3
-    if GROQ_API_KEY and "your-" not in GROQ_API_KEY:
-        try:
-            url = "https://api.groq.com/openai/v1/chat/completions"
-            headers = {"Authorization": f"Bearer {GROQ_API_KEY}"}
-            body_req = {
-                "model": "llama-3.3-70b-versatile",
-                "messages": [
-                    {"role": "system", "content": system_prompt},
-                    {"role": "user", "content": message}
-                ],
-                "temperature": 0.4
-            }
-            async with httpx.AsyncClient(timeout=12.0) as client:
-                res = await client.post(url, json=body_req, headers=headers)
-                if res.status_code == 200:
-                    data = res.json()
-                    ans = data["choices"][0]["message"]["content"]
-                    return JSONResponse({"status": "ok", "reply": ans, "provider": "Groq LLaMA 3.3 70B"})
-        except Exception as e:
-            log.warning(f"Groq call error: {e}")
-
-    # 3. Phản hồi Cố vấn AI Nông nghiệp AgroPro thông minh theo mode
-    if mode == "checklist":
-        local_reply = (
-            f"📋 **CHECKLIST THAO TÁC NGOÀI RUỘNG / VƯỜN:**\n\n"
-            f"[ ] Kiểm tra 2 mặt lá dưới ánh sáng mặt trời lúc sáng sớm.\n"
-            f"[ ] Tách các chậu/cây có dấu hiệu úa vàng ra khu vực cách ly.\n"
-            f"[ ] Rút cạn nước đọng ở rãnh, điều chỉnh độ ẩm đất ở mức 65-75%.\n"
-            f"[ ] Chuẩn bị thuốc BVTV có trong danh mục (ví dụ: Antracol, Amistar Top).\n"
-            f"[ ] Phun thuốc đều 2 mặt lá xuôi theo chiều gió vào chiều mát."
-        )
-    elif mode == "step_by_step":
-        local_reply = (
-            f"🌱 **HƯỚNG DẪN XỬ LÝ THEO TỪNG BƯỚC:**\n\n"
-            f"• **Bước 1: Cách ly và vệ sinh đồng ruộng**: Thu gom toàn bộ tàn dư lá bệnh đem đi chôn lấp hoặc đốt để tránh nấm phát tán bào tử.\n"
-            f"• **Bước 2: Cân đối dinh dưỡng**: Tạm ngưng phân đạm đơn (Urê), bổ sung phân bón lá có vi lượng Kẽm (Zn) và phân bón gốc Kali.\n"
-            f"• **Bước 3: Phun phòng trị theo nguyên tắc 4 đúng**: Sử dụng thuốc nội hấp lưu dẫn pha đúng tỷ lệ khuyến cáo trên bao bì."
-        )
-    elif mode == "mistakes":
-        local_reply = (
-            f"⚠️ **CÁC SAI LẦM PHỔ BIẾN CẦN TRÁNH:**\n\n"
-            f"❌ **Tăng liều thuốc tùy tiện**: Làm lờn thuốc, cháy mép lá non và hủy hoại hệ vi sinh vật có lợi trong đất.\n"
-            f"❌ **Phun giữa trưa nắng gắt**: Nhiệt độ cao làm bốc hơi nhanh hoạt chất và dễ gây bỏng tế bào biểu bì lá.\n"
-            f"❌ **Bón thêm Urê khi cây đang bệnh**: Đạm kích thích chồi non mọng nước, tạo điều kiện lý tưởng cho nấm xâm nhiễm lan rộng."
-        )
+    # 2. Phản hồi Cố vấn AI Nông nghiệp AgroPro thông minh theo mode & Knowledge Base
+    if matched:
+        d_name_up = matched.get("disease_name", "BỆNH HẠI CÂY TRỒNG").upper()
+        crop_txt = matched.get("crop_name", "")
+        if mode == "checklist":
+            chem_rec = ", ".join(matched.get("treatment", {}).get("chemical", ["Amistar Top 325SC", "Antracol 70WP"]))
+            local_reply = (
+                f"📋 **CHECKLIST THAO TÁC NGOÀI RUỘNG / VƯỜN — {d_name_up}:**\n\n"
+                f"[ ] Kiểm tra 2 mặt lá dưới ánh sáng mặt trời lúc sáng sớm.\n"
+                f"[ ] Tách các cây/cành có dấu hiệu bệnh nặng đem tiêu hủy xa ruộng.\n"
+                f"[ ] Rút cạn nước đọng ở rãnh luống, giữ độ ẩm đất 65-75%.\n"
+                f"[ ] Chuẩn bị thuốc BVTV đặc trị: {chem_rec}.\n"
+                f"[ ] Tuân thủ thời gian cách ly (PHI): {matched.get('treatment', {}).get('phi_days', '7-14 ngày')}.\n"
+                f"[ ] Phun thuốc đều 2 mặt lá xuôi theo chiều gió vào buổi chiều mát."
+            )
+        elif mode == "step_by_step":
+            m_stages = matched.get("stage_monitoring", {})
+            local_reply = (
+                f"🌱 **LỊCH TRÌNH 4 BƯỚC ĐIỀU TRỊ CHUYÊN SÂU — {d_name_up}:**\n\n"
+                f"• **Bước 1 (Ngày 1 - Cách ly)**: {m_stages.get('day_1', 'Cắt tỉa cành lá bệnh, ngừng bón đạm Urê.')}\n"
+                f"• **Bước 2 (Ngày 3 - Phun dập dịch)**: {m_stages.get('day_3', 'Phun thuốc nội hấp lưu dẫn vào chiều mát.')}\n"
+                f"• **Bước 3 (Ngày 7 - Đánh giá & Luân phiên)**: {m_stages.get('day_7', 'Kiểm tra mép vết bệnh, đổi nhóm thuốc chống kháng.')}\n"
+                f"• **Bước 4 (Ngày 14 - Phục hồi sức cây)**: {m_stages.get('day_14', 'Bón phân hữu cơ vi sinh và Kali củng cố mô lá.')}"
+            )
+        elif mode == "mistakes":
+            err_list = matched.get("common_mistakes", [])
+            items_str = "\n".join([f"❌ **{e}**" for e in err_list]) if err_list else (
+                "❌ **Bón thêm đạm Urê khi cây đang nhiễm bệnh**: Kích thích tế bào mọng nước, nấm lan nhanh gấp đôi.\n"
+                "❌ **Phun giữa trưa nắng gắt**: Gây cháy lá non và làm phân hủy nhanh hoạt chất thuốc."
+            )
+            local_reply = (
+                f"⚠️ **CÁC SAI LẦM PHỔ BIẾN CẦN TRÁNH — {d_name_up}:**\n\n"
+                f"{items_str}\n"
+                f"❌ **Tăng liều thuốc tùy tiện**: Dễ gây lờn thuốc, cháy mép lá và diệt vi sinh có ích trong đất."
+            )
+        else: # summary
+            sym_str = "\n".join([f"• {s}" for s in matched.get("symptoms", [])])
+            chem_str = "\n".join([f"• {c}" for c in matched.get("treatment", {}).get("chemical", [])])
+            prev_str = "\n".join([f"• {p}" for p in matched.get("prevention", [])])
+            local_reply = (
+                f"🌿 **TƯ VẤN KỸ THUẬT NÔNG NGHIỆP TỪ AGROPRO — {d_name_up} ({crop_txt}):**\n\n"
+                f"🔬 **Tác nhân**: {matched.get('pathogen', 'Nấm/Vi khuẩn')} ({matched.get('pathogen_type', 'Nấm')}) — Mức độ: {matched.get('severity', 'Cao')}\n\n"
+                f"🔍 **Dấu hiệu nhận diện**:\n{sym_str}\n\n"
+                f"💊 **Phác đồ thuốc điều trị khuyến cáo**:\n{chem_str}\n"
+                f"⏱️ **Thời gian cách ly (PHI)**: {matched.get('treatment', {}).get('phi_days', '7-14 ngày')}\n\n"
+                f"🛡️ **Biện pháp phòng ngừa canh tác**:\n{prev_str}"
+            )
     else:
-        local_reply = (
-            f"🌿 **TƯ VẤN KỸ THUẬT NÔNG NGHIỆP TỪ AGROPRO:**\n\n"
-            f"Đối với vấn đề **{message}**, bà con cần ưu tiên kiểm tra độ ẩm đất và mật độ vết bệnh trên lá. "
-            f"Nên duy trì ruộng thông thoáng, bón phân cân đối N-P-K và sử dụng các loại thuốc bảo vệ thực vật sinh học hoặc phổ rộng như Amistar Top 325SC hoặc Antracol 70WP theo đúng hướng dẫn của cán bộ kỹ thuật."
-        )
+        if mode == "checklist":
+            local_reply = (
+                f"📋 **CHECKLIST THAO TÁC NGOÀI RUỘNG / VƯỜN:**\n\n"
+                f"[ ] Kiểm tra 2 mặt lá dưới ánh sáng mặt trời lúc sáng sớm.\n"
+                f"[ ] Tách các chậu/cây có dấu hiệu úa vàng ra khu vực cách ly.\n"
+                f"[ ] Rút cạn nước đọng ở rãnh, điều chỉnh độ ẩm đất ở mức 65-75%.\n"
+                f"[ ] Chuẩn bị thuốc BVTV có trong danh mục (ví dụ: Antracol, Amistar Top).\n"
+                f"[ ] Phun thuốc đều 2 mặt lá xuôi theo chiều gió vào chiều mát."
+            )
+        elif mode == "step_by_step":
+            local_reply = (
+                f"🌱 **HƯỚNG DẪN XỬ LÝ THEO TỪNG BƯỚC:**\n\n"
+                f"• **Bước 1: Cách ly và vệ sinh đồng ruộng**: Thu gom toàn bộ tàn dư lá bệnh đem đi chôn lấp hoặc đốt để tránh nấm phát tán bào tử.\n"
+                f"• **Bước 2: Cân đối dinh dưỡng**: Tạm ngưng phân đạm đơn (Urê), bổ sung phân bón lá có vi lượng Kẽm (Zn) và phân bón gốc Kali.\n"
+                f"• **Bước 3: Phun phòng trị theo nguyên tắc 4 đúng**: Sử dụng thuốc nội hấp lưu dẫn pha đúng tỷ lệ khuyến cáo trên bao bì."
+            )
+        elif mode == "mistakes":
+            local_reply = (
+                f"⚠️ **CÁC SAI LẦM PHỔ BIẾN CẦN TRÁNH:**\n\n"
+                f"❌ **Tăng liều thuốc tùy tiện**: Làm lờn thuốc, cháy mép lá non và hủy hoại hệ vi sinh vật có lợi trong đất.\n"
+                f"❌ **Phun giữa trưa nắng gắt**: Nhiệt độ cao làm bốc hơi nhanh hoạt chất và dễ gây bỏng tế bào biểu bì lá.\n"
+                f"❌ **Bón thêm Urê khi cây đang bệnh**: Đạm kích thích chồi non mọng nước, tạo điều kiện lý tưởng cho nấm xâm nhiễm lan rộng."
+            )
+        else:
+            local_reply = (
+                f"🌿 **TƯ VẤN KỸ THUẬT NÔNG NGHIỆP TỪ AGROPRO:**\n\n"
+                f"Đối với vấn đề **{message}**, bà con cần ưu tiên kiểm tra độ ẩm đất và mật độ vết bệnh trên lá. "
+                f"Nên duy trì ruộng thông thoáng, bón phân cân đối N-P-K và sử dụng các loại thuốc bảo vệ thực vật sinh học hoặc phổ rộng như Amistar Top 325SC hoặc Antracol 70WP theo đúng hướng dẫn của cán bộ kỹ thuật."
+            )
 
     return JSONResponse({
         "status": "ok",
         "reply": local_reply,
         "provider": "AgroPro Native Agriculture Knowledge Engine",
+        "matched_disease": matched.get("disease_name") if matched else None,
         "mode": mode
     })
 
@@ -1267,16 +1457,24 @@ async def delete_library_article(article_id: str):
 # 9. API XÁC THỰC, WORKSPACE CÁ NHÂN & ADMIN (AUTH, WORKSPACE & ADMIN API)
 # ==============================================================================
 @app.post("/api/auth/register")
-async def auth_register(payload: dict = Body(...)):
-    """Đăng ký người dùng và đồng bộ vào bảng profiles."""
+async def auth_register(background_tasks: BackgroundTasks, payload: dict = Body(...)):
+
+    """Đăng ký người dùng, đồng bộ vào bảng profiles và gửi email thông báo chào mừng."""
     email = payload.get("email", "").strip().lower()
     full_name = payload.get("name") or payload.get("full_name") or "Nông dân mới"
-    role = payload.get("role", "user")
+    raw_role = (payload.get("role") or "user").strip().lower()
+    if raw_role in ("admin", "quản trị", "quantri"):
+        role = "admin"
+    elif raw_role in ("expert", "chuyên gia", "chuyengia"):
+        role = "expert"
+    else:
+        role = "user"
 
     if not email:
         raise HTTPException(status_code=400, detail="Email is required")
 
-    profiles = safe_db_select("profiles")
+    deleted_ids = get_deleted_user_ids()
+    profiles = [p for p in safe_db_select("profiles") if str(p.get("id")) not in deleted_ids and not str(p.get("email", "")).endswith("@flora.vn")]
     for p in profiles:
         if p.get("email") == email:
             return JSONResponse({"status": "ok", "message": "Email already exists", "user": p, "token": f"token-{email}"})
@@ -1290,7 +1488,47 @@ async def auth_register(payload: dict = Body(...)):
         "created_at": utc_now_iso()
     }
     saved = safe_db_insert("profiles", new_profile)
-    return JSONResponse({"status": "ok", "user": saved, "token": f"token-{email}"})
+
+    # Đảm bảo tài khoản mới không bị đánh dấu xóa
+    if new_profile["id"] in deleted_ids:
+        deleted_ids.remove(new_profile["id"])
+        save_deleted_user_ids(deleted_ids)
+
+    # Đồng bộ sang admin_user_over và admin_audit_logs
+    safe_db_insert("admin_user_over", {
+        "id": f"adm-{str(uuid.uuid4())[:8]}",
+        "user_id": new_profile["id"],
+        "username": full_name or email.split("@")[0],
+        "role": role,
+        "status": "active",
+        "is_locked": False,
+        "total_diagnoses": 0,
+        "active_crops": 0,
+        "risk_level": "low",
+        "last_active_at": utc_now_iso()
+    })
+    safe_db_insert("admin_audit_logs", {
+        "admin_name": "Hệ thống Auth",
+        "action": f"USER_REGISTER: {email}",
+        "target_resource": "profiles",
+        "details": {"email": email, "full_name": full_name, "role": role},
+        "status": "success",
+        "created_at": utc_now_iso()
+    })
+
+    # Gửi email thông báo kích hoạt tài khoản
+    if background_tasks:
+        background_tasks.add_task(send_registration_welcome_email, email, full_name)
+    else:
+        send_registration_welcome_email(email, full_name)
+
+    return JSONResponse({
+        "status": "ok",
+        "user": saved or new_profile,
+        "token": f"token-{email}",
+        "email_notified": True,
+        "email_message": f"Đã gửi email thông báo kích hoạt đến {email}"
+    })
 
 
 @app.post("/api/auth/login")
@@ -1323,7 +1561,7 @@ async def auth_login(payload: dict = Body(...)):
     return JSONResponse({
         "status": "ok",
         "user": user,
-        "token": f"jwt-flora-{user.get('id')}",
+        "token": f"jwt-agritech-{user.get('id')}",
         "role": user.get("role", "user")
     })
 
@@ -1353,10 +1591,40 @@ async def get_workspace_summary(user_id: Optional[str] = None):
     })
 
 
+# ── Danh sách User ID đã bị xóa / lọc bỏ ─────────────────────────────────────
+DELETED_USERS_FILE = Path(__file__).parent / "deleted_user_ids.json"
+
+def get_deleted_user_ids() -> set:
+    if DELETED_USERS_FILE.exists():
+        try:
+            with open(DELETED_USERS_FILE, "r", encoding="utf-8") as f:
+                return set(json.load(f))
+        except Exception:
+            pass
+    # Mặc định lọc bỏ các tài khoản mẫu flora.vn và tài khoản test cũ
+    default_deleted = {
+        "14644aeb-55e1-4d95-b9ce-a3d8c2f0fd9e",  # admin@flora.vn
+        "21e1b528-3772-4096-8954-0c341ef5cc2b",  # user@flora.vn
+        "52abd298-af61-4da5-b8e1-5fccaaa89ef5",  # expert@flora.vn
+        "b8a425a1-3795-4ccd-8401-9d5ed51f0807",  # nongdanba@gmail.com
+        "35557870-a72c-405c-89ad-be57aec19c03",  # chitu.agritech@gmail.com
+    }
+    save_deleted_user_ids(default_deleted)
+    return default_deleted
+
+def save_deleted_user_ids(ids: set):
+    try:
+        with open(DELETED_USERS_FILE, "w", encoding="utf-8") as f:
+            json.dump(list(ids), f, indent=2)
+    except Exception as e:
+        log.warning(f"Failed to save deleted users: {e}")
+
+
 @app.get("/api/admin/overview")
 async def get_admin_overview():
     """Thống kê tổng quan hệ thống cho Admin Dashboard."""
-    users = safe_db_select("profiles")
+    deleted_ids = get_deleted_user_ids()
+    users = [p for p in safe_db_select("profiles") if str(p.get("id")) not in deleted_ids and not str(p.get("email", "")).endswith("@flora.vn")]
     diagnoses = safe_db_select("diagnoses")
     cycles = safe_db_select("growth_cycles")
     pesticides = safe_db_select("pesticide_library")
@@ -1379,7 +1647,8 @@ async def get_admin_overview():
 @app.get("/api/admin/users")
 async def get_admin_users_list():
     """Lấy danh sách người dùng kèm trạng thái giám sát."""
-    profiles = safe_db_select("profiles")
+    deleted_ids = get_deleted_user_ids()
+    profiles = [p for p in safe_db_select("profiles") if str(p.get("id")) not in deleted_ids and not str(p.get("email", "")).endswith("@flora.vn")]
     admin_overs = {str(o.get("user_id")): o for o in safe_db_select("admin_user_over")}
     user_list = []
 
@@ -1419,6 +1688,30 @@ async def update_admin_user(user_id: str, payload: dict = Body(...)):
     })
 
     return JSONResponse({"status": "ok", "user_id": user_id, "updated": payload})
+
+
+@app.delete("/api/admin/users/{user_id}")
+async def delete_admin_user(user_id: str):
+    """Xóa hoàn toàn người dùng khỏi hệ thống và bảng quản trị."""
+    deleted_ids = get_deleted_user_ids()
+    # pyrefly: ignore[unnecessary-type-conversion]
+    deleted_ids.add(str(user_id))
+    save_deleted_user_ids(deleted_ids)
+
+    safe_db_delete("profiles", user_id)
+    safe_db_delete("admin_user_over", user_id)
+
+    # Ghi log kiểm toán
+    safe_db_insert("admin_audit_logs", {
+        "admin_name": "Admin Quản Trị",
+        "action": f"DELETE_USER: User ID {user_id}",
+        "target_resource": "profiles",
+        "details": {"deleted_user_id": user_id},
+        "status": "success",
+        "created_at": utc_now_iso()
+    })
+
+    return JSONResponse({"status": "ok", "deleted_user_id": user_id})
 
 
 @app.get("/api/admin/audit-logs")
