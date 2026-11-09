@@ -161,7 +161,9 @@ log = logging.getLogger("agritech")
 
 # ── Disease Dictionary & Chatbot Knowledge Base ──────────────────────────────
 DISEASES_JSON_PATH = Path(__file__).parent.parent / "diseases.json"
-CHATBOT_KB_PATH = Path(__file__).parent / "chatbot_knowledge_base.json"
+CHATBOT_KB_PATH = Path(__file__).parent.parent / "chatbot" / "chatbot_knowledge_base.json"
+if not CHATBOT_KB_PATH.exists():
+    CHATBOT_KB_PATH = Path(__file__).parent / "chatbot_knowledge_base.json"
 if not CHATBOT_KB_PATH.exists():
     CHATBOT_KB_PATH = Path(__file__).parent.parent / "chatbot_knowledge_base.json"
 
