@@ -348,6 +348,20 @@ def safe_db_delete(table_name: str, record_id: str) -> bool:
     IN_MEMORY_STORES[table_name] = [r for r in store if r.get("id") != record_id]
     return True
 
+def safe_db_update(table_name: str, record_id: str, updates: Dict[str, Any]) -> bool:
+    if is_supabase_connected and supabase_client and record_id:
+        try:
+            supabase_client.table(table_name).update(updates).eq("id", record_id).execute()
+        except Exception as e:
+            log.warning(f"[Supabase Update Warning] Failed to update '{table_name}' id={record_id}: {e}")
+
+    store = IN_MEMORY_STORES.get(table_name, [])
+    for r in store:
+        if str(r.get("id")) == str(record_id):
+            r.update(updates)
+            break
+    return True
+
 
 # ==============================================================================
 # KHỐI 1: TIỀN XỬ LÝ ẢNH OPENCV & SUY LUẬN KÉP (YOLO / OPENCV LESION DETECTION)
@@ -1844,6 +1858,35 @@ def ensure_master_admin_seeded():
     else:
         master["role"] = "admin"
 
+    # Đảm bảo tài khoản người dùng Niko luôn sẵn sàng để Admin giám sát
+    niko = next((p for p in profiles if str(p.get("email", "")).strip().lower() == "niko0291995@gmail.com"), None)
+    if not niko:
+        safe_db_insert("profiles", {
+            "id": "usr-niko-farmer",
+            "email": "niko0291995@gmail.com",
+            "full_name": "Niko",
+            "display_name": "Niko",
+            "role": "user",
+            "password": "123456",
+            "status": "active",
+            "pronouns": "he/him",
+            "bio": "Bà con nông dân chuyên canh tác lúa Jasmine và cà chua bi hữu cơ nhà màng.",
+            "created_at": utc_now_iso()
+        })
+        safe_db_insert("admin_user_over", {
+            "id": "adm-over-niko",
+            "user_id": "usr-niko-farmer",
+            "username": "Niko",
+            "role": "user",
+            "password": "123456",
+            "status": "active",
+            "is_locked": False,
+            "total_diagnoses": 2,
+            "active_crops": 3,
+            "risk_level": "low",
+            "last_active_at": utc_now_iso()
+        })
+
 
 @app.get("/api/admin/users")
 async def get_admin_users_list():
@@ -1969,6 +2012,78 @@ async def admin_change_password(payload: dict = Body(...)):
     return JSONResponse({
         "status": "ok",
         "message": "Đã cập nhật mật khẩu mới cho Quản trị viên KyleZera thành công!"
+    })
+
+
+@app.post("/api/profile/update")
+async def update_user_profile(payload: dict = Body(...)):
+    """Cập nhật thông tin hồ sơ người dùng: display_name, pronouns, bio, avatar."""
+    email = str(payload.get("email") or "").strip().lower()
+    display_name = str(payload.get("display_name") or payload.get("name") or "").strip()
+    pronouns = str(payload.get("pronouns") or "").strip()
+    bio = str(payload.get("bio") or "").strip()
+    avatar = str(payload.get("avatar") or payload.get("avatar_url") or "").strip()
+
+    if not email:
+        raise HTTPException(status_code=400, detail="Email người dùng không hợp lệ.")
+    if not display_name:
+        raise HTTPException(status_code=400, detail="Tên hiển thị (Display Name) không được để trống.")
+
+    profiles = safe_db_select("profiles")
+    target = next((p for p in profiles if str(p.get("email", "")).strip().lower() == email), None)
+    if target:
+        target["full_name"] = display_name
+        target["display_name"] = display_name
+        target["pronouns"] = pronouns
+        target["bio"] = bio
+        if avatar:
+            target["avatar"] = avatar
+            target["avatar_url"] = avatar
+        safe_db_update("profiles", str(target.get("id")), {
+            "full_name": display_name,
+            "display_name": display_name,
+            "pronouns": pronouns,
+            "bio": bio,
+            **({"avatar": avatar, "avatar_url": avatar} if avatar else {})
+        })
+
+    if email == MASTER_ADMIN_EMAIL:
+        overs = safe_db_select("admin_user_over")
+        over = next((o for o in overs if o.get("user_id") == "adm-master-thanhdt" or o.get("username") == "KyleZera"), None)
+        if over:
+            over["username"] = display_name
+            over["display_name"] = display_name
+            over["pronouns"] = pronouns
+            over["bio"] = bio
+            if avatar:
+                over["avatar"] = avatar
+            safe_db_update("admin_user_over", str(over.get("id")), {
+                "username": display_name,
+                "display_name": display_name,
+                "pronouns": pronouns,
+                "bio": bio,
+                **({"avatar": avatar} if avatar else {})
+            })
+
+    # Ghi log kiểm toán
+    safe_db_insert("admin_audit_logs", {
+        "admin_name": display_name or email,
+        "action": f"UPDATE_PROFILE: {email}",
+        "target_resource": "profiles",
+        "details": {"display_name": display_name, "pronouns": pronouns, "bio_len": len(bio)},
+        "status": "success",
+        "created_at": utc_now_iso()
+    })
+
+    return JSONResponse({
+        "status": "ok",
+        "message": "Cập nhật hồ sơ cá nhân thành công!",
+        "profile": {
+            "email": email,
+            "display_name": display_name,
+            "pronouns": pronouns,
+            "bio": bio
+        }
     })
 
 

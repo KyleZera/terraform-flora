@@ -243,6 +243,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
+  overflow: hidden;
+  padding: 0;
   transition: all 0.2s;
 }
 
@@ -1005,3 +1007,291 @@ body {
   text-transform: uppercase;
   margin-top: 4px;
 }
+
+/* ── Login Success Transition Overlay & Effects ──────────────────────── */
+.login-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999999;
+  background: radial-gradient(circle at 50% 40%, #10261e 0%, #08140f 65%, #07110d 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  transform: scale(1);
+  transition: opacity 0.42s ease-out, transform 0.42s ease-out;
+  pointer-events: all;
+  will-change: opacity, transform;
+}
+
+.login-transition-overlay.fading-out {
+  opacity: 0;
+  transform: scale(1.025);
+  pointer-events: none;
+}
+
+.login-transition-content {
+  text-align: center;
+  max-width: 480px;
+  padding: 32px 24px;
+  position: relative;
+}
+
+.login-anim-icon-wrap {
+  width: 90px;
+  height: 90px;
+  margin: 0 auto 20px auto;
+  border-radius: 26px;
+  background: radial-gradient(circle, rgba(31, 214, 117, 0.35) 0%, rgba(16, 35, 27, 0.8) 100%);
+  border: 2px solid var(--neon);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 44px;
+  box-shadow: 0 0 35px rgba(31, 214, 117, 0.4), inset 0 0 15px rgba(31, 214, 117, 0.25);
+  animation: pulseEmblem 1.4s ease-in-out infinite alternate;
+  position: relative;
+}
+
+.login-anim-icon-wrap::before {
+  content: '';
+  position: absolute;
+  inset: -12px;
+  border-radius: 36px;
+  border: 1.5px dashed rgba(31, 214, 117, 0.4);
+  animation: spinSlow 12s linear infinite;
+}
+
+@keyframes pulseEmblem {
+  0% { transform: scale(0.96); box-shadow: 0 0 25px rgba(31, 214, 117, 0.3); }
+  100% { transform: scale(1.05); box-shadow: 0 0 50px rgba(31, 214, 117, 0.55); }
+}
+
+@keyframes spinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.login-anim-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--neon);
+  background: rgba(31, 214, 117, 0.15);
+  border: 1px solid var(--neon);
+  padding: 4px 14px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.login-anim-title {
+  font-size: 26px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  color: #fff;
+  margin: 0 0 8px 0;
+}
+
+.login-anim-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  margin-bottom: 24px;
+}
+
+.login-progress-track {
+  width: 260px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  margin: 0 auto;
+  overflow: hidden;
+  position: relative;
+}
+
+.login-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #10b981, #1fd675, #6ee7b7);
+  border-radius: 999px;
+  box-shadow: 0 0 12px #1fd675;
+  animation: chargeProgress 1.1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes chargeProgress {
+  0% { width: 0%; }
+  60% { width: 80%; }
+  100% { width: 100%; }
+}
+
+/* Hiệu ứng nền breathing sinh động cho auth page */
+.auth-fullscreen-page::before {
+  content: '';
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  width: 550px;
+  height: 550px;
+  background: radial-gradient(circle, rgba(31, 214, 117, 0.15) 0%, transparent 70%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  animation: breatheGlow 6s ease-in-out infinite alternate;
+  z-index: 0;
+}
+
+@keyframes breatheGlow {
+  0% { opacity: 0.5; transform: translate(-50%, -50%) scale(0.9); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+}
+
+/* ── User Profile Page & Edit Profile Modal ────────────────────────────── */
+.avatar-btn.active-avatar-ring {
+  box-shadow: 0 0 0 2px var(--neon), 0 0 18px rgba(31, 214, 117, 0.7);
+  border-color: #fff;
+  transform: scale(1.08);
+}
+
+.profile-cover-banner {
+  background: linear-gradient(135deg, #092015 0%, #103825 50%, #174d34 100%);
+  border-radius: 20px;
+  padding: 32px 28px;
+  border: 1px solid rgba(31, 214, 117, 0.25);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 22px;
+}
+
+.profile-cover-banner::after {
+  content: '';
+  position: absolute;
+  top: -60px;
+  right: -60px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(31, 214, 117, 0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.profile-avatar-big {
+  width: 82px;
+  height: 82px;
+  border-radius: 24px;
+  background: radial-gradient(circle at 35% 35%, #1fd675 0%, #0d3822 75%, #082115 100%);
+  border: 2px solid var(--neon);
+  box-shadow: 0 0 25px rgba(31, 214, 117, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  font-weight: 900;
+  color: #fff;
+  flex-shrink: 0;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease;
+}
+
+.profile-avatar-big:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 32px rgba(31, 214, 117, 0.7);
+}
+
+.profile-avatar-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 32, 18, 0.75);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  backdrop-filter: blur(2px);
+  z-index: 5;
+  letter-spacing: 0.3px;
+}
+
+.profile-avatar-big:hover .profile-avatar-overlay {
+  opacity: 1;
+}
+
+.profile-avatar-badge-btn {
+  position: absolute;
+  bottom: 0px;
+  right: 0px;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px 0 20px 0;
+  background: var(--neon);
+  color: #042414;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+  z-index: 6;
+  transition: transform 0.2s ease;
+}
+
+.profile-avatar-big:hover .profile-avatar-badge-btn {
+  transform: scale(1.1);
+}
+
+.profile-avatar-big.dragging {
+  border: 2px dashed var(--neon) !important;
+  box-shadow: 0 0 35px rgba(31, 214, 117, 0.95) !important;
+  transform: scale(1.08) !important;
+}
+
+.profile-avatar-big.dragging .profile-avatar-overlay {
+  opacity: 1 !important;
+  background: rgba(4, 32, 18, 0.92) !important;
+}
+
+.profile-avatar-drop-zone {
+  transition: all 0.22s ease;
+}
+
+.profile-avatar-drop-zone.dragging {
+  border: 1.5px dashed var(--neon) !important;
+  background: rgba(31, 214, 117, 0.15) !important;
+  transform: scale(1.015);
+  box-shadow: 0 0 20px rgba(31, 214, 117, 0.25);
+}
+
+.profile-pronouns-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--neon);
+  background: rgba(31, 214, 117, 0.14);
+  border: 1px solid rgba(31, 214, 117, 0.38);
+  padding: 3px 10px;
+  border-radius: 999px;
+  letter-spacing: 0.3px;
+}
+
+.profile-role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-dark);
+  color: var(--text-main);
+}
+
