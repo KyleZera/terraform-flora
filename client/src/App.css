@@ -653,7 +653,7 @@ body {
   border: 1px solid rgba(31, 214, 117, 0.25);
 }
 
-/* ── Image Comparison Box (Left: Input, Right: YOLO11) ────────── */
+/* ── Image Comparison Box (Left: Input, Right: YOLO26) ────────── */
 .image-compare-box {
   position: relative;
   border-radius: var(--radius-lg);

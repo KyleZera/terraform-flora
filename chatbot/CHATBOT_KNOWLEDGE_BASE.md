@@ -41,7 +41,7 @@ AgroPro áp dụng cơ chế phân loại ý định dựa trên mẫu câu (`pa
 | Tên Ý Định (Intent) | Mẫu Câu Kích Hoạt (`patterns`) | Mục Đích Phản Hồi |
 |---|---|---|
 | **`greetings`** | `hello`, `hi`, `hey`, `namaste`, `xin chào`, `chào bạn`, `alo`, `good morning`... | Chào mừng thân thiện, giới thiệu các chủ đề bot có thể giúp kèm nút bấm gợi ý nhanh (`quick_replies`). |
-| **`bot_identity`** | `bạn là ai`, `who are you`, `chức năng của bot`, `giới thiệu về bạn`... | Giới thiệu năng lực của AgroPro (Vision YOLO11, 26 bệnh PlantDoc, 4 chế độ phác đồ). |
+| **`bot_identity`** | `bạn là ai`, `who are you`, `chức năng của bot`, `giới thiệu về bạn`... | Giới thiệu năng lực của AgroPro (Vision YOLO26, 26 bệnh PlantDoc, 4 chế độ phác đồ). |
 | **`fertilizer_guide`**| `phân bón`, `bón phân thế nào`, `cách bón npk`, `bón lót`, `bón thúc`... | Hướng dẫn cân đối NPK, phân chuồng vi sinh, trung vi lượng Canxi-Bo. |
 | **`irrigation_guide`**| `tưới nước`, `tưới tiêu`, `tưới nhỏ giọt`, `độ ẩm đất`, `ngập úng`... | Hướng dẫn duy trì ẩm độ 65-75%, thời điểm tưới sáng sớm, kỹ thuật tưới nhỏ giọt. |
 | **`pesticide_safety`**| `nguyên tắc 4 đúng`, `thời gian cách ly`, `phi là gì`, `phối trộn thuốc`... | Hướng dẫn 4 đúng, đồ bảo hộ, thời gian cách ly (PHI) và an toàn pha chế. |

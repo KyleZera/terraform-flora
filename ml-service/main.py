@@ -1,9 +1,9 @@
 """
 AgriTech — ML Service Backend
-FastAPI + OpenCV + YOLO11 + Supabase PostgreSQL
+FastAPI + OpenCV + YOLO26 + Supabase PostgreSQL
 Architecture:
   - Signal Preprocessing: Bilateral Filter + CLAHE + PSNR calculation
-  - Dual Inference Engine: Ultralytics YOLO11 (yolo11n.pt / best.pt) OR OpenCV Lesion Detection Fallback
+  - Dual Inference Engine: Ultralytics YOLO26 (yolo26n.pt / best.pt) OR OpenCV Lesion Detection Fallback
   - Context-Based AI Prompting: Google Gemini API integration
   - 10 Clean Supabase PostgreSQL tables & Safe Offline Resilience
 """
@@ -92,7 +92,7 @@ def send_registration_welcome_email(recipient_email: str, recipient_name: str) -
           
           <div class="feature-card">
             <div style="font-weight: 700; color: #1fd675; margin-bottom: 8px;">CÁC CÔNG CỤ SẴN SÀNG PHỤC VỤ BẠN:</div>
-            <div class="feature-item">🔬 <strong>Chẩn Đoán Bệnh AI:</strong> Chụp và phân tích lá cây với YOLO11 + OpenCV trong tích tắc.</div>
+            <div class="feature-item">🔬 <strong>Chẩn Đoán Bệnh AI:</strong> Chụp và phân tích lá cây với YOLO26 + OpenCV trong tích tắc.</div>
             <div class="feature-item">💬 <strong>Cố Vấn AI AgroPro:</strong> Tra cứu phác đồ điều trị 4 đúng, kỹ thuật bón phân & tưới tiêu.</div>
             <div class="feature-item">🌱 <strong>Quản Lý Mùa Vụ:</strong> Theo dõi tiến độ sinh trưởng, lịch bón phân và nhật ký canh tác.</div>
             <div class="feature-item">🧪 <strong>Thư Viện BVTV:</strong> Tra cứu hơn 26 loại bệnh thực vật chuẩn hóa và danh mục hoạt chất an toàn.</div>
@@ -224,8 +224,8 @@ IN_MEMORY_STORES: Dict[str, List[Dict[str, Any]]] = {
             "id": "log-2",
             "admin_name": "Admin Hệ Thống",
             "action": "MODEL_LOAD",
-            "target_resource": "yolo11",
-            "details": {"model": "OpenCV Lesion Detector / YOLO11", "status": "ready"},
+            "target_resource": "yolo26",
+            "details": {"model": "OpenCV Lesion Detector / YOLO26", "status": "ready"},
             "status": "success",
             "created_at": utc_now_iso()
         }
@@ -337,21 +337,24 @@ if best_pt_file.exists():
     try:
         from ultralytics import YOLO
         YOLO_MODEL = YOLO(str(best_pt_file))
-        MODEL_STATUS = f"Ultralytics YOLO11 Custom ({MODEL_PATH})"
-        log.info(f"✅ Loaded Custom YOLO11 model: {best_pt_file}")
+        MODEL_STATUS = f"Ultralytics YOLO26 Custom ({MODEL_PATH})"
+        log.info(f"✅ Loaded Custom YOLO26 model: {best_pt_file}")
     except Exception as e:
         log.warning(f"Failed to load YOLO model: {e}")
         MODEL_STATUS = "OpenCV Lesion Detector (Fallback Mode)"
 else:
-    yolo11_file = Path(__file__).parent / "yolo11n.pt"
-    if yolo11_file.exists():
+    yolo26_file = Path(__file__).parent / "yolo26n.pt"
+    if not yolo26_file.exists():
+        yolo26_file = Path(__file__).parent.parent / "yolo26n.pt"
+
+    if yolo26_file.exists():
         try:
             from ultralytics import YOLO
-            YOLO_MODEL = YOLO(str(yolo11_file))
-            MODEL_STATUS = "Ultralytics YOLO11n (Active Engine)"
-            log.info(f"✅ Loaded YOLO11n engine: {yolo11_file}")
+            YOLO_MODEL = YOLO(str(yolo26_file))
+            MODEL_STATUS = "Ultralytics YOLO26n (Active Engine)"
+            log.info(f"✅ Loaded YOLO26n engine: {yolo26_file}")
         except Exception as e:
-            log.warning(f"Failed to load YOLO11n model: {e}")
+            log.warning(f"Failed to load YOLO26n model: {e}")
             MODEL_STATUS = "OpenCV Lesion Detector (Fallback Mode)"
     else:
         MODEL_STATUS = "OpenCV Lesion Detector (Fallback Mode)"
@@ -535,7 +538,7 @@ def get_disease_profile_info(raw_label: str) -> dict:
 # ==============================================================================
 app = FastAPI(
     title="AgriTech — ML Service",
-    description="Hệ thống AI Nông Nghiệp: Tiền xử lý OpenCV + Suy luận kép YOLO11/OpenCV + Supabase 10 Bảng Sạch",
+    description="Hệ thống AI Nông Nghiệp: Tiền xử lý OpenCV + Suy luận kép YOLO26/OpenCV + Supabase 10 Bảng Sạch",
     version="2.5.0",
     docs_url="/docs",
     redoc_url="/redoc"
@@ -582,7 +585,7 @@ async def diagnose(
     Trạm chẩn đoán bệnh cây AI linh hoạt:
     - Nhận ảnh qua Multipart UploadFile HOẶC chuỗi Base64 qua JSON/Form
     - Tiền xử lý OpenCV (Bilateral + CLAHE) và tính PSNR
-    - Chạy suy luận kép: YOLO11 (nếu có yolo11n.pt / best.pt) hoặc OpenCV Lesion Detection
+    - Chạy suy luận kép: YOLO26 (nếu có yolo26n.pt / best.pt) hoặc OpenCV Lesion Detection
     - Trả về Top-K predictions, confidence_breakdown, Bounding Box Base64
     - Lưu vào Supabase bảng diagnoses
     """
@@ -642,7 +645,7 @@ async def diagnose(
     img_preprocessed = preprocess_image(img_bgr)
     psnr_db = compute_psnr(img_bgr, img_preprocessed)
 
-    # 3. Suy luận kép: YOLO11 nếu có best.pt / yolo11n.pt, ngược lại dùng OpenCV Lesion Detector
+    # 3. Suy luận kép: YOLO26 nếu có best.pt / yolo26n.pt, ngược lại dùng OpenCV Lesion Detector
     if YOLO_MODEL is not None:
         try:
             results_any: Any = YOLO_MODEL.predict(source=img_preprocessed, conf=0.25, iou=0.45, verbose=False)

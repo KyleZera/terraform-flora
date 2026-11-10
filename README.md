@@ -3,7 +3,7 @@
 ## Hệ Thống Nông Nghiệp Thông Minh
 > Bản quyền thuộc về TLA Group
 
-> **AI-powered smart agriculture platform** — Plant disease detection using YOLO11 + OpenCV, full-stack React + FastAPI + Supabase. Chẩn đoán thông minh tích hợp Google Gemini API.
+> **AI-powered smart agriculture platform** — Plant disease detection using YOLO26 + OpenCV, full-stack React + FastAPI + Supabase. Chẩn đoán thông minh tích hợp Google Gemini API.
 
 ![Tech Stack](https://img.shields.io/badge/React-18-61DAFB?logo=react) ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python) ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase)
 
@@ -21,8 +21,8 @@
 │  │ (Canvas bbox) │  │                               │  │ Bilateral + CLAHE│ │
 │  └───────────────┘  │                               │  └────────────────┘  │
 │  ┌───────────────┐  │                               │  ┌────────────────┐  │
-│  │ Live API Mode │  │                               │  │  YOLO11 Infer  │  │
-│  │ (Real YOLO11) │  │                               │  │  result.plot() │  │
+│  │ Live API Mode │  │                               │  │  YOLO26 Infer  │  │
+│  │ (Real YOLO26) │  │                               │  │  result.plot() │  │
 │  └───────────────┘  │                               │  └────────────────┘  │
 └─────────────────────┘                               └──────────┬───────────┘
                                                                   │ INSERT
@@ -62,9 +62,9 @@ agritech/
 │   └── vite.config.js           # Vite config with API proxy to port 8000
 │
 ├── ml-service/                  # Python FastAPI Backend (Port 8000)
-│   ├── main.py                  # FastAPI app: YOLO11 + OpenCV + Gemini API + SMTP
+│   ├── main.py                  # FastAPI app: YOLO26 + OpenCV + Gemini API + SMTP
 │   ├── requirements.txt         # Python dependencies
-│   ├── yolo11n.pt               # Pretrained weights
+│   ├── yolo26n.pt               # Pretrained weights
 │   ├── deleted_user_ids.json    # Admin user management state
 │   └── .env.example             # Backend environment template
 │
@@ -147,24 +147,24 @@ SUPABASE_KEY=your-anon-key-here
 
 ### Using your trained model
 
-Place your trained YOLO11 model at `ml-service/best.pt`. The backend will auto-detect it.
+Place your trained YOLO26 model at `ml-service/best.pt`. The backend will auto-detect it.
 
 ### Fallback model
 
-If `best.pt` is not found, the backend falls back to `yolo11n.pt` / OpenCV Lesion Detector.
+If `best.pt` is not found, the backend falls back to `yolo26n.pt` / OpenCV Lesion Detector.
 
-### Training (PlantDoc 26 classes with YOLO11)
+### Training (PlantDoc 26 classes with YOLO26)
 
 ```bash
 source ml-service/.venv/bin/activate
 yolo train \
-  model=yolo11n.pt \
+  model=yolo26n.pt \
   data=path/to/plantdoc.yaml \
   epochs=100 \
   imgsz=640 \
   batch=16 \
-  name=terraform_flora_yolo11
-# → Best weights saved at: runs/detect/terraform_flora_yolo11/weights/best.pt
+  name=agritech_yolo26
+# → Best weights saved at: runs/detect/agritech_yolo26/weights/best.pt
 # Copy to: ml-service/best.pt
 ```
 
@@ -197,8 +197,8 @@ python ai-pipeline/eda_statistics.py \
 | Feature | Description |
 |---------|-------------|
 | **Mock UI Mode** | Canvas-based bbox drawing — works offline, no backend needed |
-| **Live API Mode** | Real YOLO11 inference via POST /api/predict |
-| **Side-by-side comparison** | Original input ↔ YOLO11 annotated result |
+| **Live API Mode** | Real YOLO26 inference via POST /api/predict |
+| **Side-by-side comparison** | Original input ↔ YOLO26 annotated result |
 | **11 Pages** | Home, Diagnose, Chatbot, Growth, Recommend, Pesticide, Community, Library, Shop, User, Admin |
 | **3 Languages** | Vietnamese 🇻🇳, English 🇬🇧, Japanese 🇯🇵 |
 | **17 offline assets** | All images base64-encoded — works without internet |
@@ -251,7 +251,7 @@ python ai-pipeline/eda_statistics.py \
 
 ## 🌿 Disease Classes (26)
 
-The YOLO11 model is trained on 26 plant disease classes from the PlantDoc dataset:
+The YOLO26 model is trained on 26 plant disease classes from the PlantDoc dataset:
 
 | # | Class | Vietnamese Name |
 |---|-------|----------------|
