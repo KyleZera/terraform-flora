@@ -176,6 +176,11 @@ export default function App() {
 
   // ── Module 8: Admin States ────────────────────────────────────────────────
   const [adminTab, setAdminTab] = useState('overview');
+  const [activeModelInfo, setActiveModelInfo] = useState({
+    active_model: "Ultralytics YOLO26n",
+    has_custom_model: false,
+    active_model_path: ""
+  });
   const [usersList, setUsersList] = useState(() => {
     try {
       const saved = localStorage.getItem('agritech_users');
@@ -228,6 +233,29 @@ export default function App() {
     }
   };
 
+  // ── Reload AI Model Handler ───────────────────────────────────────────────
+  const handleReloadModel = async () => {
+    try {
+      showToast("🔍 Đang quét tìm file trained model (best.pt)...");
+      const res = await fetch(`${API_BASE_URL}/api/ai/reload-model`, { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setActiveModelInfo({
+          active_model: data.active_model,
+          has_custom_model: !!data.has_custom_model,
+          active_model_path: data.model_path
+        });
+        if (data.has_custom_model) {
+          showToast(`🎯 Đã phát hiện và kích hoạt mô hình riêng: ${data.active_model}`);
+        } else {
+          showToast(`✅ Đang hoạt động với mô hình nền: ${data.active_model}`);
+        }
+      }
+    } catch {
+      showToast("Lỗi kết nối máy chủ AI khi quét mô hình.");
+    }
+  };
+
   // ── Check API Health on Mount ──────────────────────────────────────────────
   useEffect(() => {
     const checkApi = async () => {
@@ -235,6 +263,14 @@ export default function App() {
         const res = await fetch(`${API_BASE_URL}/api/health`, { method: 'GET' });
         if (res.ok) {
           setApiOnline(true);
+          const data = await res.json();
+          if (data && data.active_model) {
+            setActiveModelInfo({
+              active_model: data.active_model,
+              has_custom_model: !!data.has_custom_model,
+              active_model_path: data.active_model_path
+            });
+          }
           fetchAdminUsers();
         } else {
           setApiOnline(false);
@@ -571,10 +607,22 @@ export default function App() {
                 Tải lên ảnh lá cây để phát hiện bệnh, khoanh vùng thương tổn và nhận phác đồ điều trị lâm sàng.
               </p>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18, background: 'rgba(255,255,255,0.03)', padding: '10px 14px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)' }}>
-                <div style={{ fontSize: 13, color: 'var(--text-light)' }}>
-                  🤖 <strong>AI tự động nhận diện:</strong> Vui lòng tải lên ảnh chụp lá cây của bạn để mô hình tiến hành phát hiện và khoanh vùng bệnh.
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18, background: 'rgba(255,255,255,0.03)', padding: '10px 14px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-light)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span>🤖 <strong>Động cơ AI:</strong></span>
+                  <span style={{ fontSize: 11.5, padding: '3px 9px', borderRadius: 999, background: activeModelInfo.has_custom_model ? 'rgba(31, 214, 117, 0.15)' : 'rgba(255, 255, 255, 0.05)', border: `1px solid ${activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--border-dark)'}`, color: activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--text-muted)' }}>
+                    {activeModelInfo.has_custom_model ? '🎯 Model riêng (best.pt)' : '📦 Model nền (YOLO26n)'}: {activeModelInfo.active_model}
+                  </span>
                 </div>
+                <button
+                  type="button"
+                  className="btn-dark"
+                  style={{ fontSize: 11, padding: '4px 10px', borderRadius: 999 }}
+                  onClick={handleReloadModel}
+                  title="Tự động quét nạp lại khi bạn vừa thả file best.pt mới vào thư mục ml-service"
+                >
+                  🔄 Quét lại Model
+                </button>
               </div>
 
               <div className="grid-2" style={{ gap: 20, alignItems: 'start' }}>

@@ -328,41 +328,105 @@ def safe_db_delete(table_name: str, record_id: str) -> bool:
 # KHỐI 1: TIỀN XỬ LÝ ẢNH OPENCV & SUY LUẬN KÉP (YOLO / OPENCV LESION DETECTION)
 # ==============================================================================
 
-# Kiểm tra sự tồn tại của file best.pt trong ml-service/
-best_pt_file = Path(__file__).parent / MODEL_PATH
+# ==============================================================================
+# HỆ THỐNG QUẢN LÝ VÀ TỰ ĐỘNG PHÁT HIỆN MÔ HÌNH YOLO26 (SMART MODEL AUTO-LOADER)
+# ==============================================================================
 YOLO_MODEL = None
-MODEL_STATUS = ""
+MODEL_STATUS = "Initializing..."
+LAST_LOADED_MODEL_PATH: Optional[str] = None
+LAST_LOADED_MODEL_MTIME: float = 0.0
 
-if best_pt_file.exists():
-    try:
-        from ultralytics import YOLO
-        YOLO_MODEL = YOLO(str(best_pt_file))
-        if best_pt_file.name == "best.pt":
-            MODEL_STATUS = f"Ultralytics YOLO26 Custom ({MODEL_PATH})"
-            log.info(f"✅ Loaded Custom YOLO26 model: {best_pt_file}")
-        else:
-            MODEL_STATUS = "Ultralytics YOLO26n (Active Engine)"
-            log.info(f"✅ Loaded YOLO26n engine: {best_pt_file}")
-    except Exception as e:
-        log.warning(f"Failed to load YOLO model: {e}")
-        MODEL_STATUS = "OpenCV Lesion Detector (Fallback Mode)"
-else:
-    yolo26_file = Path(__file__).parent / "yolo26n.pt"
-    if not yolo26_file.exists():
-        yolo26_file = Path(__file__).parent.parent / "yolo26n.pt"
+def find_best_available_model_path() -> Optional[Path]:
+    """
+    Tự động quét và tìm kiếm file trọng số mô hình YOLO26 tốt nhất theo thứ tự ưu tiên:
+    1. ml-service/best.pt (Mô hình huấn luyện riêng được ưu tiên cao nhất)
+    2. best.pt (thư mục gốc)
+    3. ml-service/weights/best.pt
+    4. runs/train/**/weights/best.pt (kết quả train vừa xong)
+    5. Đường dẫn cấu hình trong biến môi trường MODEL_PATH (nếu tồn tại)
+    6. ml-service/yolo26n.pt (Mô hình nền tảng mặc định)
+    7. yolo26n.pt (ở thư mục gốc)
+    """
+    base_dir = Path(__file__).parent
+    root_dir = base_dir.parent
 
-    if yolo26_file.exists():
+    # 1. Các vị trí ưu tiên cho mô hình huấn luyện riêng (Custom Trained best.pt)
+    custom_candidates = [
+        base_dir / "best.pt",
+        root_dir / "best.pt",
+        base_dir / "weights" / "best.pt",
+        root_dir / "weights" / "best.pt",
+        base_dir / MODEL_PATH if MODEL_PATH and MODEL_PATH != "yolo26n.pt" else None,
+        root_dir / MODEL_PATH if MODEL_PATH and MODEL_PATH != "yolo26n.pt" else None,
+    ]
+
+    # Quét thêm thư mục runs/train nếu user vừa train xong
+    runs_dir = root_dir / "runs" / "train"
+    if runs_dir.exists():
+        for p in runs_dir.glob("**/weights/best.pt"):
+            custom_candidates.append(p)
+
+    for cand in custom_candidates:
+        if cand and cand.exists() and cand.is_file():
+            return cand
+
+    # 2. Các vị trí mô hình nền tảng (Foundation model yolo26n.pt)
+    foundation_candidates = [
+        base_dir / "yolo26n.pt",
+        root_dir / "yolo26n.pt",
+        base_dir / "weights" / "yolo26n.pt",
+    ]
+    for cand in foundation_candidates:
+        if cand and cand.exists() and cand.is_file():
+            return cand
+
+    return None
+
+
+def get_active_yolo_model() -> Any:
+    """
+    Trả về instance YOLO_MODEL đang hoạt động.
+    Tự động phát hiện khi người dùng thêm/cập nhật file 'best.pt' mới và hot-reload ngay lập tức!
+    """
+    global YOLO_MODEL, MODEL_STATUS, LAST_LOADED_MODEL_PATH, LAST_LOADED_MODEL_MTIME
+
+    best_candidate = find_best_available_model_path()
+
+    if not best_candidate:
+        YOLO_MODEL = None
+        MODEL_STATUS = "OpenCV Lesion Detector (Fallback Mode — No weights found)"
+        return None
+
+    candidate_str = str(best_candidate.resolve())
+    current_mtime = best_candidate.stat().st_mtime
+
+    # Nếu mô hình chưa nạp HOẶC phát hiện file mới/vừa được ghi đè -> Hot Reload ngay!
+    if YOLO_MODEL is None or candidate_str != LAST_LOADED_MODEL_PATH or current_mtime > LAST_LOADED_MODEL_MTIME:
         try:
             from ultralytics import YOLO
-            YOLO_MODEL = YOLO(str(yolo26_file))
-            MODEL_STATUS = "Ultralytics YOLO26n (Active Engine)"
-            log.info(f"✅ Loaded YOLO26n engine: {yolo26_file}")
+            log.info(f"🔄 Đang nạp mô hình AI từ: {best_candidate}...")
+            loaded_model = YOLO(candidate_str)
+            YOLO_MODEL = loaded_model
+            LAST_LOADED_MODEL_PATH = candidate_str
+            LAST_LOADED_MODEL_MTIME = current_mtime
+
+            num_classes = len(getattr(loaded_model, "names", {}))
+            if best_candidate.name == "best.pt" or "train" in candidate_str or num_classes == 26:
+                MODEL_STATUS = f"Ultralytics YOLO26 Custom Trained ({best_candidate.name} — {num_classes} classes)"
+                log.info(f"🎯 ĐÃ KÍCH HOẠT THÀNH CÔNG MÔ HÌNH HUẤN LUYỆN RIÊNG: {best_candidate} ({num_classes} lớp bệnh)!")
+            else:
+                MODEL_STATUS = f"Ultralytics YOLO26n Foundation ({best_candidate.name})"
+                log.info(f"✅ Đã kích hoạt mô hình nền YOLO26: {best_candidate}")
+
         except Exception as e:
-            log.warning(f"Failed to load YOLO26n model: {e}")
-            MODEL_STATUS = "OpenCV Lesion Detector (Fallback Mode)"
-    else:
-        MODEL_STATUS = "OpenCV Lesion Detector (Fallback Mode)"
-        log.info(f"ℹ️ {MODEL_PATH} not found — Active engine: {MODEL_STATUS}")
+            log.warning(f"⚠️ Lỗi khi nạp mô hình từ {best_candidate}: {e}. Chuyển sang chế độ OpenCV Lesion Detector.")
+            if YOLO_MODEL is None:
+                MODEL_STATUS = "OpenCV Lesion Detector (Fallback Mode)"
+
+    return YOLO_MODEL
+
+# Nạp khởi tạo mô hình lần đầu khi khởi động
+get_active_yolo_model()
 
 
 def preprocess_image(img: np.ndarray) -> np.ndarray:
@@ -563,17 +627,34 @@ app.add_middleware(
 @app.get("/api/health")
 async def health():
     """Kiểm tra trạng thái FastAPI, tên model đang chạy và kết nối Supabase."""
+    get_active_yolo_model()
     return {
         "status": "online",
         "service": "AgriTech",
         "version": "2.5.0",
         "active_model": MODEL_STATUS,
         "active_engine": MODEL_STATUS,
+        "active_model_path": LAST_LOADED_MODEL_PATH,
+        "has_custom_model": "Custom Trained" in MODEL_STATUS,
         "supabase_status": "Connected" if is_supabase_connected else "Offline Fallback",
         "supabase_connected": is_supabase_connected,
         "server_timestamp": utc_now_iso(),
         "registered_clean_tables": len(CLEAN_TABLES)
     }
+
+
+@app.post("/api/ai/reload-model")
+async def reload_model():
+    """Kích hoạt quét và nạp lại mô hình AI ngay lập tức khi người dùng thêm file best.pt mới."""
+    global LAST_LOADED_MODEL_MTIME
+    LAST_LOADED_MODEL_MTIME = 0.0  # Reset để ép nạp lại ngay
+    get_active_yolo_model()
+    return JSONResponse({
+        "status": "ok",
+        "active_model": MODEL_STATUS,
+        "model_path": LAST_LOADED_MODEL_PATH,
+        "has_custom_model": "Custom Trained" in MODEL_STATUS
+    })
 
 
 # ==============================================================================
@@ -649,10 +730,11 @@ async def diagnose(
     img_preprocessed = preprocess_image(img_bgr)
     psnr_db = compute_psnr(img_bgr, img_preprocessed)
 
-    # 3. Suy luận kép: YOLO26 nếu có best.pt / yolo26n.pt, ngược lại dùng OpenCV Lesion Detector
-    if YOLO_MODEL is not None:
+    # 3. Suy luận kép: Tự động dùng custom best.pt nếu có, hoặc yolo26n.pt, hoặc OpenCV
+    active_yolo = get_active_yolo_model()
+    if active_yolo is not None:
         try:
-            results_any: Any = YOLO_MODEL.predict(source=img_preprocessed, conf=0.25, iou=0.45, verbose=False)
+            results_any: Any = active_yolo.predict(source=img_preprocessed, conf=0.25, iou=0.45, verbose=False)
             results_list = list(results_any) if not isinstance(results_any, list) else results_any
             res: Any = results_list[0]
             annotated_img = res.plot(line_width=2)
