@@ -3,6 +3,7 @@ import './App.css';
 import localDiseasesData from './diseases.json';
 
 const API_BASE_URL = "http://127.0.0.1:8000";
+const MASTER_ADMIN_EMAIL = "thanhdt.243@gmail.com";
 
 // ── Multi-language dictionary ────────────────────────────────────────────────
 const I18N = {
@@ -33,6 +34,8 @@ const I18N = {
     btnAdvisor: "MỞ CỐ VẤN AI ✦",
     btnUser: "VÀO TRANG NGƯỜI DÙNG ♙",
     btnAdmin: "MỞ ADMIN ⊞",
+    authLogin: "ĐĂNG NHẬP",
+    authLogout: "ĐĂNG XUẤT",
   },
   en: {
     brandSubtitle: "SMART AGRI OPERATING SYSTEM",
@@ -61,6 +64,8 @@ const I18N = {
     btnAdvisor: "OPEN AI ADVISOR ✦",
     btnUser: "USER WORKSPACE ♙",
     btnAdmin: "OPEN ADMIN ⊞",
+    authLogin: "LOGIN",
+    authLogout: "LOGOUT",
   },
   jp: {
     brandSubtitle: "スマート農業OS",
@@ -89,6 +94,8 @@ const I18N = {
     btnAdvisor: "AIアドバイザー ✦",
     btnUser: "ユーザー画面 ♙",
     btnAdmin: "管理者画面 ⊞",
+    authLogin: "ログイン",
+    authLogout: "ログアウト",
   }
 };
 
@@ -100,16 +107,40 @@ export default function App() {
   const [apiOnline, setApiOnline] = useState(false);
   const [toast, setToast] = useState(null);
 
-  // User Profile & Auth Modal
-  const [user, setUser] = useState({
-    name: "admin",
-    email: "admin@email.com",
-    role: "Admin",
-    loggedIn: true,
+  // User Profile & Auth (Chỉ duy nhất thanhdt.243@gmail.com là Master Admin: KyleZera)
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('agritech_current_user');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.email && parsed.loggedIn) {
+          const isMaster = (parsed.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+          const userObj = {
+            ...parsed,
+            name: isMaster ? 'KyleZera' : (parsed.name || 'Người dùng'),
+            role: isMaster ? 'Admin' : 'User',
+            loggedIn: true,
+          };
+          if (isMaster) {
+            try { localStorage.setItem('agritech_current_user', JSON.stringify(userObj)); } catch { }
+          }
+          return userObj;
+        }
+      }
+    } catch { }
+    // Mặc định chưa đăng nhập -> Cần đăng nhập để vào ứng dụng
+    return {
+      name: "",
+      email: "",
+      role: "Guest",
+      loggedIn: false,
+    };
   });
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authTab, setAuthTab] = useState('login');
-  const [authForm, setAuthForm] = useState({ name: '', email: 'admin@email.com', pass: '123456' });
+  const [authForm, setAuthForm] = useState({ name: '', email: '', pass: '' });
+  const [authError, setAuthError] = useState(null);
+  const [authLoading, setAuthLoading] = useState(false);
 
   // ── Module 1: AI Vision Scanner ────────────────────────────────────────────
   const [selectedFile, setSelectedFile] = useState(null);
@@ -186,13 +217,32 @@ export default function App() {
       const saved = localStorage.getItem('agritech_users');
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          return parsed.filter(u => u && u.email && !u.email.includes('@flora.vn') && u.email !== 'nongdanba@gmail.com' && u.email !== 'chitu.agritech@gmail.com');
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const list = parsed.map(u => ({
+            ...u,
+            name: (u.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL ? 'KyleZera' : (u.name || u.email),
+            role: (u.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL ? 'Admin' : ((u.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User'),
+            is_master_admin: (u.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL
+          })).filter(u => u && u.email && !u.email.includes('@flora.vn') && u.email !== 'nongdanba@gmail.com' && u.email !== 'chitu.agritech@gmail.com');
+
+          if (!list.some(u => u.is_master_admin)) {
+            list.unshift({ id: 'usr-master', name: 'KyleZera', email: MASTER_ADMIN_EMAIL, role: 'Admin', status: 'Hoạt động', is_master_admin: true });
+          }
+          return list;
         }
       }
-    } catch {}
-    return [];
+    } catch { }
+    return [
+      { id: 'usr-master', name: 'KyleZera', email: MASTER_ADMIN_EMAIL, role: 'Admin', status: 'Hoạt động', is_master_admin: true }
+    ];
   });
+
+  // ── Admin Account Settings & Audit Logs States ────────────────────────────
+  const [adminNewPass, setAdminNewPass] = useState('');
+  const [adminConfirmPass, setAdminConfirmPass] = useState('');
+  const [showAdminPass, setShowAdminPass] = useState(false);
+  const [adminPassLoading, setAdminPassLoading] = useState(false);
+  const [auditLogs, setAuditLogs] = useState([]);
 
   const t = I18N[lang] || I18N.vi;
 
@@ -217,19 +267,93 @@ export default function App() {
       if (res.ok) {
         const data = await res.json();
         if (data && Array.isArray(data.users)) {
-          const mapped = data.users.map(u => ({
-            id: u.id,
-            name: u.name || u.full_name || u.email,
-            email: u.email,
-            role: (u.role || '').toLowerCase() === 'admin' ? 'Admin' : ((u.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User'),
-            status: u.is_locked || u.status === 'inactive' || u.status === 'Đã khóa' ? 'Đã khóa' : 'Hoạt động'
-          }));
+          let mapped = data.users.map(u => {
+            const isMaster = (u.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+            return {
+              id: u.id,
+              name: isMaster ? 'KyleZera' : (u.name || u.full_name || u.email),
+              email: u.email,
+              role: isMaster ? 'Admin' : ((u.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User'),
+              status: u.is_locked || u.status === 'inactive' || u.status === 'Đã khóa' ? 'Đã khóa' : 'Hoạt động',
+              is_master_admin: isMaster
+            };
+          });
+
+          // Luôn đảm bảo Quản trị viên tối cao KyleZera đứng đầu danh sách
+          if (!mapped.some(u => u.is_master_admin)) {
+            mapped.unshift({
+              id: 'adm-master-thanhdt',
+              name: 'KyleZera',
+              email: MASTER_ADMIN_EMAIL,
+              role: 'Admin',
+              status: 'Hoạt động',
+              is_master_admin: true
+            });
+          }
+
           setUsersList(mapped);
-          try { localStorage.setItem('agritech_users', JSON.stringify(mapped)); } catch {}
+          try { localStorage.setItem('agritech_users', JSON.stringify(mapped)); } catch { }
+
+          // Tự động đồng bộ tên KyleZera cho Master Admin
+          setUser(prev => {
+            if ((prev.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL && prev.name !== 'KyleZera') {
+              const updated = { ...prev, name: 'KyleZera', role: 'Admin' };
+              try { localStorage.setItem('agritech_current_user', JSON.stringify(updated)); } catch { }
+              return updated;
+            }
+            return prev;
+          });
         }
       }
     } catch (err) {
       console.log("Could not fetch admin users:", err);
+    }
+  };
+
+  // ── Fetch Admin Audit Logs ────────────────────────────────────────────────
+  const fetchAuditLogs = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/audit-logs`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.audit_logs)) {
+          setAuditLogs(data.audit_logs);
+        }
+      }
+    } catch {}
+  };
+
+  // ── Handle Change Admin Password (KyleZera) ───────────────────────────────
+  const handleChangeAdminPassword = async (e) => {
+    e.preventDefault();
+    if (!adminNewPass || adminNewPass.trim().length < 4) {
+      showToast("Mật khẩu mới phải có tối thiểu 4 ký tự.");
+      return;
+    }
+    if (adminNewPass !== adminConfirmPass) {
+      showToast("Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại!");
+      return;
+    }
+    setAdminPassLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/admin/change-password`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_password: adminNewPass.trim() })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        showToast("✅ Đã cập nhật mật khẩu mới cho Quản trị viên KyleZera thành công!");
+        setAdminNewPass('');
+        setAdminConfirmPass('');
+        fetchAuditLogs();
+      } else {
+        showToast(data.detail || "Không thể cập nhật mật khẩu. Vui lòng thử lại!");
+      }
+    } catch (err) {
+      showToast("Lỗi kết nối máy chủ khi cập nhật mật khẩu.");
+    } finally {
+      setAdminPassLoading(false);
     }
   };
 
@@ -287,22 +411,27 @@ export default function App() {
   useEffect(() => {
     if (currentPage === 'admin') {
       fetchAdminUsers();
+      fetchAuditLogs();
     }
   }, [currentPage]);
 
   // ── Admin User Update Handlers ─────────────────────────────────────────────
   const handleUpdateUserStatus = async (userObj) => {
+    if ((userObj.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL) {
+      showToast("Không thể khóa tài khoản của Quản trị viên tối cao!");
+      return;
+    }
     const newStatus = userObj.status === 'Đã khóa' ? 'Hoạt động' : 'Đã khóa';
     const updated = usersList.map(x => x.id === userObj.id ? { ...x, status: newStatus } : x);
     setUsersList(updated);
-    try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch {}
+    try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch { }
     showToast(`Cập nhật trạng thái ${userObj.name}: ${newStatus}`);
 
     try {
       await fetch(`${API_BASE_URL}/api/admin/users/${userObj.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: "TOGGLE_STATUS", status: newStatus === 'Đã khóa' ? 'inactive' : 'active' })
+        body: JSON.stringify({ action: "TOGGLE_STATUS", status: newStatus === 'Đã khóa' ? 'inactive' : 'active', is_locked: newStatus === 'Đã khóa' })
       });
     } catch (e) {
       console.log("Error updating user status:", e);
@@ -310,9 +439,17 @@ export default function App() {
   };
 
   const handleUpdateUserRole = async (userObj, newRole) => {
+    if ((userObj.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL) {
+      showToast("Không thể thay đổi vai trò của Quản trị viên tối cao!");
+      return;
+    }
+    if (newRole === 'Admin') {
+      showToast(`Chỉ có ${MASTER_ADMIN_EMAIL} mới là Quản trị viên duy nhất của hệ thống!`);
+      return;
+    }
     const updated = usersList.map(x => x.id === userObj.id ? { ...x, role: newRole } : x);
     setUsersList(updated);
-    try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch {}
+    try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch { }
     showToast(`Đã đổi vai trò của ${userObj.name} thành ${newRole}`);
 
     try {
@@ -327,13 +464,17 @@ export default function App() {
   };
 
   const handleDeleteUser = async (userObj) => {
+    if ((userObj.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL) {
+      showToast("Không thể xóa tài khoản của Quản trị viên tối cao!");
+      return;
+    }
     const displayName = userObj.name || userObj.email || "người dùng";
     if (!window.confirm(`Bạn có chắc chắn muốn xóa tài khoản "${displayName}" không?`)) {
       return;
     }
     const updated = usersList.filter(x => x.id !== userObj.id);
     setUsersList(updated);
-    try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch {}
+    try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch { }
     showToast(`Đã xóa tài khoản: ${displayName}`);
 
     try {
@@ -348,20 +489,37 @@ export default function App() {
   // ── Handle Auth Register / Login ───────────────────────────────────────────
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
+    setAuthError(null);
     const isRegister = authTab === 'register';
     const endpoint = isRegister ? `${API_BASE_URL}/api/auth/register` : `${API_BASE_URL}/api/auth/login`;
-    const payload = {
-      email: authForm.email,
-      name: authForm.name || authForm.email.split('@')[0],
-      role: isRegister ? 'user' : (authForm.email.includes('admin') ? 'admin' : 'user')
-    };
+    const cleanEmail = (authForm.email || '').trim().toLowerCase();
+    const cleanPass = (authForm.pass || '').trim();
+    const cleanName = (authForm.name || '').trim();
 
-    let newUserData = {
-      id: String(Date.now()),
-      name: payload.name,
-      email: payload.email,
-      role: payload.role === 'admin' ? 'Admin' : 'User',
-      status: 'Hoạt động'
+    if (!cleanEmail) {
+      setAuthError("Vui lòng nhập địa chỉ email.");
+      return;
+    }
+    if (!cleanPass) {
+      setAuthError("Vui lòng nhập mật khẩu.");
+      return;
+    }
+    if (isRegister && !cleanName) {
+      setAuthError("Vui lòng nhập họ và tên của bạn.");
+      return;
+    }
+    if (isRegister && cleanPass.length < 4) {
+      setAuthError("Mật khẩu đăng ký phải có tối thiểu 4 ký tự.");
+      return;
+    }
+
+    setAuthLoading(true);
+    const isMaster = cleanEmail === MASTER_ADMIN_EMAIL;
+    const payload = {
+      email: cleanEmail,
+      password: cleanPass,
+      name: isRegister ? cleanName : (isMaster ? 'KyleZera' : (cleanName || cleanEmail.split('@')[0])),
+      role: isMaster ? 'admin' : 'user'
     };
 
     try {
@@ -370,40 +528,106 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      if (res.ok) {
-        const data = await res.json();
-        const resUser = data.user || {};
-        newUserData = {
-          id: resUser.id || newUserData.id,
-          name: resUser.full_name || resUser.name || newUserData.name,
-          email: resUser.email || newUserData.email,
-          role: (resUser.role || '').toLowerCase() === 'admin' ? 'Admin' : 'User',
-          status: 'Hoạt động'
-        };
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        const errMsg = errData.detail || errData.message || (isRegister
+          ? "Đăng ký không thành công. Vui lòng kiểm tra lại thông tin!"
+          : "Có thể sai tài khoản hoặc mật khẩu. Vui lòng kiểm tra lại!");
+        setAuthError(errMsg);
+        showToast(errMsg);
+        setAuthLoading(false);
+        return; // DỪNG LẠI, TUYỆT ĐỐI KHÔNG ĐĂNG NHẬP
       }
+
+      const data = await res.json();
+      const resUser = data.user || {};
+      const finalIsMaster = (resUser.email || cleanEmail).trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+      const finalUser = {
+        id: resUser.id || (finalIsMaster ? 'usr-master' : String(Date.now())),
+        name: finalIsMaster ? 'KyleZera' : (resUser.full_name || resUser.name || payload.name),
+        email: resUser.email || cleanEmail,
+        role: finalIsMaster ? 'Admin' : 'User',
+        status: 'Hoạt động',
+        is_master_admin: finalIsMaster,
+        loggedIn: true
+      };
+
+      // 1. Cập nhật thông tin đăng nhập người dùng hiện tại
+      setUser(finalUser);
+      try { localStorage.setItem('agritech_current_user', JSON.stringify(finalUser)); } catch { }
+
+      // 2. Thêm ngay vào usersList ở phía client để hiển thị trên bảng Admin
+      setUsersList(prev => {
+        const exists = prev.some(u => (u.email || '').trim().toLowerCase() === finalUser.email);
+        const updated = exists
+          ? prev.map(u => (u.email || '').trim().toLowerCase() === finalUser.email ? { ...u, ...finalUser } : u)
+          : [finalUser, ...prev];
+        try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch { }
+        return updated;
+      });
+
+      // 3. Tải lại danh sách mới nhất từ Backend Supabase
+      setTimeout(fetchAdminUsers, 400);
+
+      setAuthModalOpen(false);
+      setAuthForm({ name: '', email: '', pass: '' });
+      setAuthError(null);
+      showToast(isRegister
+        ? `Đăng ký thành công! Đã gửi thông báo đến email ${finalUser.email} và kích hoạt tài khoản.`
+        : `Đăng nhập thành công! Xin chào ${finalUser.name}`);
     } catch (err) {
       console.log("Auth API error:", err);
+      const netMsg = "Có thể sai tài khoản hoặc mật khẩu, hoặc máy chủ không phản hồi. Vui lòng thử lại!";
+      setAuthError(netMsg);
+      showToast(netMsg);
+    } finally {
+      setAuthLoading(false);
     }
+  };
 
-    // 1. Cập nhật thông tin đăng nhập người dùng hiện tại
-    setUser({ ...newUserData, loggedIn: true });
-
-    // 2. Thêm ngay vào usersList ở phía client để người dùng thấy ngay trên bảng Admin
-    setUsersList(prev => {
-      const exists = prev.some(u => u.email === newUserData.email);
-      const updated = exists
-        ? prev.map(u => u.email === newUserData.email ? { ...u, ...newUserData } : u)
-        : [newUserData, ...prev];
-      try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch {}
-      return updated;
+  // ── Handle Logout ─────────────────────────────────────────────────────────
+  const handleLogout = () => {
+    try {
+      localStorage.removeItem('agritech_current_user');
+    } catch { }
+    setUser({
+      name: "",
+      email: "",
+      role: "Guest",
+      loggedIn: false,
     });
-
-    // 3. Tải lại danh sách mới nhất từ Backend Supabase
-    setTimeout(fetchAdminUsers, 400);
-
-    setAuthModalOpen(false);
     setAuthForm({ name: '', email: '', pass: '' });
-    showToast(isRegister ? `Đăng ký thành công! Đã gửi thông báo đến email ${newUserData.email} và đồng bộ vào bảng Admin.` : `Đăng nhập thành công! Xin chào ${newUserData.name}`);
+    setAuthError(null);
+    setAuthModalOpen(false);
+    showToast("Đã đăng xuất khỏi hệ thống!");
+    navigate('overview');
+  };
+
+  // ── Handle Quick Admin Login (KyleZera) ───────────────────────────────────
+  const handleQuickAdminLogin = async () => {
+    setAuthLoading(true);
+    setAuthError(null);
+    const adminUser = {
+      id: 'usr-master',
+      name: 'KyleZera',
+      email: MASTER_ADMIN_EMAIL,
+      role: 'Admin',
+      status: 'Hoạt động',
+      is_master_admin: true,
+      loggedIn: true
+    };
+    try {
+      await fetch(`${API_BASE_URL}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: MASTER_ADMIN_EMAIL, password: '123456', name: 'KyleZera', role: 'admin', is_quick_admin: true })
+      });
+    } catch { }
+    setUser(adminUser);
+    try { localStorage.setItem('agritech_current_user', JSON.stringify(adminUser)); } catch { }
+    setAuthLoading(false);
+    showToast("Đăng nhập thành công! Xin chào Quản trị viên KyleZera");
   };
 
   // ── File Upload & Image Analysis ───────────────────────────────────────────
@@ -498,7 +722,9 @@ export default function App() {
                     <button className="btn-neon" onClick={() => navigate('scanner')}>{t.btnVision}</button>
                     <button className="btn-dark" onClick={() => navigate('chatbot')}>{t.btnAdvisor}</button>
                     <button className="btn-dark" onClick={() => navigate('user')}>{t.btnUser}</button>
-                    <button className="btn-dark" onClick={() => navigate('admin')}>{t.btnAdmin}</button>
+                    {(user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL && (
+                      <button className="btn-dark" onClick={() => navigate('admin')}>{t.btnAdmin}</button>
+                    )}
                   </div>
                 </div>
 
@@ -1324,19 +1550,49 @@ export default function App() {
         );
 
       // ── WORKSPACE NGƯỜI DÙNG ──
-      case 'user':
+      case 'user': {
+        if (!user.loggedIn) {
+          return (
+            <div className="dark-card" style={{ padding: '60px 24px', textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
+              <div style={{ fontSize: 52, marginBottom: 16 }}>👤</div>
+              <h2 style={{ fontSize: 24, fontWeight: 800, color: 'var(--text-main)', marginBottom: 10 }}>Bạn Chưa Đăng Nhập</h2>
+              <p style={{ color: 'var(--text-muted)', fontSize: 14, marginBottom: 24, lineHeight: 1.6 }}>
+                Vui lòng đăng nhập hoặc tạo tài khoản để truy cập Workspace cá nhân và quản lý dữ liệu canh tác.
+              </p>
+              <button
+                className="btn-neon"
+                onClick={() => { setAuthTab('login'); setAuthModalOpen(true); }}
+              >
+                Đăng Nhập / Đăng Ký Ngay
+              </button>
+            </div>
+          );
+        }
+
+        const isMaster = (user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+        const currentUserName = isMaster ? 'KyleZera' : (user.name || 'Người dùng');
         return (
           <div className="cream-shell">
             <div style={{ background: 'linear-gradient(125deg, #102a1e 0%, #193d2c 100%)', borderRadius: 20, padding: 24, color: '#fff', marginBottom: 20 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                <div style={{ width: 52, height: 52, borderRadius: 14, background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 800, color: 'var(--neon)' }}>
-                  {user.name.charAt(0).toUpperCase()}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div style={{ width: 52, height: 52, borderRadius: 14, background: 'rgba(255,255,255,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, fontWeight: 800, color: 'var(--neon)' }}>
+                    {currentUserName.charAt(0).toUpperCase()}
+                  </div>
+                  <div>
+                    <div className="tag-eyebrow" style={{ marginBottom: 2 }}>WORKSPACE CÁ NHÂN</div>
+                    <div style={{ fontSize: 26, fontWeight: 800 }}>{currentUserName}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{user.email} · Vai trò: {isMaster ? 'Admin (Toàn quyền)' : user.role}</div>
+                  </div>
                 </div>
-                <div>
-                  <div className="tag-eyebrow" style={{ marginBottom: 2 }}>WORKSPACE CÁ NHÂN</div>
-                  <div style={{ fontSize: 26, fontWeight: 800 }}>{user.name}</div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{user.email} · Vai trò: {user.role}</div>
-                </div>
+                <button
+                  className="btn-dark"
+                  style={{ borderColor: 'rgba(239, 68, 68, 0.4)', color: '#f87171', background: 'rgba(239, 68, 68, 0.08)', padding: '8px 16px', fontSize: 12 }}
+                  onClick={handleLogout}
+                  title="Đăng xuất khỏi hệ thống"
+                >
+                  🚪 {t.authLogout || "Đăng Xuất"}
+                </button>
               </div>
             </div>
 
@@ -1371,9 +1627,30 @@ export default function App() {
             </div>
           </div>
         );
+      }
 
-      // ── TRANG QUẢN TRỊ ADMIN ──
-      case 'admin':
+      // ── TRANG QUẢN TRỊ ADMIN (Chỉ dành riêng cho MASTER_ADMIN_EMAIL) ──
+      case 'admin': {
+        const isMaster = (user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+        if (!isMaster) {
+          return (
+            <div className="dark-card" style={{ padding: '60px 24px', textAlign: 'center', maxWidth: 620, margin: '40px auto' }}>
+              <div style={{ fontSize: 56, marginBottom: 16 }}>🔒</div>
+              <h2 style={{ fontSize: 26, fontWeight: 800, color: 'var(--neon)', marginBottom: 12 }}>Khu Vực Quản Trị Giới Hạn</h2>
+              <p style={{ color: 'var(--text-muted)', lineHeight: 1.6, marginBottom: 24, fontSize: 14 }}>
+                Tài khoản hiện tại (<strong>{user.email}</strong>) là người dùng tiêu chuẩn.<br />
+                Chỉ Quản trị viên duy nhất (<strong>{MASTER_ADMIN_EMAIL}</strong>) mới có quyền truy cập vào Bảng điều khiển quản trị.
+              </p>
+              <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+                <button className="btn-neon" onClick={() => navigate('overview')}>Về Trang Tổng Quan</button>
+                <button className="btn-dark" onClick={() => { setAuthTab('login'); setAuthForm({ name: '', email: MASTER_ADMIN_EMAIL, pass: '123456' }); setAuthModalOpen(true); }}>
+                  Đăng nhập tài khoản Admin
+                </button>
+              </div>
+            </div>
+          );
+        }
+
         return (
           <div className="dark-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
@@ -1381,84 +1658,663 @@ export default function App() {
                 <div className="tag-eyebrow">SYSTEM DASHBOARD</div>
                 <h2 style={{ fontSize: 28, fontWeight: 800 }}>Bảng điều khiển quản trị</h2>
               </div>
-              <div style={{ display: 'flex', gap: 8 }}>
-                <button className={adminTab === 'overview' ? 'btn-neon' : 'btn-dark'} onClick={() => setAdminTab('overview')}>Tổng quan</button>
-                <button className={adminTab === 'users' ? 'btn-neon' : 'btn-dark'} onClick={() => setAdminTab('users')}>Người dùng</button>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  className={adminTab === 'overview' ? 'btn-neon' : 'btn-dark'}
+                  onClick={() => setAdminTab('overview')}
+                >
+                  📊 Tổng quan
+                </button>
+                <button
+                  className={adminTab === 'admin_account' ? 'btn-neon' : 'btn-dark'}
+                  onClick={() => { setAdminTab('admin_account'); fetchAuditLogs(); }}
+                  style={adminTab === 'admin_account' ? {} : { borderColor: 'rgba(31, 214, 117, 0.5)', color: 'var(--neon)' }}
+                >
+                  👑 Tài khoản Admin
+                </button>
+                <button
+                  className={adminTab === 'users' ? 'btn-neon' : 'btn-dark'}
+                  onClick={() => setAdminTab('users')}
+                >
+                  👥 Người dùng ({usersList.filter(u => !u.is_master_admin).length})
+                </button>
               </div>
             </div>
 
+            {/* ── TAB 1: TỔNG QUAN HỆ THỐNG ── */}
             {adminTab === 'overview' && (
               <div>
+                {/* Banner Quản trị viên trực */}
+                <div style={{
+                  background: 'linear-gradient(135deg, rgba(31, 214, 117, 0.12), rgba(16, 185, 129, 0.04))',
+                  border: '1.5px solid rgba(31, 214, 117, 0.4)',
+                  borderRadius: 16,
+                  padding: '18px 20px',
+                  marginBottom: 20,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 16
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                    <div style={{
+                      width: 50,
+                      height: 50,
+                      borderRadius: 14,
+                      background: 'rgba(31, 214, 117, 0.2)',
+                      border: '1.5px solid var(--neon)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 22,
+                      color: 'var(--neon)',
+                      fontWeight: 900
+                    }}>
+                      👑
+                    </div>
+                    <div>
+                      <div style={{ fontSize: 11, color: 'var(--neon)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        QUẢN TRỊ VIÊN ĐANG ĐIỀU HÀNH
+                      </div>
+                      <div style={{ fontSize: 18, fontWeight: 900, color: 'var(--text-main)', marginTop: 2 }}>
+                        KyleZera <span style={{ fontSize: 13, fontWeight: 400, color: 'var(--text-muted)' }}>({MASTER_ADMIN_EMAIL})</span>
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                        🟢 Cấp độ Superadmin 1 · Toàn quyền bảo mật và điều phối hệ sinh thái AgriTech
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    className="btn-neon"
+                    style={{ padding: '8px 16px', fontSize: 13, fontWeight: 800 }}
+                    onClick={() => { setAdminTab('admin_account'); fetchAuditLogs(); }}
+                  >
+                    Mở quản lý Tài khoản Admin →
+                  </button>
+                </div>
+
                 <div className="grid-3" style={{ gap: 14, marginBottom: 20 }}>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>CHỨNG BỆNH PLANTDOC</div>
                     <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>{Object.keys(diseases).length}</div>
+                    <div style={{ fontSize: 11, color: 'var(--neon)', marginTop: 4 }}>Đã nạp sẵn sàng</div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>TÀI KHOẢN NGƯỜI DÙNG</div>
-                    <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>{usersList.length}</div>
+                    <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>{usersList.filter(u => !u.is_master_admin).length}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Chưa tính Master Admin</div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
-                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>BÀI VIẾT DIỄN ĐÀN</div>
-                    <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>{posts.length}</div>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>MÔ HÌNH NHẬN DIỆN AI</div>
+                    <div style={{ fontSize: 16, fontWeight: 800, marginTop: 6, color: 'var(--neon)' }}>{activeModelInfo.active_model}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Động cơ YOLO26 Core</div>
                   </div>
                 </div>
               </div>
             )}
 
-            {adminTab === 'users' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {usersList.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.02)', borderRadius: 14, border: '1px dashed var(--border-dark)' }}>
-                    <div style={{ fontSize: 36, marginBottom: 8 }}>👥</div>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-main)' }}>Chưa có tài khoản người dùng nào</div>
-                    <div style={{ fontSize: 12, marginTop: 6, maxWidth: 420, margin: '6px auto 0' }}>Hệ thống đã dọn dẹp sạch các tài khoản mẫu cũ. Khi có người dùng đăng ký mới, danh sách tài khoản sẽ xuất hiện tại đây.</div>
-                  </div>
-                ) : (
-                  usersList.map(u => (
-                    <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)' }}>
-                      <div>
-                        <div style={{ fontSize: 15, fontWeight: 800 }}>{u.name}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{u.email}</div>
+            {/* ── TAB 2: QUẢN LÝ TÀI KHOẢN ADMIN (KYLEZERA) ── */}
+            {adminTab === 'admin_account' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                {/* 1. Header Card Tài khoản Admin */}
+                <div style={{
+                  background: 'linear-gradient(135deg, rgba(31, 214, 117, 0.1), rgba(6, 78, 59, 0.15))',
+                  border: '1.5px solid rgba(31, 214, 117, 0.45)',
+                  borderRadius: 18,
+                  padding: 24,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 18
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+                    <div style={{
+                      width: 68,
+                      height: 68,
+                      borderRadius: 18,
+                      background: 'radial-gradient(circle, rgba(31, 214, 117, 0.3) 0%, rgba(6, 78, 59, 0.8) 100%)',
+                      border: '2px solid var(--neon)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontSize: 32,
+                      fontWeight: 900,
+                      color: 'var(--neon)',
+                      boxShadow: '0 0 20px rgba(31, 214, 117, 0.3)'
+                    }}>
+                      K
+                    </div>
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                        <h3 style={{ fontSize: 24, fontWeight: 900, margin: 0, color: 'var(--text-main)' }}>KyleZera</h3>
+                        <span style={{
+                          fontSize: 12,
+                          background: 'rgba(31, 214, 117, 0.2)',
+                          color: 'var(--neon)',
+                          border: '1px solid var(--neon)',
+                          padding: '3px 10px',
+                          borderRadius: 999,
+                          fontWeight: 800
+                        }}>
+                          👑 MASTER ADMIN
+                        </span>
+                        <span style={{
+                          fontSize: 12,
+                          background: 'rgba(16, 185, 129, 0.15)',
+                          color: '#6ee7b7',
+                          border: '1px solid rgba(16, 185, 129, 0.4)',
+                          padding: '3px 10px',
+                          borderRadius: 999
+                        }}>
+                          🟢 Hoạt động (Toàn quyền tối cao)
+                        </span>
                       </div>
-                      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                        <select
-                          className="input-field"
-                          style={{ width: 90, padding: 6 }}
-                          value={u.role}
-                          onChange={(e) => handleUpdateUserRole(u, e.target.value)}
-                        >
-                          <option value="User">User</option>
-                          <option value="Admin">Admin</option>
-                        </select>
-                        <button
-                          className="btn-dark"
-                          style={{ padding: '6px 12px', fontSize: 11 }}
-                          onClick={() => handleUpdateUserStatus(u)}
-                        >
-                          {u.status === 'Đã khóa' ? 'Mở khóa' : 'Khóa'}
-                        </button>
-                        <button
-                          className="btn-dark"
-                          style={{ padding: '6px 12px', fontSize: 11, color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)' }}
-                          onClick={() => handleDeleteUser(u)}
-                          title="Xóa tài khoản này"
-                        >
-                          🗑️ Xóa
-                        </button>
+                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 6, display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                        <span>📧 Email: <strong style={{ color: 'var(--text-main)' }}>{MASTER_ADMIN_EMAIL}</strong></span>
+                        <span>🔑 ID Quản trị: <code>adm-master-thanhdt</code></span>
+                        <span>📅 Ngày khởi tạo: <strong>2026-01-01</strong></span>
                       </div>
                     </div>
-                  ))
-                )}
+                  </div>
+
+                  <div style={{
+                    background: 'rgba(0, 0, 0, 0.35)',
+                    border: '1px solid var(--border-dark)',
+                    borderRadius: 12,
+                    padding: '10px 16px',
+                    textAlign: 'right'
+                  }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>CƠ CHẾ BẢO VỆ TỐI CAO</div>
+                    <div style={{ fontSize: 13, color: 'var(--neon)', fontWeight: 800, marginTop: 2 }}>
+                      🛡️ Miễn trừ khóa & Xóa
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Thống kê đặc quyền & Hệ thống */}
+                <div className="grid-4" style={{ gap: 14 }}>
+                  <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>VAI TRÒ TRONG HỆ THỐNG</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: 'var(--neon)' }}>Superadmin Cấp 1</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Duy nhất thanhdt.243@gmail.com</div>
+                  </div>
+                  <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>ĐIỀU HÀNH MÔ HÌNH AI</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#6ee7b7' }}>YOLO26 & Gemini AI</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Phân tích 26 chứng bệnh cây</div>
+                  </div>
+                  <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>HÒM THƯ SMTP GMAIL</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#93c5fd' }}>Đã xác thực App Pass</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Tự động gửi email kích hoạt</div>
+                  </div>
+                  <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>CƠ SỞ DỮ LIỆU</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#fef08a' }}>10 Bảng dữ liệu sạch</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Profiles, Crops, Audits, v.v.</div>
+                  </div>
+                </div>
+
+                {/* 3. Đổi mật khẩu & Bảo mật tài khoản Admin */}
+                <div style={{
+                  background: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid var(--border-dark)',
+                  borderRadius: 16,
+                  padding: 20
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+                    <div>
+                      <h4 style={{ fontSize: 16, fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span>🔐</span>
+                        <span>Đổi Mật Khẩu Quản Trị Viên (KyleZera)</span>
+                      </h4>
+                      <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 0 0' }}>
+                        Cập nhật mật khẩu đăng nhập an toàn cho tài khoản Quản trị viên tối cao. Mật khẩu mặc định hiện tại là <code>123456</code>.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn-dark"
+                      style={{ fontSize: 12, padding: '6px 12px' }}
+                      onClick={() => setShowAdminPass(!showAdminPass)}
+                    >
+                      {showAdminPass ? '🙈 Ẩn thông tin' : '👁️ Xem thông tin mật khẩu'}
+                    </button>
+                  </div>
+
+                  {showAdminPass && (
+                    <div style={{
+                      background: 'rgba(31, 214, 117, 0.08)',
+                      border: '1px solid rgba(31, 214, 117, 0.3)',
+                      borderRadius: 10,
+                      padding: '10px 14px',
+                      fontSize: 12,
+                      color: 'var(--text-light)',
+                      marginBottom: 16
+                    }}>
+                      💡 <strong>Thông tin xác thực:</strong> Bạn có thể đăng nhập bằng email <strong>{MASTER_ADMIN_EMAIL}</strong> và mật khẩu do bạn đặt bên dưới, hoặc dùng nút tiện ích <strong>Đăng nhập nhanh KyleZera</strong> ở màn hình chờ.
+                    </div>
+                  )}
+
+                  <form onSubmit={handleChangeAdminPassword} style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
+                    <div style={{ flex: '1 1 200px' }}>
+                      <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 5 }}>
+                        Mật khẩu mới (tối thiểu 4 ký tự)
+                      </label>
+                      <input
+                        className="input-field"
+                        type="password"
+                        placeholder="Nhập mật khẩu mới..."
+                        value={adminNewPass}
+                        onChange={(e) => setAdminNewPass(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div style={{ flex: '1 1 200px' }}>
+                      <label style={{ fontSize: 11, color: 'var(--text-muted)', display: 'block', marginBottom: 5 }}>
+                        Xác nhận mật khẩu mới
+                      </label>
+                      <input
+                        className="input-field"
+                        type="password"
+                        placeholder="Nhập lại mật khẩu mới..."
+                        value={adminConfirmPass}
+                        onChange={(e) => setAdminConfirmPass(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="btn-neon"
+                      disabled={adminPassLoading}
+                      style={{ padding: '10px 20px', fontSize: 13, fontWeight: 800, height: 42 }}
+                    >
+                      {adminPassLoading ? 'ĐANG LƯU...' : '💾 CẬP NHẬT MẬT KHẨU ADMIN'}
+                    </button>
+                  </form>
+                </div>
+
+                {/* 4. Ma trận quyền hạn chi tiết của Admin */}
+                <div style={{
+                  background: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid var(--border-dark)',
+                  borderRadius: 16,
+                  padding: 20
+                }}>
+                  <h4 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 14px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span>⚖️</span>
+                    <span>Ma Trận Đặc Quyền Quản Trị Hệ Thống (RBAC)</span>
+                  </h4>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+                    <div style={{ background: 'rgba(0,0,0,0.25)', padding: 12, borderRadius: 10, border: '1px solid var(--border-dark)' }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>👥 Quản lý Người dùng & Chuyên gia</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>Toàn quyền phê duyệt, chuyển đổi quyền Expert, khóa tài khoản vi phạm hoặc xóa người dùng.</div>
+                    </div>
+                    <div style={{ background: 'rgba(0,0,0,0.25)', padding: 12, borderRadius: 10, border: '1px solid var(--border-dark)' }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>🧠 Điều hành Mô hình Trí tuệ Nhân tạo</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>Quét và nạp lại trọng số <code>best.pt</code> / <code>yolo26n.pt</code> và kiểm tra trạng thái YOLO26 Vision Engine.</div>
+                    </div>
+                    <div style={{ background: 'rgba(0,0,0,0.25)', padding: 12, borderRadius: 10, border: '1px solid var(--border-dark)' }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>📧 Cấu hình Hòm thư & Cảnh báo SMTP</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>Tự động dispatch email kích hoạt, phác đồ điều trị và cảnh báo dịch bệnh đến mọi bà con nông dân.</div>
+                    </div>
+                    <div style={{ background: 'rgba(0,0,0,0.25)', padding: 12, borderRadius: 10, border: '1px solid var(--border-dark)' }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>🛡️ Bảo vệ Cấp cao & Nhật ký Kiểm toán</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>Tài khoản duy nhất bất khả xâm phạm; ghi vết chi tiết mọi hành động để đối soát hệ thống.</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 5. Nhật ký thao tác quản trị gần đây (Audit Logs) */}
+                <div style={{
+                  background: 'rgba(255, 255, 255, 0.02)',
+                  border: '1px solid var(--border-dark)',
+                  borderRadius: 16,
+                  padding: 20
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                    <h4 style={{ fontSize: 16, fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span>📜</span>
+                      <span>Nhật Ký Kiểm Toán Thao Tác (Audit Logs)</span>
+                    </h4>
+                    <button className="btn-dark" style={{ fontSize: 11, padding: '5px 10px' }} onClick={fetchAuditLogs}>
+                      🔄 Làm mới log
+                    </button>
+                  </div>
+                  {auditLogs.length === 0 ? (
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', textAlign: 'center', padding: '20px 0' }}>
+                      Chưa ghi nhận thao tác kiểm toán nào.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 260, overflowY: 'auto' }}>
+                      {auditLogs.slice(0, 10).map((log, idx) => (
+                        <div key={log.id || idx} style={{
+                          display: 'flex',
+                          justifyContent: 'space-between',
+                          alignItems: 'center',
+                          padding: '10px 12px',
+                          borderRadius: 8,
+                          background: 'rgba(0,0,0,0.3)',
+                          border: '1px solid var(--border-dark)',
+                          fontSize: 12
+                        }}>
+                          <div>
+                            <strong style={{ color: 'var(--neon)' }}>{log.admin_name || 'Admin'}</strong>: {log.action}
+                            {log.details && (
+                              <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>
+                                ({typeof log.details === 'object' ? JSON.stringify(log.details) : log.details})
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)', flexShrink: 0, marginLeft: 12 }}>
+                            {log.created_at ? new Date(log.created_at).toLocaleTimeString() : 'Vừa xong'}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ── TAB 3: DANH SÁCH NGƯỜI DÙNG & PHÂN QUYỀN ── */}
+            {adminTab === 'users' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                {/* 1. Phần nổi bật riêng cho Quản trị viên tối cao */}
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--neon)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span>👑</span>
+                    <span>Quản trị viên Hệ thống (Master Admin)</span>
+                  </div>
+                  <div style={{
+                    background: 'linear-gradient(135deg, rgba(31, 214, 117, 0.1), rgba(16, 185, 129, 0.03))',
+                    border: '1.5px solid rgba(31, 214, 117, 0.45)',
+                    borderRadius: 14,
+                    padding: 16,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 12
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                      <div style={{
+                        width: 46,
+                        height: 46,
+                        borderRadius: 12,
+                        background: 'rgba(31, 214, 117, 0.2)',
+                        border: '1.5px solid var(--neon)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 20,
+                        fontWeight: 900,
+                        color: 'var(--neon)'
+                      }}>
+                        K
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 16, fontWeight: 900, display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span>KyleZera</span>
+                          <span style={{ fontSize: 11, background: 'rgba(31, 214, 117, 0.2)', color: 'var(--neon)', border: '1px solid var(--neon)', padding: '2px 8px', borderRadius: 999, fontWeight: 800 }}>
+                            👑 Master Admin
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                          {MASTER_ADMIN_EMAIL} · ID: <code>adm-master-thanhdt</code>
+                        </div>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ fontSize: 12, color: 'var(--neon)', fontWeight: 800, background: 'rgba(31, 214, 117, 0.1)', padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(31, 214, 117, 0.3)' }}>
+                        🛡️ Toàn quyền Tối cao (Không thể khóa/xóa)
+                      </span>
+                      <button
+                        className="btn-dark"
+                        style={{ fontSize: 12, padding: '7px 14px' }}
+                        onClick={() => { setAdminTab('admin_account'); fetchAuditLogs(); }}
+                      >
+                        ⚙️ Cài đặt tài khoản Admin
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 2. Danh sách người dùng & chuyên gia */}
+                <div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+                    👥 Danh sách Người dùng & Chuyên gia ({usersList.filter(u => !u.is_master_admin).length})
+                  </div>
+
+                  {usersList.filter(u => !u.is_master_admin).length === 0 ? (
+                    <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.02)', borderRadius: 14, border: '1px dashed var(--border-dark)' }}>
+                      <div style={{ fontSize: 36, marginBottom: 8 }}>👥</div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-main)' }}>Chưa có tài khoản người dùng đăng ký mới</div>
+                      <div style={{ fontSize: 12, marginTop: 6, maxWidth: 420, margin: '6px auto 0' }}>
+                        Hệ thống đã dọn dẹp sạch các tài khoản mẫu cũ. Khi bà con nông dân hoặc khách hàng đăng ký tài khoản mới, danh sách sẽ hiển thị tại đây để bạn phân quyền và quản lý.
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {usersList.filter(u => !u.is_master_admin).map(u => (
+                        <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)' }}>
+                          <div>
+                            <div style={{ fontSize: 15, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <span>{u.name}</span>
+                              <span style={{
+                                fontSize: 11,
+                                background: u.role === 'Expert' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255,255,255,0.08)',
+                                color: u.role === 'Expert' ? '#93c5fd' : 'var(--text-muted)',
+                                border: `1px solid ${u.role === 'Expert' ? 'rgba(59, 130, 246, 0.4)' : 'var(--border-dark)'}`,
+                                padding: '2px 8px',
+                                borderRadius: 999,
+                                fontWeight: 600
+                              }}>
+                                {u.role === 'Expert' ? '🌿 Chuyên gia nông nghiệp' : '👤 Người dùng'}
+                              </span>
+                              {u.status === 'Đã khóa' && (
+                                <span style={{ fontSize: 10, background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '2px 6px', borderRadius: 4 }}>
+                                  🔒 Đã khóa
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{u.email}</div>
+                          </div>
+                          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                            <select
+                              className="input-field"
+                              style={{ width: 100, padding: 6, fontSize: 12 }}
+                              value={u.role === 'Admin' ? 'User' : u.role}
+                              onChange={(e) => handleUpdateUserRole(u, e.target.value)}
+                            >
+                              <option value="User">User</option>
+                              <option value="Expert">Expert</option>
+                            </select>
+                            <button
+                              className="btn-dark"
+                              style={{ padding: '6px 12px', fontSize: 11 }}
+                              onClick={() => handleUpdateUserStatus(u)}
+                            >
+                              {u.status === 'Đã khóa' ? 'Mở khóa' : 'Khóa'}
+                            </button>
+                            <button
+                              className="btn-dark"
+                              style={{ padding: '6px 12px', fontSize: 11, color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                              onClick={() => handleDeleteUser(u)}
+                              title="Xóa tài khoản này"
+                            >
+                              🗑️ Xóa
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>
         );
+      }
 
       default:
         return <div>Trang không tồn tại.</div>;
     }
   };
+
+  // ── 🔒 TRANG ĐĂNG NHẬP / ĐĂNG KÝ ĐỘC LẬP (BẮT BUỘC ĐĂNG NHẬP TRƯỚC KHI VÀO ỨNG DỤNG) ──
+  if (!user.loggedIn) {
+    return (
+      <div className="auth-fullscreen-page">
+        <div className="auth-card-box">
+          <div className="auth-brand-header">
+            <div className="auth-brand-logo">🌿</div>
+            <h1 className="auth-brand-title">AgriTech</h1>
+            <div className="auth-brand-sub">HỆ THỐNG NÔNG NGHIỆP THÔNG MINH</div>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 10, lineHeight: 1.5 }}>
+              Vui lòng đăng nhập hoặc đăng ký tài khoản để truy cập toàn bộ hệ thống chẩn đoán AI và vận hành nông trại.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+            <button
+              type="button"
+              className={authTab === 'login' ? 'btn-neon' : 'btn-dark'}
+              style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700 }}
+              onClick={() => { setAuthTab('login'); setAuthError(null); }}
+            >
+              Đăng Nhập
+            </button>
+            <button
+              type="button"
+              className={authTab === 'register' ? 'btn-neon' : 'btn-dark'}
+              style={{ flex: 1, padding: '10px 0', fontSize: 14, fontWeight: 700 }}
+              onClick={() => { setAuthTab('register'); setAuthError(null); }}
+            >
+              Đăng Ký
+            </button>
+          </div>
+
+          {authError && (
+            <div style={{
+              background: 'rgba(239, 68, 68, 0.12)',
+              border: '1px solid rgba(239, 68, 68, 0.45)',
+              borderRadius: 10,
+              padding: '10px 14px',
+              fontSize: 13,
+              color: '#fca5a5',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              lineHeight: 1.45,
+              marginBottom: 14
+            }}>
+              <span style={{ fontSize: 16 }}>⚠️</span>
+              <div style={{ flex: 1 }}>{authError}</div>
+            </div>
+          )}
+
+          <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            {authTab === 'register' && (
+              <div>
+                <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>
+                  Họ và tên / Tên hiển thị
+                </label>
+                <input
+                  className="input-field"
+                  placeholder="Ví dụ: Nguyễn Văn Nông Dân"
+                  value={authForm.name}
+                  onChange={(e) => { setAuthForm({ ...authForm, name: e.target.value }); setAuthError(null); }}
+                  required
+                />
+              </div>
+            )}
+
+            <div>
+              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>
+                Địa chỉ Email
+              </label>
+              <input
+                className="input-field"
+                type="email"
+                placeholder="name@gmail.com"
+                value={authForm.email}
+                onChange={(e) => { setAuthForm({ ...authForm, email: e.target.value }); setAuthError(null); }}
+                required
+              />
+            </div>
+
+            <div>
+              <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>
+                Mật khẩu
+              </label>
+              <input
+                className="input-field"
+                type="password"
+                placeholder="Nhập mật khẩu..."
+                value={authForm.pass}
+                onChange={(e) => { setAuthForm({ ...authForm, pass: e.target.value }); setAuthError(null); }}
+                required
+              />
+            </div>
+
+            {authTab === 'register' && (
+              <div style={{ background: 'rgba(31, 214, 117, 0.08)', border: '1px solid rgba(31, 214, 117, 0.25)', borderRadius: 10, padding: '10px 12px', fontSize: 12, color: 'var(--text-light)', lineHeight: 1.45 }}>
+                📧 <strong>Thông báo tự động:</strong> Khi đăng ký, hệ thống AgriTech sẽ lập tức gửi email chào mừng kèm phác đồ canh tác về hòm thư của bạn.
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="btn-neon"
+              disabled={authLoading}
+              style={{
+                padding: '12px 0',
+                fontSize: 15,
+                fontWeight: 800,
+                marginTop: 4,
+                width: '100%',
+                borderRadius: 12,
+                opacity: authLoading ? 0.7 : 1,
+                cursor: authLoading ? 'wait' : 'pointer'
+              }}
+            >
+              {authLoading
+                ? 'ĐANG XỬ LÝ...'
+                : (authTab === 'login' ? 'ĐĂNG NHẬP VÀO HỆ THỐNG →' : 'TẠO TÀI KHOẢN MỚI →')}
+            </button>
+          </form>
+
+          {/* Shortcut đăng nhập nhanh cho Quản trị viên KyleZera */}
+          <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px dashed var(--border-dark)', textAlign: 'center' }}>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 10 }}>Dành riêng cho Quản trị viên:</div>
+            <button
+              type="button"
+              className="btn-dark"
+              style={{ width: '100%', fontSize: 12, padding: '8px 12px', borderRadius: 10, borderColor: 'rgba(31, 214, 117, 0.4)', color: 'var(--neon)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
+              onClick={handleQuickAdminLogin}
+            >
+              👑 Đăng nhập nhanh Quản trị viên (KyleZera)
+            </button>
+          </div>
+        </div>
+
+        {/* Footer bản quyền */}
+        <div style={{ marginTop: 24, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
+          <div>© {new Date().getFullYear()} <strong>AgriTech</strong> — Hệ Thống Nông Nghiệp Thông Minh</div>
+          <div style={{ marginTop: 2, color: '#ecfdf5' }}>Bản quyền thuộc về <strong>TLA Group</strong></div>
+        </div>
+
+        {toast && (
+          <div className="toast-box" style={{ display: 'block' }}>
+            {toast}
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div id="app-root">
@@ -1482,16 +2338,21 @@ export default function App() {
             <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 6 }}>▼</span>
           </button>
           <div className={`nav-dropdown ${navDropdownOpen ? 'open' : ''}`}>
-            {Object.keys(t.tabs).map(k => (
-              <button
-                key={k}
-                className={`nav-drop-item ${currentPage === k ? 'active' : ''}`}
-                onClick={() => navigate(k)}
-              >
-                <span>{t.tabs[k]}</span>
-                <span style={{ fontSize: 11, opacity: 0.7 }}>→</span>
-              </button>
-            ))}
+            {Object.keys(t.tabs).map(k => {
+              if (k === 'admin' && (user.email || '').trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
+                return null;
+              }
+              return (
+                <button
+                  key={k}
+                  className={`nav-drop-item ${currentPage === k ? 'active' : ''}`}
+                  onClick={() => navigate(k)}
+                >
+                  <span>{t.tabs[k]}</span>
+                  <span style={{ fontSize: 11, opacity: 0.7 }}>→</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -1506,13 +2367,28 @@ export default function App() {
             🔔 <span>{t.notif}</span>
           </button>
 
-          <button className="avatar-btn" onClick={() => navigate('user')}>
-            {user.name.charAt(0).toUpperCase()}
+          <button className="avatar-btn" onClick={() => user.loggedIn ? navigate('user') : setAuthModalOpen(true)} title={user.loggedIn ? `Workspace của ${user.name}` : "Đăng nhập"}>
+            {user.loggedIn ? ((user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL ? 'KyleZera' : user.name).charAt(0).toUpperCase() : '👤'}
           </button>
 
-          <button className="nav-pill-btn" onClick={() => { setAuthTab('login'); setAuthModalOpen(true); }}>
-            ⇥ <span>AUTH</span>
-          </button>
+          {user.loggedIn ? (
+            <button
+              className="nav-pill-btn"
+              style={{ borderColor: 'rgba(239, 68, 68, 0.4)', color: '#f87171', background: 'rgba(239, 68, 68, 0.08)' }}
+              onClick={handleLogout}
+              title="Đăng xuất khỏi tài khoản hiện tại"
+            >
+              🚪 <span>{t.authLogout || "ĐĂNG XUẤT"}</span>
+            </button>
+          ) : (
+            <button
+              className="nav-pill-btn"
+              onClick={() => { setAuthTab('login'); setAuthModalOpen(true); }}
+              title="Đăng nhập hoặc đăng ký tài khoản"
+            >
+              ⇥ <span>{t.authLogin || "ĐĂNG NHẬP"}</span>
+            </button>
+          )}
         </div>
       </header>
 
@@ -1520,25 +2396,30 @@ export default function App() {
       <main className="page-shell">
         {/* Quick Module Strip */}
         <div className="quick-module-strip">
-          {Object.keys(t.tabs).map(k => (
-            <button
-              key={k}
-              className={`quick-tab ${currentPage === k ? 'active' : ''}`}
-              onClick={() => navigate(k)}
-            >
-              {k === 'overview' && '🏠 '}
-              {k === 'scanner' && '🔬 '}
-              {k === 'chatbot' && '💬 '}
-              {k === 'garden' && '🌱 '}
-              {k === 'recommend' && '🩺 '}
-              {k === 'pesticide' && '🧪 '}
-              {k === 'community' && '👥 '}
-              {k === 'library' && '📚 '}
-              {k === 'user' && '👤 '}
-              {k === 'admin' && '⊞ '}
-              {t.tabs[k]}
-            </button>
-          ))}
+          {Object.keys(t.tabs).map(k => {
+            if (k === 'admin' && (user.email || '').trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
+              return null;
+            }
+            return (
+              <button
+                key={k}
+                className={`quick-tab ${currentPage === k ? 'active' : ''}`}
+                onClick={() => navigate(k)}
+              >
+                {k === 'overview' && '🏠 '}
+                {k === 'scanner' && '🔬 '}
+                {k === 'chatbot' && '💬 '}
+                {k === 'garden' && '🌱 '}
+                {k === 'recommend' && '🩺 '}
+                {k === 'pesticide' && '🧪 '}
+                {k === 'community' && '👥 '}
+                {k === 'library' && '📚 '}
+                {k === 'user' && '👤 '}
+                {k === 'admin' && '⊞ '}
+                {t.tabs[k]}
+              </button>
+            );
+          })}
         </div>
 
         {/* Dynamic Page Content */}
@@ -1662,18 +2543,55 @@ export default function App() {
             <h3 style={{ fontSize: 22, fontWeight: 800, marginBottom: 14 }}>
               {authTab === 'login' ? 'Đăng Nhập' : 'Đăng Ký Tài Khoản'}
             </h3>
+
+            {user.loggedIn && (
+              <div style={{ background: 'rgba(31, 214, 117, 0.08)', border: '1px solid rgba(31, 214, 117, 0.25)', borderRadius: 12, padding: 12, marginBottom: 16 }}>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Tài khoản đang đăng nhập hiện tại:</div>
+                <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--neon)', marginTop: 2 }}>
+                  {user.name} <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 400 }}>({user.email})</span>
+                </div>
+                <button
+                  type="button"
+                  className="btn-dark"
+                  style={{ marginTop: 10, width: '100%', borderColor: 'rgba(239, 68, 68, 0.4)', color: '#f87171', background: 'rgba(239, 68, 68, 0.08)', padding: 7, fontSize: 12 }}
+                  onClick={handleLogout}
+                >
+                  🚪 Đăng Xuất Khỏi Tài Khoản Này
+                </button>
+              </div>
+            )}
+
             <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-              <button className={authTab === 'login' ? 'btn-neon' : 'btn-dark'} style={{ flex: 1, padding: 8 }} onClick={() => setAuthTab('login')}>Đăng nhập</button>
-              <button className={authTab === 'register' ? 'btn-neon' : 'btn-dark'} style={{ flex: 1, padding: 8 }} onClick={() => setAuthTab('register')}>Đăng ký</button>
+              <button className={authTab === 'login' ? 'btn-neon' : 'btn-dark'} style={{ flex: 1, padding: 8 }} onClick={() => { setAuthTab('login'); setAuthError(null); }}>Đăng nhập</button>
+              <button className={authTab === 'register' ? 'btn-neon' : 'btn-dark'} style={{ flex: 1, padding: 8 }} onClick={() => { setAuthTab('register'); setAuthError(null); }}>Đăng ký</button>
             </div>
+
+            {authError && (
+              <div style={{
+                background: 'rgba(239, 68, 68, 0.12)',
+                border: '1px solid rgba(239, 68, 68, 0.45)',
+                borderRadius: 10,
+                padding: '10px 12px',
+                fontSize: 12,
+                color: '#fca5a5',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                marginBottom: 12
+              }}>
+                <span>⚠️</span>
+                <span>{authError}</span>
+              </div>
+            )}
+
             <form onSubmit={handleAuthSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {authTab === 'register' && (
-                <input className="input-field" placeholder="Tên hiển thị" value={authForm.name} onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })} required />
+                <input className="input-field" placeholder="Tên hiển thị" value={authForm.name} onChange={(e) => { setAuthForm({ ...authForm, name: e.target.value }); setAuthError(null); }} required />
               )}
-              <input className="input-field" type="email" placeholder="Email" value={authForm.email} onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })} required />
-              <input className="input-field" type="password" placeholder="Mật khẩu" value={authForm.pass} onChange={(e) => setAuthForm({ ...authForm, pass: e.target.value })} required />
-              <button type="submit" className="btn-neon" style={{ marginTop: 6 }}>
-                {authTab === 'login' ? 'Đăng Nhập' : 'Tạo Tài Khoản'}
+              <input className="input-field" type="email" placeholder="Email" value={authForm.email} onChange={(e) => { setAuthForm({ ...authForm, email: e.target.value }); setAuthError(null); }} required />
+              <input className="input-field" type="password" placeholder="Mật khẩu" value={authForm.pass} onChange={(e) => { setAuthForm({ ...authForm, pass: e.target.value }); setAuthError(null); }} required />
+              <button type="submit" className="btn-neon" disabled={authLoading} style={{ marginTop: 6, opacity: authLoading ? 0.7 : 1 }}>
+                {authLoading ? 'ĐANG XỬ LÝ...' : (authTab === 'login' ? 'Đăng Nhập' : 'Tạo Tài Khoản')}
               </button>
             </form>
           </div>
