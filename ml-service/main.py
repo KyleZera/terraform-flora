@@ -337,8 +337,12 @@ if best_pt_file.exists():
     try:
         from ultralytics import YOLO
         YOLO_MODEL = YOLO(str(best_pt_file))
-        MODEL_STATUS = f"Ultralytics YOLO26 Custom ({MODEL_PATH})"
-        log.info(f"✅ Loaded Custom YOLO26 model: {best_pt_file}")
+        if best_pt_file.name == "best.pt":
+            MODEL_STATUS = f"Ultralytics YOLO26 Custom ({MODEL_PATH})"
+            log.info(f"✅ Loaded Custom YOLO26 model: {best_pt_file}")
+        else:
+            MODEL_STATUS = "Ultralytics YOLO26n (Active Engine)"
+            log.info(f"✅ Loaded YOLO26n engine: {best_pt_file}")
     except Exception as e:
         log.warning(f"Failed to load YOLO model: {e}")
         MODEL_STATUS = "OpenCV Lesion Detector (Fallback Mode)"
