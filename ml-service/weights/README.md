@@ -16,3 +16,4 @@ Thư mục này được hệ thống **AgriTech** tự động quét để nh�
 - Hệ thống backend AgriTech liên tục tự động quét các vị trí này.
 - **Ngay khi bạn copy file `best.pt` vào đây**, hệ thống sẽ tự động chuyển sang sử dụng mô hình tùy chỉnh của bạn mà không cần khởi động lại server.
 - Nếu không có file tùy chỉnh, hệ thống sẽ tự động dùng mô hình nền `ml-service/yolo26n.pt`.
+

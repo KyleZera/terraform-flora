@@ -39,3 +39,10 @@ Thumbs.db
 !.vscode/extensions.json
 !.vscode/launch.json
 !.vscode/tasks.json
+
+# AI Datasets & Training Artifacts (Do not commit large image folders)
+datasets/
+dataset/
+runs/
+*.onnx
+*.engine
