@@ -2019,140 +2019,91 @@ export default function App() {
               </div>
             )}
 
-            {/* ── TAB 3: DANH SÁCH NGƯỜI DÙNG & PHÂN QUYỀN ── */}
+            {/* ── TAB 3: DANH SÁCH TÀI KHOẢN NGƯỜI DÙNG & PHÂN QUYỀN (CHỈ DÀNH CHO USER) ── */}
             {adminTab === 'users' && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-                {/* 1. Phần nổi bật riêng cho Quản trị viên tối cao */}
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--neon)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span>👑</span>
-                    <span>Quản trị viên Hệ thống (Master Admin)</span>
-                  </div>
-                  <div style={{
-                    background: 'linear-gradient(135deg, rgba(31, 214, 117, 0.1), rgba(16, 185, 129, 0.03))',
-                    border: '1.5px solid rgba(31, 214, 117, 0.45)',
-                    borderRadius: 14,
-                    padding: 16,
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    flexWrap: 'wrap',
-                    gap: 12
-                  }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                      <div style={{
-                        width: 46,
-                        height: 46,
-                        borderRadius: 12,
-                        background: 'rgba(31, 214, 117, 0.2)',
-                        border: '1.5px solid var(--neon)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontSize: 20,
-                        fontWeight: 900,
-                        color: 'var(--neon)'
-                      }}>
-                        K
-                      </div>
-                      <div>
-                        <div style={{ fontSize: 16, fontWeight: 900, display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <span>KyleZera</span>
-                          <span style={{ fontSize: 11, background: 'rgba(31, 214, 117, 0.2)', color: 'var(--neon)', border: '1px solid var(--neon)', padding: '2px 8px', borderRadius: 999, fontWeight: 800 }}>
-                            👑 Master Admin
-                          </span>
-                        </div>
-                        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                          {MASTER_ADMIN_EMAIL} · ID: <code>adm-master-thanhdt</code>
-                        </div>
-                      </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4, flexWrap: 'wrap', gap: 10 }}>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--text-main)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                      👥 Danh sách Tài khoản Người dùng & Chuyên gia ({usersList.filter(u => !u.is_master_admin).length})
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span style={{ fontSize: 12, color: 'var(--neon)', fontWeight: 800, background: 'rgba(31, 214, 117, 0.1)', padding: '6px 12px', borderRadius: 8, border: '1px solid rgba(31, 214, 117, 0.3)' }}>
-                        🛡️ Toàn quyền Tối cao (Không thể khóa/xóa)
-                      </span>
-                      <button
-                        className="btn-dark"
-                        style={{ fontSize: 12, padding: '7px 14px' }}
-                        onClick={() => { setAdminTab('admin_account'); fetchAuditLogs(); }}
-                      >
-                        ⚙️ Cài đặt tài khoản Admin
-                      </button>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                      Quản lý, phân quyền (User / Expert), khóa hoặc xóa các tài khoản người dùng đăng ký vào hệ thống.
                     </div>
                   </div>
+                  <button
+                    className="btn-dark"
+                    style={{ fontSize: 12, padding: '6px 12px' }}
+                    onClick={fetchAdminUsers}
+                  >
+                    🔄 Làm mới danh sách
+                  </button>
                 </div>
 
-                {/* 2. Danh sách người dùng & chuyên gia */}
-                <div>
-                  <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
-                    👥 Danh sách Người dùng & Chuyên gia ({usersList.filter(u => !u.is_master_admin).length})
-                  </div>
-
-                  {usersList.filter(u => !u.is_master_admin).length === 0 ? (
-                    <div style={{ textAlign: 'center', padding: '40px 20px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.02)', borderRadius: 14, border: '1px dashed var(--border-dark)' }}>
-                      <div style={{ fontSize: 36, marginBottom: 8 }}>👥</div>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-main)' }}>Chưa có tài khoản người dùng đăng ký mới</div>
-                      <div style={{ fontSize: 12, marginTop: 6, maxWidth: 420, margin: '6px auto 0' }}>
-                        Hệ thống đã dọn dẹp sạch các tài khoản mẫu cũ. Khi bà con nông dân hoặc khách hàng đăng ký tài khoản mới, danh sách sẽ hiển thị tại đây để bạn phân quyền và quản lý.
-                      </div>
+                {usersList.filter(u => !u.is_master_admin).length === 0 ? (
+                  <div style={{ textAlign: 'center', padding: '48px 20px', color: 'var(--text-muted)', background: 'rgba(255,255,255,0.02)', borderRadius: 14, border: '1px dashed var(--border-dark)' }}>
+                    <div style={{ fontSize: 36, marginBottom: 8 }}>👥</div>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-main)' }}>Chưa có tài khoản người dùng nào đăng ký mới</div>
+                    <div style={{ fontSize: 12, marginTop: 6, maxWidth: 460, margin: '6px auto 0', lineHeight: 1.5 }}>
+                      Hệ thống đã dọn sạch các tài khoản mẫu cũ. Khi bà con nông dân hoặc khách hàng tạo tài khoản mới từ trang Đăng Ký, danh sách tài khoản User sẽ xuất hiện tại đây để bạn phân quyền và quản lý.
                     </div>
-                  ) : (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                      {usersList.filter(u => !u.is_master_admin).map(u => (
-                        <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)' }}>
-                          <div>
-                            <div style={{ fontSize: 15, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
-                              <span>{u.name}</span>
-                              <span style={{
-                                fontSize: 11,
-                                background: u.role === 'Expert' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255,255,255,0.08)',
-                                color: u.role === 'Expert' ? '#93c5fd' : 'var(--text-muted)',
-                                border: `1px solid ${u.role === 'Expert' ? 'rgba(59, 130, 246, 0.4)' : 'var(--border-dark)'}`,
-                                padding: '2px 8px',
-                                borderRadius: 999,
-                                fontWeight: 600
-                              }}>
-                                {u.role === 'Expert' ? '🌿 Chuyên gia nông nghiệp' : '👤 Người dùng'}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {usersList.filter(u => !u.is_master_admin).map(u => (
+                      <div key={u.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 14, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)' }}>
+                        <div>
+                          <div style={{ fontSize: 15, fontWeight: 800, display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <span>{u.name}</span>
+                            <span style={{
+                              fontSize: 11,
+                              background: u.role === 'Expert' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255,255,255,0.08)',
+                              color: u.role === 'Expert' ? '#93c5fd' : 'var(--text-muted)',
+                              border: `1px solid ${u.role === 'Expert' ? 'rgba(59, 130, 246, 0.4)' : 'var(--border-dark)'}`,
+                              padding: '2px 8px',
+                              borderRadius: 999,
+                              fontWeight: 600
+                            }}>
+                              {u.role === 'Expert' ? '🌿 Chuyên gia nông nghiệp' : '👤 Người dùng'}
+                            </span>
+                            {u.status === 'Đã khóa' && (
+                              <span style={{ fontSize: 10, background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '2px 6px', borderRadius: 4 }}>
+                                🔒 Đã khóa
                               </span>
-                              {u.status === 'Đã khóa' && (
-                                <span style={{ fontSize: 10, background: 'rgba(239, 68, 68, 0.15)', color: '#f87171', border: '1px solid rgba(239, 68, 68, 0.3)', padding: '2px 6px', borderRadius: 4 }}>
-                                  🔒 Đã khóa
-                                </span>
-                              )}
-                            </div>
-                            <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{u.email}</div>
+                            )}
                           </div>
-                          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                            <select
-                              className="input-field"
-                              style={{ width: 100, padding: 6, fontSize: 12 }}
-                              value={u.role === 'Admin' ? 'User' : u.role}
-                              onChange={(e) => handleUpdateUserRole(u, e.target.value)}
-                            >
-                              <option value="User">User</option>
-                              <option value="Expert">Expert</option>
-                            </select>
-                            <button
-                              className="btn-dark"
-                              style={{ padding: '6px 12px', fontSize: 11 }}
-                              onClick={() => handleUpdateUserStatus(u)}
-                            >
-                              {u.status === 'Đã khóa' ? 'Mở khóa' : 'Khóa'}
-                            </button>
-                            <button
-                              className="btn-dark"
-                              style={{ padding: '6px 12px', fontSize: 11, color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)' }}
-                              onClick={() => handleDeleteUser(u)}
-                              title="Xóa tài khoản này"
-                            >
-                              🗑️ Xóa
-                            </button>
-                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{u.email}</div>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                          <select
+                            className="input-field"
+                            style={{ width: 100, padding: 6, fontSize: 12 }}
+                            value={u.role === 'Admin' ? 'User' : u.role}
+                            onChange={(e) => handleUpdateUserRole(u, e.target.value)}
+                          >
+                            <option value="User">User</option>
+                            <option value="Expert">Expert</option>
+                          </select>
+                          <button
+                            className="btn-dark"
+                            style={{ padding: '6px 12px', fontSize: 11 }}
+                            onClick={() => handleUpdateUserStatus(u)}
+                          >
+                            {u.status === 'Đã khóa' ? 'Mở khóa' : 'Khóa'}
+                          </button>
+                          <button
+                            className="btn-dark"
+                            style={{ padding: '6px 12px', fontSize: 11, color: '#f87171', borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                            onClick={() => handleDeleteUser(u)}
+                            title="Xóa tài khoản này"
+                          >
+                            🗑️ Xóa
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
           </div>
