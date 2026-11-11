@@ -37,7 +37,6 @@ const I18N = {
       overview: "Tổng Quan",
       scanner: "Chẩn Đoán AI",
       chatbot: "Cố Vấn AI",
-      garden: "Sinh Trưởng & Vườn",
       recommend: "Khuyến Nghị & Phác Đồ",
       pesticide: "Thuốc BVTV & Bản Đồ",
       community: "Cộng Đồng",
@@ -81,7 +80,7 @@ const I18N = {
     roleStandardDesc: "Quyền thành viên tiêu chuẩn",
     shortcutsHeading: "Truy cập nhanh các phân hệ làm việc",
     shortcutsAdminDesc: "Quản lý toàn diện người dùng, cấu hình mô hình YOLO26 và hệ thống",
-    shortcutsUserDesc: "Quản lý vườn cây, chẩn đoán AI PlantDoc và phác đồ điều trị",
+    shortcutsUserDesc: "Chẩn đoán AI PlantDoc, phác đồ điều trị và cố vấn nông nghiệp",
 
     // Edit Profile Modal
     editProfileModalTag: "CẬP NHẬT HỒ SƠ THÀNH VIÊN",
@@ -107,9 +106,8 @@ const I18N = {
     personalWorkspace: "WORKSPACE CÁ NHÂN",
     scanCount: "LƯỢT QUÉT CHẨN ĐOÁN CỦA USER",
     scanCountSelf: "LƯỢT QUÉT CHẨN ĐOÁN",
-    potsCount: "CÂY ĐANG CHĂM SÓC",
+    consultCount: "PHIÊN CỐ VẤN AI",
     postsCount: "BÀI VIẾT DIỄN ĐÀN",
-    potsTitle: "CHẬU CÂY TRONG VƯỜN ĐANG QUẢN LÝ CỦA",
     treatmentHistoryTitle: "NHẬT KÝ CHẨN ĐOÁN AI PLANTDOC CỦA",
     viewWorkspaceBtn: "👁️ Xem Workspace",
     upgradeExpert: "⚡ Nâng cấp thành Expert",
@@ -134,7 +132,6 @@ const I18N = {
       overview: "Overview",
       scanner: "AI Diagnosis",
       chatbot: "AI Advisor",
-      garden: "Growth & Garden",
       recommend: "Recommendations",
       pesticide: "Pesticides & Map",
       community: "Community",
@@ -178,7 +175,7 @@ const I18N = {
     roleStandardDesc: "Standard member permissions",
     shortcutsHeading: "Quick Module Shortcuts",
     shortcutsAdminDesc: "Comprehensive user management, YOLO26 model configuration, and audit logs",
-    shortcutsUserDesc: "Manage crop garden, AI PlantDoc diagnostics, and treatment protocols",
+    shortcutsUserDesc: "AI PlantDoc diagnostics, agronomic advisor, and treatment protocols",
 
     // Edit Profile Modal
     editProfileModalTag: "UPDATE MEMBER PROFILE",
@@ -204,9 +201,8 @@ const I18N = {
     personalWorkspace: "PERSONAL WORKSPACE",
     scanCount: "USER DIAGNOSTIC SCANS",
     scanCountSelf: "DIAGNOSTIC SCANS",
-    potsCount: "ACTIVE CROPS",
+    consultCount: "AI CONSULTATIONS",
     postsCount: "COMMUNITY POSTS",
-    potsTitle: "MANAGED CROPS & POTS OF",
     treatmentHistoryTitle: "AI PLANTDOC DIAGNOSIS LOG FOR",
     viewWorkspaceBtn: "👁️ View Workspace",
     upgradeExpert: "⚡ Promote to Expert",
@@ -408,26 +404,6 @@ export default function App() {
     }
   ]);
   const [chatInput, setChatInput] = useState('');
-
-  // ── Module 3: Vườn & Sinh Trưởng ───────────────────────────────────────────
-  const [pots, setPots] = useState(() => {
-    try {
-      const saved = localStorage.getItem('flora_pots');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.some(p => p.potName?.includes('Lúa') || p.potName?.includes('Cà chua'))) {
-          localStorage.removeItem('flora_pots');
-          return [];
-        }
-        return parsed;
-      }
-      return [];
-    } catch {
-      return [];
-    }
-  });
-  const [potModalOpen, setPotModalOpen] = useState(false);
-  const [potForm, setPotForm] = useState({ id: '', potName: '', cropType: '', healthStatus: 'Khỏe mạnh', nextCareTask: '', notes: '' });
 
   // ── Module 4: Khuyến Nghị & Phác Đồ ────────────────────────────────────────
   const [activeDiseaseKey, setActiveDiseaseKey] = useState(null);
@@ -1234,9 +1210,9 @@ export default function App() {
                       </div>
                     </div>
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 14 }}>
-                      <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)' }}>{pots.length}</div>
+                      <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)' }}>26</div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        {lang === 'en' ? 'Monitored crops in garden' : 'Cây trồng đang theo dõi trong vườn'}
+                        {lang === 'en' ? 'AI Disease Classes Supported' : 'Lớp bệnh cây trồng được hỗ trợ'}
                       </div>
                     </div>
                   </div>
@@ -1560,98 +1536,6 @@ export default function App() {
                 </button>
               </form>
             </div>
-          </div>
-        );
-
-      // ── SINH TRƯỞNG & VƯỜN CỦA TÔI ──
-      case 'garden':
-      case 'growth':
-        return (
-          <div className="dark-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
-              <div>
-                <div className="tag-eyebrow">
-                  {lang === 'en' ? 'CROP & GARDEN MANAGEMENT' : 'QUẢN LÝ VƯỜN & CÂY TRỒNG'}
-                </div>
-                <h2 style={{ fontSize: 28, fontWeight: 800 }}>
-                  {lang === 'en' ? 'Crop Growth & Season Tracking' : 'Theo dõi sinh trưởng mùa vụ'}
-                </h2>
-              </div>
-              <button
-                className="btn-neon"
-                onClick={() => {
-                  setPotForm({ id: '', potName: '', cropType: '', healthStatus: lang === 'en' ? 'Healthy' : 'Khỏe mạnh', nextCareTask: '', notes: '' });
-                  setPotModalOpen(true);
-                }}
-              >
-                {lang === 'en' ? '+ Add New Crop' : '+ Thêm Cây Trồng Mới'}
-              </button>
-            </div>
-
-            {pots.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '56px 20px', background: 'rgba(255,255,255,0.02)', borderRadius: 16, border: '1px dashed var(--border-dark)' }}>
-                <div style={{ fontSize: 44, marginBottom: 12 }}>🌱</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-light)', marginBottom: 6 }}>
-                  {lang === 'en' ? 'No crops in your garden yet' : 'Vườn của bạn chưa có cây trồng nào'}
-                </div>
-                <p style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 460, margin: '0 auto 20px' }}>
-                  {lang === 'en'
-                    ? 'There is no crop data yet. Click the button below to add your first plant and start monitoring seasonal growth.'
-                    : 'Hệ thống chưa có dữ liệu cây trồng. Bạn có thể bấm nút bên dưới để thêm cây trồng mới vào vườn và bắt đầu theo dõi tiến độ sinh trưởng.'}
-                </p>
-                <button
-                  className="btn-neon"
-                  onClick={() => {
-                    setPotForm({ id: '', potName: '', cropType: '', healthStatus: lang === 'en' ? 'Healthy' : 'Khỏe mạnh', nextCareTask: '', notes: '' });
-                    setPotModalOpen(true);
-                  }}
-                >
-                  {lang === 'en' ? '+ Add First Crop' : '+ Thêm Cây Trồng Đầu Tiên'}
-                </button>
-              </div>
-            ) : (
-              <div className="grid-2" style={{ gap: 16 }}>
-                {pots.map((p) => (
-                  <div key={p.id} className="plant-card">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                      <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--neon)' }}>{p.potName}</div>
-                      <span className="pill-badge">{p.healthStatus}</span>
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6 }}>
-                      <strong>{lang === 'en' ? 'Crop type:' : 'Loại cây:'}</strong> {p.cropType} {p.stage && `· ${lang === 'en' ? 'Stage:' : 'Giai đoạn:'} ${p.stage}`}
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-light)', marginBottom: 8, background: 'rgba(255,255,255,0.03)', padding: 8, borderRadius: 8 }}>
-                      <strong>{lang === 'en' ? 'Next care task:' : 'Nhiệm vụ tiếp theo:'}</strong> {p.nextCareTask}
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 14 }}>
-                      <strong>{lang === 'en' ? 'Notes:' : 'Ghi chú:'}</strong> {p.notes || (lang === 'en' ? "No notes" : "Không có ghi chú")}
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-                      <button
-                        className="btn-dark"
-                        style={{ padding: '6px 12px', fontSize: 11 }}
-                        onClick={() => {
-                          setPotForm(p);
-                          setPotModalOpen(true);
-                        }}
-                      >
-                        {lang === 'en' ? 'Edit' : 'Cập nhật'}
-                      </button>
-                      <button
-                        className="pill-badge danger"
-                        style={{ cursor: 'pointer' }}
-                        onClick={() => {
-                          setPots(pots.filter(x => x.id !== p.id));
-                          showToast(lang === 'en' ? "Crop removed from garden" : "Đã xóa cây trồng khỏi vườn");
-                        }}
-                      >
-                        {lang === 'en' ? 'Delete' : 'Xóa'}
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
         );
 
@@ -2355,8 +2239,8 @@ export default function App() {
                   </>
                 ) : (
                   <>
-                    <button className="btn-neon" onClick={() => navigate('garden')}>🌱 {t.tabs.garden}</button>
-                    <button className="btn-dark" onClick={() => navigate('scanner')}>🔬 {t.tabs.scanner}</button>
+                    <button className="btn-neon" onClick={() => navigate('scanner')}>🔬 {t.tabs.scanner}</button>
+                    <button className="btn-dark" onClick={() => navigate('chatbot')}>💬 {t.tabs.chatbot}</button>
                   </>
                 )}
                 <button
@@ -2424,12 +2308,12 @@ export default function App() {
                 {lang === 'en' ? (
                   <>
                     You are logged in as Master Administrator (<strong>KyleZera</strong>).<br />
-                    There are currently no regular user accounts registered to inspect workspaces. When farmers or users register, you can supervise their farming cycles, diagnostics, and garden crops here.
+                    There are currently no regular user accounts registered to inspect workspaces. When farmers or users register, you can supervise their farming cycles, diagnostics, and consultation records here.
                   </>
                 ) : (
                   <>
                     Bạn đang đăng nhập với tư cách Quản trị viên tối cao (<strong>KyleZera</strong>).<br />
-                    Hiện tại hệ thống chưa có tài khoản User nào đăng ký mới để xem Workspace. Khi có người dùng tạo tài khoản, bạn có thể giám sát toàn bộ mùa vụ, chẩn đoán và vườn cây của họ tại đây.
+                    Hiện tại hệ thống chưa có tài khoản User nào đăng ký mới để xem Workspace. Khi có người dùng tạo tài khoản, bạn có thể giám sát toàn bộ mùa vụ, chẩn đoán và trao đổi cố vấn của họ tại đây.
                   </>
                 )}
               </p>
@@ -2590,11 +2474,11 @@ export default function App() {
                 <div style={{ fontSize: 11, color: 'var(--neon-dark, #059669)', marginTop: 2 }}>{lang === 'en' ? 'AI PlantDoc Analysis' : 'Phân tích AI PlantDoc'}</div>
               </div>
               <div className="cream-card">
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.potsCount || (lang === 'en' ? "ACTIVE CROPS" : "CÂY ĐANG CHĂM SÓC")}</div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.consultCount || (lang === 'en' ? "AI CONSULTATIONS" : "PHIÊN CỐ VẤN AI")}</div>
                 <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
-                  {pots.length > 0 ? pots.length : 3}
+                  {chatMessages.length > 1 ? Math.floor(chatMessages.length / 2) : 1}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Active cultivation' : 'Đang theo dõi mùa vụ'}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Smart advice sessions' : 'Lượt hỏi đáp cố vấn'}</div>
               </div>
               <div className="cream-card">
                 <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.postsCount || (lang === 'en' ? "COMMUNITY POSTS" : "BÀI VIẾT DIỄN ĐÀN")}</div>
@@ -2602,56 +2486,6 @@ export default function App() {
                   {posts.filter(p => p.author && p.author.includes(targetDisplayName)).length || 1}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Community contributions' : 'Đóng góp cộng đồng'}</div>
-              </div>
-            </div>
-
-            {/* Vườn cây và chậu cây đang quản lý của người dùng */}
-            <div className="cream-card" style={{ marginBottom: 20 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                <div className="tag-eyebrow">{t.potsTitle || (lang === 'en' ? "MANAGED CROPS & POTS OF" : "CHẬU CÂY TRONG VƯỜN ĐANG QUẢN LÝ CỦA")} {targetDisplayName.toUpperCase()}</div>
-                {isMaster && (
-                  <span style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>
-                    {lang === 'en' ? '👁️ Admin actively supervising' : '👁️ Quản trị viên đang giám sát trực tiếp'}
-                  </span>
-                )}
-              </div>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                {pots.length > 0 ? (
-                  pots.map(p => (
-                    <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 10, background: '#fcfcf9', border: '1px solid var(--border-light)' }}>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: 13 }}>{p.potName}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>{p.cropType} · {p.nextCareTask}</div>
-                      </div>
-                      <span className="pill-badge" style={{ fontSize: 11 }}>{p.healthStatus}</span>
-                    </div>
-                  ))
-                ) : (
-                  <>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 10, background: '#fcfcf9', border: '1px solid var(--border-light)' }}>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: 13 }}>🌾 {lang === 'en' ? 'Pure Jasmine Rice (Winter-Spring Crop)' : 'Lúa thuần giống Jasmine (Vụ Đông Xuân)'}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>{lang === 'en' ? 'Stage: Active tillering · Top dressing #2 with brown planthopper prevention' : 'Giai đoạn: Đẻ nhánh rộ · Bón thúc lần 2 kết hợp phòng rầy nâu'}</div>
-                      </div>
-                      <span className="pill-badge" style={{ fontSize: 11 }}>{lang === 'en' ? 'Healthy' : 'Khỏe mạnh'}</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 10, background: '#fcfcf9', border: '1px solid var(--border-light)' }}>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: 13 }}>🍅 {lang === 'en' ? 'Greenhouse Organic Cherry Tomatoes' : 'Cà chua bi hữu cơ nhà màng'}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>{lang === 'en' ? 'Stage: Fruiting · Drip irrigation with micronutrient feeding' : 'Giai đoạn: Nuôi trái · Tưới nhỏ giọt kết hợp phân vi lượng'}</div>
-                      </div>
-                      <span className="pill-badge warn" style={{ fontSize: 11 }}>{lang === 'en' ? 'Watch leaf spot' : 'Cần chú ý đốm lá'}</span>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 10, background: '#fcfcf9', border: '1px solid var(--border-light)' }}>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: 13 }}>🌳 {lang === 'en' ? 'Ri6 Durian (Sample Orchard)' : 'Sầu riêng Ri6 (Khu vườn mẫu)'}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>{lang === 'en' ? 'Stage: 2nd flush · Preventative spraying for Phytophthora fungus' : 'Giai đoạn: Cơi đọt 2 · Phun phòng ngừa nấm Phytophthora'}</div>
-                      </div>
-                      <span className="pill-badge" style={{ fontSize: 11 }}>{lang === 'en' ? 'Healthy' : 'Khỏe mạnh'}</span>
-                    </div>
-                  </>
-                )}
               </div>
             </div>
 
@@ -3444,7 +3278,7 @@ export default function App() {
             <p className="login-anim-subtitle">
               {loginAnim.isMaster
                 ? (lang === 'en' ? 'Starting AgriTech Supervisory & Agricultural OS...' : 'Đang khởi động Hệ thống Giám sát & Quản trị Nông nghiệp AgriTech...')
-                : (lang === 'en' ? 'Connecting crop garden & AI PlantDoc diagnostic engine...' : 'Đang kết nối vườn cây & hệ thống chẩn đoán AI PlantDoc...')}
+                : (lang === 'en' ? 'Connecting AI PlantDoc diagnostic engine & advisor...' : 'Đang kết nối hệ thống chẩn đoán AI PlantDoc & cố vấn nông nghiệp...')}
             </p>
             <div className="login-progress-track">
               <div className="login-progress-bar" />
@@ -3562,7 +3396,6 @@ export default function App() {
                 {k === 'overview' && '🏠 '}
                 {k === 'scanner' && '🔬 '}
                 {k === 'chatbot' && '💬 '}
-                {k === 'garden' && '🌱 '}
                 {k === 'recommend' && '🩺 '}
                 {k === 'pesticide' && '🧪 '}
                 {k === 'community' && '👥 '}
@@ -3591,38 +3424,6 @@ export default function App() {
           <p className="copyright-line">{lang === 'en' ? <>All rights reserved by <strong>TLA Group</strong></> : <>Bản quyền thuộc về <strong>TLA Group</strong></>}</p>
         </div>
       </footer>
-
-      {/* ── Plant / Pot Modal ─────────────────────────────────────────────────── */}
-      {potModalOpen && (
-        <div className="modal-backdrop" onClick={() => setPotModalOpen(false)}>
-          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-            <button className="close-x" onClick={() => setPotModalOpen(false)}>✕</button>
-            <div className="tag-eyebrow">{lang === 'en' ? 'CULTIVATION & MONITORING POT' : 'CHẬU TRỒNG & THEO DÕI'}</div>
-            <h3 style={{ fontSize: 20, fontWeight: 800, marginBottom: 14 }}>
-              {potForm.id ? (lang === 'en' ? "Update Crop" : "Cập Nhật Cây Trồng") : (lang === 'en' ? "Add New Crop" : "Thêm Cây Trồng Mới")}
-            </h3>
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              if (potForm.id) {
-                setPots(pots.map(p => p.id === potForm.id ? potForm : p));
-              } else {
-                setPots([{ ...potForm, id: Date.now() }, ...pots]);
-              }
-              setPotModalOpen(false);
-              showToast(lang === 'en' ? "Saved crop information!" : "Đã lưu thông tin cây trồng!");
-            }} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <input className="input-field" placeholder={lang === 'en' ? "Pot / Plot Name (e.g. Field #1)" : "Tên chậu / cây (VD: Ruộng số 1)"} value={potForm.potName} onChange={(e) => setPotForm({ ...potForm, potName: e.target.value })} required />
-              <input className="input-field" placeholder={lang === 'en' ? "Crop Species (e.g. Rice, Apple, Tomato)" : "Loại cây trồng (VD: Lúa, Táo, Cà chua)"} value={potForm.cropType} onChange={(e) => setPotForm({ ...potForm, cropType: e.target.value })} required />
-              <input className="input-field" placeholder={lang === 'en' ? "Health Status (e.g. Healthy, Monitoring)" : "Tình trạng sức khỏe"} value={potForm.healthStatus} onChange={(e) => setPotForm({ ...potForm, healthStatus: e.target.value })} required />
-              <input className="input-field" placeholder={lang === 'en' ? "Next Care Task (e.g. Top dressing, Pruning)" : "Nhiệm vụ chăm sóc tiếp theo"} value={potForm.nextCareTask} onChange={(e) => setPotForm({ ...potForm, nextCareTask: e.target.value })} required />
-              <textarea className="input-field" rows={2} placeholder={lang === 'en' ? "Field observation notes..." : "Ghi chú theo dõi..."} value={potForm.notes} onChange={(e) => setPotForm({ ...potForm, notes: e.target.value })} />
-              <button type="submit" className="btn-neon" style={{ marginTop: 4 }}>
-                {lang === 'en' ? 'Save Crop' : 'Lưu Cây Trồng'}
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
 
       {/* ── Edit Profile Modal (Display name, Pronouns, Bio) ───────────────── */}
       {editProfileOpen && (

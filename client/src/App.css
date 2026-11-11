@@ -828,22 +828,6 @@ body {
   flex-direction: column;
 }
 
-/* ── Plant / Pot Card in Garden ────────────────────────────────── */
-.plant-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-dark);
-  border-radius: var(--radius-lg);
-  padding: 20px;
-  transition: all 0.2s ease;
-  position: relative;
-}
-
-.plant-card:hover {
-  border-color: rgba(31, 214, 117, 0.4);
-  transform: translateY(-2px);
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
-}
-
 /* ── Disease Card in Library ───────────────────────────────────── */
 .disease-card {
   background: var(--bg-card);

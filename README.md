@@ -197,13 +197,12 @@ python ai-pipeline/eda_statistics.py \
 | Feature | Description |
 |---------|-------------|
 | **Mock UI Mode** | Canvas-based bbox drawing — works offline, no backend needed |
-| **Live API Mode** | Real YOLO26 inference via POST /api/predict |
-| **Side-by-side comparison** | Original input ↔ YOLO26 annotated result |
-| **11 Pages** | Home, Diagnose, Chatbot, Growth, Recommend, Pesticide, Community, Library, Shop, User, Admin |
-| **3 Languages** | Vietnamese 🇻🇳, English 🇬🇧, Japanese 🇯🇵 |
-| **17 offline assets** | All images base64-encoded — works without internet |
+| **Live API Mode** | Real YOLO inference via POST /api/predict |
+| **Side-by-side comparison** | Original input ↔ AI annotated result |
+| **9 Pages** | Home, Diagnose, Chatbot, Recommend, Pesticide, Community, Library, User, Admin |
+| **2 Languages** | Vietnamese 🇻🇳, English 🇬🇧 |
+| **Offline resilience** | Safe offline mode & fallback mechanisms |
 | **Toast notifications** | Real-time feedback for all actions |
-| **Shopping cart** | Full cart + checkout flow |
 | **Admin dashboard** | Users, diagnoses, system stats |
 
 ---
