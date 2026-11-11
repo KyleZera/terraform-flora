@@ -1,0 +1,21 @@
+python-version = "3.12"
+python-interpreter-path = ".venv/bin/python3"
+search-path = [
+  ".",
+  "app"
+]
+site-package-path = [
+  ".venv/lib/python3.12/site-packages"
+]
+
+[errors]
+missing-import = "ignore"
+ignore-missing-imports = [
+  "bcrypt",
+  "cv2",
+  "numpy",
+  "ultralytics",
+  "app",
+  "app.*"
+]
+

@@ -1,0 +1,11 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "reportMissingImports": "none",
+  "extraPaths": [
+    ".",
+    "app",
+    ".venv/lib/python3.12/site-packages"
+  ]
+}
+

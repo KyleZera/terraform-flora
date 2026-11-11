@@ -1,0 +1,18 @@
+[tool.pyrefly]
+python-version = "3.12"
+python-interpreter-path = ".venv/bin/python3"
+search-path = [
+  ".",
+  "app"
+]
+site-package-path = [
+  ".venv/lib/python3.12/site-packages"
+]
+
+[tool.pyrefly.errors]
+missing-import = "ignore"
+
+[tool.pyright]
+reportMissingImports = "none"
+reportMissingTypeStubs = "none"
+

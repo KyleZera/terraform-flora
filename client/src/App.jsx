@@ -4,6 +4,7 @@ import localDiseasesData from './diseases.json';
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 const MASTER_ADMIN_EMAIL = "thanhdt.243@gmail.com";
+const CURRENT_YEAR = new Date().getFullYear();
 
 const DEFAULT_MASTER_BIO_VI = "Quản trị viên tối cao hệ thống AgriTech OS. Giám sát dữ liệu nông nghiệp thông minh và điều phối mô hình chẩn đoán AI PlantDoc.";
 const DEFAULT_MASTER_BIO_EN = "Master Administrator of the AgriTech OS ecosystem. Supervising smart agricultural data and orchestrating AI PlantDoc diagnostic models.";
@@ -238,46 +239,27 @@ export default function App() {
   const [apiOnline, setApiOnline] = useState(false);
   const [toast, setToast] = useState(null);
 
-  // User Profile & Auth (Chỉ duy nhất thanhdt.243@gmail.com là Master Admin: KyleZera)
-  const [user, setUser] = useState(() => {
-    try {
-      const saved = localStorage.getItem('agritech_current_user');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed && parsed.email && parsed.loggedIn) {
-          const isMaster = (parsed.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
-          const userObj = {
-            ...parsed,
-            name: isMaster ? (parsed.displayName || parsed.name || 'KyleZera') : (parsed.displayName || parsed.name || 'Người dùng'),
-            displayName: parsed.displayName || (isMaster ? (parsed.name || 'KyleZera') : (parsed.name || 'Người dùng')),
-            pronouns: (parsed.pronouns === 'he/him' ? 'He' : (parsed.pronouns === 'she/her' ? 'She' : (parsed.pronouns || (isMaster ? 'He' : '')))),
-            avatar: parsed.avatar || '',
-            bio: parsed.bio || (isMaster ? DEFAULT_MASTER_BIO_VI : DEFAULT_FARMER_BIO_VI),
-            role: isMaster ? 'Admin' : (parsed.role || 'User'),
-            loggedIn: true,
-          };
-          if (isMaster) {
-            try { localStorage.setItem('agritech_current_user', JSON.stringify(userObj)); } catch { }
-          }
-          return userObj;
-        }
-      }
-    } catch { }
-    // Mặc định chưa đăng nhập -> Cần đăng nhập để vào ứng dụng
-    return {
-      name: "",
-      displayName: "",
-      pronouns: "",
-      avatar: "",
-      bio: "",
-      email: "",
-      role: "Guest",
-      loggedIn: false,
-    };
+  // User Profile & Auth - Mặc định luôn yêu cầu đăng nhập khi khởi chạy dự án
+  const [user, setUser] = useState({
+    name: "",
+    displayName: "",
+    pronouns: "",
+    avatar: "",
+    bio: "",
+    email: "",
+    role: "Guest",
+    loggedIn: false,
   });
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authTab, setAuthTab] = useState('login');
-  const [authForm, setAuthForm] = useState({ name: '', email: '', pass: '' });
+  const [authForm, setAuthForm] = useState(() => {
+    try {
+      const remembered = localStorage.getItem('agritech_remembered_email') || '';
+      return { name: '', email: remembered, pass: '' };
+    } catch {
+      return { name: '', email: '', pass: '' };
+    }
+  });
   const [authError, setAuthError] = useState(null);
   const [authLoading, setAuthLoading] = useState(false);
   const [loginAnim, setLoginAnim] = useState(null);
@@ -306,8 +288,8 @@ export default function App() {
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      showToast(lang === 'en' ? 'Image size cannot exceed 5MB!' : 'Dung lượng ảnh không được vượt quá 5MB!');
+    if (file.size > 7 * 1024 * 1024) {
+      showToast(lang === 'en' ? 'Image size cannot exceed 7MB!' : 'Dung lượng ảnh không được vượt quá 7MB!');
       return;
     }
 
@@ -319,20 +301,27 @@ export default function App() {
         avatar: base64Data
       };
       setUser(updatedUser);
+      const emailLower = (user.email || '').trim().toLowerCase();
       try {
         localStorage.setItem('agritech_current_user', JSON.stringify(updatedUser));
+        if (emailLower) {
+          localStorage.setItem(`agritech_avatar_${emailLower}`, base64Data);
+        }
+        if (emailLower === MASTER_ADMIN_EMAIL) {
+          localStorage.setItem('agritech_avatar_master', base64Data);
+        }
       } catch (err) {
         console.warn('LocalStorage save error:', err);
       }
 
       setUsersList(prev => {
         const updated = prev.map(u => {
-          if ((u.email || '').trim().toLowerCase() === (user.email || '').trim().toLowerCase() || u.id === user.id) {
+          if ((u.email || '').trim().toLowerCase() === emailLower || u.id === user.id) {
             return { ...u, avatar: base64Data };
           }
           return u;
         });
-        try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch {}
+        try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch { }
         return updated;
       });
 
@@ -390,6 +379,7 @@ export default function App() {
   const [previewUrl, setPreviewUrl] = useState(null);
   const [isDragging, setIsDragging] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [activeTask, setActiveTask] = useState(null);
   const [scanResult, setScanResult] = useState(null);
   const fileInputRef = useRef(null);
 
@@ -499,7 +489,7 @@ export default function App() {
   const [commentInput, setCommentInput] = useState('');
 
   // ── Module 7: Thư Viện PlantDoc (Dữ liệu từ diseases.json) ─────────────────
-  const [diseases, setDiseases] = useState(localDiseasesData || {});
+  const [diseases] = useState(localDiseasesData || {});
   const [librarySearch, setLibrarySearch] = useState('');
   const [selectedCropCategory, setSelectedCropCategory] = useState('ALL');
   const [selectedDiseaseModal, setSelectedDiseaseModal] = useState(null);
@@ -527,36 +517,12 @@ export default function App() {
           if (!list.some(u => u.is_master_admin)) {
             list.unshift({ id: 'usr-master', name: 'KyleZera', email: MASTER_ADMIN_EMAIL, role: 'Admin', status: 'Hoạt động', is_master_admin: true });
           }
-          if (!list.some(u => !u.is_master_admin)) {
-            list.push({
-              id: 'usr-niko-farmer',
-              name: 'Niko',
-              displayName: 'Niko',
-              email: 'niko0291995@gmail.com',
-              role: 'User',
-              pronouns: 'He',
-              bio: 'Bà con nông dân chuyên canh tác lúa Jasmine và cà chua bi hữu cơ nhà màng.',
-              status: 'Hoạt động',
-              is_master_admin: false
-            });
-          }
           return list;
         }
       }
     } catch { }
     return [
-      { id: 'usr-master', name: 'KyleZera', email: MASTER_ADMIN_EMAIL, role: 'Admin', status: 'Hoạt động', is_master_admin: true },
-      {
-        id: 'usr-niko-farmer',
-        name: 'Niko',
-        displayName: 'Niko',
-        email: 'niko0291995@gmail.com',
-        role: 'User',
-        pronouns: 'He',
-        bio: 'Bà con nông dân chuyên canh tác lúa Jasmine và cà chua bi hữu cơ nhà màng.',
-        status: 'Hoạt động',
-        is_master_admin: false
-      }
+      { id: 'usr-master', name: 'KyleZera', email: MASTER_ADMIN_EMAIL, role: 'Admin', status: 'Hoạt động', is_master_admin: true }
     ];
   });
 
@@ -599,6 +565,7 @@ export default function App() {
               displayName: u.display_name || u.name || (isMaster ? 'KyleZera' : u.email),
               pronouns: u.pronouns === 'he/him' ? 'He' : (u.pronouns || (isMaster ? 'He' : '')),
               bio: u.bio || '',
+              avatar: u.avatar || u.avatar_url || localStorage.getItem(`agritech_avatar_${(u.email || '').toLowerCase()}`) || (isMaster ? (localStorage.getItem('agritech_avatar_master') || '') : '') || '',
               email: u.email,
               role: isMaster ? 'Admin' : ((u.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User'),
               status: u.is_locked || u.status === 'inactive' || u.status === 'Đã khóa' ? 'Đã khóa' : 'Hoạt động',
@@ -608,11 +575,13 @@ export default function App() {
 
           // Luôn đảm bảo Quản trị viên tối cao KyleZera đứng đầu danh sách
           if (!mapped.some(u => u.is_master_admin)) {
+            const masterAvatar = localStorage.getItem(`agritech_avatar_${MASTER_ADMIN_EMAIL}`) || localStorage.getItem('agritech_avatar_master') || '';
             mapped.unshift({
               id: 'adm-master-thanhdt',
               name: 'KyleZera',
               displayName: 'KyleZera',
               pronouns: 'He',
+              avatar: masterAvatar,
               bio: 'Quản trị viên tối cao hệ thống AgriTech OS. Giám sát dữ liệu nông nghiệp thông minh và điều phối mô hình chẩn đoán AI PlantDoc.',
               email: MASTER_ADMIN_EMAIL,
               role: 'Admin',
@@ -621,28 +590,23 @@ export default function App() {
             });
           }
 
-          // Đảm bảo luôn có tài khoản User mẫu nếu DB chưa có
-          if (!mapped.some(u => !u.is_master_admin)) {
-            mapped.push({
-              id: 'usr-niko-farmer',
-              name: 'Niko',
-              displayName: 'Niko',
-              email: 'niko0291995@gmail.com',
-              role: 'User',
-              pronouns: 'He',
-              bio: 'Bà con nông dân chuyên canh tác lúa Jasmine và cà chua bi hữu cơ nhà màng.',
-              status: 'Hoạt động',
-              is_master_admin: false
-            });
-          }
-
           setUsersList(mapped);
           try { localStorage.setItem('agritech_users', JSON.stringify(mapped)); } catch { }
 
           // Đồng bộ thông tin nếu có bản cập nhật mới
           setUser(prev => {
-            if ((prev.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL && !prev.name) {
-              const updated = { ...prev, name: 'KyleZera', role: 'Admin' };
+            if (!prev.loggedIn) return prev;
+            const currentEmail = (prev.email || '').trim().toLowerCase();
+            const currentInMapped = mapped.find(u => (u.email || '').trim().toLowerCase() === currentEmail);
+            if (currentInMapped) {
+              const updated = {
+                ...prev,
+                name: currentInMapped.displayName || currentInMapped.name || prev.name,
+                displayName: currentInMapped.displayName || prev.displayName,
+                pronouns: currentInMapped.pronouns || prev.pronouns,
+                bio: currentInMapped.bio || prev.bio,
+                avatar: currentInMapped.avatar || prev.avatar || localStorage.getItem(`agritech_avatar_${currentEmail}`) || ''
+              };
               try { localStorage.setItem('agritech_current_user', JSON.stringify(updated)); } catch { }
               return updated;
             }
@@ -665,7 +629,7 @@ export default function App() {
           setAuditLogs(data.audit_logs);
         }
       }
-    } catch {}
+    } catch { }
   };
 
   // ── Handle Change Admin Password (KyleZera) ───────────────────────────────
@@ -695,7 +659,7 @@ export default function App() {
       } else {
         showToast(data.detail || (lang === 'en' ? "Failed to update password. Please try again!" : "Không thể cập nhật mật khẩu. Vui lòng thử lại!"));
       }
-    } catch (err) {
+    } catch {
       showToast(lang === 'en' ? "Server connection error while updating password." : "Lỗi kết nối máy chủ khi cập nhật mật khẩu.");
     } finally {
       setAdminPassLoading(false);
@@ -817,8 +781,11 @@ export default function App() {
     if (!window.confirm(lang === 'en' ? `Are you sure you want to delete account "${displayName}"?` : `Bạn có chắc chắn muốn xóa tài khoản "${displayName}" không?`)) {
       return;
     }
-    const updated = usersList.filter(x => x.id !== userObj.id);
+    const updated = usersList.filter(x => x.id !== userObj.id && (x.email || '').toLowerCase() !== (userObj.email || '').toLowerCase());
     setUsersList(updated);
+    if (inspectingUser && (inspectingUser.id === userObj.id || inspectingUser.email === userObj.email)) {
+      setInspectingUser(null);
+    }
     try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch { }
     showToast(lang === 'en' ? `Deleted account: ${displayName}` : `Đã xóa tài khoản: ${displayName}`);
 
@@ -826,6 +793,7 @@ export default function App() {
       await fetch(`${API_BASE_URL}/api/admin/users/${userObj.id}`, {
         method: 'DELETE'
       });
+      fetchAuditLogs();
     } catch (e) {
       console.log("Error deleting user:", e);
     }
@@ -890,7 +858,8 @@ export default function App() {
           email: user.email,
           display_name: cleanDisplayName,
           pronouns: cleanPronouns,
-          bio: cleanBio
+          bio: cleanBio,
+          avatar: user.avatar || ''
         })
       });
     } catch (err) {
@@ -957,20 +926,62 @@ export default function App() {
 
       const data = await res.json();
       const resUser = data.user || {};
-      const finalIsMaster = (resUser.email || cleanEmail).trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+      const targetEmailKey = (resUser.email || cleanEmail).trim().toLowerCase();
+      const finalIsMaster = targetEmailKey === MASTER_ADMIN_EMAIL;
+
+      // Bảo toàn ảnh đại diện, danh xưng và tiểu sử
+      let existingAvatar = resUser.avatar || resUser.avatar_url || localStorage.getItem(`agritech_avatar_${targetEmailKey}`) || (finalIsMaster ? (localStorage.getItem('agritech_avatar_master') || '') : '') || '';
+      let existingBio = resUser.bio || '';
+      let existingPronouns = resUser.pronouns || '';
+      let existingDisplayName = resUser.display_name || resUser.name || '';
+
+      try {
+        const prevStored = JSON.parse(localStorage.getItem('agritech_current_user') || '{}');
+        if (prevStored && (prevStored.email || '').toLowerCase() === targetEmailKey) {
+          if (!existingAvatar && prevStored.avatar) existingAvatar = prevStored.avatar;
+          if (!existingBio && prevStored.bio) existingBio = prevStored.bio;
+          if (!existingPronouns && prevStored.pronouns) existingPronouns = prevStored.pronouns;
+          if (!existingDisplayName && prevStored.displayName) existingDisplayName = prevStored.displayName;
+        }
+      } catch { }
+
+      const inList = usersList.find(u => (u.email || '').toLowerCase() === targetEmailKey);
+      if (inList) {
+        if (!existingAvatar && inList.avatar) existingAvatar = inList.avatar;
+        if (!existingBio && inList.bio) existingBio = inList.bio;
+        if (!existingPronouns && inList.pronouns) existingPronouns = inList.pronouns;
+        if (!existingDisplayName && (inList.displayName || inList.name)) existingDisplayName = inList.displayName || inList.name;
+      }
+
+      const finalName = existingDisplayName || (finalIsMaster ? 'KyleZera' : (resUser.full_name || payload.name));
+
       const finalUser = {
         id: resUser.id || (finalIsMaster ? 'usr-master' : String(Date.now())),
-        name: finalIsMaster ? 'KyleZera' : (resUser.full_name || resUser.name || payload.name),
+        name: finalName,
+        displayName: finalName,
+        pronouns: existingPronouns || (finalIsMaster ? 'He' : ''),
+        bio: existingBio || (finalIsMaster ? DEFAULT_MASTER_BIO_VI : DEFAULT_FARMER_BIO_VI),
+        avatar: existingAvatar,
         email: resUser.email || cleanEmail,
-        role: finalIsMaster ? 'Admin' : 'User',
+        role: finalIsMaster ? 'Admin' : (resUser.role || 'User'),
         status: 'Hoạt động',
         is_master_admin: finalIsMaster,
         loggedIn: true
       };
 
+      if (existingAvatar) {
+        try {
+          localStorage.setItem(`agritech_avatar_${targetEmailKey}`, existingAvatar);
+          if (finalIsMaster) localStorage.setItem('agritech_avatar_master', existingAvatar);
+        } catch { }
+      }
+
       // 1. Cập nhật thông tin đăng nhập người dùng hiện tại
       setUser(finalUser);
-      try { localStorage.setItem('agritech_current_user', JSON.stringify(finalUser)); } catch { }
+      try {
+        localStorage.setItem('agritech_current_user', JSON.stringify(finalUser));
+        localStorage.setItem('agritech_remembered_email', finalUser.email);
+      } catch { }
 
       // 2. Kích hoạt hiệu ứng chuyển cảnh đăng nhập thành công
       setLoginAnim({
@@ -1037,9 +1048,32 @@ export default function App() {
   const handleQuickAdminLogin = async () => {
     setAuthLoading(true);
     setAuthError(null);
+
+    let savedAvatar = '';
+    let savedBio = DEFAULT_MASTER_BIO_VI;
+    let savedPronouns = 'He';
+    try {
+      savedAvatar = localStorage.getItem(`agritech_avatar_${MASTER_ADMIN_EMAIL}`) || localStorage.getItem('agritech_avatar_master') || '';
+      const prevStored = JSON.parse(localStorage.getItem('agritech_current_user') || '{}');
+      if (prevStored && (prevStored.email || '').toLowerCase() === MASTER_ADMIN_EMAIL) {
+        if (!savedAvatar && prevStored.avatar) savedAvatar = prevStored.avatar;
+        if (prevStored.bio) savedBio = prevStored.bio;
+        if (prevStored.pronouns) savedPronouns = prevStored.pronouns;
+      }
+    } catch { }
+
+    const adminInList = usersList.find(u => (u.email || '').toLowerCase() === MASTER_ADMIN_EMAIL);
+    if (!savedAvatar && adminInList && adminInList.avatar) savedAvatar = adminInList.avatar;
+    if (adminInList && adminInList.bio) savedBio = adminInList.bio;
+    if (adminInList && adminInList.pronouns) savedPronouns = adminInList.pronouns;
+
     const adminUser = {
       id: 'usr-master',
       name: 'KyleZera',
+      displayName: 'KyleZera',
+      pronouns: savedPronouns,
+      bio: savedBio,
+      avatar: savedAvatar,
       email: MASTER_ADMIN_EMAIL,
       role: 'Admin',
       status: 'Hoạt động',
@@ -1076,45 +1110,115 @@ export default function App() {
     showToast(lang === 'en' ? "Sign in successful! Welcome Administrator KyleZera" : "Đăng nhập thành công! Xin chào Quản trị viên KyleZera");
   };
 
-  // ── File Upload & Image Analysis ───────────────────────────────────────────
+  // ── File Upload & Image / Video Analysis ───────────────────────────────────
+  const isVideoFile = selectedFile && (selectedFile.type?.startsWith('video/') || /\.(mp4|mov|avi|webm|mkv)$/i.test(selectedFile.name));
+
   const handleFileChange = (file) => {
     if (!file) return;
     setSelectedFile(file);
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
     setScanResult(null);
-    showToast(lang === 'en' ? `Image loaded: ${file.name}` : `Đã tải ảnh: ${file.name}`);
+    const isVid = file.type?.startsWith('video/') || /\.(mp4|mov|avi|webm|mkv)$/i.test(file.name);
+    showToast(isVid
+      ? (lang === 'en' ? `Video loaded: ${file.name}` : `Đã tải video: ${file.name}`)
+      : (lang === 'en' ? `Image loaded: ${file.name}` : `Đã tải ảnh: ${file.name}`));
   };
 
   const triggerAnalyze = async () => {
     if (!selectedFile) {
-      showToast(lang === 'en' ? "Please select or upload a crop leaf image before analyzing!" : "Vui lòng chọn hoặc tải lên tệp ảnh lá cây từ thiết bị trước khi phân tích!");
+      showToast(lang === 'en' ? "Please select or upload a crop leaf image or video before analyzing!" : "Vui lòng chọn hoặc tải lên tệp ảnh/video lá cây từ thiết bị trước khi phân tích!");
       return;
     }
+    const isVid = selectedFile.type?.startsWith('video/') || /\.(mp4|mov|avi|webm|mkv)$/i.test(selectedFile.name);
     setIsAnalyzing(true);
-    showToast(lang === 'en' ? "Sending image to AI Vision engine..." : "Đang gửi ảnh tới mô hình AI nhận diện...");
+    setScanResult(null);
+    setActiveTask({
+      task_id: "init",
+      progress: 10,
+      step: "queued",
+      message: isVid
+        ? (lang === 'en' ? "Queuing video diagnostic task..." : "Đang đưa video vào hàng đợi xử lý ngầm...")
+        : (lang === 'en' ? "Queuing leaf image diagnostic task..." : "Đang đưa ảnh lá vào hàng đợi xử lý ngầm...")
+    });
 
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
-      const res = await fetch(`${API_BASE_URL}/api/predict`, {
+      formData.append("crop_name", "Lúa");
+      if (user?.id) formData.append("user_id", user.id);
+
+      // 1. Thử gọi Async Task Queue Endpoint trước
+      const asyncRes = await fetch(`${API_BASE_URL}/api/predict/async`, {
         method: "POST",
         body: formData,
       });
-      if (res.ok) {
-        const data = await res.json();
+
+      if (asyncRes.ok) {
+        const initData = await asyncRes.json();
+        const taskId = initData.task_id;
+        setActiveTask(initData);
+
+        // Khởi động chu kỳ Polling theo dõi tiến độ thời gian thực (mỗi 500ms)
+        const pollInterval = setInterval(async () => {
+          try {
+            const taskRes = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`);
+            if (taskRes.ok) {
+              const taskData = await taskRes.json();
+              setActiveTask(taskData);
+
+              if (taskData.status === "completed" && taskData.result) {
+                clearInterval(pollInterval);
+                setScanResult(taskData.result);
+                setIsAnalyzing(false);
+                setActiveTask(null);
+                showToast(isVid
+                  ? (lang === 'en' ? "Video AI diagnostic completed successfully!" : "Chẩn đoán video AI hoàn tất thành công!")
+                  : (lang === 'en' ? "AI analysis completed successfully!" : "Phân tích AI hoàn tất thành công!"));
+                try {
+                  if (window.confetti) {
+                    window.confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
+                  }
+                } catch {}
+              } else if (taskData.status === "failed") {
+                clearInterval(pollInterval);
+                setIsAnalyzing(false);
+                setActiveTask(null);
+                showToast(taskData.error || (lang === 'en' ? "Task failed during AI analysis." : "Nhiệm vụ gặp lỗi trong quá trình phân tích."));
+              }
+            }
+          } catch (pollErr) {
+            console.error("Task Polling error:", pollErr);
+          }
+        }, 500);
+
+        setTimeout(() => clearInterval(pollInterval), 90000);
+        return;
+      }
+
+      // 2. Fallback sang endpoint đồng bộ nếu cần
+      const syncRes = await fetch(`${API_BASE_URL}/api/predict`, {
+        method: "POST",
+        body: formData,
+      });
+      if (syncRes.ok) {
+        const data = await syncRes.json();
         setScanResult(data);
         setIsAnalyzing(false);
-        showToast(lang === 'en' ? "AI analysis completed successfully!" : "Phân tích AI hoàn tất thành công!");
+        setActiveTask(null);
+        showToast(isVid
+          ? (lang === 'en' ? "Video AI diagnostic completed successfully!" : "Chẩn đoán video AI hoàn tất thành công!")
+          : (lang === 'en' ? "AI analysis completed successfully!" : "Phân tích AI hoàn tất thành công!"));
         return;
       } else {
-        const errData = await res.json().catch(() => ({}));
-        showToast(errData.detail || (lang === 'en' ? "Failed to analyze image. Please check the image file!" : "Không thể phân tích ảnh. Vui lòng kiểm tra lại file ảnh!"));
+        const errData = await syncRes.json().catch(() => ({}));
+        showToast(errData.detail || (lang === 'en' ? "Failed to analyze media. Please check the file!" : "Không thể phân tích tệp. Vui lòng kiểm tra lại file!"));
       }
-    } catch (e) {
+    } catch {
       showToast(lang === 'en' ? "Connection error to AI diagnostic server. Please verify backend!" : "Lỗi kết nối tới máy chủ AI chẩn đoán. Vui lòng kiểm tra lại dịch vụ backend!");
     }
     setIsAnalyzing(false);
+    setActiveTask(null);
   };
 
   // ── Chatbot Send Message ───────────────────────────────────────────────────
@@ -1326,22 +1430,34 @@ export default function App() {
                   >
                     {previewUrl ? (
                       <div style={{ position: 'relative', width: '100%' }}>
-                        <img src={previewUrl} style={{ width: '100%', maxHeight: 280, objectFit: 'contain', borderRadius: 12 }} alt="Uploaded Leaf" />
+                        {isVideoFile ? (
+                          <video
+                            src={previewUrl}
+                            controls
+                            autoPlay
+                            muted
+                            loop
+                            playsInline
+                            style={{ width: '100%', maxHeight: 280, borderRadius: 12, background: '#000' }}
+                          />
+                        ) : (
+                          <img src={previewUrl} style={{ width: '100%', maxHeight: 280, objectFit: 'contain', borderRadius: 12 }} alt="Uploaded Leaf" />
+                        )}
                         <button
                           onClick={() => { setPreviewUrl(null); setSelectedFile(null); setScanResult(null); }}
-                          style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.7)', color: '#fff', border: 'none', borderRadius: '50%', width: 28, height: 28, cursor: 'pointer' }}
+                          style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.7)', color: '#fff', border: 'none', borderRadius: '50%', width: 28, height: 28, cursor: 'pointer', zIndex: 5 }}
                         >
                           ✕
                         </button>
                       </div>
                     ) : (
                       <div>
-                        <div style={{ fontSize: 42, marginBottom: 8 }}>🍃</div>
+                        <div style={{ fontSize: 42, marginBottom: 8 }}>🍃 🎥</div>
                         <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>
-                          {lang === 'en' ? 'Select or Drag & Drop Leaf Image' : 'Chọn hoặc Kéo Thả Ảnh Lá'}
+                          {lang === 'en' ? 'Select or Drag & Drop Leaf Image / Video' : 'Chọn hoặc Kéo Thả Ảnh / Video Lá'}
                         </div>
                         <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>
-                          {lang === 'en' ? 'Supports JPG, PNG, WEBP (Max 15MB)' : 'Hỗ trợ JPG, PNG, WEBP (Tối đa 15MB)'}
+                          {lang === 'en' ? 'Supports JPG, PNG, WEBP, MP4, MOV, WEBM (Max 50MB)' : 'Hỗ trợ JPG, PNG, WEBP, MP4, MOV, WEBM (Tối đa 50MB)'}
                         </div>
                         <button className="btn-dark" onClick={() => fileInputRef.current?.click()}>
                           {lang === 'en' ? '📁 Choose File From Computer' : '📁 Chọn Tệp Từ Máy Tính'}
@@ -1349,7 +1465,7 @@ export default function App() {
                         <input
                           type="file"
                           ref={fileInputRef}
-                          accept="image/*"
+                          accept="image/*,video/*"
                           style={{ display: 'none' }}
                           onChange={(e) => e.target.files?.[0] && handleFileChange(e.target.files[0])}
                         />
@@ -1364,8 +1480,12 @@ export default function App() {
                     onClick={triggerAnalyze}
                   >
                     {isAnalyzing
-                      ? (lang === 'en' ? "Analyzing & segmenting lesions..." : "Đang phân tích & khoanh vùng...")
-                      : (lang === 'en' ? "Start AI Diagnosis →" : "Bắt Đầu Chẩn Đoán AI →")}
+                      ? (isVideoFile
+                        ? (lang === 'en' ? "Analyzing video keyframes..." : "Đang phân tích khung hình video...")
+                        : (lang === 'en' ? "Analyzing & segmenting lesions..." : "Đang phân tích & khoanh vùng..."))
+                      : (isVideoFile
+                        ? (lang === 'en' ? "Start AI Video Diagnosis →" : "Bắt Đầu Chẩn Đoán Video AI →")
+                        : (lang === 'en' ? "Start AI Diagnosis →" : "Bắt Đầu Chẩn Đoán AI →"))}
                   </button>
                 </div>
 
@@ -1379,6 +1499,39 @@ export default function App() {
                       <h3 style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)', marginBottom: 6 }}>
                         {scanResult.disease_info?.disease_name || (lang === 'en' ? "Leaf Disease Detected" : "Phát hiện bệnh lá")}
                       </h3>
+
+                      {scanResult.is_video && scanResult.video_summary && (
+                        <div style={{ background: 'rgba(31, 214, 117, 0.08)', border: '1px solid rgba(31, 214, 117, 0.3)', borderRadius: 12, padding: '10px 14px', marginBottom: 14 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: 'var(--neon)' }}>
+                            <span>🎥</span>
+                            <span>{lang === 'en' ? "Video Analysis Mode Completed" : "Chế Độ Phân Tích Video Hoàn Tất"}</span>
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+                            <span>⏱️ {lang === 'en' ? 'Duration:' : 'Thời lượng:'} <strong>{scanResult.video_summary.duration_seconds}s</strong></span>
+                            <span>🎞️ {lang === 'en' ? 'Keyframes analyzed:' : 'Khung hình quét:'} <strong>{scanResult.video_summary.sampled_frames_count}</strong></span>
+                            <span>🎯 {lang === 'en' ? 'Keyframe timestamp:' : 'Triệu chứng rõ nhất lúc:'} <strong>{scanResult.video_summary.key_frame_timestamp}</strong></span>
+                          </div>
+                          {scanResult.video_summary.detected_in_video?.length > 0 && (
+                            <div style={{ fontSize: 11, color: 'var(--text-light)', marginTop: 6 }}>
+                              {lang === 'en' ? 'Detections across video:' : 'Mầm bệnh ghi nhận trong video:'} <strong style={{ color: '#fca5a5' }}>{scanResult.video_summary.detected_in_video.join(', ')}</strong>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {scanResult.annotated_image && (
+                        <div style={{ marginBottom: 14 }}>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 4 }}>
+                            {scanResult.is_video ? (lang === 'en' ? 'REPRESENTATIVE KEYFRAME WITH DETECTED LESIONS:' : 'KHUNG HÌNH TIÊU BIỂU KHOANH VÙNG BỆNH:') : (lang === 'en' ? 'AI DETECTED LESIONS:' : 'KHOANH VÙNG BỆNH TỔN THƯƠNG:')}
+                          </div>
+                          <img
+                            src={`data:image/jpeg;base64,${scanResult.annotated_image}`}
+                            alt="AI Detection"
+                            style={{ width: '100%', maxHeight: 240, objectFit: 'contain', borderRadius: 10, border: '1px solid rgba(52, 211, 153, 0.4)', background: '#000' }}
+                          />
+                        </div>
+                      )}
+
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
                         <span className="pill-badge">
                           {lang === 'en' ? `CONFIDENCE: ${scanResult.confidence}%` : `ĐỘ TIN CẬY: ${scanResult.confidence}%`}
@@ -1426,6 +1579,88 @@ export default function App() {
                         </button>
                       </div>
                     </div>
+                  ) : isAnalyzing || activeTask ? (
+                    <div style={{
+                      background: 'linear-gradient(135deg, rgba(16, 35, 27, 0.95) 0%, rgba(10, 24, 18, 0.98) 100%)',
+                      border: '1px solid rgba(52, 211, 153, 0.45)',
+                      boxShadow: '0 8px 32px rgba(16, 185, 129, 0.15)',
+                      borderRadius: 18,
+                      padding: '28px 24px',
+                      position: 'relative',
+                      overflow: 'hidden'
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ width: 8, height: 8, background: '#10b981', borderRadius: '50%', display: 'inline-block', boxShadow: '0 0 8px #10b981' }}></span>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--neon)', letterSpacing: '0.5px' }}>
+                            {lang === 'en' ? 'ASYNC WORKER TASK QUEUE' : 'HÀNG ĐỢI XỬ LÝ NGẦM BẤT ĐỒNG BỘ'}
+                          </span>
+                        </div>
+                        {activeTask?.task_id && (
+                          <span style={{ fontSize: 11, fontFamily: 'monospace', color: '#a7f3d0', background: 'rgba(52, 211, 153, 0.12)', border: '1px solid rgba(52, 211, 153, 0.3)', padding: '2px 8px', borderRadius: 6 }}>
+                            {activeTask.task_id}
+                          </span>
+                        )}
+                      </div>
+
+                      <div style={{ textAlign: 'center', margin: '18px 0' }}>
+                        <div style={{ fontSize: 40, marginBottom: 8 }}>⚡ 🔬 🍃</div>
+                        <div style={{ fontSize: 32, fontWeight: 900, color: '#ecfdf5', letterSpacing: '-0.5px' }}>
+                          {activeTask?.progress || 15}%
+                        </div>
+                        <div style={{ fontSize: 13, color: 'var(--neon)', fontWeight: 600, marginTop: 4 }}>
+                          {activeTask?.message || (lang === 'en' ? 'AI Diagnostic Worker analyzing...' : 'Hệ thống đang chạy ngầm xử lý...')}
+                        </div>
+                      </div>
+
+                      {/* Animated Real-time Progress Bar */}
+                      <div style={{
+                        width: '100%',
+                        height: 10,
+                        background: 'rgba(255, 255, 255, 0.08)',
+                        borderRadius: 999,
+                        overflow: 'hidden',
+                        position: 'relative',
+                        marginBottom: 20
+                      }}>
+                        <div style={{
+                          width: `${activeTask?.progress || 15}%`,
+                          height: '100%',
+                          background: 'linear-gradient(90deg, #059669 0%, #10b981 50%, #34d399 100%)',
+                          boxShadow: '0 0 12px rgba(16, 185, 129, 0.6)',
+                          borderRadius: 999,
+                          transition: 'width 0.4s ease-out'
+                        }}></div>
+                      </div>
+
+                      {/* 4 Pipeline Milestones */}
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8, fontSize: 11 }}>
+                        <div style={{ textAlign: 'center', opacity: (activeTask?.progress || 0) >= 15 ? 1 : 0.35 }}>
+                          <div style={{ fontSize: 16 }}>📥</div>
+                          <div style={{ marginTop: 2, fontWeight: (activeTask?.progress || 0) >= 15 ? 700 : 400, color: (activeTask?.progress || 0) >= 15 ? '#34d399' : 'var(--text-muted)' }}>
+                            {lang === 'en' ? '1. Upload' : '1. Nhận tệp'}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: 'center', opacity: (activeTask?.progress || 0) >= 35 ? 1 : 0.35 }}>
+                          <div style={{ fontSize: 16 }}>🎬</div>
+                          <div style={{ marginTop: 2, fontWeight: (activeTask?.progress || 0) >= 35 ? 700 : 400, color: (activeTask?.progress || 0) >= 35 ? '#34d399' : 'var(--text-muted)' }}>
+                            {lang === 'en' ? '2. Frames' : '2. Khung hình'}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: 'center', opacity: (activeTask?.progress || 0) >= 70 ? 1 : 0.35 }}>
+                          <div style={{ fontSize: 16 }}>🔬</div>
+                          <div style={{ marginTop: 2, fontWeight: (activeTask?.progress || 0) >= 70 ? 700 : 400, color: (activeTask?.progress || 0) >= 70 ? '#34d399' : 'var(--text-muted)' }}>
+                            {lang === 'en' ? '3. YOLO26' : '3. YOLO26 AI'}
+                          </div>
+                        </div>
+                        <div style={{ textAlign: 'center', opacity: (activeTask?.progress || 0) >= 90 ? 1 : 0.35 }}>
+                          <div style={{ fontSize: 16 }}>📋</div>
+                          <div style={{ marginTop: 2, fontWeight: (activeTask?.progress || 0) >= 90 ? 700 : 400, color: (activeTask?.progress || 0) >= 90 ? '#34d399' : 'var(--text-muted)' }}>
+                            {lang === 'en' ? '4. Report' : '4. Phác đồ'}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   ) : (
                     <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 18, padding: 32, textAlign: 'center' }}>
                       <div style={{ fontSize: 36, marginBottom: 10 }}>📊</div>
@@ -1434,8 +1669,8 @@ export default function App() {
                       </div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                         {lang === 'en'
-                          ? 'Please upload a plant leaf image from the panel on the left and click "Start AI Diagnosis".'
-                          : 'Vui lòng tải ảnh lá cây lên từ khung bên trái và bấm nút "Bắt Đầu Chẩn Đoán AI".'}
+                          ? 'Please upload a plant leaf image or video from the panel on the left and click "Start AI Diagnosis".'
+                          : 'Vui lòng tải ảnh hoặc video lá cây lên từ khung bên trái và bấm nút "Bắt Đầu Chẩn Đoán AI".'}
                       </div>
                     </div>
                   )}
@@ -2228,7 +2463,7 @@ export default function App() {
               <div>
                 <div style={{ fontSize: 14, fontWeight: 800, color: '#fff' }}>{t.shortcutsHeading || "Truy cập nhanh các phân hệ làm việc"}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                  {isMaster ? (t.shortcutsAdminDesc || 'Quản lý toàn diện người dùng, cấu hình mô hình YOLO26 và hệ thống') : (t.shortcutsUserDesc || 'Quản lý vườn cây, chẩn đoán AI PlantDoc và phác đồ điều trị')}
+                  {isMaster ? (t.shortcutsAdminDesc || 'Quản lý toàn diện người dùng, cấu hình mô hình YOLO26 và hệ thống') : (t.shortcutsUserDesc || 'Chẩn đoán AI PlantDoc, phác đồ điều trị và cố vấn nông nghiệp')}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -2279,20 +2514,7 @@ export default function App() {
         }
 
         const isMaster = (user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
-        let regularUsers = usersList.filter(u => !u.is_master_admin);
-        if (regularUsers.length === 0) {
-          regularUsers = [{
-            id: 'usr-niko-farmer',
-            name: 'Niko',
-            displayName: 'Niko',
-            pronouns: 'He',
-            bio: 'Bà con nông dân chuyên canh tác lúa Jasmine và cà chua bi hữu cơ nhà màng.',
-            email: 'niko0291995@gmail.com',
-            role: 'User',
-            status: 'Hoạt động',
-            is_master_admin: false
-          }];
-        }
+        const regularUsers = usersList.filter(u => !u.is_master_admin);
         const activeTargetUser = isMaster
           ? ((inspectingUser && regularUsers.find(x => x.id === inspectingUser.id || x.email === inspectingUser.email)) || regularUsers[0] || null)
           : user;
@@ -3231,8 +3453,8 @@ export default function App() {
         <div style={{ marginTop: 24, textAlign: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
           <div>
             {lang === 'en'
-              ? <>© {new Date().getFullYear()} <strong>AgriTech</strong> — Smart Agriculture Operating System</>
-              : <>© {new Date().getFullYear()} <strong>AgriTech</strong> — Hệ Thống Nông Nghiệp Thông Minh</>}
+              ? <>© {CURRENT_YEAR} <strong>AgriTech</strong> — Smart Agriculture Operating System</>
+              : <>© {CURRENT_YEAR} <strong>AgriTech</strong> — Hệ Thống Nông Nghiệp Thông Minh</>}
           </div>
           <div style={{ marginTop: 2, color: '#ecfdf5' }}>
             {lang === 'en'
@@ -3420,7 +3642,7 @@ export default function App() {
       {/* ── Footer Copyright ─────────────────────────────────────────────────── */}
       <footer className="app-footer">
         <div className="footer-content">
-          <p>{lang === 'en' ? <>© {new Date().getFullYear()} <strong>AgriTech</strong> — Smart Agriculture Operating System</> : <>© {new Date().getFullYear()} <strong>AgriTech</strong> — Hệ Thống Nông Nghiệp Thông Minh</>}</p>
+          <p>{lang === 'en' ? <>© {CURRENT_YEAR} <strong>AgriTech</strong> — Smart Agriculture Operating System</> : <>© {CURRENT_YEAR} <strong>AgriTech</strong> — Hệ Thống Nông Nghiệp Thông Minh</>}</p>
           <p className="copyright-line">{lang === 'en' ? <>All rights reserved by <strong>TLA Group</strong></> : <>Bản quyền thuộc về <strong>TLA Group</strong></>}</p>
         </div>
       </footer>
@@ -3473,7 +3695,7 @@ export default function App() {
                   <div style={{ fontSize: 11, color: isAvatarDragging ? 'var(--neon)' : 'var(--text-muted)', marginTop: 2 }}>
                     {isAvatarDragging
                       ? (lang === 'en' ? '📥 Drop photo here now!' : '📥 Thả file ảnh vào đây ngay!')
-                      : (lang === 'en' ? 'Drag & drop image here or click to select from computer (JPG, PNG, WebP ≤ 5MB)' : 'Kéo thả ảnh vào đây hoặc bấm để chọn từ máy tính (JPG, PNG, WebP ≤ 5MB)')}
+                      : (lang === 'en' ? 'Drag & drop image here or click to select from computer (JPG, PNG, WebP ≤ 7MB)' : 'Kéo thả ảnh vào đây hoặc bấm để chọn từ máy tính (JPG, PNG, WebP ≤ 7MB)')}
                   </div>
                 </div>
                 <button

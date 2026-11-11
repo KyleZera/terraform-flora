@@ -1,0 +1,22 @@
+python-version = "3.12"
+python-interpreter-path = "ml-service/.venv/bin/python3"
+search-path = [
+  ".",
+  "ml-service",
+  "ml-service/app",
+  "ai-pipeline"
+]
+site-package-path = [
+  "ml-service/.venv/lib/python3.12/site-packages"
+]
+
+[errors]
+missing-import = "ignore"
+ignore-missing-imports = [
+  "bcrypt",
+  "cv2",
+  "numpy",
+  "ultralytics",
+  "app",
+  "app.*"
+]

@@ -1,9 +1,23 @@
 {
-  "venvPath": ".",
+  "venvPath": "ml-service",
   "venv": ".venv",
+  "reportMissingImports": "none",
+  "executionEnvironments": [
+    {
+      "root": "ml-service",
+      "extraPaths": [
+        ".",
+        "app",
+        ".venv/lib/python3.12/site-packages"
+      ],
+      "reportMissingImports": "none"
+    }
+  ],
   "extraPaths": [
-    "ml-service/.venv/lib/python3.12/site-packages",
+    ".",
     "ml-service",
+    "ml-service/app",
+    "ml-service/.venv/lib/python3.12/site-packages",
     "ai-pipeline"
   ]
 }
