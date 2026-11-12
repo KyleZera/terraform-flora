@@ -152,10 +152,15 @@ async def generate_gemini_chat_reply(message: str, context: str = "Cây trồng 
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
             body_req = {
                 "contents": [
-                    {"role": "user", "parts": [{"text": f"{system_prompt}\n\nCâu hỏi: {message}"}]}
-                ]
+                    {"role": "user", "parts": [{"text": f"{system_prompt}\n\nYêu cầu đặc biệt: Trả lời thật ngắn gọn, súc tích (dưới 150 từ), tập trung vào giải pháp và liều lượng.\n\nCâu hỏi: {message}"}]}
+                ],
+                "generationConfig": {
+                    "temperature": 0.3,
+                    "maxOutputTokens": 350,
+                    "topP": 0.8
+                }
             }
-            async with httpx.AsyncClient(timeout=12.0) as client:
+            async with httpx.AsyncClient(timeout=10.0) as client:
                 res = await client.post(url, json=body_req)
                 if res.status_code == 200:
                     resp_json = res.json()

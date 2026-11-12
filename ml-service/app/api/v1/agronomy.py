@@ -284,10 +284,18 @@ async def run_recommendation_ai_tool(payload: RecommendationAiToolRequest):
 
     if GEMINI_API_KEY and "your-" not in GEMINI_API_KEY:
         try:
-            prompt = f"Bạn là chuyên gia BVTV Việt Nam. Hãy thực hiện công cụ '{tool_type}' cho bệnh '{disease_name}' trên cây '{crop_name}'. Viết ngắn gọn, súc tích, định dạng Markdown rõ ràng."
+            prompt = f"Bạn là chuyên gia BVTV Việt Nam. Hãy thực hiện công cụ '{tool_type}' cho bệnh '{disease_name}' trên cây '{crop_name}'. Viết thật ngắn gọn, súc tích (dưới 120 từ), định dạng gạch đầu dòng rõ ràng."
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+            body_req = {
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {
+                    "temperature": 0.3,
+                    "maxOutputTokens": 300,
+                    "topP": 0.8
+                }
+            }
             async with httpx.AsyncClient(timeout=10.0) as client:
-                res = await client.post(url, json={"contents": [{"parts": [{"text": prompt}]}]})
+                res = await client.post(url, json=body_req)
                 if res.status_code == 200:
                     resp_data = res.json()
                     ai_text = resp_data["candidates"][0]["content"]["parts"][0]["text"]
