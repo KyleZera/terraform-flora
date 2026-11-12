@@ -146,7 +146,7 @@ def execute_diagnostic_pipeline(
         # Kiểm tra xem mô hình YOLO đang dùng là mô hình chuyên sâu bệnh cây (26 lớp PlantDoc)
         # hay là mô hình nền COCO (80 lớp vật thể chung: apple, person, car...)
         names_dict = getattr(active_yolo, "names", {}) if active_yolo else {}
-        is_plant_disease_model = bool(
+        is_plant_disease_model = (
             active_yolo is not None and (
                 len(names_dict) != 80 or
                 any("___" in str(v) for v in names_dict.values())
