@@ -28,6 +28,13 @@ from app.services.task_service import (  # pyrefly: ignore[missing-import] # typ
     get_task,
     submit_background_task,
 )
+from app.schemas.diagnosis import (
+    DiagnosticPipelineResponse,
+    AsyncTaskResponse,
+    TaskStatusResponse,
+    DiagnosisListResponse,
+    DiagnosisDeleteResponse,
+)
 
 log = logging.getLogger("agritech.diagnosis")
 router = APIRouter(tags=["AI Diagnosis & Vision Scanner"])
@@ -290,7 +297,12 @@ def execute_diagnostic_pipeline(
         raise
 
 
-@router.post("/api/predict")
+@router.post(
+    "/api/predict",
+    response_model=DiagnosticPipelineResponse,
+    summary="Chẩn đoán sâu bệnh đồng bộ (YOLO26 + OpenCV CLAHE + Gemini)",
+    description="Thực hiện xử lý toàn trình: Lọc nhiễu Bilateral, cân bằng tương phản thích ứng CLAHE, tính chỉ số PSNR, suy luận mô hình YOLO26 và xuất phác đồ điều trị."
+)
 async def diagnose(
     request: Request,
     file: Optional[UploadFile] = File(None)
@@ -358,7 +370,13 @@ async def diagnose(
         raise HTTPException(status_code=500, detail=f"Lỗi trong quá trình phân tích AI: {e}")
 
 
-@router.post("/api/predict/async")
+@router.post(
+    "/api/predict/async",
+    response_model=AsyncTaskResponse,
+    status_code=202,
+    summary="Tiếp nhận tác vụ chẩn đoán AI bất đồng bộ (In-Process Task Queue)",
+    description="Nhận tệp ảnh hoặc video, tạo task_id ngay trong 20ms, phân công ThreadPoolExecutor (4 workers) chạy ngầm và trả về task_id để client theo dõi tiến trình 0% -> 100%."
+)
 async def diagnose_async(
     request: Request,
     file: Optional[UploadFile] = File(None)
@@ -444,7 +462,12 @@ async def diagnose_async(
     })
 
 
-@router.get("/api/tasks/{task_id}")
+@router.get(
+    "/api/tasks/{task_id}",
+    response_model=TaskStatusResponse,
+    summary="Tra cứu tiến độ và kết quả nhiệm vụ phân tích AI ngầm",
+    description="Truy xuất % tiến độ (15% -> 35% -> 65% -> 80% -> 100%), bước đang xử lý và dữ liệu chẩn đoán hoàn tất."
+)
 async def get_task_status(task_id: str):
     """Tra cứu trạng thái tiến độ (% và kết quả) của một nhiệm vụ phân tích AI."""
     task = get_task(task_id)
@@ -453,8 +476,17 @@ async def get_task_status(task_id: str):
     return JSONResponse(task)
 
 
-@router.get("/api/diagnoses")
-@router.get("/api/history")
+@router.get(
+    "/api/diagnoses",
+    response_model=DiagnosisListResponse,
+    summary="Lấy danh sách lịch sử chẩn đoán cây trồng",
+    description="Truy xuất lịch sử quét bệnh cây từ cơ sở dữ liệu Supabase (hoặc Local Cache khi mất mạng)."
+)
+@router.get(
+    "/api/history",
+    response_model=DiagnosisListResponse,
+    include_in_schema=False
+)
 async def get_diagnoses_history(
     crop_name: Optional[str] = None,
     user_id: Optional[str] = None,
@@ -470,14 +502,23 @@ async def get_diagnoses_history(
     return JSONResponse({"history": records, "diagnoses": records, "total": len(records)})
 
 
-@router.delete("/api/diagnoses/{diagnosis_id}")
+@router.delete(
+    "/api/diagnoses/{diagnosis_id}",
+    response_model=DiagnosisDeleteResponse,
+    summary="Xóa một bản ghi chẩn đoán",
+    description="Xóa vĩnh viễn một ca chẩn đoán khỏi cơ sở dữ liệu."
+)
 async def delete_diagnosis_record(diagnosis_id: str):
     """Xóa 1 bản ghi chẩn đoán."""
     safe_db_delete("diagnoses", diagnosis_id)
     return JSONResponse({"status": "ok", "deleted": diagnosis_id})
 
 
-@router.get("/api/diseases")
+@router.get(
+    "/api/diseases",
+    summary="Tra cứu từ điển 26 bệnh hại chuẩn PlantDoc",
+    description="Danh mục 26 lớp bệnh cây trồng được chuẩn hóa nhãn tiếng Anh và tiếng Việt."
+)
 async def get_diseases():
     """Từ điển 26 bệnh PlantDoc (tương thích ngược)."""
     return JSONResponse(DISEASES)

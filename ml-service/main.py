@@ -28,6 +28,7 @@ from app.services.yolo_service import (  # pyrefly: ignore[missing-import] # typ
     LAST_LOADED_MODEL_PATH,
     get_active_yolo_model,
 )
+from app.schemas.common import HealthCheckResponse
 from app.api.v1 import api_router  # pyrefly: ignore[missing-import] # type: ignore
 from app.api.v1.admin import ensure_master_admin_seeded  # pyrefly: ignore[missing-import] # type: ignore
 
@@ -58,12 +59,47 @@ async def lifespan(app: FastAPI):
 
 
 # ==============================================================================
-# FASTAPI APPLICATION SETUP
+# FASTAPI APPLICATION SETUP (OPENAPI v3 & SWAGGER UI)
 # ==============================================================================
+OPENAPI_TAGS = [
+    {
+        "name": "Authentication & User Profile",
+        "description": "Quản lý danh tính, đăng ký, đăng nhập bảo mật bằng **Bcrypt Hashing**, cấp phát **JWT Token** và đồng bộ hồ sơ cá nhân.",
+    },
+    {
+        "name": "AI Diagnosis & Vision Scanner",
+        "description": "Hệ thống thị giác máy tính suy luận sâu bệnh trên lá: Tiền xử lý **OpenCV CLAHE**, đo chất lượng **PSNR**, mô hình **YOLO26**, và hàng đợi tác vụ bất đồng bộ **Async Task Queue**.",
+    },
+    {
+        "name": "AgroPro AI Chatbot",
+        "description": "Trợ lý ảo nông nghiệp thông minh: Nhận diện ý định (**Intent Matching**) kết hợp mô hình ngôn ngữ lớn **Google Gemini 2.5 Flash**.",
+    },
+    {
+        "name": "Agronomy: Crops, Pesticides, Regimens & Library",
+        "description": "Hệ thống tri thức nông học: Danh mục cây trồng, thư viện thuốc bảo vệ thực vật, phác đồ điều trị và cẩm nang kỹ thuật canh tác.",
+    },
+    {
+        "name": "Admin Management",
+        "description": "Trung tâm điều hành Quản trị viên: Thống kê số liệu toàn hệ sinh thái, phân quyền người dùng, nạp lại mô hình AI và nhật ký kiểm toán (**Audit Logs**).",
+    },
+]
+
 app = FastAPI(
-    title="AgriTech — ML Service",
-    description="Hệ sinh thái AI Nông Nghiệp Thông Minh — Bản quyền thuộc về TLA Group. Hỗ trợ YOLO26, OpenCV, Gemini API, Bcrypt và Supabase PostgreSQL.",
+    title="AgriTech OS — AI Microservice Ecosystem",
+    description="""
+### 🌾 Hệ sinh thái Nông nghiệp Thông minh AgriTech (Terraform Flora) v3.0
+
+Hệ thống tích hợp toàn diện Trí tuệ Nhân tạo phục vụ giám sát và bảo vệ thực vật:
+* **Mô hình AI Thị giác (Vision)**: YOLO26 + OpenCV CLAHE + Bilateral Filter + Đo chỉ số PSNR.
+* **Xử lý tác vụ nặng**: In-Process Task Queue với Worker Pool chạy ngầm cho ảnh và video độ phân giải cao.
+* **Mô hình Ngôn ngữ (LLM)**: Google Gemini API cố vấn chuyên sâu và phân tích bệnh học lâm sàng.
+* **Bảo mật & Xác thực**: Chuẩn băm muối mật khẩu Bcrypt + JSON Web Token (JWT) + Phân quyền RBAC.
+* **Cơ sở dữ liệu bền vững**: Supabase PostgreSQL Cloud kết hợp cơ chế Offline In-Memory Fallback.
+""",
     version="3.0.0",
+    openapi_tags=OPENAPI_TAGS,
+    docs_url="/docs",
+    redoc_url="/redoc",
     lifespan=lifespan
 )
 
@@ -81,8 +117,17 @@ app.include_router(api_router)
 
 
 # ── Root & Health Check ───────────────────────────────────────────────────────
-@app.get("/")
-@app.get("/api/health")
+@app.get(
+    "/api/health",
+    response_model=HealthCheckResponse,
+    summary="Kiểm tra trạng thái hệ thống toàn diện (Health Check)",
+    description="Trả về thông tin phiên bản, trạng thái nạp mô hình AI YOLO26, kết nối cơ sở dữ liệu Supabase và thời gian hoạt động của máy chủ."
+)
+@app.get(
+    "/",
+    response_model=HealthCheckResponse,
+    include_in_schema=False
+)
 async def health_check():
     """Kiểm tra tình trạng hoạt động toàn diện của hệ thống Backend."""
     from app.services import yolo_service  # pyrefly: ignore[missing-import] # type: ignore

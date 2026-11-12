@@ -1,6 +1,6 @@
 import uuid
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Body, BackgroundTasks, Depends
+from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends, status
 from fastapi.responses import JSONResponse
 from app.core.config import MASTER_ADMIN_EMAIL  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.security import hash_password, verify_password, create_access_token, get_current_user_optional  # pyrefly: ignore[missing-import] # type: ignore
@@ -13,16 +13,30 @@ from app.core.database import (  # pyrefly: ignore[missing-import] # type: ignor
     save_deleted_user_ids,
 )
 from app.services.email_service import send_registration_welcome_email  # pyrefly: ignore[missing-import] # type: ignore
+from app.schemas.auth import (
+    UserRegisterRequest,
+    UserLoginRequest,
+    UserProfileUpdateRequest,
+    AuthTokenResponse,
+    ProfileUpdateResponse,
+    WorkspaceSummaryResponse,
+)
 
 router = APIRouter(tags=["Authentication & User Profile"])
 
 
-@router.post("/api/auth/register")
-async def auth_register(background_tasks: BackgroundTasks, payload: dict = Body(...)):
+@router.post(
+    "/api/auth/register",
+    response_model=AuthTokenResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Đăng ký tài khoản người dùng mới",
+    description="Tạo tài khoản nông dân/kỹ sư mới, băm mật khẩu bằng Bcrypt, cấp phát JWT Access Token và gửi email kích hoạt qua Google SMTP."
+)
+async def auth_register(payload: UserRegisterRequest, background_tasks: BackgroundTasks):
     """Đăng ký người dùng mới: băm mật khẩu bằng bcrypt, cấp JWT và gửi email kích hoạt."""
-    email = payload.get("email", "").strip().lower()
-    password = str(payload.get("password") or payload.get("pass") or "").strip()
-    full_name = str(payload.get("name") or payload.get("full_name") or "").strip()
+    email = payload.email.strip().lower()
+    password = str(payload.password or "").strip()
+    full_name = str(payload.name or "").strip()
     if not full_name:
         full_name = email.split("@")[0] if "@" in email else "Nông dân mới"
 
@@ -114,12 +128,18 @@ async def auth_register(background_tasks: BackgroundTasks, payload: dict = Body(
     })
 
 
-@router.post("/api/auth/login")
-async def auth_login(payload: dict = Body(...)):
+@router.post(
+    "/api/auth/login",
+    response_model=AuthTokenResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Đăng nhập hệ thống bảo mật (Bcrypt + JWT)",
+    description="Xác thực thông tin đăng nhập, đối soát băm mật khẩu Bcrypt an toàn và cấp JSON Web Token (JWT) có thời hạn hiệu lực."
+)
+async def auth_login(payload: UserLoginRequest):
     """Đăng nhập bảo mật: Kiểm tra mật khẩu (hỗ trợ Bcrypt), cấp JWT Access Token."""
-    email = payload.get("email", "").strip().lower()
-    password = str(payload.get("password") or payload.get("pass") or "").strip()
-    is_quick_admin = payload.get("is_quick_admin") is True
+    email = payload.email.strip().lower()
+    password = str(payload.password or "").strip()
+    is_quick_admin = payload.is_quick_admin is True
 
     if not email:
         raise HTTPException(status_code=400, detail="Vui lòng nhập email đăng nhập.")
@@ -216,17 +236,23 @@ async def auth_login(payload: dict = Body(...)):
     })
 
 
-@router.post("/api/profile/update")
-async def update_user_profile(payload: dict = Body(...), current_user: Optional[dict] = Depends(get_current_user_optional)):
+@router.post(
+    "/api/profile/update",
+    response_model=ProfileUpdateResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Cập nhật hồ sơ người dùng cá nhân",
+    description="Cập nhật tên hiển thị, đại từ xưng hô, tiểu sử và đồng bộ ảnh đại diện Avatar (URL hoặc chuỗi Base64 Data URI) vào cơ sở dữ liệu."
+)
+async def update_user_profile(payload: UserProfileUpdateRequest, current_user: Optional[dict] = Depends(get_current_user_optional)):
     """Cập nhật thông tin hồ sơ người dùng: display_name, pronouns, bio, avatar."""
-    email = str(payload.get("email") or "").strip().lower()
+    email = str(payload.email or "").strip().lower()
     if not email and current_user:
         email = current_user.get("email", "").strip().lower()
 
-    display_name = str(payload.get("display_name") or payload.get("name") or "").strip()
-    pronouns = str(payload.get("pronouns") or "").strip()
-    bio = str(payload.get("bio") or "").strip()
-    avatar = str(payload.get("avatar") or payload.get("avatar_url") or "").strip()
+    display_name = str(payload.display_name or "").strip()
+    pronouns = str(payload.pronouns or "").strip()
+    bio = str(payload.bio or "").strip()
+    avatar = str(payload.avatar or "").strip()
 
     if not email:
         raise HTTPException(status_code=400, detail="Email người dùng không hợp lệ.")
@@ -291,7 +317,13 @@ async def update_user_profile(payload: dict = Body(...), current_user: Optional[
     })
 
 
-@router.get("/api/workspace/summary")
+@router.get(
+    "/api/workspace/summary",
+    response_model=WorkspaceSummaryResponse,
+    status_code=status.HTTP_200_OK,
+    summary="Thống kê dữ liệu cá nhân hóa cho Workspace",
+    description="Truy xuất tổng hợp số lượt quét AI, số chu kỳ mùa vụ, số tài liệu hướng dẫn và lịch sử 5 ca chẩn đoán gần nhất của người dùng."
+)
 async def get_workspace_summary(user_id: Optional[str] = None):
     """Thống kê cá nhân hóa cho màn hình Workspace."""
     diagnoses = safe_db_select("diagnoses")

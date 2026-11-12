@@ -1,0 +1,114 @@
+"""
+AgriTech OS — Agronomy, Chemical Library & Regimens Pydantic Schemas
+Crops catalog, pesticide library, technical articles, and treatment protocols.
+"""
+
+from typing import Optional, List, Dict, Any
+from pydantic import BaseModel, Field
+
+
+# ── Crops ─────────────────────────────────────────────────────────────────────
+class CropCreateRequest(BaseModel):
+    """Schema tạo mới cây trồng trong danh mục theo dõi."""
+    name: str = Field(..., min_length=1, description="Tên loại cây trồng", examples=["Lúa Jasmine 85"])
+    category: Optional[str] = Field("Lương thực", description="Nhóm cây trồng", examples=["Lương thực"])
+    season: Optional[str] = Field("Đông Xuân", description="Mùa vụ thích hợp", examples=["Đông Xuân"])
+    growth_days: Optional[int] = Field(95, description="Thời gian sinh trưởng (ngày)", examples=[95])
+    description: Optional[str] = Field(None, examples=["Giống lúa thơm chất lượng cao ĐBSCL"])
+
+
+class CropListResponse(BaseModel):
+    """Danh sách các cây trồng trong hệ thống."""
+    crops: List[Dict[str, Any]] = Field(default_factory=list)
+    total: int = Field(..., examples=[12])
+
+
+# ── Pesticides ────────────────────────────────────────────────────────────────
+class PesticideCreateRequest(BaseModel):
+    """Schema thêm thuốc BVTV mới vào thư viện."""
+    name: str = Field(..., min_length=1, description="Tên thương mại của thuốc", examples=["Amistar Top 325SC"])
+    active_ingredient: str = Field(..., description="Hoạt chất chính", examples=["Azoxystrobin 200g/l + Difenoconazole 125g/l"])
+    target_crops: Optional[str] = Field(None, description="Cây trồng mục tiêu", examples=["Lúa, Cà chua, Khoai tây"])
+    target_diseases: Optional[str] = Field(None, description="Bệnh hại đặc trị", examples=["Đốm vằn, Lem lép hạt, Đốm nâu"])
+    dosage: Optional[str] = Field(None, description="Liều lượng khuyến cáo", examples=["0.4 - 0.5 lít/ha, pha 20ml/bình 25L"])
+    isolation_period_days: Optional[int] = Field(14, description="Thời gian cách ly PHI (ngày)", examples=[14])
+    manufacturer: Optional[str] = Field(None, examples=["Syngenta"])
+    description: Optional[str] = Field(None, examples=["Thuốc trừ nấm phổ rộng, có tác dụng phòng và trị nội hấp lưu dẫn."])
+
+
+class PesticideUpdateRequest(BaseModel):
+    """Schema cập nhật thông tin thuốc BVTV."""
+    name: Optional[str] = None
+    active_ingredient: Optional[str] = None
+    target_crops: Optional[str] = None
+    target_diseases: Optional[str] = None
+    dosage: Optional[str] = None
+    isolation_period_days: Optional[int] = None
+    manufacturer: Optional[str] = None
+    description: Optional[str] = None
+
+
+class PesticideListResponse(BaseModel):
+    """Danh sách các loại thuốc BVTV được tra cứu."""
+    pesticides: List[Dict[str, Any]] = Field(default_factory=list)
+    total: int = Field(..., examples=[45])
+
+
+# ── Library Articles ──────────────────────────────────────────────────────────
+class LibraryArticleCreateRequest(BaseModel):
+    """Schema đăng bài viết kỹ thuật & cẩm nang nông nghiệp mới."""
+    title: str = Field(..., min_length=1, description="Tiêu đề bài viết", examples=["Kỹ thuật nhận biết và phòng trị bệnh Đốm Nâu trên lúa"])
+    category: Optional[str] = Field("BẢO VỆ THỰC VẬT", description="Chuyên mục bài viết", examples=["BẢO VỆ THỰC VẬT"])
+    summary: Optional[str] = Field(None, description="Tóm tắt nội dung bài viết", examples=["Hướng dẫn nhận biết triệu chứng, nguyên nhân và biện pháp phòng trừ dứt điểm bệnh đốm nâu."])
+    content: str = Field(..., min_length=1, description="Nội dung chi tiết định dạng Markdown hoặc văn bản")
+    author: Optional[str] = Field("Viện Nghiên cứu BVTV", examples=["Ban Cố vấn Khoa học AgriTech"])
+
+
+class LibraryArticleUpdateRequest(BaseModel):
+    """Schema cập nhật bài viết kỹ thuật."""
+    title: Optional[str] = None
+    category: Optional[str] = None
+    summary: Optional[str] = None
+    content: Optional[str] = None
+    author: Optional[str] = None
+
+
+class LibraryArticleListResponse(BaseModel):
+    """Danh mục các bài viết kỹ thuật trong thư viện cẩm nang."""
+    articles: List[Dict[str, Any]] = Field(default_factory=list)
+    library: List[Dict[str, Any]] = Field(default_factory=list)
+    total: int = Field(..., examples=[18])
+
+
+# ── Recommendations & Regimens ────────────────────────────────────────────────
+class RecommendationScoreRequest(BaseModel):
+    """Schema yêu cầu chấm điểm độ tương đồng phác đồ điều trị."""
+    crop_name: Optional[str] = Field(None, description="Tên cây trồng hiện tại", examples=["Lúa"])
+    symptoms: List[str] = Field(default_factory=list, description="Danh sách các triệu chứng quan sát được", examples=[["đốm nâu", "cháy viền lá", "vàng lá chân"]])
+
+
+class RecommendationScoreResponse(BaseModel):
+    """Kết quả đề xuất phác đồ điều trị có độ tương thích cao nhất."""
+    status: str = Field("ok", examples=["ok"])
+    best_match: Dict[str, Any]
+    match_score: int = Field(..., description="Độ tương đồng thuật toán (0 - 100)", examples=[95])
+    protocols: List[str] = Field(default_factory=list)
+    immediate_actions: List[str] = Field(default_factory=list)
+    stage_plans: List[Dict[str, Any]] = Field(default_factory=list)
+    recommended_pesticide: str = Field(..., examples=["Amistar Top 325SC"])
+    ranked_candidates: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class RecommendationAiToolRequest(BaseModel):
+    """Schema gọi công cụ AI nâng cao cho bệnh học."""
+    tool_type: str = Field("priority_summary", description="priority_summary | safety_check | schedule_monitor", examples=["priority_summary"])
+    disease_name: str = Field("Bệnh hại lá", description="Tên bệnh hại", examples=["Đốm nâu hại lúa"])
+    crop_name: str = Field("Cây nông nghiệp", description="Tên loại cây", examples=["Lúa"])
+
+
+class RecommendationAiToolResponse(BaseModel):
+    """Phản hồi phân tích từ công cụ AI BVTV chuyên sâu."""
+    status: str = Field("ok", examples=["ok"])
+    tool_type: str = Field(..., examples=["priority_summary"])
+    content: str = Field(..., description="Nội dung phân tích định dạng Markdown")
+

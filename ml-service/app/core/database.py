@@ -231,9 +231,9 @@ def safe_db_delete(table_name: str, record_id: str) -> bool:
 
     store = IN_MEMORY_STORES.get(table_name, [])
     if table_name == "admin_user_over":
-        IN_MEMORY_STORES[table_name] = [r for r in store if str(r.get("id")) != str(record_id) and str(r.get("user_id")) != str(record_id)]
+        IN_MEMORY_STORES[table_name] = [r for r in store if str(r.get("id")) != record_id and str(r.get("user_id")) != record_id]
     else:
-        IN_MEMORY_STORES[table_name] = [r for r in store if str(r.get("id")) != str(record_id)]
+        IN_MEMORY_STORES[table_name] = [r for r in store if str(r.get("id")) != record_id]
     return True
 
 
@@ -258,7 +258,7 @@ def safe_db_update(table_name: str, record_id: str, updates: Dict[str, Any]) -> 
     store = IN_MEMORY_STORES.get(table_name, [])
     found = False
     for r in store:
-        if str(r.get("id")) == str(record_id):
+        if str(r.get("id")) == record_id:
             r.update(updates)
             found = True
             break
@@ -269,9 +269,9 @@ def safe_db_update(table_name: str, record_id: str, updates: Dict[str, Any]) -> 
     if table_name == "profiles":
         try:
             cache = load_profiles_cache()
-            user_key = str(record_id)
+            user_key = record_id
             for r in store:
-                if str(r.get("id")) == str(record_id) and r.get("email"):
+                if str(r.get("id")) == record_id and r.get("email"):
                     user_key = str(r.get("email")).lower()
                     break
             user_entry = cache.get(user_key, {})

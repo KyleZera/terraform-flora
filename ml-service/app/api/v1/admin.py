@@ -19,6 +19,14 @@ from app.services.yolo_service import (  # pyrefly: ignore[missing-import] # typ
     LAST_LOADED_MODEL_PATH,
     get_active_yolo_model,
 )
+from app.schemas.admin import (
+    AdminOverviewResponse,
+    AdminUsersListResponse,
+    AdminUserUpdateRequest,
+    AdminPasswordChangeRequest,
+    ModelReloadResponse,
+    AuditLogListResponse,
+)
 
 log = logging.getLogger("agritech.admin")
 router = APIRouter(tags=["Admin Management"])
@@ -91,7 +99,12 @@ def ensure_master_admin_seeded():
         })
 
 
-@router.get("/api/admin/overview")
+@router.get(
+    "/api/admin/overview",
+    response_model=AdminOverviewResponse,
+    summary="Thống kê tổng quan hệ thống cho Admin Dashboard",
+    description="Truy xuất số liệu toàn diện: Tổng số người dùng, tổng ca chẩn đoán, số mùa vụ, hoạt chất BVTV, bài viết và trạng thái Supabase/AI."
+)
 async def get_admin_overview():
     """Thống kê tổng quan hệ thống cho Admin Dashboard."""
     deleted_ids = get_deleted_user_ids()
@@ -120,7 +133,12 @@ async def get_admin_overview():
     })
 
 
-@router.get("/api/admin/users")
+@router.get(
+    "/api/admin/users",
+    response_model=AdminUsersListResponse,
+    summary="Danh sách người dùng và phân quyền quản trị",
+    description="Liệt kê danh sách tài khoản, trạng thái khóa, số ca chẩn đoán, bảo đảm Master Admin duy nhất là thanhdt.243@gmail.com."
+)
 async def get_admin_users_list():
     """Lấy danh sách người dùng, cam kết thanhdt.243@gmail.com là Admin duy nhất."""
     ensure_master_admin_seeded()
@@ -163,11 +181,15 @@ async def get_admin_users_list():
     return JSONResponse({"users": user_list, "total": len(user_list), "master_admin": MASTER_ADMIN_EMAIL})
 
 
-@router.put("/api/admin/users/{user_id}")
-async def update_admin_user(user_id: str, payload: dict = Body(...)):
+@router.put(
+    "/api/admin/users/{user_id}",
+    summary="Cập nhật quyền hoặc khóa/mở khóa tài khoản",
+    description="Thay đổi phân quyền vai trò (user, expert, admin) hoặc khóa tài khoản vi phạm. Nghiêm cấm thay đổi tài khoản Master Admin."
+)
+async def update_admin_user(user_id: str, payload: AdminUserUpdateRequest):
     """Cập nhật quyền hoặc khóa/mở khóa tài khoản có bảo vệ Master Admin."""
-    action = payload.get("action") or "UPDATE_USER"
-    new_role = payload.get("role")
+    action = payload.action or "UPDATE_USER"
+    new_role = payload.role
 
     profiles = safe_db_select("profiles")
     target = next((p for p in profiles if str(p.get("id")) == user_id), None)
@@ -176,24 +198,29 @@ async def update_admin_user(user_id: str, payload: dict = Body(...)):
     if target_email == MASTER_ADMIN_EMAIL:
         if new_role and new_role.lower() != "admin":
             raise HTTPException(status_code=400, detail="Không thể hạ quyền của Quản trị viên tối cao (thanhdt.243@gmail.com).")
-        if payload.get("is_locked"):
+        if payload.is_locked:
             raise HTTPException(status_code=400, detail="Không thể khóa tài khoản Quản trị viên tối cao.")
     elif new_role and new_role.lower() == "admin":
         raise HTTPException(status_code=403, detail="Chỉ có thanhdt.243@gmail.com mới là Admin duy nhất của hệ thống.")
 
+    payload_dict = {k: v for k, v in payload.model_dump().items() if v is not None}
     safe_db_insert("admin_audit_logs", {
         "admin_name": "Admin Quản Trị",
         "action": f"{action}: User ID {user_id}",
         "target_resource": "profiles",
-        "details": payload,
+        "details": payload_dict,
         "status": "success",
         "created_at": utc_now_iso()
     })
 
-    return JSONResponse({"status": "ok", "user_id": user_id, "updated": payload})
+    return JSONResponse({"status": "ok", "user_id": user_id, "updated": payload_dict})
 
 
-@router.delete("/api/admin/users/{user_id}")
+@router.delete(
+    "/api/admin/users/{user_id}",
+    summary="Xóa tài khoản người dùng khỏi hệ thống",
+    description="Xóa hồ sơ và đồng bộ vào danh sách đen đã xóa (deleted_user_ids.json). Tuyệt đối bảo vệ Master Admin."
+)
 async def delete_admin_user(user_id: str):
     """Xóa tài khoản người dùng, bảo vệ không cho phép xóa Master Admin."""
     profiles = safe_db_select("profiles")
@@ -229,10 +256,14 @@ async def delete_admin_user(user_id: str):
     return JSONResponse({"status": "ok", "deleted_user_id": actual_id})
 
 
-@router.post("/api/admin/change-password")
-async def admin_change_password(payload: dict = Body(...)):
+@router.post(
+    "/api/admin/change-password",
+    summary="Đổi mật khẩu cho Master Admin (chuẩn Bcrypt)",
+    description="Cập nhật mật khẩu quản trị viên cấp cao KyleZera, tự động băm muối an toàn bằng Bcrypt và đồng bộ vào bảng profiles."
+)
+async def admin_change_password(payload: AdminPasswordChangeRequest):
     """Đổi mật khẩu cho Master Admin KyleZera (băm bằng bcrypt)."""
-    new_password = str(payload.get("new_password") or payload.get("password") or "").strip()
+    new_password = str(payload.new_password or "").strip()
     if not new_password or len(new_password) < 4:
         raise HTTPException(status_code=400, detail="Mật khẩu mới phải có tối thiểu 4 ký tự.")
 
@@ -265,7 +296,12 @@ async def admin_change_password(payload: dict = Body(...)):
     })
 
 
-@router.post("/api/ai/reload-model")
+@router.post(
+    "/api/ai/reload-model",
+    response_model=ModelReloadResponse,
+    summary="Nạp lại mô hình AI (Model Hot-Reloading)",
+    description="Kích hoạt quét lại thư mục lưu trữ trọng số, tự động nạp file best.pt mới nhất vào bộ nhớ GPU/CPU mà không cần khởi động lại server."
+)
 async def reload_model():
     """Kích hoạt quét và nạp lại mô hình AI ngay lập tức khi người dùng thêm file best.pt mới."""
     from app.services import yolo_service  # pyrefly: ignore[missing-import] # type: ignore
@@ -279,7 +315,12 @@ async def reload_model():
     })
 
 
-@router.get("/api/admin/audit-logs")
+@router.get(
+    "/api/admin/audit-logs",
+    response_model=AuditLogListResponse,
+    summary="Nhật ký kiểm toán an toàn hệ thống (Audit Logs)",
+    description="Truy vết mọi hành động đăng ký, cập nhật quyền, xóa tài khoản và đổi mật khẩu quản trị viên."
+)
 async def get_audit_logs(limit: int = 50):
     """Lấy danh sách lịch sử thao tác quản trị."""
     records = safe_db_select("admin_audit_logs", limit=limit)

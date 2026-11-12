@@ -1,30 +1,58 @@
 import logging
 from typing import Optional
 import httpx
-from fastapi import APIRouter, Body
+from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from app.core.config import GEMINI_API_KEY, GEMINI_MODEL  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import safe_db_select, safe_db_insert, safe_db_delete, IN_MEMORY_STORES  # pyrefly: ignore[missing-import] # type: ignore
+from app.schemas.agronomy import (
+    CropCreateRequest,
+    CropListResponse,
+    PesticideCreateRequest,
+    PesticideUpdateRequest,
+    PesticideListResponse,
+    LibraryArticleCreateRequest,
+    LibraryArticleUpdateRequest,
+    LibraryArticleListResponse,
+    RecommendationScoreRequest,
+    RecommendationScoreResponse,
+    RecommendationAiToolRequest,
+    RecommendationAiToolResponse,
+)
 
 log = logging.getLogger("agritech.agronomy")
 router = APIRouter(tags=["Agronomy: Crops, Pesticides, Regimens & Library"])
 
 
 # ── Crops Endpoints ───────────────────────────────────────────────────────────
-@router.get("/api/crops")
+@router.get(
+    "/api/crops",
+    response_model=CropListResponse,
+    summary="Danh sách các loại cây trồng theo dõi",
+    description="Truy xuất danh mục các loại cây trồng trong hệ thống (Lúa, Cà chua, Ngô, Khoai tây, Táo...)."
+)
 async def get_crops():
     records = safe_db_select("crops")
     return JSONResponse({"crops": records, "total": len(records)})
 
 
-@router.post("/api/crops")
-async def create_crop(crop: dict = Body(...)):
-    saved = safe_db_insert("crops", crop)
+@router.post(
+    "/api/crops",
+    summary="Tạo mới hồ sơ cây trồng",
+    description="Thêm một loại cây trồng mới vào danh mục quản lý mùa vụ."
+)
+async def create_crop(crop: CropCreateRequest):
+    saved = safe_db_insert("crops", crop.model_dump())
     return JSONResponse({"status": "ok", "crop": saved})
 
 
 # ── Pesticides Library ────────────────────────────────────────────────────────
-@router.get("/api/pesticides")
+@router.get(
+    "/api/pesticides",
+    response_model=PesticideListResponse,
+    summary="Tra cứu thư viện thuốc bảo vệ thực vật",
+    description="Tìm kiếm hoạt chất, thuốc BVTV theo tên thương mại, cây trồng mục tiêu hoặc mầm bệnh."
+)
 async def get_pesticides_list(
     q: Optional[str] = None,
     crop: Optional[str] = None,
@@ -52,31 +80,51 @@ async def get_pesticides_list(
     return JSONResponse({"pesticides": filtered, "total": len(filtered)})
 
 
-@router.post("/api/pesticides")
-async def create_pesticide_record(pest: dict = Body(...)):
-    saved = safe_db_insert("pesticide_library", pest)
+@router.post(
+    "/api/pesticides",
+    summary="Thêm thuốc BVTV mới vào thư viện",
+    description="Lưu trữ tên thương mại, hoạt chất, liều lượng pha chế và thời gian cách ly PHI."
+)
+async def create_pesticide_record(pest: PesticideCreateRequest):
+    saved = safe_db_insert("pesticide_library", pest.model_dump())
     return JSONResponse({"status": "ok", "pesticide": saved})
 
 
-@router.put("/api/pesticides/{pesticide_id}")
-async def update_pesticide_record(pesticide_id: str, pest: dict = Body(...)):
+@router.put(
+    "/api/pesticides/{pesticide_id}",
+    summary="Cập nhật thông tin thuốc BVTV",
+    description="Điều chỉnh liều lượng hoặc hướng dẫn sử dụng của hoạt chất bảo vệ thực vật."
+)
+async def update_pesticide_record(pesticide_id: str, pest: PesticideUpdateRequest):
     pests = safe_db_select("pesticide_library")
+    update_data = {k: v for k, v in pest.model_dump().items() if v is not None}
     for p in pests:
         if str(p.get("id")) == pesticide_id:
-            p.update(pest)
+            p.update(update_data)
             return JSONResponse({"status": "ok", "pesticide": p})
     return JSONResponse({"status": "ok", "id": pesticide_id})
 
 
-@router.delete("/api/pesticides/{pesticide_id}")
+@router.delete(
+    "/api/pesticides/{pesticide_id}",
+    summary="Xóa thuốc BVTV khỏi danh mục"
+)
 async def delete_pesticide_record(pesticide_id: str):
     safe_db_delete("pesticide_library", pesticide_id)
     return JSONResponse({"status": "ok", "deleted": pesticide_id})
 
 
 # ── Library Articles ──────────────────────────────────────────────────────────
-@router.get("/api/library")
-@router.get("/api/articles")
+@router.get(
+    "/api/library",
+    response_model=LibraryArticleListResponse,
+    summary="Danh mục bài viết cẩm nang kỹ thuật nông nghiệp"
+)
+@router.get(
+    "/api/articles",
+    response_model=LibraryArticleListResponse,
+    include_in_schema=False
+)
 async def get_library_articles(
     q: Optional[str] = None,
     category: Optional[str] = None
@@ -99,39 +147,57 @@ async def get_library_articles(
     return JSONResponse({"articles": filtered, "library": filtered, "total": len(filtered)})
 
 
-@router.post("/api/library")
-async def create_library_article(article: dict = Body(...)):
-    saved = safe_db_insert("library_articles", article)
+@router.post(
+    "/api/library",
+    summary="Đăng bài viết kỹ thuật mới vào cẩm nang"
+)
+async def create_library_article(article: LibraryArticleCreateRequest):
+    saved = safe_db_insert("library_articles", article.model_dump())
     return JSONResponse({"status": "ok", "article": saved})
 
 
-@router.put("/api/library/{article_id}")
-async def update_library_article(article_id: str, article: dict = Body(...)):
+@router.put(
+    "/api/library/{article_id}",
+    summary="Cập nhật bài viết cẩm nang"
+)
+async def update_library_article(article_id: str, article: LibraryArticleUpdateRequest):
     articles = safe_db_select("library_articles")
+    update_data = {k: v for k, v in article.model_dump().items() if v is not None}
     for a in articles:
         if str(a.get("id")) == article_id:
-            a.update(article)
+            a.update(update_data)
             return JSONResponse({"status": "ok", "article": a})
     return JSONResponse({"status": "ok", "id": article_id})
 
 
-@router.delete("/api/library/{article_id}")
+@router.delete(
+    "/api/library/{article_id}",
+    summary="Xóa bài viết cẩm nang"
+)
 async def delete_library_article(article_id: str):
     safe_db_delete("library_articles", article_id)
     return JSONResponse({"status": "ok", "deleted": article_id})
 
 
 # ── Recommendations & Treatment Regimens ──────────────────────────────────────
-@router.get("/api/recommendations")
+@router.get(
+    "/api/recommendations",
+    summary="Danh sách hồ sơ phác đồ điều trị mẫu"
+)
 async def get_all_recommendations():
     records = safe_db_select("disease_assistant_profiles")
     return JSONResponse({"recommendations": records, "profiles": records})
 
 
-@router.post("/api/recommendations/score")
-async def score_recommendation(payload: dict = Body(...)):
-    crop_name = (payload.get("crop_name") or "").lower()
-    symptoms = [s.lower().strip() for s in payload.get("symptoms", [])]
+@router.post(
+    "/api/recommendations/score",
+    response_model=RecommendationScoreResponse,
+    summary="Chấm điểm phác đồ điều trị theo triệu chứng quan sát",
+    description="So khớp triệu chứng thực tế trên đồng ruộng với cơ sở dữ liệu phác đồ điều trị để tìm giải pháp tối ưu nhất."
+)
+async def score_recommendation(payload: RecommendationScoreRequest):
+    crop_name = (payload.crop_name or "").lower()
+    symptoms = [s.lower().strip() for s in payload.symptoms]
 
     profiles = safe_db_select("disease_assistant_profiles") or IN_MEMORY_STORES.get("disease_assistant_profiles", [])
     if not profiles:
@@ -183,11 +249,16 @@ async def score_recommendation(payload: dict = Body(...)):
     })
 
 
-@router.post("/api/recommendations/ai-tool")
-async def run_recommendation_ai_tool(payload: dict = Body(...)):
-    tool_type = payload.get("tool_type", "priority_summary")
-    disease_name = payload.get("disease_name", "Bệnh hại lá")
-    crop_name = payload.get("crop_name", "Cây nông nghiệp")
+@router.post(
+    "/api/recommendations/ai-tool",
+    response_model=RecommendationAiToolResponse,
+    summary="Công cụ AI chuyên sâu (Ưu tiên 24h, An toàn PHI, Lịch điều trị)",
+    description="Sử dụng trí tuệ nhân tạo để đưa ra hướng dẫn khẩn cấp trong 24 giờ đầu, kiểm tra tương thích hoạt chất và lập lịch theo dõi hồi phục cây trồng."
+)
+async def run_recommendation_ai_tool(payload: RecommendationAiToolRequest):
+    tool_type = payload.tool_type or "priority_summary"
+    disease_name = payload.disease_name or "Bệnh hại lá"
+    crop_name = payload.crop_name or "Cây nông nghiệp"
 
     if tool_type == "priority_summary":
         result_text = (
