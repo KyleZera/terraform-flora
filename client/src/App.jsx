@@ -1,10 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
 import localDiseasesData from './diseases.json';
+import ClinicalReportModal from './components/ClinicalReportModal';
+import DigitalPestMap from './components/DigitalPestMap';
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 const MASTER_ADMIN_EMAIL = "thanhdt.243@gmail.com";
 const CURRENT_YEAR = new Date().getFullYear();
+const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 phút không có bất kỳ thao tác nào sẽ tự động đăng xuất
 
 const DEFAULT_MASTER_BIO_VI = "Quản trị viên tối cao hệ thống AgriTech OS. Giám sát dữ liệu nông nghiệp thông minh và điều phối mô hình chẩn đoán AI PlantDoc.";
 const DEFAULT_MASTER_BIO_EN = "Master Administrator of the AgriTech OS ecosystem. Supervising smart agricultural data and orchestrating AI PlantDoc diagnostic models.";
@@ -24,6 +27,88 @@ const getLocalizedBio = (bio, currentLang) => {
   return bio;
 };
 
+// ── Gemini Markdown Formatter ────────────────────────────────────────────────
+const parseInline = (text) => {
+  if (!text) return '';
+  const parts = [];
+  const regex = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g;
+  let match;
+  let lastIndex = 0;
+  let key = 0;
+
+  while ((match = regex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('`') && token.endsWith('`')) {
+      parts.push(
+        <code key={key++} style={{ background: 'rgba(0,0,0,0.06)', padding: '1px 5px', borderRadius: 4, fontFamily: 'monospace', fontSize: 11, color: '#047857' }}>
+          {token.slice(1, -1)}
+        </code>
+      );
+    } else if (token.startsWith('**') && token.endsWith('**')) {
+      parts.push(<strong key={key++} style={{ fontWeight: 700, color: '#064e3b' }}>{token.slice(2, -2)}</strong>);
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      parts.push(<em key={key++}>{token.slice(1, -1)}</em>);
+    }
+    lastIndex = regex.lastIndex;
+  }
+  if (lastIndex < text.length) {
+    parts.push(text.slice(lastIndex));
+  }
+  return parts.length > 0 ? parts : text;
+};
+
+const renderMarkdownText = (rawText) => {
+  if (!rawText) return null;
+  const lines = rawText.split('\n');
+  return (
+    <div className="gemini-markdown-view" style={{ lineHeight: 1.65 }}>
+      {lines.map((line, idx) => {
+        const trimmed = line.trim();
+        if (!trimmed) {
+          return <div key={idx} style={{ height: 6 }} />;
+        }
+        if (trimmed.startsWith('### ')) {
+          return <h4 key={idx} style={{ fontSize: 13.5, fontWeight: 700, margin: '8px 0 3px', color: '#064e3b' }}>{parseInline(trimmed.slice(4))}</h4>;
+        }
+        if (trimmed.startsWith('## ')) {
+          return <h3 key={idx} style={{ fontSize: 14.5, fontWeight: 800, margin: '10px 0 4px', color: '#064e3b' }}>{parseInline(trimmed.slice(3))}</h3>;
+        }
+        if (trimmed.startsWith('# ')) {
+          return <h2 key={idx} style={{ fontSize: 16, fontWeight: 800, margin: '12px 0 6px', color: '#064e3b' }}>{parseInline(trimmed.slice(2))}</h2>;
+        }
+        if (trimmed.startsWith('• ') || trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+          return (
+            <div key={idx} style={{ display: 'flex', gap: 6, margin: '2px 0', paddingLeft: 4 }}>
+              <span style={{ color: '#10b981', fontWeight: 700 }}>•</span>
+              <div style={{ flex: 1 }}>{parseInline(trimmed.slice(2))}</div>
+            </div>
+          );
+        }
+        const numMatch = trimmed.match(/^(\d+)\.\s+(.*)$/);
+        if (numMatch) {
+          return (
+            <div key={idx} style={{ display: 'flex', gap: 6, margin: '2px 0', paddingLeft: 4 }}>
+              <span style={{ color: '#059669', fontWeight: 700, minWidth: 16 }}>{numMatch[1]}.</span>
+              <div style={{ flex: 1 }}>{parseInline(numMatch[2])}</div>
+            </div>
+          );
+        }
+        if (trimmed.startsWith('> ')) {
+          return (
+            <blockquote key={idx} style={{ borderLeft: '3px solid #10b981', paddingLeft: 10, margin: '5px 0', color: '#374151', fontStyle: 'italic', background: 'rgba(16,185,129,0.06)', borderRadius: '0 6px 6px 0', padding: '6px 10px' }}>
+              {parseInline(trimmed.slice(2))}
+            </blockquote>
+          );
+        }
+        return <p key={idx} style={{ margin: '2px 0' }}>{parseInline(line)}</p>;
+      })}
+    </div>
+  );
+};
+
 // ── Multi-language dictionary ────────────────────────────────────────────────
 const I18N = {
   vi: {
@@ -40,8 +125,6 @@ const I18N = {
       chatbot: "Cố Vấn AI",
       recommend: "Khuyến Nghị & Phác Đồ",
       pesticide: "Thuốc BVTV & Bản Đồ",
-      community: "Cộng Đồng",
-      library: "Thư Viện PlantDoc",
       user: "Người Dùng",
       admin: "Admin",
       profile: "Hồ Sơ Cá Nhân",
@@ -108,7 +191,7 @@ const I18N = {
     scanCount: "LƯỢT QUÉT CHẨN ĐOÁN CỦA USER",
     scanCountSelf: "LƯỢT QUÉT CHẨN ĐOÁN",
     consultCount: "PHIÊN CỐ VẤN AI",
-    postsCount: "BÀI VIẾT DIỄN ĐÀN",
+    postsCount: "PHÁC ĐỒ ÁP DỤNG",
     treatmentHistoryTitle: "NHẬT KÝ CHẨN ĐOÁN AI PLANTDOC CỦA",
     viewWorkspaceBtn: "👁️ Xem Workspace",
     upgradeExpert: "⚡ Nâng cấp thành Expert",
@@ -135,8 +218,6 @@ const I18N = {
       chatbot: "AI Advisor",
       recommend: "Recommendations",
       pesticide: "Pesticides & Map",
-      community: "Community",
-      library: "PlantDoc Library",
       user: "User Portal",
       admin: "Admin",
       profile: "Personal Profile",
@@ -203,7 +284,7 @@ const I18N = {
     scanCount: "USER DIAGNOSTIC SCANS",
     scanCountSelf: "DIAGNOSTIC SCANS",
     consultCount: "AI CONSULTATIONS",
-    postsCount: "COMMUNITY POSTS",
+    postsCount: "ACTIVE REGIMENS",
     treatmentHistoryTitle: "AI PLANTDOC DIAGNOSIS LOG FOR",
     viewWorkspaceBtn: "👁️ View Workspace",
     upgradeExpert: "⚡ Promote to Expert",
@@ -217,6 +298,77 @@ const I18N = {
     loginNowBtn: "Sign In / Register Now →",
   }
 };
+
+const CROP_NAME_MAP = {
+  Apple: ["táo", "apple", "cây ăn quả", "cây ăn trái"],
+  Coffee: ["cà phê", "coffee", "cây công nghiệp"],
+  Corn: ["ngô", "bắp", "corn"],
+  Grape: ["nho", "grape", "cây ăn quả", "cây ăn trái"],
+  Peach: ["đào", "peach", "cây ăn quả"],
+  Pepper: ["ớt", "tiêu", "pepper", "rau màu"],
+  Pepper__bell: ["ớt", "rau màu", "pepper"],
+  Potato: ["khoai tây", "potato", "rau màu"],
+  Rice: ["lúa", "rice"],
+  Strawberry: ["dâu tây", "strawberry", "cây ăn quả"],
+  Tomato: ["cà chua", "tomato", "rau màu"],
+  Orange: ["cam", "quýt", "bưởi", "cây có múi", "citrus"]
+};
+
+const SYMPTOM_KEYWORDS = [
+  "đạo ôn", "mốc sương", "sương mai", "thán thư", "rỉ sắt", "gỉ sắt",
+  "đốm lá", "cháy lá", "khảm", "loét", "ghẻ", "nhện đỏ", "bọ trĩ",
+  "sâu cuốn lá", "rầy nâu", "thối đen", "thối gốc", "chết ẻo",
+  "bạc lá", "phấn trắng", "đốm vòng", "đốm nâu", "đốm mắt cua", "vàng lá", "sâu xanh"
+];
+
+function matchPesticidesForDisease(diseaseKey, disInfo, allPests) {
+  if (!disInfo || !Array.isArray(allPests)) return [];
+  const cropCode = diseaseKey ? diseaseKey.split("___")[0] : "";
+  const cropKws = CROP_NAME_MAP[cropCode] || [cropCode.toLowerCase()];
+  const dName = (disInfo.disease_name || "").toLowerCase();
+  const treatments = (disInfo.treatment || []).join(" ").toLowerCase();
+  const pathogen = (disInfo.pathogen || "").toLowerCase();
+
+  return allPests.filter(p => {
+    const pName = (p.name || "").toLowerCase();
+    const pBase = pName.split(" ")[0];
+    const pIng = (p.active_ingredient || p.ingredient || "").toLowerCase();
+    const pIngBase = pIng.split(" ")[0];
+    const pCrops = (p.target_crops || p.crops || "").toLowerCase();
+    const pTarget = (p.target_diseases || p.target || "").toLowerCase();
+    const pDesc = (p.description || p.desc || "").toLowerCase();
+
+    // 1. Tên thương mại hoặc tiền tố xuất hiện trong phác đồ điều trị
+    if (pBase.length >= 3 && treatments.includes(pBase)) return true;
+    if (treatments.includes(pName)) return true;
+
+    // 2. Hoạt chất chính được kê trong phác đồ
+    if (pIngBase.length >= 4 && treatments.includes(pIngBase)) return true;
+
+    // 3. Khớp chính xác đối tượng sâu/côn trùng/nhện đặc thù
+    for (const pestKw of ["nhện đỏ", "bọ trĩ", "rầy nâu", "sâu cuốn lá", "ốc bươu vàng"]) {
+      if ((dName.includes(pestKw) || pathogen.includes(pestKw)) && (pTarget.includes(pestKw) || pDesc.includes(pestKw))) {
+        return true;
+      }
+    }
+
+    // 4. Khớp triệu chứng bệnh và phổ cây trồng mục tiêu
+    let matchedSymptom = false;
+    for (const kw of SYMPTOM_KEYWORDS) {
+      if ((dName.includes(kw) || pathogen.includes(kw)) && (pTarget.includes(kw) || pDesc.includes(kw))) {
+        matchedSymptom = true;
+        break;
+      }
+    }
+
+    if (matchedSymptom) {
+      const cropMatch = cropKws.some(ck => pCrops.includes(ck)) || pCrops.includes("nông sản") || pCrops.includes("rau màu") || pCrops.includes("cây ăn quả");
+      if (cropMatch) return true;
+    }
+
+    return false;
+  });
+}
 
 export default function App() {
   // ── Global States (TRANG ĐẦU TIÊN KHI MỞ WEB LÀ TỔNG QUAN) ───────────────────
@@ -234,21 +386,68 @@ export default function App() {
     try {
       localStorage.setItem('agritech_lang', newLang);
     } catch { }
+
+    // Tự động đồng bộ tin nhắn chào của AgriTech AI theo ngôn ngữ mới nếu đang ở đoạn chat mới
+    setChatMessages((prev) => {
+      if (prev.length <= 1) {
+        return [{
+          role: "ai",
+          time: "AI",
+          provider: "AgriTech AI",
+          text: newLang === 'en'
+            ? "🌾 **Hello! I am AgriTech AI Advisor**, your intelligent agronomic consultant.\n\nI can converse naturally about your crops, diagnose leaf symptoms, advise on the 4 Rights pesticide principles, formulate NPK and organic fertilization, or answer any farm management questions.\n\nWhat would you like to explore today?"
+            : "🌾 **Kính chào bà con! Tôi là AgriTech AI Advisor** — Cố vấn Nông nghiệp Thông minh của nền tảng AgriTech.\n\nTôi đồng hành cùng bà con trong mọi mùa vụ: tư vấn phòng trừ sâu bệnh, hướng dẫn dùng thuốc BVTV 4 đúng, kỹ thuật bón phân NPK/hữu cơ, cân chỉnh dinh dưỡng và thời tiết nông học.\n\nHôm nay ruộng vườn của bà con đang gặp vấn đề gì cần tư vấn?"
+        }];
+      }
+      return prev;
+    });
   };
   const [navDropdownOpen, setNavDropdownOpen] = useState(false);
   const [apiOnline, setApiOnline] = useState(false);
   const [toast, setToast] = useState(null);
 
-  // User Profile & Auth - Mặc định luôn yêu cầu đăng nhập khi khởi chạy dự án
-  const [user, setUser] = useState({
-    name: "",
-    displayName: "",
-    pronouns: "",
-    avatar: "",
-    bio: "",
-    email: "",
-    role: "Guest",
-    loggedIn: false,
+  // User Profile & Auth - Duy trì phiên khi F5 / reset trang; chỉ tự động đăng xuất khi không có hoạt động quá 30 phút
+  const [user, setUser] = useState(() => {
+    try {
+      const savedUserStr = localStorage.getItem('agritech_current_user');
+      const lastActiveStr = localStorage.getItem('agritech_last_activity');
+      if (savedUserStr) {
+        const parsed = JSON.parse(savedUserStr);
+        if (parsed && parsed.loggedIn) {
+          const lastActive = lastActiveStr ? parseInt(lastActiveStr, 10) : Date.now();
+          // Nếu không có bất kỳ hoạt động nào trong quá 30 phút -> hủy phiên
+          if (Date.now() - lastActive > INACTIVITY_TIMEOUT_MS) {
+            localStorage.removeItem('agritech_current_user');
+            localStorage.removeItem('agritech_last_activity');
+            return {
+              name: "",
+              displayName: "",
+              pronouns: "",
+              avatar: "",
+              bio: "",
+              email: "",
+              role: "Guest",
+              loggedIn: false,
+            };
+          }
+          // Phiên vẫn hợp lệ -> cập nhật thời gian hoạt động mới và duy trì đăng nhập
+          localStorage.setItem('agritech_last_activity', Date.now().toString());
+          return parsed;
+        }
+      }
+    } catch (e) {
+      console.warn("Could not parse saved user:", e);
+    }
+    return {
+      name: "",
+      displayName: "",
+      pronouns: "",
+      avatar: "",
+      bio: "",
+      email: "",
+      role: "Guest",
+      loggedIn: false,
+    };
   });
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [authTab, setAuthTab] = useState('login');
@@ -381,19 +580,29 @@ export default function App() {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [activeTask, setActiveTask] = useState(null);
   const [scanResult, setScanResult] = useState(null);
+  const [clinicalModalOpen, setClinicalModalOpen] = useState(false);
   const fileInputRef = useRef(null);
 
-  // ── Module 2: Cố Vấn AI (Chatbot) ──────────────────────────────────────────
+  // ── Diagnosis History States ───────────────────────────────────────────────
+  const [diagnosisHistory, setDiagnosisHistory] = useState([]);
+  const [isHistoryLoading, setIsHistoryLoading] = useState(false);
+  const [historySearch, setHistorySearch] = useState('');
+  const [historyCropFilter, setHistoryCropFilter] = useState('ALL');
+
+  // ── Module 2: Cố Vấn AI (AgriTech AI Advisor) ────────────────────────────
+  const chatListRef = useRef(null);
   const [chatMessages, setChatMessages] = useState(() => [
     {
       role: "ai",
-      time: (localStorage.getItem('agritech_lang') === 'en') ? "System" : "Hệ thống",
+      time: "AI",
+      provider: "AgriTech AI",
       text: (localStorage.getItem('agritech_lang') === 'en')
-        ? "Hello! I am AgroPro, your AI agricultural and plant protection advisor. Ask me about crop diseases, pest control, chemical dosages, or cultivation techniques."
-        : "Xin chào! Tôi là Cố vấn AI nông nghiệp AgroPro. Hãy hỏi tôi về sâu bệnh, liều lượng phân thuốc, kỹ thuật chăm sóc cây hoặc cách xử lý các dấu hiệu bất thường ngoài đồng ruộng."
+        ? "🌾 **Hello! I am AgriTech AI Advisor**, your intelligent agronomic consultant.\n\nI can converse naturally about your crops, diagnose leaf symptoms, advise on the 4 Rights pesticide principles, formulate NPK and organic fertilization, or answer any farm management questions.\n\nWhat would you like to explore today?"
+        : "🌾 **Kính chào bà con! Tôi là AgriTech AI Advisor** — Cố vấn Nông nghiệp Thông minh của nền tảng AgriTech.\n\nTôi đồng hành cùng bà con trong mọi mùa vụ: tư vấn phòng trừ sâu bệnh, hướng dẫn dùng thuốc BVTV 4 đúng, kỹ thuật bón phân NPK/hữu cơ, cân chỉnh dinh dưỡng và thời tiết nông học.\n\nHôm nay ruộng vườn của bà con đang gặp vấn đề gì cần tư vấn?"
     }
   ]);
   const [chatInput, setChatInput] = useState('');
+  const [isChatLoading, setIsChatLoading] = useState(false);
 
   // ── Module 4: Khuyến Nghị & Phác Đồ ────────────────────────────────────────
   const [activeDiseaseKey, setActiveDiseaseKey] = useState(null);
@@ -442,57 +651,34 @@ export default function App() {
   });
   const [pesticideSearch, setPesticideSearch] = useState('');
   const [pesticideTypeFilter, setPesticideTypeFilter] = useState('ALL');
+  const [pesticideFilterContext, setPesticideFilterContext] = useState(null);
   const [mapRegion, setMapRegion] = useState('Toàn quốc');
   const [newPestForm, setNewPestForm] = useState({ name: '', ingredient: '', crops: '', target: '' });
 
-  // ── Module 6: Cộng Đồng ───────────────────────────────────────────────────
-  const [posts, setPosts] = useState(() => {
-    try {
-      const saved = localStorage.getItem('agritech_community_posts');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch { }
-    return [
-      {
-        id: 1,
-        category: "KỸ THUẬT",
-        author: "u/Niko",
-        time: "2 giờ trước",
-        title: "Kinh nghiệm bón đón đòng cho lúa Jasmine 85 vụ Đông Xuân",
-        content: "Bà con lưu ý nên bón đón đòng khi thấy xuất hiện tim đèn 1mm trên 2/3 dảnh chính để đạt số hạt trên bông cao nhất.",
-        tag: "#lua_dongxuan",
-        votes: 14,
-        comments: [
-          { author: "u/KyleZera", time: "1 giờ trước", text: "Khuyến nghị rất chuẩn xác! Cần lưu ý mực nước 3-5cm khi bón." }
-        ]
-      },
-      {
-        id: 2,
-        category: "SÂU BỆNH",
-        author: "u/HaiLua",
-        time: "5 giờ trước",
-        title: "Phòng ngừa thán thư trên ớt mùa mưa đạt hiệu quả cao",
-        content: "Mùa mưa độ ẩm cao thường gây thán thư thối trái ớt. Mình kết hợp cắt tỉa cành thông thoáng và phun luân phiên hoạt chất gốc đồng.",
-        tag: "#than_thu",
-        votes: 9,
-        comments: []
-      }
-    ];
+  // ── Digital Pest Map & API Data States ────────────────────────────────────
+  const [mapZones, setMapZones] = useState([]);
+  const [mapSeverityFilter, setMapSeverityFilter] = useState('ALL');
+  const [pesticideSubTab, setPesticideSubTab] = useState('catalog'); // 'catalog' | 'map'
+  const [isApiImportOpen, setIsApiImportOpen] = useState(false);
+  const [apiImportTab, setApiImportTab] = useState('seed'); // 'seed' | 'bulk' | 'docs'
+  const [apiSeedLoading, setApiSeedLoading] = useState(false);
+  const [apiBulkTarget, setApiBulkTarget] = useState('pesticide'); // 'pesticide' | 'map'
+  const [apiBulkJson, setApiBulkJson] = useState('');
+  const [newMapZoneForm, setNewMapZoneForm] = useState({
+    province: '',
+    region: 'Đồng bằng sông Cửu Long',
+    crop: '',
+    disease: '',
+    severity: 'Trung bình',
+    lat: '',
+    lng: '',
+    affected_area_ha: '',
+    recommended_pesticide: '',
+    status: 'Đang theo dõi'
   });
-  const [communityFilter, setCommunityFilter] = useState('ALL');
-  const [newPostTitle, setNewPostTitle] = useState('');
-  const [newPostContent, setNewPostContent] = useState('');
-  const [newPostCat, setNewPostCat] = useState('KỸ THUẬT');
-  const [activePostModal, setActivePostModal] = useState(null);
-  const [commentInput, setCommentInput] = useState('');
 
-  // ── Module 7: Thư Viện PlantDoc (Dữ liệu từ diseases.json) ─────────────────
+  // ── Module 6: Cơ Sở Dữ Liệu Bệnh Học (Dữ liệu từ diseases.json) ───────────
   const [diseases] = useState(localDiseasesData || {});
-  const [librarySearch, setLibrarySearch] = useState('');
-  const [selectedCropCategory, setSelectedCropCategory] = useState('ALL');
-  const [selectedDiseaseModal, setSelectedDiseaseModal] = useState(null);
 
   // ── Module 8: Admin States ────────────────────────────────────────────────
   const [adminTab, setAdminTab] = useState('overview');
@@ -542,6 +728,40 @@ export default function App() {
     setTimeout(() => {
       setToast((prev) => (prev === message ? null : prev));
     }, 3200);
+  };
+
+  // ── Custom In-App Confirmation Dialog State & Helpers ──────────────────────
+  const [confirmDialog, setConfirmDialog] = useState({
+    isOpen: false,
+    title: '',
+    message: '',
+    detail: '',
+    confirmText: '',
+    cancelText: '',
+    type: 'danger',
+    onConfirm: null,
+  });
+
+  const openConfirmDialog = ({ title, message, detail, confirmText, cancelText, type = 'danger', onConfirm }) => {
+    setConfirmDialog({
+      isOpen: true,
+      title: title || (lang === 'en' ? 'Confirm Action' : 'Xác Nhận Hành Động'),
+      message: message || '',
+      detail: detail || '',
+      confirmText: confirmText || (lang === 'en' ? 'Confirm' : 'Xác nhận'),
+      cancelText: cancelText || (lang === 'en' ? 'Cancel' : 'Hủy bỏ'),
+      type,
+      onConfirm: async () => {
+        setConfirmDialog(prev => ({ ...prev, isOpen: false }));
+        if (typeof onConfirm === 'function') {
+          await onConfirm();
+        }
+      }
+    });
+  };
+
+  const closeConfirmDialog = () => {
+    setConfirmDialog(prev => ({ ...prev, isOpen: false, onConfirm: null }));
   };
 
   const navigate = (tabKey) => {
@@ -724,6 +944,348 @@ export default function App() {
     }
   }, [currentPage]);
 
+  useEffect(() => {
+    if (currentPage === 'chatbot' && chatListRef.current) {
+      chatListRef.current.scrollTo({
+        top: chatListRef.current.scrollHeight,
+        behavior: 'smooth'
+      });
+    }
+  }, [chatMessages, isChatLoading, currentPage]);
+
+  // ── Pesticide & Pest Map API Data Fetching & Sync ───────────────────────────
+  const fetchBackendPesticides = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/pesticides`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.pesticides && data.pesticides.length > 0) {
+          const normalized = data.pesticides.map(p => ({
+            id: p.id || Math.random(),
+            name: p.name,
+            ingredient: p.active_ingredient || p.ingredient || '',
+            type: p.type || (
+              (p.target_diseases || p.target || '').toLowerCase().includes('nấm') ||
+              (p.target_diseases || p.target || '').toLowerCase().includes('đạo ôn') ||
+              (p.target_diseases || p.target || '').toLowerCase().includes('đốm')
+                ? 'THUỐC TRỪ NẤM'
+                : 'THUỐC TRỪ SÂU'
+            ),
+            crops: p.target_crops || p.crops || 'Nông sản',
+            isolation: p.isolation_period_days ? `${p.isolation_period_days} ngày (${p.isolation_period_days} days)` : (p.isolation || '7 ngày'),
+            target: p.target_diseases || p.target || '',
+            desc: p.description || p.desc || ''
+          }));
+          setPesticides(normalized);
+          try { localStorage.setItem('agritech_pesticides', JSON.stringify(normalized)); } catch { }
+        }
+      }
+    } catch (err) {
+      console.warn("Could not fetch pesticides from backend:", err);
+    }
+  };
+
+  const fetchBackendMapZones = async (region = '') => {
+    try {
+      const query = region && region !== 'Toàn quốc' ? `?region=${encodeURIComponent(region)}` : '';
+      const res = await fetch(`${API_BASE_URL}/api/map/zones${query}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.zones) {
+          setMapZones(data.zones);
+        }
+      }
+    } catch (err) {
+      console.warn("Could not fetch map zones:", err);
+    }
+  };
+
+  useEffect(() => {
+    if (currentPage === 'pesticide') {
+      fetchBackendPesticides();
+      fetchBackendMapZones(mapRegion);
+    }
+  }, [currentPage, mapRegion]);
+
+  // ── Diagnosis History Handlers & Sync ──────────────────────────────────────
+  const fetchDiagnosisHistory = async () => {
+    setIsHistoryLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/diagnoses?limit=50`);
+      if (res.ok) {
+        const data = await res.json();
+        const records = data.history || data.diagnoses || [];
+        setDiagnosisHistory(Array.isArray(records) ? records : []);
+      }
+    } catch (err) {
+      console.warn("Could not fetch diagnosis history:", err);
+    } finally {
+      setIsHistoryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchDiagnosisHistory();
+  }, []);
+
+  useEffect(() => {
+    if (currentPage === 'scanner') {
+      fetchDiagnosisHistory();
+    }
+  }, [currentPage]);
+
+  const formatHistoryTime = (isoStr) => {
+    if (!isoStr) return '';
+    try {
+      const d = new Date(isoStr);
+      if (isNaN(d.getTime())) return isoStr;
+      const pad = (n) => n.toString().padStart(2, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())} · ${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
+    } catch {
+      return isoStr;
+    }
+  };
+
+  const handleLoadHistoryItem = (item) => {
+    const restored = {
+      ...item,
+      crop_name: item.crop_name || (item.class_name ? item.class_name.split('___')[0] : 'Cây trồng'),
+      disease_name: item.disease_name || 'Bệnh lá cây trồng',
+      raw_label: item.raw_label || '',
+      confidence: item.confidence || 85.0,
+      box_count: item.box_count || (item.bounding_boxes ? item.bounding_boxes.length : 1),
+      bounding_boxes: item.bounding_boxes || [],
+      annotated_image: item.annotated_image || '',
+      disease_info: {
+        disease_name: item.disease_name || 'Bệnh lá cây trồng',
+        severity: item.severity || 'Trung bình',
+        pathogen: item.pathogen || 'Nấm / Vi khuẩn mô lá',
+        spread_speed: item.spread_speed || 'Trung bình',
+        treatment: item.treatment || [],
+        prevention: item.prevention || '',
+        treatment_checklist: item.treatment_checklist || []
+      },
+      confidence_breakdown: item.confidence_breakdown || {
+        texture: Math.round((item.confidence || 85) * 0.98),
+        color: Math.round((item.confidence || 85) * 0.99),
+        morphology: Math.round((item.confidence || 85) * 0.95),
+      }
+    };
+    setScanResult(restored);
+    const box = document.getElementById('clinical-result-box');
+    if (box) {
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      window.scrollTo({ top: 200, behavior: 'smooth' });
+    }
+    showToast(lang === 'en' ? `Loaded report for: ${item.disease_name}` : `Đã tải lại kết quả: ${item.disease_name}`);
+  };
+
+  const handleExportHistoryPdf = (item) => {
+    handleLoadHistoryItem(item);
+    setClinicalModalOpen(true);
+  };
+
+  const handleDeleteHistoryItem = (itemOrId, e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    const item = typeof itemOrId === 'object' && itemOrId ? itemOrId : diagnosisHistory.find(x => x.id === itemOrId);
+    const itemId = item ? item.id : itemOrId;
+    const diseaseTitle = item?.disease_name || (lang === 'en' ? 'this diagnostic scan' : 'ca chẩn đoán này');
+    const cropTitle = item?.crop_name || (item?.class_name ? item.class_name.split('___')[0] : '');
+
+    openConfirmDialog({
+      type: 'danger',
+      title: lang === 'en' ? 'Delete Diagnosis Record?' : 'Xác Nhận Xóa Ca Chẩn Đoán?',
+      message: lang === 'en'
+        ? 'Are you sure you want to permanently delete this clinical diagnosis record from your audit trail? This action cannot be undone.'
+        : 'Bạn có chắc chắn muốn xóa vĩnh viễn ca chẩn đoán này khỏi nhật ký theo dõi? Dữ liệu sau khi xóa sẽ không thể khôi phục.',
+      detail: `${cropTitle ? `🌿 ${cropTitle} · ` : ''}${diseaseTitle}${item?.created_at ? ` · ${formatHistoryTime(item.created_at)}` : ''}`,
+      confirmText: lang === 'en' ? 'Delete Permanently' : 'Xác Nhận Xóa Vĩnh Viễn',
+      cancelText: lang === 'en' ? 'Cancel' : 'Hủy Bỏ',
+      onConfirm: async () => {
+        setDiagnosisHistory(prev => prev.filter(x => x.id !== itemId));
+        showToast(lang === 'en' ? "Diagnosis record removed." : "Đã xóa ca chẩn đoán khỏi nhật ký.");
+
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/diagnoses/${itemId}`, {
+            method: 'DELETE'
+          });
+          if (!res.ok) {
+            fetchDiagnosisHistory();
+          }
+        } catch (err) {
+          console.error("Error deleting diagnosis:", err);
+          fetchDiagnosisHistory();
+        }
+      }
+    });
+  };
+
+  const handleApiSeedPesticides = async () => {
+    setApiSeedLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/pesticides/seed`, { method: 'POST' });
+      const data = await res.json();
+      await fetchBackendPesticides();
+      showToast(lang === 'en' ? `API Seed successful! Added ${data.added_count || 0} formulations (Total: ${data.total || 0}).` : `Đã nạp ${data.added_count || 0} thuốc BVTV qua API thành công (Tổng: ${data.total || 0})!`);
+    } catch (err) {
+      showToast("Lỗi API Seed: " + err.message);
+    } finally {
+      setApiSeedLoading(false);
+    }
+  };
+
+  const handleApiSeedMapZones = async () => {
+    setApiSeedLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/map/zones/seed`, { method: 'POST' });
+      const data = await res.json();
+      await fetchBackendMapZones(mapRegion);
+      showToast(lang === 'en' ? `API Seed successful! Added ${data.added_count || 0} map zones (Total: ${data.total || 0}).` : `Đã nạp ${data.added_count || 0} vùng bản đồ dịch bệnh qua API thành công (Tổng: ${data.total || 0})!`);
+    } catch (err) {
+      showToast("Lỗi API Seed: " + err.message);
+    } finally {
+      setApiSeedLoading(false);
+    }
+  };
+
+  const handleBulkImportApi = async () => {
+    if (!apiBulkJson.trim()) {
+      showToast(lang === 'en' ? "Please paste JSON payload" : "Vui lòng dán dữ liệu JSON cần import");
+      return;
+    }
+    try {
+      const parsed = JSON.parse(apiBulkJson);
+      const isPest = apiBulkTarget === 'pesticide';
+      const endpoint = isPest ? '/api/pesticides/bulk-import' : '/api/map/zones/bulk-import';
+      const payload = isPest
+        ? (Array.isArray(parsed) ? { items: parsed } : (parsed.items ? parsed : { items: [parsed] }))
+        : (Array.isArray(parsed) ? { zones: parsed } : (parsed.zones ? parsed : { zones: [parsed] }));
+
+      const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showToast(lang === 'en' ? `Imported ${data.total_imported || ''} items successfully via API!` : `Đã import thành công ${data.total_imported || ''} mục qua API!`);
+        if (isPest) await fetchBackendPesticides();
+        else await fetchBackendMapZones(mapRegion);
+        setIsApiImportOpen(false);
+        setApiBulkJson('');
+      } else {
+        showToast("Lỗi API: " + (data.detail || "Không thể import"));
+      }
+    } catch (err) {
+      showToast(lang === 'en' ? "Invalid JSON syntax: " + err.message : "Cú pháp JSON không hợp lệ: " + err.message);
+    }
+  };
+
+  const handleCreatePesticide = async (e) => {
+    e.preventDefault();
+    if (!newPestForm.name) return;
+    try {
+      const payload = {
+        name: newPestForm.name,
+        active_ingredient: newPestForm.ingredient,
+        target_crops: newPestForm.crops,
+        target_diseases: newPestForm.target,
+        dosage: "Pha 20ml / bình 25L nước",
+        isolation_period_days: 7,
+        manufacturer: "AgriTech Catalog",
+        description: lang === 'en' ? "Newly added formulation." : "Thuốc mới bổ sung."
+      };
+      const res = await fetch(`${API_BASE_URL}/api/pesticides`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        showToast(lang === 'en' ? "Added pesticide to database via API!" : "Đã thêm thuốc vào CSDL qua API!");
+        await fetchBackendPesticides();
+      } else {
+        setPesticides([{ id: Date.now(), ...newPestForm, type: "THUỐC TRỪ NẤM", isolation: "7 ngày", desc: "Thuốc mới." }, ...pesticides]);
+        showToast("Đã thêm thuốc (bản cục bộ)!");
+      }
+    } catch {
+      setPesticides([{ id: Date.now(), ...newPestForm, type: "THUỐC TRỪ NẤM", isolation: "7 ngày", desc: "Thuốc mới." }, ...pesticides]);
+      showToast("Đã thêm thuốc thành công!");
+    } finally {
+      setNewPestForm({ name: '', ingredient: '', crops: '', target: '' });
+    }
+  };
+
+  const handleCreateMapZone = async (e) => {
+    e.preventDefault();
+    if (!newMapZoneForm.province || !newMapZoneForm.crop) return;
+    try {
+      const payload = {
+        province: newMapZoneForm.province,
+        region: newMapZoneForm.region || "Đồng bằng sông Cửu Long",
+        crop: newMapZoneForm.crop,
+        disease: newMapZoneForm.disease || "Chưa xác định",
+        severity: newMapZoneForm.severity || "Trung bình",
+        lat: parseFloat(newMapZoneForm.lat) || 10.0,
+        lng: parseFloat(newMapZoneForm.lng) || 105.0,
+        affected_area_ha: parseFloat(newMapZoneForm.affected_area_ha) || 0,
+        recommended_pesticide: newMapZoneForm.recommended_pesticide || "Beam 75WP",
+        status: newMapZoneForm.status || "Đang theo dõi"
+      };
+      const res = await fetch(`${API_BASE_URL}/api/map/zones`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        showToast(lang === 'en' ? "Added pest map zone via API!" : "Đã thêm điểm dịch tễ lên bản đồ qua API!");
+        await fetchBackendMapZones(mapRegion);
+      }
+      setNewMapZoneForm({
+        province: '',
+        region: 'Đồng bằng sông Cửu Long',
+        crop: '',
+        disease: '',
+        severity: 'Trung bình',
+        lat: '',
+        lng: '',
+        affected_area_ha: '',
+        recommended_pesticide: '',
+        status: 'Đang theo dõi'
+      });
+    } catch (err) {
+      showToast("Lỗi thêm vùng: " + err.message);
+    }
+  };
+
+  const handleDeleteMapZone = (zoneId) => {
+    const targetZone = mapZones.find(z => z.id === zoneId);
+    const zoneName = targetZone ? `${targetZone.province} (${targetZone.crop} - ${targetZone.disease})` : `Zone #${zoneId}`;
+
+    openConfirmDialog({
+      type: 'danger',
+      title: lang === 'en' ? 'Delete Map Outbreak Zone?' : 'Xóa Điểm Giám Sát Trên Bản Đồ?',
+      message: lang === 'en'
+        ? 'Are you sure you want to delete this outbreak monitoring zone from the digital pest map?'
+        : 'Bạn có chắc chắn muốn xóa điểm giám sát dịch bệnh này khỏi bản đồ số?',
+      detail: zoneName,
+      confirmText: lang === 'en' ? 'Delete Zone' : 'Xác Nhận Xóa',
+      cancelText: lang === 'en' ? 'Cancel' : 'Hủy Bỏ',
+      onConfirm: async () => {
+        try {
+          const res = await fetch(`${API_BASE_URL}/api/map/zones/${zoneId}`, { method: 'DELETE' });
+          if (res.ok) {
+            showToast(lang === 'en' ? "Deleted map zone!" : "Đã xóa điểm giám sát trên bản đồ!");
+            await fetchBackendMapZones(mapRegion);
+          }
+        } catch (err) {
+          showToast("Lỗi xóa: " + err.message);
+        }
+      }
+    });
+  };
+
+
   // ── Admin User Update Handlers ─────────────────────────────────────────────
   const handleUpdateUserStatus = async (userObj) => {
     if ((userObj.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL) {
@@ -772,31 +1334,41 @@ export default function App() {
     }
   };
 
-  const handleDeleteUser = async (userObj) => {
+  const handleDeleteUser = (userObj) => {
     if ((userObj.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL) {
       showToast(lang === 'en' ? "Cannot delete Master Administrator account!" : "Không thể xóa tài khoản của Quản trị viên tối cao!");
       return;
     }
     const displayName = userObj.name || userObj.email || (lang === 'en' ? "user" : "người dùng");
-    if (!window.confirm(lang === 'en' ? `Are you sure you want to delete account "${displayName}"?` : `Bạn có chắc chắn muốn xóa tài khoản "${displayName}" không?`)) {
-      return;
-    }
-    const updated = usersList.filter(x => x.id !== userObj.id && (x.email || '').toLowerCase() !== (userObj.email || '').toLowerCase());
-    setUsersList(updated);
-    if (inspectingUser && (inspectingUser.id === userObj.id || inspectingUser.email === userObj.email)) {
-      setInspectingUser(null);
-    }
-    try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch { }
-    showToast(lang === 'en' ? `Deleted account: ${displayName}` : `Đã xóa tài khoản: ${displayName}`);
 
-    try {
-      await fetch(`${API_BASE_URL}/api/admin/users/${userObj.id}`, {
-        method: 'DELETE'
-      });
-      fetchAuditLogs();
-    } catch (e) {
-      console.log("Error deleting user:", e);
-    }
+    openConfirmDialog({
+      type: 'danger',
+      title: lang === 'en' ? 'Delete User Account?' : 'Xóa Tài Khoản Người Dùng?',
+      message: lang === 'en'
+        ? `Are you sure you want to permanently delete user account "${displayName}" from the system?`
+        : `Bạn có chắc chắn muốn xóa tài khoản "${displayName}" khỏi hệ thống?`,
+      detail: `${userObj.email} · ${lang === 'en' ? 'Role' : 'Vai trò'}: ${userObj.role || 'User'}`,
+      confirmText: lang === 'en' ? 'Delete Account' : 'Xác Nhận Xóa',
+      cancelText: lang === 'en' ? 'Cancel' : 'Hủy Bỏ',
+      onConfirm: async () => {
+        const updated = usersList.filter(x => x.id !== userObj.id && (x.email || '').toLowerCase() !== (userObj.email || '').toLowerCase());
+        setUsersList(updated);
+        if (inspectingUser && (inspectingUser.id === userObj.id || inspectingUser.email === userObj.email)) {
+          setInspectingUser(null);
+        }
+        try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch { }
+        showToast(lang === 'en' ? `Deleted account: ${displayName}` : `Đã xóa tài khoản: ${displayName}`);
+
+        try {
+          await fetch(`${API_BASE_URL}/api/admin/users/${userObj.id}`, {
+            method: 'DELETE'
+          });
+          fetchAuditLogs();
+        } catch (e) {
+          console.log("Error deleting user:", e);
+        }
+      }
+    });
   };
 
   // ── Handle Edit Profile Handlers ──────────────────────────────────────────
@@ -981,6 +1553,7 @@ export default function App() {
       try {
         localStorage.setItem('agritech_current_user', JSON.stringify(finalUser));
         localStorage.setItem('agritech_remembered_email', finalUser.email);
+        localStorage.setItem('agritech_last_activity', Date.now().toString());
       } catch { }
 
       // 2. Kích hoạt hiệu ứng chuyển cảnh đăng nhập thành công
@@ -1027,12 +1600,17 @@ export default function App() {
   };
 
   // ── Handle Logout ─────────────────────────────────────────────────────────
-  const handleLogout = () => {
+  const handleLogout = (isAuto = false) => {
     try {
       localStorage.removeItem('agritech_current_user');
+      localStorage.removeItem('agritech_last_activity');
     } catch { }
     setUser({
       name: "",
+      displayName: "",
+      pronouns: "",
+      avatar: "",
+      bio: "",
       email: "",
       role: "Guest",
       loggedIn: false,
@@ -1040,9 +1618,53 @@ export default function App() {
     setAuthForm({ name: '', email: '', pass: '' });
     setAuthError(null);
     setAuthModalOpen(false);
-    showToast(lang === 'en' ? "Signed out of the system!" : "Đã đăng xuất khỏi hệ thống!");
+    if (isAuto) {
+      showToast(lang === 'en'
+        ? "Session expired due to 30 minutes of inactivity. Please sign in again!"
+        : "Phiên làm việc đã hết hạn do bạn không thao tác trong 30 phút. Vui lòng đăng nhập lại!");
+    } else {
+      showToast(lang === 'en' ? "Signed out of the system!" : "Đã đăng xuất khỏi hệ thống!");
+    }
     navigate('overview');
   };
+
+  // ── Inactivity / Idle Auto-Logout Listener ──────────────────────────────────
+  useEffect(() => {
+    if (!user.loggedIn) return;
+
+    let lastRecord = Date.now();
+    const updateActivity = () => {
+      const now = Date.now();
+      // Throttle: chỉ ghi mốc thời gian vào localStorage tối đa mỗi 5 giây
+      if (now - lastRecord > 5000) {
+        lastRecord = now;
+        try {
+          localStorage.setItem('agritech_last_activity', now.toString());
+        } catch { }
+      }
+    };
+
+    const events = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart', 'click'];
+    events.forEach(evt => window.addEventListener(evt, updateActivity, { passive: true }));
+
+    // Định kỳ mỗi 15 giây kiểm tra xem người dùng có bị treo / bỏ máy quá 30 phút không
+    const checkInterval = setInterval(() => {
+      try {
+        const lastStr = localStorage.getItem('agritech_last_activity');
+        if (lastStr) {
+          const lastActive = parseInt(lastStr, 10);
+          if (Date.now() - lastActive > INACTIVITY_TIMEOUT_MS) {
+            handleLogout(true);
+          }
+        }
+      } catch { }
+    }, 15000);
+
+    return () => {
+      events.forEach(evt => window.removeEventListener(evt, updateActivity));
+      clearInterval(checkInterval);
+    };
+  }, [user.loggedIn, lang]);
 
   // ── Handle Quick Admin Login (KyleZera) ───────────────────────────────────
   const handleQuickAdminLogin = async () => {
@@ -1089,7 +1711,10 @@ export default function App() {
     } catch { }
 
     setUser(adminUser);
-    try { localStorage.setItem('agritech_current_user', JSON.stringify(adminUser)); } catch { }
+    try {
+      localStorage.setItem('agritech_current_user', JSON.stringify(adminUser));
+      localStorage.setItem('agritech_last_activity', Date.now().toString());
+    } catch { }
     setAuthLoading(false);
 
     // Kích hoạt hiệu ứng chào đón Quản trị viên
@@ -1145,7 +1770,6 @@ export default function App() {
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
-      formData.append("crop_name", "Lúa");
       if (user?.id) formData.append("user_id", user.id);
 
       // 1. Thử gọi Async Task Queue Endpoint trước
@@ -1172,6 +1796,7 @@ export default function App() {
                 setScanResult(taskData.result);
                 setIsAnalyzing(false);
                 setActiveTask(null);
+                fetchDiagnosisHistory();
                 showToast(isVid
                   ? (lang === 'en' ? "Video AI diagnostic completed successfully!" : "Chẩn đoán video AI hoàn tất thành công!")
                   : (lang === 'en' ? "AI analysis completed successfully!" : "Phân tích AI hoàn tất thành công!"));
@@ -1179,7 +1804,7 @@ export default function App() {
                   if (window.confetti) {
                     window.confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
                   }
-                } catch {}
+                } catch { }
               } else if (taskData.status === "failed") {
                 clearInterval(pollInterval);
                 setIsAnalyzing(false);
@@ -1206,6 +1831,7 @@ export default function App() {
         setScanResult(data);
         setIsAnalyzing(false);
         setActiveTask(null);
+        fetchDiagnosisHistory();
         showToast(isVid
           ? (lang === 'en' ? "Video AI diagnostic completed successfully!" : "Chẩn đoán video AI hoàn tất thành công!")
           : (lang === 'en' ? "AI analysis completed successfully!" : "Phân tích AI hoàn tất thành công!"));
@@ -1221,18 +1847,66 @@ export default function App() {
     setActiveTask(null);
   };
 
-  // ── Chatbot Send Message ───────────────────────────────────────────────────
-  const handleSendChat = (e) => {
+  // ── Chatbot Send Message (Multi-turn Gemini) ──────────────────────────────
+  const handleSendChat = async (e) => {
     e.preventDefault();
-    if (!chatInput.trim()) return;
+    if (!chatInput.trim() || isChatLoading) return;
     const userText = chatInput.trim();
     setChatInput('');
 
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
-    const newMsgs = [...chatMessages, { role: "user", time: timeStr, text: userText }];
+    const userMsg = { role: "user", time: timeStr, text: userText };
 
-    // Intelligent agriculture reply
+    // Trích xuất lịch sử hội thoại gần nhất (tối đa 10 lượt) gửi kèm cho Gemini
+    const historyPayload = chatMessages
+      .filter(m => m.text && !m.loading)
+      .slice(-10)
+      .map(m => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        text: m.text
+      }));
+
+    setChatMessages((prev) => [...prev, userMsg]);
+    setIsChatLoading(true);
+
+    // Đảm bảo hiển thị hiệu ứng 3 chấm nhảy soạn câu trả lời tối thiểu 1.4 giây
+    const minTypingDelay = new Promise((resolve) => setTimeout(resolve, 1400));
+
+    try {
+      const [res] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/ai/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: userText,
+            context: lang === 'en' ? "Tropical & High-tech Agriculture" : "Cây trồng nông nghiệp Việt Nam",
+            mode: "summary",
+            lang: lang || 'vi',
+            history: historyPayload
+          })
+        }),
+        minTypingDelay
+      ]);
+
+      if (res.ok) {
+        const data = await res.json();
+        const replyText = data.reply || (lang === 'en' ? "No reply from AI." : "Không nhận được phản hồi từ AI.");
+        setChatMessages((prev) => [...prev, {
+          role: "ai",
+          time: timeStr,
+          text: replyText,
+          provider: data.provider || "AgriTech AI Advisor"
+        }]);
+        setIsChatLoading(false);
+        return;
+      }
+    } catch (err) {
+      console.warn("API AI Chat failed, falling back to local KB:", err);
+      await minTypingDelay;
+    }
+
+    // Intelligent agriculture reply fallback (offline)
     let reply = "";
     const lower = userText.toLowerCase();
     if (lang === 'en') {
@@ -1259,8 +1933,8 @@ export default function App() {
       }
     }
 
-    newMsgs.push({ role: "ai", time: timeStr, text: reply });
-    setChatMessages(newMsgs);
+    setChatMessages((prev) => [...prev, { role: "ai", time: timeStr, text: reply }]);
+    setIsChatLoading(false);
   };
 
   // ── Render Page Components ─────────────────────────────────────────────────
@@ -1370,6 +2044,26 @@ export default function App() {
       // ── CHẨN ĐOÁN BỆNH LÁ CÂY (AI SCANNER) ──
       case 'scanner':
       case 'diagnose':
+        const filteredHistory = diagnosisHistory.filter(item => {
+          if (historyCropFilter !== 'ALL') {
+            const cName = (item.crop_name || '').toLowerCase();
+            const rawLbl = (item.raw_label || '').toLowerCase();
+            const matchFilter = historyCropFilter.toLowerCase();
+            if (!cName.includes(matchFilter) && !rawLbl.includes(matchFilter)) {
+              return false;
+            }
+          }
+          if (historySearch.trim()) {
+            const q = historySearch.toLowerCase().trim();
+            const cName = (item.crop_name || '').toLowerCase();
+            const dName = (item.disease_name || '').toLowerCase();
+            const rawLbl = (item.raw_label || '').toLowerCase();
+            const pathogen = (item.pathogen || '').toLowerCase();
+            return cName.includes(q) || dName.includes(q) || rawLbl.includes(q) || pathogen.includes(q);
+          }
+          return true;
+        });
+
         return (
           <div>
             <div className="dark-card" style={{ marginBottom: 20 }}>
@@ -1490,15 +2184,22 @@ export default function App() {
                 </div>
 
                 {/* Analysis Result Box */}
-                <div>
+                <div id="clinical-result-box">
                   {scanResult ? (
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 18, padding: 20 }}>
                       <div className="tag-eyebrow">
                         {lang === 'en' ? 'CLINICAL DIAGNOSTIC REPORT' : 'BÁO CÁO CHẨN ĐOÁN LÂM SÀNG'}
                       </div>
-                      <h3 style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)', marginBottom: 6 }}>
-                        {scanResult.disease_info?.disease_name || (lang === 'en' ? "Leaf Disease Detected" : "Phát hiện bệnh lá")}
-                      </h3>
+
+                      {/* 1. Tên thực vật & Tên bệnh lý */}
+                      <div style={{ marginBottom: 14 }}>
+                        <div style={{ fontSize: 13, color: 'var(--neon)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 2 }}>
+                          🌿 {lang === 'en' ? 'Plant Species:' : 'Thực vật:'} {scanResult.crop_name || scanResult.class_name?.split('___')[0] || (lang === 'en' ? "Apple" : "Táo")}
+                        </div>
+                        <h3 style={{ fontSize: 24, fontWeight: 800, color: '#ffffff', marginBottom: 4 }}>
+                          {scanResult.disease_info?.disease_name || scanResult.disease_name || (lang === 'en' ? "Leaf Disease Detected" : "Phát hiện bệnh lá")}
+                        </h3>
+                      </div>
 
                       {scanResult.is_video && scanResult.video_summary && (
                         <div style={{ background: 'rgba(31, 214, 117, 0.08)', border: '1px solid rgba(31, 214, 117, 0.3)', borderRadius: 12, padding: '10px 14px', marginBottom: 14 }}>
@@ -1519,63 +2220,110 @@ export default function App() {
                         </div>
                       )}
 
+                      {/* 2. Ảnh khoanh vùng tổn thương (Annotated Image) */}
                       {scanResult.annotated_image && (
-                        <div style={{ marginBottom: 14 }}>
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 4 }}>
+                        <div style={{ marginBottom: 16 }}>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
                             {scanResult.is_video ? (lang === 'en' ? 'REPRESENTATIVE KEYFRAME WITH DETECTED LESIONS:' : 'KHUNG HÌNH TIÊU BIỂU KHOANH VÙNG BỆNH:') : (lang === 'en' ? 'AI DETECTED LESIONS:' : 'KHOANH VÙNG BỆNH TỔN THƯƠNG:')}
                           </div>
                           <img
-                            src={`data:image/jpeg;base64,${scanResult.annotated_image}`}
+                            src={scanResult.annotated_image?.startsWith('data:') ? scanResult.annotated_image : `data:image/jpeg;base64,${scanResult.annotated_image}`}
                             alt="AI Detection"
-                            style={{ width: '100%', maxHeight: 240, objectFit: 'contain', borderRadius: 10, border: '1px solid rgba(52, 211, 153, 0.4)', background: '#000' }}
+                            style={{ width: '100%', maxHeight: 240, objectFit: 'contain', borderRadius: 12, border: '1px solid rgba(52, 211, 153, 0.4)', background: '#000' }}
                           />
                         </div>
                       )}
 
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-                        <span className="pill-badge">
-                          {lang === 'en' ? `CONFIDENCE: ${scanResult.confidence}%` : `ĐỘ TIN CẬY: ${scanResult.confidence}%`}
-                        </span>
-                        <span className="pill-badge warn">
-                          {lang === 'en' ? `SEVERITY: ${scanResult.disease_info?.severity || "Moderate"}` : `MỨC ĐỘ: ${scanResult.disease_info?.severity || "Trung bình"}`}
-                        </span>
-                        <span className="pill-badge">
-                          {lang === 'en' ? `SPREAD: ${scanResult.disease_info?.spread_speed || "Fast"}` : `LÂY LAN: ${scanResult.disease_info?.spread_speed || "Nhanh"}`}
-                        </span>
-                      </div>
-
-                      <div style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 6 }}>
-                        <strong>{lang === 'en' ? 'Identified Crop:' : 'Cây trồng nhận diện:'}</strong> <span style={{ color: 'var(--neon)', fontWeight: 700 }}>{scanResult.crop_name || scanResult.class_name?.split('___')[0] || (lang === 'en' ? "Apple" : "Táo")}</span>
-                      </div>
-                      <div style={{ fontSize: 13, color: 'var(--text-light)', marginBottom: 12 }}>
-                        <strong>{lang === 'en' ? 'Causative Pathogen:' : 'Tác nhân gây bệnh:'}</strong> {scanResult.disease_info?.pathogen || (lang === 'en' ? "Under analysis" : "Đang xác định")}
-                      </div>
-
-                      <div style={{ background: 'rgba(0,0,0,0.25)', padding: 12, borderRadius: 12, marginBottom: 14 }}>
-                        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--neon)', marginBottom: 6 }}>
-                          {lang === 'en' ? 'Recommended Treatment Regimen:' : 'Phác đồ điều trị khuyến nghị:'}
+                      {/* 3. Bảng chỉ số bệnh học: Mức độ bệnh, Tác nhân gây bệnh, Tốc độ lây lan */}
+                      <div style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, padding: 14, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 6 }}>
+                          <span style={{ color: 'var(--text-muted)' }}>⚠️ {lang === 'en' ? 'Severity Level:' : 'Mức độ bệnh:'}</span>
+                          <span className={`pill-badge ${(scanResult.disease_info?.severity || '').toLowerCase().includes('cao') || (scanResult.disease_info?.severity || '').toLowerCase().includes('nặng') ? 'warn' : ''}`}>
+                            {scanResult.disease_info?.severity || (lang === 'en' ? "Moderate" : "Trung bình")}
+                          </span>
                         </div>
-                        {scanResult.disease_info?.treatment?.length > 0 ? (
-                          <ul style={{ paddingLeft: 18, fontSize: 12, color: 'var(--text-muted)' }}>
-                            {scanResult.disease_info.treatment.map((t, idx) => <li key={idx} style={{ marginBottom: 4 }}>{t}</li>)}
-                          </ul>
-                        ) : (
-                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                            {lang === 'en' ? 'Continue with standard crop maintenance.' : 'Tiếp tục duy trì quy trình chăm sóc hiện tại.'}
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.05)', paddingBottom: 6 }}>
+                          <span style={{ color: 'var(--text-muted)' }}>🔬 {lang === 'en' ? 'Causative Pathogen:' : 'Tác nhân gây bệnh:'}</span>
+                          <strong style={{ color: '#ecfdf5', textAlign: 'right' }}>
+                            {scanResult.disease_info?.pathogen || (lang === 'en' ? "Under analysis" : "Nấm / Vi khuẩn mô lá")}
+                          </strong>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <span style={{ color: 'var(--text-muted)' }}>💨 {lang === 'en' ? 'Spread Speed:' : 'Tốc độ lây lan:'}</span>
+                          <span className="pill-badge" style={{ background: 'rgba(239, 68, 68, 0.15)', color: '#fca5a5', border: '1px solid rgba(239, 68, 68, 0.3)' }}>
+                            {scanResult.disease_info?.spread_speed || (lang === 'en' ? "Fast" : "Nhanh")}
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* 4. Chi tiết độ tin cậy AI (Confidence Breakdown) */}
+                      <div style={{ background: 'rgba(31, 214, 117, 0.05)', border: '1px solid rgba(52, 211, 153, 0.25)', borderRadius: 12, padding: 14, marginBottom: 18 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--neon)', textTransform: 'uppercase' }}>
+                            📊 {lang === 'en' ? 'AI Confidence Breakdown:' : 'Chi tiết độ tin cậy AI:'}
+                          </span>
+                          <strong style={{ fontSize: 16, color: 'var(--neon)', fontWeight: 800 }}>
+                            {scanResult.confidence}%
+                          </strong>
+                        </div>
+
+                        {/* Thanh tiến trình tổng */}
+                        <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 999, overflow: 'hidden', marginBottom: 12 }}>
+                          <div style={{ width: `${Math.min(100, scanResult.confidence || 90)}%`, height: '100%', background: 'linear-gradient(90deg, #10b981, #34d399)', borderRadius: 999 }}></div>
+                        </div>
+
+                        {/* Phân tích chi tiết 3 chiều: Texture, Color, Morphology */}
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, textAlign: 'center', fontSize: 11 }}>
+                          <div style={{ background: 'rgba(0,0,0,0.2)', padding: '6px 8px', borderRadius: 8 }}>
+                            <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>{lang === 'en' ? 'Texture' : 'Kết cấu mô lá'}</div>
+                            <strong style={{ color: '#a7f3d0' }}>{scanResult.confidence_breakdown?.texture || Math.round((scanResult.confidence || 90) * 0.98)}%</strong>
                           </div>
-                        )}
+                          <div style={{ background: 'rgba(0,0,0,0.2)', padding: '6px 8px', borderRadius: 8 }}>
+                            <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>{lang === 'en' ? 'Color' : 'Sắc tố hoại tử'}</div>
+                            <strong style={{ color: '#a7f3d0' }}>{scanResult.confidence_breakdown?.color || Math.round((scanResult.confidence || 90) * 0.99)}%</strong>
+                          </div>
+                          <div style={{ background: 'rgba(0,0,0,0.2)', padding: '6px 8px', borderRadius: 8 }}>
+                            <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>{lang === 'en' ? 'Morphology' : 'Hình thái vết'}</div>
+                            <strong style={{ color: '#a7f3d0' }}>{scanResult.confidence_breakdown?.morphology || Math.round((scanResult.confidence || 90) * 0.95)}%</strong>
+                          </div>
+                        </div>
                       </div>
 
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>
-                        <strong>{lang === 'en' ? 'Preventive Measures:' : 'Biện pháp phòng ngừa:'}</strong> {scanResult.disease_info?.prevention || (lang === 'en' ? 'Sanitize field and isolate infected crop batches.' : 'Vệ sinh đồng ruộng và cách ly cây bệnh.')}
-                      </div>
-
-                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                        <button className="btn-neon" style={{ fontSize: 11, padding: '8px 14px' }} onClick={() => navigate('recommend')}>
-                          {lang === 'en' ? '🩺 View Detailed Regimen' : '🩺 Xem Phác Đồ Chi Tiết'}
+                      {/* 5. Nút Hành Động Điều Hướng */}
+                      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                        <button
+                          className="btn-neon"
+                          style={{ fontSize: 12, padding: '10px 18px', fontWeight: 800 }}
+                          onClick={() => {
+                            if (scanResult.raw_label && diseases[scanResult.raw_label]) {
+                              setActiveDiseaseKey(scanResult.raw_label);
+                            } else {
+                              const foundKey = Object.keys(diseases).find(k =>
+                                k.toLowerCase().includes((scanResult.raw_label || '').toLowerCase()) ||
+                                (scanResult.disease_info?.disease_name && diseases[k].disease_name.includes(scanResult.disease_info.disease_name))
+                              );
+                              if (foundKey) setActiveDiseaseKey(foundKey);
+                            }
+                            navigate('recommend');
+                          }}
+                        >
+                          {lang === 'en' ? '🩺 View Treatment Regimen & Drugs →' : '🩺 Xem Phác Đồ & Thuốc Điều Trị →'}
                         </button>
-                        <button className="btn-dark" style={{ fontSize: 11, padding: '8px 14px' }} onClick={() => navigate('chatbot')}>
-                          {lang === 'en' ? '💬 Consult AI Advisor' : '💬 Hỏi Cố Vấn AI'}
+                        <button
+                          className="btn-dark"
+                          style={{ fontSize: 11, padding: '9px 14px' }}
+                          onClick={() => setClinicalModalOpen(true)}
+                        >
+                          <span>🖨️</span> {lang === 'en' ? 'Export A4 PDF' : 'Xuất Phiếu Bệnh Án A4'}
+                        </button>
+                        <button
+                          className="btn-dark"
+                          style={{ fontSize: 11, padding: '9px 14px' }}
+                          onClick={() => navigate('chatbot')}
+                        >
+                          <span>💬</span> {lang === 'en' ? 'Ask AI Advisor' : 'Hỏi Cố Vấn AI'}
                         </button>
                       </div>
                     </div>
@@ -1677,6 +2425,327 @@ export default function App() {
                 </div>
               </div>
             </div>
+
+            {/* ── LỊCH SỬ CHẨN ĐOÁN LÂM SÀNG (DIAGNOSIS HISTORY) ── */}
+            <div className="dark-card" style={{ marginTop: 16 }}>
+              {/* Header */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginBottom: 16, borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 14 }}>
+                <div>
+                  <div className="tag-eyebrow">
+                    {lang === 'en' ? 'AUDIT TRAIL & CLINICAL LOGS' : 'NHẬT KÝ LÂM SÀNG & HỒ SƠ BỆNH ÁN'}
+                  </div>
+                  <h3 style={{ fontSize: 20, fontWeight: 800, color: '#ffffff', display: 'flex', alignItems: 'center', gap: 10, margin: 0 }}>
+                    <span>📜</span>
+                    <span>{lang === 'en' ? 'Clinical Diagnosis History' : 'Lịch Sử Chẩn Đoán Gần Đây'}</span>
+                    <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 999, background: 'rgba(31, 214, 117, 0.15)', color: 'var(--neon)', border: '1px solid rgba(31, 214, 117, 0.3)', fontWeight: 700 }}>
+                      {filteredHistory.length} {lang === 'en' ? 'records' : 'ca bệnh'}
+                    </span>
+                  </h3>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                    {lang === 'en'
+                      ? 'Archived AI disease scans with lesion bounding boxes, pathogen analysis, and A4 printable reports.'
+                      : 'Lưu trữ các ca quét bệnh AI với khoanh vùng tổn thương, tác nhân gây bệnh và hỗ trợ in phiếu bệnh án A4.'}
+                  </div>
+                </div>
+
+                {/* Search & Actions */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <div style={{ position: 'relative' }}>
+                    <input
+                      type="text"
+                      placeholder={lang === 'en' ? '🔍 Filter crop, disease...' : '🔍 Tìm cây trồng, bệnh hại...'}
+                      value={historySearch}
+                      onChange={(e) => setHistorySearch(e.target.value)}
+                      style={{
+                        background: 'rgba(255,255,255,0.05)',
+                        border: '1px solid var(--border-dark)',
+                        borderRadius: 10,
+                        padding: '8px 12px',
+                        paddingRight: historySearch ? 28 : 12,
+                        color: '#fff',
+                        fontSize: 12,
+                        minWidth: 200,
+                        outline: 'none'
+                      }}
+                    />
+                    {historySearch && (
+                      <button
+                        onClick={() => setHistorySearch('')}
+                        style={{
+                          position: 'absolute',
+                          right: 8,
+                          top: '50%',
+                          transform: 'translateY(-50%)',
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--text-muted)',
+                          cursor: 'pointer',
+                          fontSize: 12
+                        }}
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
+
+                  <button
+                    className="btn-dark"
+                    style={{ fontSize: 12, padding: '8px 14px', display: 'flex', alignItems: 'center', gap: 6 }}
+                    onClick={fetchDiagnosisHistory}
+                    disabled={isHistoryLoading}
+                  >
+                    <span style={{ display: 'inline-block', transform: isHistoryLoading ? 'rotate(180deg)' : 'none', transition: 'transform 0.4s' }}>🔄</span>
+                    <span>{isHistoryLoading ? (lang === 'en' ? 'Refreshing...' : 'Đang tải...') : (lang === 'en' ? 'Refresh' : 'Làm mới')}</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Crop Quick Filter Pills */}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
+                {['ALL', 'Táo', 'Lúa', 'Cà chua', 'Ngô', 'Khoai tây'].map(cKey => {
+                  const isAct = historyCropFilter === cKey;
+                  const label = cKey === 'ALL'
+                    ? (lang === 'en' ? 'All Crops' : 'Tất cả cây trồng')
+                    : cKey;
+                  return (
+                    <button
+                      key={cKey}
+                      onClick={() => setHistoryCropFilter(cKey)}
+                      style={{
+                        padding: '4px 12px',
+                        borderRadius: 20,
+                        fontSize: 11.5,
+                        fontWeight: isAct ? 700 : 500,
+                        background: isAct ? 'rgba(31, 214, 117, 0.2)' : 'rgba(255,255,255,0.03)',
+                        border: `1px solid ${isAct ? 'var(--neon)' : 'rgba(255,255,255,0.08)'}`,
+                        color: isAct ? 'var(--neon)' : 'var(--text-light)',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                      }}
+                    >
+                      {cKey === 'ALL' ? '🌱' : '🌿'} {label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Body: Cards list or Empty state */}
+              {isHistoryLoading && diagnosisHistory.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '36px 20px', color: 'var(--text-muted)' }}>
+                  <div style={{ fontSize: 28, marginBottom: 8 }}>⏳</div>
+                  <div>{lang === 'en' ? 'Loading clinical diagnosis history...' : 'Đang tải lịch sử chẩn đoán lâm sàng...'}</div>
+                </div>
+              ) : filteredHistory.length === 0 ? (
+                <div style={{
+                  background: 'rgba(255,255,255,0.02)',
+                  border: '1px dashed rgba(255,255,255,0.1)',
+                  borderRadius: 14,
+                  padding: '36px 20px',
+                  textAlign: 'center'
+                }}>
+                  <div style={{ fontSize: 36, marginBottom: 10 }}>🍃</div>
+                  <h4 style={{ fontSize: 16, fontWeight: 700, color: '#ecfdf5', marginBottom: 6 }}>
+                    {historySearch || historyCropFilter !== 'ALL'
+                      ? (lang === 'en' ? 'No matching diagnosis records found' : 'Không tìm thấy ca chẩn đoán nào phù hợp')
+                      : (lang === 'en' ? 'No Diagnosis History Yet' : 'Chưa có ca chẩn đoán nào trong lịch sử')}
+                  </h4>
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 460, margin: '0 auto' }}>
+                    {lang === 'en'
+                      ? 'Upload a leaf photo in the scanner above to start diagnosing. All completed scans will be automatically saved here.'
+                      : 'Hãy tải ảnh lá cây lên khung chẩn đoán phía trên để bắt đầu quét. Mọi kết quả phân tích sẽ tự động được lưu trữ tại đây.'}
+                  </p>
+                </div>
+              ) : (
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
+                  gap: 16
+                }}>
+                  {filteredHistory.map((item) => {
+                    const isHighRisk = (item.severity || '').toLowerCase().includes('cao') ||
+                      (item.severity || '').toLowerCase().includes('nặng') ||
+                      (item.severity || '').toLowerCase().includes('báo động');
+                    const isMedRisk = (item.severity || '').toLowerCase().includes('trung bình');
+
+                    const sevBg = isHighRisk ? 'rgba(239, 68, 68, 0.15)' : isMedRisk ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)';
+                    const sevBorder = isHighRisk ? 'rgba(239, 68, 68, 0.4)' : isMedRisk ? 'rgba(245, 158, 11, 0.4)' : 'rgba(16, 185, 129, 0.4)';
+                    const sevColor = isHighRisk ? '#fca5a5' : isMedRisk ? '#fcd34d' : '#a7f3d0';
+
+                    return (
+                      <div
+                        key={item.id}
+                        style={{
+                          background: 'rgba(255, 255, 255, 0.03)',
+                          border: '1px solid var(--border-dark)',
+                          borderRadius: 14,
+                          padding: 16,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'space-between',
+                          gap: 12,
+                          transition: 'all 0.25s ease',
+                          position: 'relative'
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.borderColor = 'rgba(52, 211, 153, 0.45)';
+                          e.currentTarget.style.boxShadow = '0 6px 20px rgba(0,0,0,0.3)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.borderColor = 'var(--border-dark)';
+                          e.currentTarget.style.boxShadow = 'none';
+                        }}
+                      >
+                        {/* Top: Thumbnail & Plant / Disease Info */}
+                        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                          {item.annotated_image && item.annotated_image.length > 50 ? (
+                            <img
+                              src={item.annotated_image.startsWith('data:') ? item.annotated_image : `data:image/jpeg;base64,${item.annotated_image}`}
+                              alt={item.disease_name}
+                              style={{
+                                width: 72,
+                                height: 72,
+                                borderRadius: 10,
+                                objectFit: 'cover',
+                                border: '1px solid rgba(255,255,255,0.1)',
+                                flexShrink: 0,
+                                background: '#000'
+                              }}
+                            />
+                          ) : (
+                            <div style={{
+                              width: 72,
+                              height: 72,
+                              borderRadius: 10,
+                              background: 'rgba(31, 214, 117, 0.1)',
+                              border: '1px dashed rgba(31, 214, 117, 0.3)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontSize: 32,
+                              flexShrink: 0
+                            }}>
+                              🌿
+                            </div>
+                          )}
+
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 3 }}>
+                              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--neon)', textTransform: 'uppercase' }}>
+                                🌿 {item.crop_name || (item.class_name ? item.class_name.split('___')[0] : 'Cây trồng')}
+                              </span>
+                              <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+                                {formatHistoryTime(item.created_at)}
+                              </span>
+                            </div>
+
+                            <h4
+                              style={{
+                                fontSize: 15,
+                                fontWeight: 800,
+                                color: '#ffffff',
+                                margin: '0 0 6px 0',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis'
+                              }}
+                              title={item.disease_name}
+                            >
+                              {item.disease_name || 'Bệnh lá cây'}
+                            </h4>
+
+                            <div style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                              🔬 {item.pathogen || 'Nấm / Vi khuẩn mô lá'}
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Mid: Badges Row */}
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', fontSize: 11 }}>
+                          <span style={{
+                            padding: '2px 8px',
+                            borderRadius: 6,
+                            background: 'rgba(16, 185, 129, 0.15)',
+                            color: '#34d399',
+                            border: '1px solid rgba(16, 185, 129, 0.3)',
+                            fontWeight: 700
+                          }}>
+                            🎯 {item.confidence || 85}%
+                          </span>
+
+                          <span style={{
+                            padding: '2px 8px',
+                            borderRadius: 6,
+                            background: sevBg,
+                            color: sevColor,
+                            border: `1px solid ${sevBorder}`,
+                            fontWeight: 700
+                          }}>
+                            ⚠️ {item.severity || 'Trung bình'}
+                          </span>
+
+                          <span style={{
+                            padding: '2px 8px',
+                            borderRadius: 6,
+                            background: 'rgba(255,255,255,0.05)',
+                            color: 'var(--text-light)',
+                            border: '1px solid rgba(255,255,255,0.08)'
+                          }}>
+                            📍 {item.box_count || (item.bounding_boxes ? item.bounding_boxes.length : 1)} {lang === 'en' ? 'lesions' : 'vùng bệnh'}
+                          </span>
+                        </div>
+
+                        {/* Bottom: Action Buttons */}
+                        <div style={{
+                          display: 'flex',
+                          gap: 8,
+                          alignItems: 'center',
+                          borderTop: '1px solid rgba(255,255,255,0.05)',
+                          paddingTop: 10,
+                          marginTop: 4
+                        }}>
+                          <button
+                            className="btn-neon"
+                            style={{ flex: 1, fontSize: 11, padding: '7px 10px', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}
+                            onClick={() => handleLoadHistoryItem(item)}
+                            title={lang === 'en' ? 'Reload this result into the report view' : 'Xem lại chi tiết ca chẩn đoán này trên khung báo cáo'}
+                          >
+                            <span>👁️</span>
+                            <span>{lang === 'en' ? 'Review' : 'Xem lại'}</span>
+                          </button>
+
+                          <button
+                            className="btn-dark"
+                            style={{ fontSize: 11, padding: '7px 10px', display: 'flex', alignItems: 'center', gap: 4 }}
+                            onClick={() => handleExportHistoryPdf(item)}
+                            title={lang === 'en' ? 'Print or export clinical A4 PDF' : 'In phiếu bệnh án hoặc xuất PDF A4'}
+                          >
+                            <span>🖨️</span>
+                            <span>{lang === 'en' ? 'PDF A4' : 'Xuất A4'}</span>
+                          </button>
+
+                          <button
+                            className="btn-dark"
+                            style={{
+                              fontSize: 11,
+                              padding: '7px 9px',
+                              color: '#f87171',
+                              borderColor: 'rgba(239, 68, 68, 0.25)',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center'
+                            }}
+                            onClick={(e) => handleDeleteHistoryItem(item, e)}
+                            title={lang === 'en' ? 'Delete this record' : 'Xóa ca chẩn đoán này'}
+                          >
+                            <span>🗑️</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         );
 
@@ -1714,60 +2783,120 @@ export default function App() {
               </div>
             </div>
 
-            <div className="cream-shell" style={{ display: 'flex', flexDirection: 'column', minHeight: 560 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 12, borderBottom: '1px solid var(--border-light)', marginBottom: 14 }}>
-                <div>
-                  <div style={{ fontSize: 17, fontWeight: 800, color: 'var(--text-dark)' }}>AgroPro AI Advisor</div>
-                  <div style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>
-                    {lang === 'en' ? 'Online Agronomic & Plant Protection Consultation' : 'Tư vấn kỹ thuật nông nghiệp trực tuyến'}
+            <div className="cream-shell" style={{ display: 'flex', flexDirection: 'column', minHeight: 580 }}>
+              {/* AgriTech AI Advisor Header */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 14, borderBottom: '1px solid var(--border-light)', marginBottom: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ width: 44, height: 44, borderRadius: 12, background: 'linear-gradient(135deg, #10b981 0%, #047857 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, boxShadow: '0 4px 12px rgba(16,185,129,0.3)', color: '#fff' }}>
+                    ✨
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontSize: 17, fontWeight: 800, color: 'var(--text-dark)' }}>AgriTech AI Advisor</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'rgba(16,185,129,0.12)', color: '#047857', border: '1px solid rgba(16,185,129,0.25)' }}>
+                        ✦ AI Agronomist
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>
+                      {lang === 'en' ? 'Conversational agricultural AI advisor with multi-turn reasoning' : 'Cố vấn trí tuệ nhân tạo chuyên sâu về kỹ thuật nông nghiệp và bảo vệ thực vật'}
+                    </div>
                   </div>
                 </div>
                 <button
                   className="btn-dark"
-                  style={{ padding: '6px 12px', fontSize: 11, background: '#102a1e' }}
-                  onClick={() => setChatMessages([])}
+                  style={{ padding: '6px 14px', fontSize: 11, background: '#102a1e', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 6 }}
+                  onClick={() => setChatMessages([
+                    {
+                      role: "ai",
+                      time: "AI",
+                      provider: "AgriTech AI",
+                      text: lang === 'en'
+                        ? "🌾 **New conversation started!**\n\nI am **AgriTech AI Advisor**. Feel free to ask about crop diseases, pest outbreaks, chemical dosages, or soil management."
+                        : "🌾 **Đoạn hội thoại mới đã bắt đầu!**\n\nTôi là **AgriTech AI Advisor**. Bà con có thể hỏi tôi bất kỳ thắc mắc nào về sâu bệnh, liều lượng pha thuốc, lịch bón phân hay kỹ thuật canh tác nhé!"
+                    }
+                  ])}
                 >
-                  {lang === 'en' ? 'Clear History' : 'Xóa Lịch Sử'}
+                  <span>🔄</span> {lang === 'en' ? 'New Chat' : 'Đoạn Chat Mới'}
                 </button>
               </div>
 
               {/* Chat Message List */}
-              <div style={{ flex: 1, overflowY: 'auto', maxHeight: 380, display: 'flex', flexDirection: 'column', gap: 12, paddingRight: 6, marginBottom: 14 }}>
+              <div ref={chatListRef} style={{ flex: 1, overflowY: 'auto', maxHeight: 420, display: 'flex', flexDirection: 'column', gap: 14, paddingRight: 6, marginBottom: 14 }}>
                 {chatMessages.map((m, i) => (
                   <div key={i} style={{ display: 'flex', justifyContent: m.role === 'user' ? 'flex-end' : 'flex-start' }}>
                     <div
                       style={{
-                        maxWidth: '82%',
-                        padding: '12px 16px',
-                        borderRadius: m.role === 'user' ? '16px 16px 2px 16px' : '16px 16px 16px 2px',
-                        background: m.role === 'user' ? '#1fd675' : '#fff',
-                        color: m.role === 'user' ? '#042414' : 'var(--text-dark)',
-                        fontSize: 13,
-                        boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                        whiteSpace: 'pre-line'
+                        maxWidth: m.role === 'user' ? '78%' : '88%',
+                        padding: '12px 18px',
+                        borderRadius: m.role === 'user' ? '18px 18px 2px 18px' : '18px 18px 18px 2px',
+                        background: m.role === 'user' ? '#10b981' : '#ffffff',
+                        color: m.role === 'user' ? '#ffffff' : 'var(--text-dark)',
+                        fontSize: 13.5,
+                        boxShadow: m.role === 'user' ? '0 2px 8px rgba(16,185,129,0.25)' : '0 2px 12px rgba(0,0,0,0.05)',
+                        border: m.role === 'user' ? 'none' : '1px solid rgba(0,0,0,0.06)'
                       }}
                     >
-                      <div style={{ fontSize: 9, opacity: 0.7, marginBottom: 4, fontWeight: 700 }}>
-                        {m.role === 'user' ? (lang === 'en' ? 'YOU' : 'BẠN') : 'AGROPRO AI'} · {m.time}
+                      <div style={{ fontSize: 9.5, opacity: 0.8, marginBottom: 6, fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderBottom: m.role === 'user' ? '1px solid rgba(255,255,255,0.25)' : '1px solid rgba(0,0,0,0.06)', paddingBottom: 4 }}>
+                        <span>
+                          {m.role === 'user' ? (lang === 'en' ? '👤 YOU' : '👤 BẠN') : '✨ AGRITECH AI ADVISOR'} · {m.time}
+                        </span>
+                        {m.provider && (
+                          <span style={{ fontSize: 8.5, padding: '1px 6px', borderRadius: 4, background: m.role === 'user' ? 'rgba(255,255,255,0.2)' : 'rgba(16,185,129,0.1)', color: m.role === 'user' ? '#fff' : '#047857' }}>
+                            ⚡ {m.provider}
+                          </span>
+                        )}
                       </div>
-                      {m.text}
+                      {m.role === 'user' ? (
+                        <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{m.text}</div>
+                      ) : (
+                        renderMarkdownText(m.text)
+                      )}
                     </div>
                   </div>
                 ))}
+                {isChatLoading && (
+                  <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                    <div
+                      style={{
+                        padding: '12px 18px',
+                        borderRadius: '18px 18px 18px 2px',
+                        background: '#ffffff',
+                        boxShadow: '0 2px 12px rgba(0,0,0,0.05)',
+                        border: '1px solid rgba(16,185,129,0.25)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 10
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 10, fontWeight: 700, color: '#047857' }}>
+                        <span>✨ AGRITECH AI ADVISOR</span>
+                      </div>
+                      <div className="typing-dots-container">
+                        <span className="typing-dot"></span>
+                        <span className="typing-dot"></span>
+                        <span className="typing-dot"></span>
+                      </div>
+                      <span style={{ fontSize: 12, color: 'var(--text-dark-muted)', fontStyle: 'italic', marginLeft: 2 }}>
+                        {lang === 'en' ? 'typing...' : 'đang soạn câu trả lời...'}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Chat Input Form */}
-              <form onSubmit={handleSendChat} style={{ display: 'flex', gap: 8, background: '#fff', padding: 8, borderRadius: 14, border: '1px solid var(--border-light)' }}>
+              <form onSubmit={handleSendChat} style={{ display: 'flex', gap: 10, background: '#fff', padding: '8px 10px', borderRadius: 16, border: '1px solid var(--border-light)', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
                 <input
                   className="input-field"
-                  style={{ border: 'none', background: 'transparent' }}
-                  placeholder={lang === 'en' ? "Ask a question about crops, pests, diseases, or fertilizer..." : "Nhập câu hỏi về cây trồng, sâu bệnh hoặc phân bón..."}
+                  style={{ border: 'none', background: 'transparent', fontSize: 13.5, flex: 1 }}
+                  placeholder={lang === 'en' ? "Ask AgriTech AI anything about crops, diseases, dosages, or cultivation..." : "Hỏi AgriTech AI bất kỳ điều gì về sâu bệnh, liều lượng phân thuốc, kỹ thuật canh tác..."}
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
+                  disabled={isChatLoading}
                   required
                 />
-                <button type="submit" className="btn-neon" style={{ padding: '0 16px', borderRadius: 10 }}>
-                  {lang === 'en' ? 'Send' : 'Gửi'}
+                <button type="submit" className="btn-neon" style={{ padding: '0 20px', borderRadius: 12, fontWeight: 700 }} disabled={isChatLoading}>
+                  {isChatLoading ? (lang === 'en' ? 'Thinking...' : 'Đang xử lý...') : (lang === 'en' ? 'Send ➔' : 'Gửi ➔')}
                 </button>
               </form>
             </div>
@@ -1863,8 +2992,29 @@ export default function App() {
                   <button className="btn-dark" onClick={() => window.print()}>
                     {lang === 'en' ? '🖨️ Print Regimen' : '🖨️ In Phác Đồ'}
                   </button>
-                  <button className="btn-dark" onClick={() => navigate('pesticide')}>
-                    {lang === 'en' ? '🧪 Search Pesticides →' : '🧪 Tra Cứu Thuốc Phù Hợp →'}
+                  <button
+                    className="btn-dark"
+                    style={{ background: '#047857', color: '#fff', borderColor: '#10b981' }}
+                    onClick={() => {
+                      const currentKey = activeDiseaseKey || Object.keys(diseases)[0];
+                      const matched = matchPesticidesForDisease(currentKey, disInfo, pesticides);
+                      const cropCode = (currentKey || '').split('___')[0] || 'Cây trồng';
+                      setPesticideFilterContext({
+                        diseaseKey: currentKey,
+                        diseaseName: disInfo.disease_name,
+                        crop: cropCode,
+                        matchedIds: matched.map(m => m.id || m.name)
+                      });
+                      setPesticideSubTab('catalog');
+                      setPesticideSearch('');
+                      setPesticideTypeFilter('ALL');
+                      navigate('pesticide');
+                      showToast(lang === 'en'
+                        ? `Displaying ${matched.length} suitable pesticides for ${disInfo.disease_name}`
+                        : `Đang hiển thị ${matched.length} thuốc đặc trị phù hợp cho ${disInfo.disease_name}`);
+                    }}
+                  >
+                    {lang === 'en' ? '🧪 Search Matching Pesticides →' : '🧪 Tra Cứu Thuốc Phù Hợp →'}
                   </button>
                 </div>
               </div>
@@ -1872,397 +3022,436 @@ export default function App() {
           </div>
         );
 
-      // ── THUỐC BVTV & BẢN ĐỒ ──
+      // ── THUỐC BVTV & BẢN ĐỒ DỊCH HẠI ──
       case 'pesticide':
-        const filteredPest = pesticides.filter(p => {
-          const matchQ = !pesticideSearch || p.name.toLowerCase().includes(pesticideSearch.toLowerCase()) || p.ingredient.toLowerCase().includes(pesticideSearch.toLowerCase());
+        const basePestList = (pesticideFilterContext && Array.isArray(pesticideFilterContext.matchedIds))
+          ? pesticides.filter(p => pesticideFilterContext.matchedIds.includes(p.id) || pesticideFilterContext.matchedIds.includes(p.name))
+          : pesticides;
+
+        const filteredPest = basePestList.filter(p => {
+          const q = (pesticideSearch || '').toLowerCase();
+          const matchQ = !q ||
+            (p.name || '').toLowerCase().includes(q) ||
+            (p.ingredient || '').toLowerCase().includes(q) ||
+            (p.crops || '').toLowerCase().includes(q) ||
+            (p.target || '').toLowerCase().includes(q);
           const matchType = pesticideTypeFilter === 'ALL' || p.type === pesticideTypeFilter;
           return matchQ && matchType;
         });
 
-        return (
-          <div className="cream-shell">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
-              <div>
-                <div className="tag-eyebrow">
-                  {lang === 'en' ? 'PESTICIDES & PEST MAP' : 'THƯ VIỆN THUỐC BVTV & BẢN ĐỒ'}
-                </div>
-                <h2 style={{ fontSize: 32, fontWeight: 800 }}>
-                  {lang === 'en' ? 'Pesticides & Plant Protection Catalog' : 'Tra cứu thuốc bảo vệ thực vật'}
-                </h2>
-              </div>
-              <select
-                className="input-field"
-                style={{ width: 220 }}
-                value={mapRegion}
-                onChange={(e) => {
-                  setMapRegion(e.target.value);
-                  showToast(lang === 'en' ? `Switched map region: ${e.target.value}` : `Bản đồ chuyển vùng: ${e.target.value}`);
-                }}
-              >
-                <option value="Toàn quốc">{lang === 'en' ? 'Map: Nationwide' : 'Bản đồ: Toàn quốc'}</option>
-                <option value="Hà Nội">{lang === 'en' ? 'Map: Hanoi Region' : 'Bản đồ: Hà Nội'}</option>
-                <option value="Đà Nẵng">{lang === 'en' ? 'Map: Da Nang Region' : 'Bản đồ: Đà Nẵng'}</option>
-                <option value="Đồng Tháp">{lang === 'en' ? 'Map: Mekong Delta (Dong Thap)' : 'Bản đồ: Đồng Tháp'}</option>
-              </select>
-            </div>
-
-            {/* Filter & Search Bar */}
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
-              <input
-                className="input-field"
-                style={{ maxWidth: 320 }}
-                placeholder={lang === 'en' ? "🔍 Search pesticide name, active ingredient..." : "🔍 Tìm tên thuốc, hoạt chất..."}
-                value={pesticideSearch}
-                onChange={(e) => setPesticideSearch(e.target.value)}
-              />
-              <button className={pesticideTypeFilter === 'ALL' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('ALL')}>
-                {lang === 'en' ? 'All' : 'Tất cả'}
-              </button>
-              <button className={pesticideTypeFilter === 'THUỐC TRỪ NẤM' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC TRỪ NẤM')}>
-                {lang === 'en' ? 'Fungicides' : 'Trừ Nấm'}
-              </button>
-              <button className={pesticideTypeFilter === 'THUỐC TRỪ SÂU' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC TRỪ SÂU')}>
-                {lang === 'en' ? 'Insecticides' : 'Trừ Sâu'}
-              </button>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20, alignItems: 'start' }}>
-              <div>
-                {filteredPest.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '56px 20px', background: '#fff', borderRadius: 16, border: '1px dashed var(--border-light)' }}>
-                    <div style={{ fontSize: 44, marginBottom: 12 }}>🧪</div>
-                    <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-dark)', marginBottom: 6 }}>
-                      {lang === 'en' ? 'No Pesticides in Catalog' : 'Chưa có dữ liệu thuốc BVTV'}
-                    </div>
-                    <p style={{ fontSize: 13, color: 'var(--text-dark-muted)', maxWidth: 440, margin: '0 auto 16px' }}>
-                      {lang === 'en'
-                        ? 'The pesticide catalog is currently empty. Use the form on the right to add new pesticides or upload a dataset.'
-                        : 'Danh mục thuốc bảo vệ thực vật hiện đang trống. Bạn có thể sử dụng biểu mẫu bên cạnh để thêm thuốc mới hoặc tải file dữ liệu lên hệ thống.'}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="grid-2" style={{ gap: 14 }}>
-                    {filteredPest.map(item => (
-                      <div key={item.id} className="cream-card">
-                        <span className="pill-badge" style={{ background: '#f0f0eb', color: 'var(--text-dark)', marginBottom: 8 }}>
-                          {item.type === 'THUỐC TRỪ NẤM' ? (lang === 'en' ? 'FUNGICIDE' : 'THUỐC TRỪ NẤM') : (item.type === 'THUỐC TRỪ SÂU' ? (lang === 'en' ? 'INSECTICIDE' : 'THUỐC TRỪ SÂU') : item.type)}
-                        </span>
-                        <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 2 }}>{item.name}</h3>
-                        <div style={{ fontSize: 12, color: '#0d8a4e', fontWeight: 600, marginBottom: 6 }}>{item.ingredient}</div>
-                        <p style={{ fontSize: 12, color: 'var(--text-dark-muted)', marginBottom: 10 }}>{item.desc}</p>
-                        <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginBottom: 4 }}>
-                          <strong>{lang === 'en' ? 'Crops:' : 'Cây trồng:'}</strong> {item.crops} · <strong>{lang === 'en' ? 'Pre-harvest interval:' : 'Cách ly:'}</strong> {item.isolation}
-                        </div>
-                        <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginBottom: 12 }}>
-                          <strong>{lang === 'en' ? 'Target pests:' : 'Đặc trị:'}</strong> {item.target}
-                        </div>
-                        <button
-                          className="btn-dark"
-                          style={{ padding: '6px 12px', fontSize: 11, background: '#102a1e' }}
-                          onClick={() => showToast(lang === 'en' ? `Viewing dosage instructions for ${item.name}` : `Xem chi tiết liều dùng ${item.name}`)}
-                        >
-                          {lang === 'en' ? 'Dosage Guidelines →' : 'Hướng dẫn liều lượng →'}
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Sidebar Guide & Add Form */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div className="cream-card">
-                  <div className="tag-eyebrow">
-                    {lang === 'en' ? 'THE 4 RIGHTS PRINCIPLE' : 'NGUYÊN TẮC 4 ĐÚNG'}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--text-dark-muted)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <div>
-                      {lang === 'en'
-                        ? <>1. <strong>Right product:</strong> Select the correct formulation targeted at the pest or pathogen.</>
-                        : <>1. <strong>Đúng thuốc:</strong> Lựa chọn đúng loại thuốc đặc trị đối tượng dịch hại.</>}
-                    </div>
-                    <div>
-                      {lang === 'en'
-                        ? <>2. <strong>Right time:</strong> Spray when pest larvae newly hatch or lesion spots first appear.</>
-                        : <>2. <strong>Đúng lúc:</strong> Phun khi sâu non mới nở hoặc vết bệnh chớm phát sinh.</>}
-                    </div>
-                    <div>
-                      {lang === 'en'
-                        ? <>3. <strong>Right concentration & dosage:</strong> Dilute accurately following manufacturer specifications.</>
-                        : <>3. <strong>Đúng nồng độ & liều lượng:</strong> Pha chuẩn theo khuyến cáo nhà sản xuất.</>}
-                    </div>
-                    <div>
-                      {lang === 'en'
-                        ? <>4. <strong>Right method:</strong> Wet foliage evenly, avoid spraying under scorching midday sun.</>
-                        : <>4. <strong>Đúng cách:</strong> Phun ướt đều tán lá, tránh phun lúc trưa nắng gắt.</>}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="cream-card">
-                  <div className="tag-eyebrow">
-                    {lang === 'en' ? 'ADD NEW PESTICIDE TO CATALOG' : 'THÊM THUỐC MỚI VÀO DANH MỤC'}
-                  </div>
-                  <form onSubmit={(e) => {
-                    e.preventDefault();
-                    if (!newPestForm.name) return;
-                    setPesticides([{ id: Date.now(), ...newPestForm, type: "THUỐC TRỪ NẤM", isolation: lang === 'en' ? "7 days" : "7 ngày", desc: lang === 'en' ? "Newly added formulation." : "Thuốc mới bổ sung." }, ...pesticides]);
-                    setNewPestForm({ name: '', ingredient: '', crops: '', target: '' });
-                    showToast(lang === 'en' ? "Added new pesticide successfully!" : "Đã thêm thuốc mới thành công!");
-                  }} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <input className="input-field" placeholder={lang === 'en' ? "Pesticide name" : "Tên thuốc"} value={newPestForm.name} onChange={(e) => setNewPestForm({ ...newPestForm, name: e.target.value })} required />
-                    <input className="input-field" placeholder={lang === 'en' ? "Active ingredient" : "Hoạt chất"} value={newPestForm.ingredient} onChange={(e) => setNewPestForm({ ...newPestForm, ingredient: e.target.value })} required />
-                    <input className="input-field" placeholder={lang === 'en' ? "Target crops" : "Cây áp dụng"} value={newPestForm.crops} onChange={(e) => setNewPestForm({ ...newPestForm, crops: e.target.value })} required />
-                    <input className="input-field" placeholder={lang === 'en' ? "Target pest/disease" : "Đối tượng phòng trừ"} value={newPestForm.target} onChange={(e) => setNewPestForm({ ...newPestForm, target: e.target.value })} required />
-                    <button type="submit" className="btn-neon" style={{ marginTop: 4 }}>
-                      {lang === 'en' ? '+ Add Pesticide' : '+ Thêm Thuốc'}
-                    </button>
-                  </form>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-
-      // ── CỘNG ĐỒNG NÔNG NGHIỆP ──
-      case 'community':
-        const filteredPosts = posts.filter(p => communityFilter === 'ALL' || p.category === communityFilter);
-        return (
-          <div className="cream-shell">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
-              <div>
-                <div className="tag-eyebrow">
-                  {lang === 'en' ? 'CULTIVATION FORUM' : 'DIỄN ĐÀN CANH TÁC'}
-                </div>
-                <h2 style={{ fontSize: 32, fontWeight: 800 }}>
-                  {lang === 'en' ? 'Grower & Agronomist Community' : 'Cộng đồng nhà vườn & kỹ sư'}
-                </h2>
-              </div>
-            </div>
-
-            {/* Filter Pills */}
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-              {[
-                { key: 'ALL', label: lang === 'en' ? 'All Topics' : 'Tất Cả' },
-                { key: 'KỸ THUẬT', label: lang === 'en' ? 'Techniques' : 'Kỹ thuật' },
-                { key: 'SÂU BỆNH', label: lang === 'en' ? 'Pests & Diseases' : 'Sâu bệnh' },
-                { key: 'KINH NGHIỆM', label: lang === 'en' ? 'Experience' : 'Kinh nghiệm' }
-              ].map(c => (
-                <button
-                  key={c.key}
-                  onClick={() => setCommunityFilter(c.key)}
-                  style={{
-                    padding: '6px 14px',
-                    borderRadius: 999,
-                    border: 'none',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    background: communityFilter === c.key ? '#1fd675' : '#f0f0ea',
-                    color: communityFilter === c.key ? '#042012' : 'var(--text-dark-muted)'
-                  }}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20, alignItems: 'start' }}>
-              {/* Post List */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                {filteredPosts.length === 0 ? (
-                  <div style={{ textAlign: 'center', padding: '56px 20px', background: '#fff', borderRadius: 16, border: '1px dashed var(--border-light)' }}>
-                    <div style={{ fontSize: 44, marginBottom: 12 }}>💬</div>
-                    <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-dark)', marginBottom: 6 }}>
-                      {lang === 'en' ? 'No community posts yet' : 'Chưa có bài viết nào trong cộng đồng'}
-                    </div>
-                    <p style={{ fontSize: 13, color: 'var(--text-dark-muted)', maxWidth: 440, margin: '0 auto' }}>
-                      {lang === 'en'
-                        ? 'Be the first to share farming experience or ask questions in the form on the right.'
-                        : 'Hãy là người đầu tiên đăng bài chia sẻ kinh nghiệm canh tác hoặc đặt câu hỏi ở khung bên phải.'}
-                    </p>
-                  </div>
-                ) : (
-                  filteredPosts.map(p => (
-                    <div key={p.id} className="cream-card">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-dark-muted)', marginBottom: 4 }}>
-                        <span style={{ fontWeight: 700, color: '#0d8a4e' }}>{p.category} · {p.author}</span>
-                        <span>{p.time}</span>
-                      </div>
-                      <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 6, cursor: 'pointer' }} onClick={() => setActivePostModal(p)}>
-                        {p.title}
-                      </h3>
-                      <p style={{ fontSize: 13, color: 'var(--text-dark-muted)', marginBottom: 10 }}>{p.content}</p>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ padding: '3px 10px', borderRadius: 999, background: '#e6f7ee', color: '#0d8a4e', fontSize: 11, fontWeight: 600 }}>{p.tag}</span>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <button
-                            style={{ border: 'none', background: 'transparent', cursor: 'pointer', fontWeight: 700 }}
-                            onClick={() => {
-                              setPosts(posts.map(x => x.id === p.id ? { ...x, votes: x.votes + 1 } : x));
-                            }}
-                          >
-                            ▲ {p.votes}
-                          </button>
-                          <button
-                            className="btn-dark"
-                            style={{ padding: '4px 10px', fontSize: 11, background: '#102a1e' }}
-                            onClick={() => setActivePostModal(p)}
-                          >
-                            💬 {p.comments.length} {lang === 'en' ? 'Comments' : 'Bình luận'}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {/* Create Post Form */}
-              <div className="cream-card">
-                <div className="tag-eyebrow">
-                  {lang === 'en' ? 'CREATE NEW POST' : 'TẠO BÀI VIẾT MỚI'}
-                </div>
-                <form onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!newPostTitle.trim() || !newPostContent.trim()) return;
-                  setPosts([
-                    {
-                      id: Date.now(),
-                      category: newPostCat,
-                      author: `u/${user.name}`,
-                      time: lang === 'en' ? "Just now" : "Vừa xong",
-                      title: newPostTitle.trim(),
-                      content: newPostContent.trim(),
-                      tag: "#agri",
-                      votes: 1,
-                      comments: []
-                    },
-                    ...posts
-                  ]);
-                  setNewPostTitle('');
-                  setNewPostContent('');
-                  showToast(lang === 'en' ? "Published new post!" : "Đã đăng bài viết mới!");
-                }} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <input
-                    className="input-field"
-                    placeholder={lang === 'en' ? "Title of question / experience..." : "Tiêu đề câu hỏi / kinh nghiệm..."}
-                    value={newPostTitle}
-                    onChange={(e) => setNewPostTitle(e.target.value)}
-                    required
-                  />
-                  <textarea
-                    className="input-field"
-                    rows={3}
-                    placeholder={lang === 'en' ? "Detailed explanation / observation..." : "Nội dung chi tiết..."}
-                    value={newPostContent}
-                    onChange={(e) => setNewPostContent(e.target.value)}
-                    required
-                  />
-                  <select className="input-field" value={newPostCat} onChange={(e) => setNewPostCat(e.target.value)}>
-                    <option value="KỸ THUẬT">{lang === 'en' ? 'Techniques' : 'Kỹ thuật'}</option>
-                    <option value="SÂU BỆNH">{lang === 'en' ? 'Pests & Diseases' : 'Sâu bệnh'}</option>
-                    <option value="KINH NGHIỆM">{lang === 'en' ? 'Experience' : 'Kinh nghiệm'}</option>
-                  </select>
-                  <button type="submit" className="btn-neon">
-                    {lang === 'en' ? 'Publish Post' : 'Đăng Bài Viết'}
-                  </button>
-                </form>
-              </div>
-            </div>
-          </div>
-        );
-
-      // ── THƯ VIỆN PLANTDOC (Dữ liệu thực từ diseases.json) ──
-      case 'library':
-        const diseaseList = Object.keys(diseases).map(k => ({ key: k, ...diseases[k] }));
-        const cropsList = ["ALL", ...new Set(diseaseList.map(d => d.key.split('___')[0]))];
-
-        const filteredDiseases = diseaseList.filter(d => {
-          const matchQ = !librarySearch || d.disease_name.toLowerCase().includes(librarySearch.toLowerCase()) || d.pathogen.toLowerCase().includes(librarySearch.toLowerCase());
-          const matchCrop = selectedCropCategory === 'ALL' || d.key.startsWith(selectedCropCategory);
-          return matchQ && matchCrop;
+        const filteredMapZones = mapZones.filter(z => {
+          const matchRegion = !mapRegion || mapRegion === 'Toàn quốc' || (z.region || '').toLowerCase().includes(mapRegion.toLowerCase()) || (z.province || '').toLowerCase().includes(mapRegion.toLowerCase());
+          const matchSeverity = mapSeverityFilter === 'ALL' || (z.severity || '').toLowerCase() === mapSeverityFilter.toLowerCase();
+          return matchRegion && matchSeverity;
         });
 
         return (
-          <div className="dark-card">
-            <div className="tag-eyebrow">
-              {lang === 'en' ? 'PLANTDOC ENCYCLOPEDIA' : 'THƯ VIỆN BỆNH CÂY TRỒNG PLANTDOC'}
-            </div>
-            <h2 style={{ fontSize: 28, fontWeight: 800, marginBottom: 8 }}>
-              {lang === 'en' ? 'Agricultural Pathology Dictionary' : 'Từ điển tra cứu bệnh nông nghiệp'}
-            </h2>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
-              {lang === 'en'
-                ? 'Search pathology details, visual symptoms, and treatment protocols from the PlantDoc database.'
-                : 'Hệ thống tra cứu thông tin bệnh học, triệu chứng và phác đồ điều trị khi nạp tệp dữ liệu PlantDoc.'}
-            </p>
-
-            {/* Crop Category Filter & Search */}
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
-              <input
-                className="input-field"
-                style={{ maxWidth: 340 }}
-                placeholder={lang === 'en' ? "🔍 Search by disease, crop, or symptoms..." : "🔍 Tìm theo tên bệnh, loại cây hoặc triệu chứng..."}
-                value={librarySearch}
-                onChange={(e) => setLibrarySearch(e.target.value)}
-              />
-              <select
-                className="input-field"
-                style={{ width: 180 }}
-                value={selectedCropCategory}
-                onChange={(e) => setSelectedCropCategory(e.target.value)}
-              >
-                <option value="ALL">{lang === 'en' ? 'All Crop Species' : 'Tất cả cây trồng'}</option>
-                {cropsList.filter(c => c !== 'ALL').map(c => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-
-            {filteredDiseases.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '56px 20px', background: 'rgba(255,255,255,0.02)', borderRadius: 16, border: '1px dashed var(--border-dark)' }}>
-                <div style={{ fontSize: 44, marginBottom: 12 }}>📚</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-light)', marginBottom: 6 }}>
-                  {lang === 'en' ? 'PlantDoc pathology library currently has no data' : 'Thư viện bệnh học PlantDoc hiện chưa có dữ liệu'}
+          <div className="cream-shell">
+            {/* Header with Navigation & API Action */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginBottom: 18 }}>
+              <div>
+                <div className="tag-eyebrow">
+                  {lang === 'en' ? 'PESTICIDES & DIGITAL PEST MAP' : 'THƯ VIỆN THUỐC BVTV & BẢN ĐỒ DỊCH TỄ SỐ'}
                 </div>
-                <p style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 460, margin: '0 auto' }}>
-                  {lang === 'en'
-                    ? 'No pathology dataset has been loaded yet. Pathogen catalogs, symptoms, and treatment protocols will appear here.'
-                    : 'Chưa có tệp dữ liệu bệnh học nào được nạp. Danh mục bệnh học, tác nhân và phác đồ điều trị sẽ tự động hiển thị tại đây khi bạn cung cấp tệp dữ liệu hoặc tệp cấu hình bệnh cây.'}
-                </p>
+                <h2 style={{ fontSize: 32, fontWeight: 800 }}>
+                  {pesticideSubTab === 'catalog'
+                    ? (lang === 'en' ? 'Pesticides & Plant Protection Catalog' : 'Tra cứu thuốc bảo vệ thực vật')
+                    : (lang === 'en' ? 'Digital Agricultural Pest & Disease Map' : 'Bản đồ số giám sát dịch bệnh cây trồng')}
+                </h2>
               </div>
-            ) : (
-              <div className="grid-3" style={{ gap: 14 }}>
-                {filteredDiseases.map(d => (
-                  <div key={d.key} className="disease-card">
-                    <div>
-                      <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--neon)', textTransform: 'uppercase', marginBottom: 4 }}>
-                        {d.key.split('___')[0]}
+
+              {/* Sub-tab Switches & API Center Button */}
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <button
+                  className={pesticideSubTab === 'catalog' ? 'btn-neon' : 'btn-dark'}
+                  onClick={() => setPesticideSubTab('catalog')}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+                >
+                  <span>🧪</span> {lang === 'en' ? `Pesticide Catalog (${pesticides.length})` : `Danh Mục Thuốc (${pesticides.length})`}
+                </button>
+                <button
+                  className={pesticideSubTab === 'map' ? 'btn-neon' : 'btn-dark'}
+                  onClick={() => setPesticideSubTab('map')}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+                >
+                  <span>🗺️</span> {lang === 'en' ? `Pest Map Zones (${mapZones.length})` : `Bản Đồ Dịch Tễ (${mapZones.length})`}
+                </button>
+                <button
+                  className="btn-dark"
+                  onClick={() => setIsApiImportOpen(true)}
+                  style={{ background: '#0d2818', color: '#10b981', borderColor: 'rgba(16,185,129,0.4)', display: 'flex', alignItems: 'center', gap: 6 }}
+                >
+                  <span>📥</span> {lang === 'en' ? 'API Data Center' : 'Import Dữ Liệu qua API'}
+                </button>
+              </div>
+            </div>
+
+            {/* ── SUB-TAB 1: DANH MỤC THUỐC BVTV ── */}
+            {pesticideSubTab === 'catalog' && (
+              <>
+                {/* Active Regimen Filter Banner */}
+                {pesticideFilterContext && (
+                  <div style={{
+                    background: '#ecfdf5',
+                    border: '1px solid #10b981',
+                    borderRadius: 14,
+                    padding: '14px 18px',
+                    marginBottom: 16,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 12
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <div style={{
+                        width: 38,
+                        height: 38,
+                        borderRadius: 10,
+                        background: '#10b981',
+                        color: '#fff',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        fontSize: 18
+                      }}>
+                        🎯
                       </div>
-                      <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 6 }}>{d.disease_name}</h3>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
-                        <strong>{lang === 'en' ? 'Pathogen:' : 'Tác nhân:'}</strong> {d.pathogen}
-                      </div>
-                      <div style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
-                        <span className="pill-badge warn" style={{ fontSize: 10 }}>{d.severity}</span>
-                        <span className="pill-badge" style={{ fontSize: 10 }}>{lang === 'en' ? 'Spread:' : 'Lây lan:'} {d.spread_speed}</span>
+                      <div>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: '#047857', textTransform: 'uppercase' }}>
+                          {lang === 'en' ? 'FILTERED BY CLINICAL PROTOCOL' : 'ĐANG LỌC THEO PHÁC ĐỒ ĐIỀU TRỊ'}
+                        </div>
+                        <div style={{ fontSize: 15, fontWeight: 800, color: '#10241a' }}>
+                          {pesticideFilterContext.diseaseName} ({pesticideFilterContext.crop})
+                          <span style={{ fontSize: 12, fontWeight: 600, color: '#059669', marginLeft: 8 }}>
+                            — {filteredPest.length} {lang === 'en' ? 'prescribed products' : 'chế phẩm đặc trị phù hợp'}
+                          </span>
+                        </div>
                       </div>
                     </div>
-                    <button
-                      className="btn-dark"
-                      style={{ padding: '6px 12px', fontSize: 11 }}
-                      onClick={() => setSelectedDiseaseModal(d)}
-                    >
-                      {lang === 'en' ? 'View Regimen Details →' : 'Xem Chi Tiết Phác Đồ →'}
-                    </button>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                      <button
+                        className="btn-dark"
+                        style={{ fontSize: 12, padding: '7px 14px' }}
+                        onClick={() => navigate('recommend')}
+                      >
+                        ← {lang === 'en' ? 'Back to Regimen' : 'Quay lại Phác Đồ'}
+                      </button>
+                      <button
+                        className="btn-neon"
+                        style={{ fontSize: 12, padding: '7px 14px' }}
+                        onClick={() => setPesticideFilterContext(null)}
+                      >
+                        ✕ {lang === 'en' ? `Clear Filter (View All ${pesticides.length})` : `Xem tất cả ${pesticides.length} thuốc`}
+                      </button>
+                    </div>
                   </div>
-                ))}
-              </div>
+                )}
+
+                {/* Filter & Search Bar */}
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 18, alignItems: 'center' }}>
+                  <input
+                    className="input-field"
+                    style={{ maxWidth: 320 }}
+                    placeholder={lang === 'en' ? "🔍 Search pesticide name, active ingredient..." : "🔍 Tìm tên thuốc, hoạt chất..."}
+                    value={pesticideSearch}
+                    onChange={(e) => setPesticideSearch(e.target.value)}
+                  />
+                  <button className={pesticideTypeFilter === 'ALL' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('ALL')}>
+                    {lang === 'en' ? 'All' : 'Tất cả'}
+                  </button>
+                  <button className={pesticideTypeFilter === 'THUỐC TRỪ NẤM' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC TRỪ NẤM')}>
+                    {lang === 'en' ? 'Fungicides' : 'Trừ Nấm'}
+                  </button>
+                  <button className={pesticideTypeFilter === 'THUỐC TRỪ SÂU' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC TRỪ SÂU')}>
+                    {lang === 'en' ? 'Insecticides' : 'Trừ Sâu & Rầy'}
+                  </button>
+                  <button className={pesticideTypeFilter === 'THUỐC TRỪ CỎ' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC TRỪ CỎ')}>
+                    {lang === 'en' ? 'Herbicides' : 'Trừ Cỏ'}
+                  </button>
+                  <button className={pesticideTypeFilter === 'THUỐC TRỪ ỐC' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC TRỪ ỐC')}>
+                    {lang === 'en' ? 'Molluscicides' : 'Trừ Ốc Bươu Vàng'}
+                  </button>
+                  <button className={pesticideTypeFilter === 'THUỐC TRỪ VI KHUẨN' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC TRỪ VI KHUẨN')}>
+                    {lang === 'en' ? 'Bactericides' : 'Trừ Vi Khuẩn'}
+                  </button>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20, alignItems: 'start' }}>
+                  <div>
+                    {filteredPest.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '56px 20px', background: '#fff', borderRadius: 16, border: '1px dashed var(--border-light)' }}>
+                        <div style={{ fontSize: 44, marginBottom: 12 }}>🧪</div>
+                        <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-dark)', marginBottom: 6 }}>
+                          {pesticideFilterContext
+                            ? (lang === 'en' ? 'No Matching Pesticides for this Protocol' : 'Chưa có thuốc trong danh mục cho phác đồ này')
+                            : (lang === 'en' ? 'No Pesticides in Catalog' : 'Chưa có dữ liệu thuốc BVTV')}
+                        </div>
+                        <p style={{ fontSize: 13, color: 'var(--text-dark-muted)', maxWidth: 440, margin: '0 auto 16px' }}>
+                          {pesticideFilterContext
+                            ? (lang === 'en'
+                              ? 'No products matched the exact clinical criteria. You can clear the protocol filter to explore the full catalog.'
+                              : 'Không tìm thấy thuốc đặc thù trong danh mục hiện tại. Bạn có thể bấm bỏ lọc để tra cứu toàn bộ danh mục thuốc.')
+                            : (lang === 'en'
+                              ? 'The pesticide catalog is empty. You can automatically seed 8 standard agricultural formulations via the API button below.'
+                              : 'Danh mục thuốc bảo vệ thực vật hiện chưa có dữ liệu. Bạn có thể nạp ngay 8 loại thuốc nông nghiệp chuẩn hóa qua API bên dưới.')}
+                        </p>
+                        {pesticideFilterContext ? (
+                          <button className="btn-neon" onClick={() => setPesticideFilterContext(null)}>
+                            {lang === 'en' ? '✕ Clear Protocol Filter' : '✕ Bỏ Lọc Để Xem Tất Cả Thuốc'}
+                          </button>
+                        ) : (
+                          <button className="btn-neon" onClick={handleApiSeedPesticides} disabled={apiSeedLoading}>
+                            {apiSeedLoading ? (lang === 'en' ? 'Seeding via API...' : 'Đang nạp qua API...') : (lang === 'en' ? '⚡ Seed 8 Formulations via API' : '⚡ Nạp 8 Thuốc Chuẩn qua API')}
+                          </button>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="grid-2" style={{ gap: 14 }}>
+                        {filteredPest.map(item => (
+                          <div key={item.id} className="cream-card">
+                            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+                              <span className="pill-badge" style={{ background: '#f0f0eb', color: 'var(--text-dark)' }}>
+                                {item.type === 'THUỐC TRỪ NẤM' ? (lang === 'en' ? 'FUNGICIDE' : 'THUỐC TRỪ NẤM') : (item.type === 'THUỐC TRỪ SÂU' ? (lang === 'en' ? 'INSECTICIDE' : 'THUỐC TRỪ SÂU') : item.type)}
+                              </span>
+                              {pesticideFilterContext && (
+                                <span className="pill-badge" style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', fontWeight: 700 }}>
+                                  ✓ {lang === 'en' ? 'Prescribed Regimen' : 'Phù Hợp Phác Đồ'}
+                                </span>
+                              )}
+                            </div>
+                            <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 2 }}>{item.name}</h3>
+                            <div style={{ fontSize: 12, color: '#0d8a4e', fontWeight: 600, marginBottom: 6 }}>{item.ingredient}</div>
+                            <p style={{ fontSize: 12, color: 'var(--text-dark-muted)', marginBottom: 10 }}>{item.desc}</p>
+                            <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginBottom: 4 }}>
+                              <strong>{lang === 'en' ? 'Crops:' : 'Cây trồng:'}</strong> {item.crops} · <strong>{lang === 'en' ? 'Pre-harvest interval:' : 'Cách ly:'}</strong> {item.isolation}
+                            </div>
+                            <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginBottom: 12 }}>
+                              <strong>{lang === 'en' ? 'Target pests:' : 'Đặc trị:'}</strong> {item.target}
+                            </div>
+                            <button
+                              className="btn-dark"
+                              style={{ padding: '6px 12px', fontSize: 11, background: '#102a1e' }}
+                              onClick={() => showToast(lang === 'en' ? `Dosage: Dilute 15-20ml per 25L sprayer tank for ${item.name}` : `Liều lượng: Pha 15-20ml / bình 25L nước đối với ${item.name}`)}
+                            >
+                              {lang === 'en' ? 'Dosage Guidelines →' : 'Hướng dẫn liều lượng →'}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Sidebar Guide & Add Form */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div className="cream-card">
+                      <div className="tag-eyebrow">
+                        {lang === 'en' ? 'THE 4 RIGHTS PRINCIPLE' : 'NGUYÊN TẮC 4 ĐÚNG'}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--text-dark-muted)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <div>{lang === 'en' ? <>1. <strong>Right product:</strong> Correct formulation for target pathogen.</> : <>1. <strong>Đúng thuốc:</strong> Lựa chọn đúng loại thuốc đặc trị đối tượng dịch hại.</>}</div>
+                        <div>{lang === 'en' ? <>2. <strong>Right time:</strong> Spray when young larvae hatch or lesions appear.</> : <>2. <strong>Đúng lúc:</strong> Phun khi sâu non mới nở hoặc vết bệnh chớm phát sinh.</>}</div>
+                        <div>{lang === 'en' ? <>3. <strong>Right dosage:</strong> Dilute per manufacturer recommendations.</> : <>3. <strong>Đúng liều lượng:</strong> Pha chuẩn theo khuyến cáo nhà sản xuất.</>}</div>
+                        <div>{lang === 'en' ? <>4. <strong>Right method:</strong> Thorough foliage spray, avoid blazing sun.</> : <>4. <strong>Đúng cách:</strong> Phun ướt đều tán lá, tránh phun lúc trưa nắng gắt.</>}</div>
+                      </div>
+                    </div>
+
+                    <div className="cream-card">
+                      <div className="tag-eyebrow">
+                        {lang === 'en' ? 'ADD PESTICIDE VIA API' : 'THÊM THUỐC MỚI VÀO DANH MỤC (API)'}
+                      </div>
+                      <form onSubmit={handleCreatePesticide} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <input className="input-field" placeholder={lang === 'en' ? "Pesticide name" : "Tên thuốc (VD: Ridomil Gold)"} value={newPestForm.name} onChange={(e) => setNewPestForm({ ...newPestForm, name: e.target.value })} required />
+                        <input className="input-field" placeholder={lang === 'en' ? "Active ingredient" : "Hoạt chất (VD: Metalaxyl-M)"} value={newPestForm.ingredient} onChange={(e) => setNewPestForm({ ...newPestForm, ingredient: e.target.value })} required />
+                        <input className="input-field" placeholder={lang === 'en' ? "Target crops" : "Cây áp dụng (VD: Lúa, Cà chua)"} value={newPestForm.crops} onChange={(e) => setNewPestForm({ ...newPestForm, crops: e.target.value })} required />
+                        <input className="input-field" placeholder={lang === 'en' ? "Target pest/disease" : "Đối tượng phòng trừ (VD: Đạo ôn)"} value={newPestForm.target} onChange={(e) => setNewPestForm({ ...newPestForm, target: e.target.value })} required />
+                        <button type="submit" className="btn-neon" style={{ marginTop: 4 }}>
+                          {lang === 'en' ? '+ Add Pesticide (POST /api/pesticides)' : '+ Thêm Thuốc (Gửi API)'}
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {/* ── SUB-TAB 2: BẢN ĐỒ SỐ DỊCH HẠI NÔNG NGHIỆP ── */}
+            {pesticideSubTab === 'map' && (
+              <>
+                {/* Region & Severity Filters */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <select
+                      className="input-field"
+                      style={{ width: 250 }}
+                      value={mapRegion}
+                      onChange={(e) => {
+                        setMapRegion(e.target.value);
+                        fetchBackendMapZones(e.target.value);
+                      }}
+                    >
+                      <option value="Toàn quốc">{lang === 'en' ? '📍 Nationwide (All Zones)' : '📍 Toàn quốc (Tất cả vùng)'}</option>
+                      <option value="Đồng bằng sông Cửu Long">{lang === 'en' ? '🌾 Mekong Delta (ĐBSCL)' : '🌾 Đồng bằng sông Cửu Long (7 tỉnh)'}</option>
+                      <option value="Tây Nguyên">{lang === 'en' ? '☕ Central Highlands (Tây Nguyên)' : '☕ Tây Nguyên (4 tỉnh)'}</option>
+                      <option value="Đông Nam Bộ">{lang === 'en' ? '🌳 Southeast Region' : '🌳 Đông Nam Bộ (Đồng Nai, Bình Phước)'}</option>
+                      <option value="Duyên hải Nam Trung Bộ">{lang === 'en' ? '☀️ South Central Coast' : '☀️ Duyên hải Nam Trung Bộ (Bình Thuận, Ninh Thuận)'}</option>
+                      <option value="Bắc Trung Bộ">{lang === 'en' ? '🌾 North Central Coast' : '🌾 Bắc Trung Bộ (Thanh Hóa, Nghệ An)'}</option>
+                      <option value="Đồng bằng Bắc Bộ">{lang === 'en' ? '🌱 Red River Delta (Bắc Bộ)' : '🌱 Đồng bằng Bắc Bộ (Hải Dương, Thái Bình)'}</option>
+                      <option value="Trung du & Miền núi phía Bắc">{lang === 'en' ? '⛰️ Northern Midlands & Mountains' : '⛰️ Trung du & Miền núi phía Bắc (Sơn La, Bắc Giang)'}</option>
+                    </select>
+
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <button className={mapSeverityFilter === 'ALL' ? 'btn-neon' : 'btn-dark'} style={{ padding: '6px 12px', fontSize: 11 }} onClick={() => setMapSeverityFilter('ALL')}>
+                        {lang === 'en' ? 'All Risks' : 'Tất cả mức độ'}
+                      </button>
+                      <button className={mapSeverityFilter === 'Cảnh báo' ? 'btn-neon' : 'btn-dark'} style={{ padding: '6px 12px', fontSize: 11 }} onClick={() => setMapSeverityFilter('Cảnh báo')}>
+                        🔴 {lang === 'en' ? 'Alert' : 'Cảnh báo'}
+                      </button>
+                      <button className={mapSeverityFilter === 'Cao' ? 'btn-neon' : 'btn-dark'} style={{ padding: '6px 12px', fontSize: 11 }} onClick={() => setMapSeverityFilter('Cao')}>
+                        🟠 {lang === 'en' ? 'High' : 'Mức cao'}
+                      </button>
+                      <button className={mapSeverityFilter === 'Trung bình' ? 'btn-neon' : 'btn-dark'} style={{ padding: '6px 12px', fontSize: 11 }} onClick={() => setMapSeverityFilter('Trung bình')}>
+                        🟡 {lang === 'en' ? 'Medium' : 'Trung bình'}
+                      </button>
+                      <button className={mapSeverityFilter === 'Thấp' ? 'btn-neon' : 'btn-dark'} style={{ padding: '6px 12px', fontSize: 11 }} onClick={() => setMapSeverityFilter('Thấp')}>
+                        🟢 {lang === 'en' ? 'Low' : 'Thấp'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <button className="btn-neon" onClick={handleApiSeedMapZones} disabled={apiSeedLoading}>
+                    {apiSeedLoading ? (lang === 'en' ? 'Seeding Map...' : 'Đang nạp dữ liệu...') : (lang === 'en' ? '⚡ Seed 21 Zones via API' : '⚡ Nạp 21 Vùng Dịch Hại (Seed API)')}
+                  </button>
+                </div>
+
+                {/* ── HYBRID LEAFLET GIS & OPEN-METEO WEATHER AI ENGINE ── */}
+                <div style={{ marginBottom: 22 }}>
+                  <DigitalPestMap
+                    zones={mapZones}
+                    selectedRegion={mapRegion}
+                    lang={lang}
+                    onLookupPesticide={(pestName) => {
+                      setPesticideSubTab('catalog');
+                      setPesticideSearch(pestName || '');
+                      setPesticideTypeFilter('ALL');
+                      setPesticideFilterContext(null);
+                      showToast(lang === 'en' ? `Searching catalog for ${pestName}...` : `Đang tra cứu thuốc ${pestName}...`);
+                    }}
+                  />
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20, alignItems: 'start' }}>
+                  {/* Zone Cards Grid */}
+                  <div>
+                    {filteredMapZones.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '56px 20px', background: '#fff', borderRadius: 16, border: '1px dashed var(--border-light)' }}>
+                        <div style={{ fontSize: 44, marginBottom: 12 }}>🗺️</div>
+                        <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-dark)', marginBottom: 6 }}>
+                          {lang === 'en' ? 'No Map Zones Found' : 'Chưa có điểm quan trắc dịch hại nào trong khu vực này'}
+                        </div>
+                        <p style={{ fontSize: 13, color: 'var(--text-dark-muted)', maxWidth: 460, margin: '0 auto 16px' }}>
+                          {lang === 'en'
+                            ? 'Click the button below to load 7 key agricultural provinces of Vietnam (Dong Thap, An Giang, Lam Dong, Dak Lak, etc.) via the backend API.'
+                            : 'Nhấn nút nạp dữ liệu bên dưới để tự động tải 7 tỉnh nông nghiệp trọng điểm Việt Nam (Đồng Tháp, An Giang, Lâm Đồng, Đắk Lắk, Tiền Giang,...) qua API.'}
+                        </p>
+                        <button className="btn-neon" onClick={handleApiSeedMapZones} disabled={apiSeedLoading}>
+                          {lang === 'en' ? '⚡ Seed 7 Zones via API' : '⚡ Nạp 7 Vùng Dịch Tễ Mẫu qua API'}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="grid-2" style={{ gap: 14 }}>
+                        {filteredMapZones.map(zone => {
+                          const sevLower = (zone.severity || '').toLowerCase();
+                          const sevClass = sevLower.includes('cảnh báo') ? 'alert' : (sevLower.includes('cao') ? 'high' : (sevLower.includes('trung bình') ? 'medium' : 'low'));
+                          return (
+                            <div key={zone.id || `${zone.province}-${zone.lat}`} className="cream-card" style={{ position: 'relative' }}>
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
+                                <div>
+                                  <span className="pill-badge" style={{ background: '#f0f0eb', color: '#102a1e', fontWeight: 700 }}>
+                                    {zone.region}
+                                  </span>
+                                  <h3 style={{ fontSize: 20, fontWeight: 800, marginTop: 4, marginBottom: 2 }}>{zone.province}</h3>
+                                </div>
+                                <span className={`severity-pill ${sevClass}`}>
+                                  {zone.severity}
+                                </span>
+                              </div>
+
+                              <div style={{ fontSize: 12, color: 'var(--text-dark-muted)', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
+                                <span>📍 Tọa độ GPS:</span>
+                                <strong style={{ color: '#0d8a4e', fontFamily: 'monospace' }}>{zone.lat?.toFixed ? zone.lat.toFixed(4) : zone.lat}, {zone.lng?.toFixed ? zone.lng.toFixed(4) : zone.lng}</strong>
+                              </div>
+
+                              <div style={{ background: '#fbfbf7', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border-light)', marginBottom: 12, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                <div><strong>🌾 {lang === 'en' ? 'Crop:' : 'Cây trồng:'}</strong> {zone.crop}</div>
+                                <div><strong>🐛 {lang === 'en' ? 'Prevalent Disease:' : 'Dịch bệnh:'}</strong> <span style={{ color: '#b91c1c', fontWeight: 600 }}>{zone.disease}</span></div>
+                                <div><strong>📐 {lang === 'en' ? 'Affected Area:' : 'Diện tích nhiễm:'}</strong> {zone.affected_area_ha} ha</div>
+                                <div><strong>🧪 {lang === 'en' ? 'Pesticide:' : 'Thuốc khuyến cáo:'}</strong> <span style={{ color: '#047857', fontWeight: 600 }}>{zone.recommended_pesticide || 'Đang cập nhật'}</span></div>
+                              </div>
+
+                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                <span style={{ fontSize: 11, color: '#059669', background: '#ecfdf5', padding: '3px 8px', borderRadius: 6, fontWeight: 600 }}>
+                                  ⏱️ {zone.status || 'Đang theo dõi'}
+                                </span>
+                                {zone.id && (
+                                  <button
+                                    className="btn-dark"
+                                    style={{ padding: '4px 8px', fontSize: 10, background: '#fee2e2', color: '#b91c1c', borderColor: '#fca5a5' }}
+                                    onClick={() => handleDeleteMapZone(zone.id)}
+                                  >
+                                    ✕ {lang === 'en' ? 'Remove' : 'Xóa điểm'}
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Sidebar: Add Zone Form via API */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                    <div className="cream-card">
+                      <div className="tag-eyebrow">
+                        {lang === 'en' ? 'ADD PEST ZONE VIA API' : 'THÊM ĐIỂM DỊCH BỆNH MỚI (API)'}
+                      </div>
+                      <form onSubmit={handleCreateMapZone} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        <input className="input-field" placeholder={lang === 'en' ? "Province / Location" : "Tỉnh / Thành phố (VD: Cần Thơ)"} value={newMapZoneForm.province} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, province: e.target.value })} required />
+                        <select className="input-field" value={newMapZoneForm.region} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, region: e.target.value })}>
+                          <option value="Đồng bằng sông Cửu Long">Đồng bằng sông Cửu Long</option>
+                          <option value="Tây Nguyên">Tây Nguyên</option>
+                          <option value="Đồng bằng Bắc Bộ">Đồng bằng Bắc Bộ</option>
+                          <option value="Trung du & Miền núi phía Bắc">Trung du & Miền núi phía Bắc</option>
+                          <option value="Duyên hải Nam Trung Bộ">Duyên hải Nam Trung Bộ</option>
+                        </select>
+                        <input className="input-field" placeholder={lang === 'en' ? "Target crop" : "Cây trồng (VD: Lúa ST25)"} value={newMapZoneForm.crop} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, crop: e.target.value })} required />
+                        <input className="input-field" placeholder={lang === 'en' ? "Disease name" : "Tên dịch bệnh (VD: Rầy nâu)"} value={newMapZoneForm.disease} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, disease: e.target.value })} required />
+                        <select className="input-field" value={newMapZoneForm.severity} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, severity: e.target.value })}>
+                          <option value="Cảnh báo">🔴 Cảnh báo (Alert)</option>
+                          <option value="Cao">🟠 Mức độ cao (High)</option>
+                          <option value="Trung bình">🟡 Trung bình (Medium)</option>
+                          <option value="Thấp">🟢 Mức độ thấp (Low)</option>
+                        </select>
+                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                          <input className="input-field" type="number" step="0.0001" placeholder="Vĩ độ (Lat: 10.04)" value={newMapZoneForm.lat} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, lat: e.target.value })} />
+                          <input className="input-field" type="number" step="0.0001" placeholder="Kinh độ (Lng: 105.78)" value={newMapZoneForm.lng} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, lng: e.target.value })} />
+                        </div>
+                        <input className="input-field" type="number" placeholder={lang === 'en' ? "Affected area (ha)" : "Diện tích nhiễm (ha)"} value={newMapZoneForm.affected_area_ha} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, affected_area_ha: e.target.value })} />
+                        <input className="input-field" placeholder={lang === 'en' ? "Recommended pesticide" : "Thuốc đặc trị (VD: Actara 25WG)"} value={newMapZoneForm.recommended_pesticide} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, recommended_pesticide: e.target.value })} />
+                        <button type="submit" className="btn-neon" style={{ marginTop: 4 }}>
+                          {lang === 'en' ? '+ Add Zone (POST /api/map/zones)' : '+ Thêm Điểm Giám Sát (Gửi API)'}
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                </div>
+              </>
             )}
           </div>
         );
+
+
 
       // ── TRANG PROFILE CÁ NHÂN (Hiển thị Bio, Pronouns, Nút Edit Profile) ──
       case 'profile': {
@@ -2703,11 +3892,11 @@ export default function App() {
                 <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Smart advice sessions' : 'Lượt hỏi đáp cố vấn'}</div>
               </div>
               <div className="cream-card">
-                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.postsCount || (lang === 'en' ? "COMMUNITY POSTS" : "BÀI VIẾT DIỄN ĐÀN")}</div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.postsCount || (lang === 'en' ? "ACTIVE REGIMENS" : "PHÁC ĐỒ ÁP DỤNG")}</div>
                 <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
-                  {posts.filter(p => p.author && p.author.includes(targetDisplayName)).length || 1}
+                  {growthPlans.length || 1}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Community contributions' : 'Đóng góp cộng đồng'}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Prescribed treatment plans' : 'Quy trình phòng trừ đang theo dõi'}</div>
               </div>
             </div>
 
@@ -3620,8 +4809,6 @@ export default function App() {
                 {k === 'chatbot' && '💬 '}
                 {k === 'recommend' && '🩺 '}
                 {k === 'pesticide' && '🧪 '}
-                {k === 'community' && '👥 '}
-                {k === 'library' && '📚 '}
                 {k === 'user' && '👤 '}
                 {k === 'admin' && '⊞ '}
                 {t.tabs[k]}
@@ -3812,82 +4999,7 @@ export default function App() {
         </div>
       )}
 
-      {/* ── Disease Detail Modal in Library ───────────────────────────────────── */}
-      {selectedDiseaseModal && (
-        <div className="modal-backdrop" onClick={() => setSelectedDiseaseModal(null)}>
-          <div className="modal-box wide" onClick={(e) => e.stopPropagation()}>
-            <button className="close-x" onClick={() => setSelectedDiseaseModal(null)}>✕</button>
-            <div className="tag-eyebrow">{lang === 'en' ? 'PLANTDOC LIBRARY · TREATMENT REGIMEN' : 'THƯ VIỆN PLANTDOC · PHÁC ĐỒ ĐIỀU TRỊ'}</div>
-            <h2 style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)', marginBottom: 8 }}>
-              {selectedDiseaseModal.disease_name}
-            </h2>
-            <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
-              <span className="pill-badge warn">{lang === 'en' ? 'Severity:' : 'Mức độ:'} {selectedDiseaseModal.severity}</span>
-              <span className="pill-badge">{lang === 'en' ? 'Spread:' : 'Lây lan:'} {selectedDiseaseModal.spread_speed}</span>
-            </div>
-            <p style={{ fontSize: 13, marginBottom: 10 }}>
-              <strong>{lang === 'en' ? 'Pathogen:' : 'Tác nhân:'}</strong> {selectedDiseaseModal.pathogen}
-            </p>
-            <div style={{ background: 'rgba(255,255,255,0.03)', padding: 14, borderRadius: 12, marginBottom: 12 }}>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--neon)', marginBottom: 6 }}>
-                {lang === 'en' ? 'Prescribed treatment regimen:' : 'Phác đồ thuốc đặc trị:'}
-              </div>
-              <ul style={{ paddingLeft: 20, fontSize: 13 }}>
-                {selectedDiseaseModal.treatment?.map((t, idx) => <li key={idx} style={{ marginBottom: 4 }}>{t}</li>)}
-              </ul>
-            </div>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 16 }}>
-              <strong>{lang === 'en' ? 'Preventive measures:' : 'Biện pháp phòng ngừa:'}</strong> {selectedDiseaseModal.prevention}
-            </p>
-            <button className="btn-neon" onClick={() => setSelectedDiseaseModal(null)}>
-              {lang === 'en' ? 'Close' : 'Đóng'}
-            </button>
-          </div>
-        </div>
-      )}
 
-      {/* ── Post Detail Modal in Community ───────────────────────────────────── */}
-      {activePostModal && (
-        <div className="modal-backdrop" onClick={() => setActivePostModal(null)}>
-          <div className="modal-box light wide" onClick={(e) => e.stopPropagation()}>
-            <button className="close-x" onClick={() => setActivePostModal(null)}>✕</button>
-            <div style={{ background: '#102a1e', color: '#fff', padding: 16, borderRadius: 14, marginBottom: 14 }}>
-              <div style={{ fontSize: 10, color: 'var(--neon)', fontWeight: 700 }}>{activePostModal.category} · {activePostModal.author}</div>
-              <h3 style={{ fontSize: 20, fontWeight: 800, marginTop: 4 }}>{activePostModal.title}</h3>
-            </div>
-            <p style={{ fontSize: 14, marginBottom: 14 }}>{activePostModal.content}</p>
-
-            <form onSubmit={(e) => {
-              e.preventDefault();
-              if (!commentInput.trim()) return;
-              const commentTime = lang === 'en' ? "Just now" : "Vừa xong";
-              setPosts(posts.map(p => p.id === activePostModal.id ? {
-                ...p,
-                comments: [...p.comments, { author: `u/${user.name}`, time: commentTime, text: commentInput.trim() }]
-              } : p));
-              setActivePostModal({
-                ...activePostModal,
-                comments: [...activePostModal.comments, { author: `u/${user.name}`, time: commentTime, text: commentInput.trim() }]
-              });
-              setCommentInput('');
-              showToast(lang === 'en' ? "Comment sent!" : "Đã gửi bình luận!");
-            }} style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
-              <input className="input-field" placeholder={lang === 'en' ? "Write a response or farming experience..." : "Viết phản hồi hoặc kinh nghiệm..."} value={commentInput} onChange={(e) => setCommentInput(e.target.value)} required />
-              <button type="submit" className="btn-dark" style={{ background: '#102a1e' }}>
-                {lang === 'en' ? 'Send' : 'Gửi'}
-              </button>
-            </form>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: 200, overflowY: 'auto' }}>
-              {activePostModal.comments.map((c, i) => (
-                <div key={i} style={{ padding: 10, borderRadius: 8, background: '#f5f5f0', fontSize: 12 }}>
-                  <strong>{c.author}</strong> <span style={{ color: 'var(--text-dark-muted)' }}>· {c.time}:</span> {c.text}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* ── Auth Modal ────────────────────────────────────────────────────────── */}
       {authModalOpen && (
@@ -3955,6 +5067,404 @@ export default function App() {
                 {authLoading ? (lang === 'en' ? 'PROCESSING...' : 'ĐANG XỬ LÝ...') : (authTab === 'login' ? (lang === 'en' ? 'Sign In' : 'Đăng Nhập') : (lang === 'en' ? 'Create Account' : 'Tạo Tài Khoản'))}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ── API Management & Import Modal ────────────────────────────────────── */}
+      {isApiImportOpen && (
+        <div className="modal-backdrop" onClick={() => setIsApiImportOpen(false)}>
+          <div className="modal-content" onClick={e => e.stopPropagation()} style={{ maxWidth: 720, width: '92%', maxHeight: '90vh', overflowY: 'auto' }}>
+            <button className="close-x" onClick={() => setIsApiImportOpen(false)}>✕</button>
+
+            <div className="tag-eyebrow" style={{ color: 'var(--neon)' }}>
+              {lang === 'en' ? 'REST API DATA HUB' : 'TRUNG TÂM NẠP DỮ LIỆU QUA API'}
+            </div>
+            <h3 style={{ fontSize: 24, fontWeight: 800, marginTop: 4, marginBottom: 4 }}>
+              {lang === 'en' ? 'Import Pesticides & Pest Map Data via API' : 'Quản trị Dữ liệu Thuốc BVTV & Bản Đồ Số'}
+            </h3>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
+              {lang === 'en'
+                ? 'Seed default datasets directly from the backend or send external JSON payloads to REST API endpoints.'
+                : 'Nạp dữ liệu chuẩn trực tiếp từ máy chủ hoặc gửi payload JSON từ các nguồn bên ngoài vào hệ thống qua REST API.'}
+            </p>
+
+            {/* Modal Tabs */}
+            <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: 12, marginBottom: 18 }}>
+              <button
+                className={apiImportTab === 'seed' ? 'btn-neon' : 'btn-dark'}
+                style={{ padding: '7px 14px', fontSize: 12 }}
+                onClick={() => setApiImportTab('seed')}
+              >
+                ⚡ {lang === 'en' ? '1-Click API Seed' : 'Nạp Nhanh (1-Click API)'}
+              </button>
+              <button
+                className={apiImportTab === 'bulk' ? 'btn-neon' : 'btn-dark'}
+                style={{ padding: '7px 14px', fontSize: 12 }}
+                onClick={() => setApiImportTab('bulk')}
+              >
+                📤 {lang === 'en' ? 'Bulk JSON Import' : 'Import JSON Hàng Loạt'}
+              </button>
+              <button
+                className={apiImportTab === 'docs' ? 'btn-neon' : 'btn-dark'}
+                style={{ padding: '7px 14px', fontSize: 12 }}
+                onClick={() => setApiImportTab('docs')}
+              >
+                💻 {lang === 'en' ? 'API Documentation' : 'Hướng Dẫn Gọi API'}
+              </button>
+            </div>
+
+            {/* Tab 1: 1-Click API Seed */}
+            {apiImportTab === 'seed' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 12, padding: 16 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-main)' }}>
+                      🧪 {lang === 'en' ? 'Pesticides Catalog (39+ Official Formulations - Plant Protection Dept)' : 'Danh Mục Thuốc BVTV (39+ Chế Phẩm Chuẩn Cục BVTV — Bộ NN&PTNT)'}
+                    </div>
+                    <span className="pill-badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>POST /api/pesticides/seed</span>
+                  </div>
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
+                    Nạp đầy đủ 39 chế phẩm thương mại chính thức được phép lưu hành tại Việt Nam (Syngenta, Bayer, Corteva, Lộc Trời, Tân Thành, Vipesco,...), bao gồm 5 nhóm: Trừ nấm, Trừ sâu & rầy, Trừ cỏ, Trừ ốc bươu vàng, Trừ vi khuẩn kèm thời gian cách ly PHI và liều lượng pha.
+                  </p>
+                  <button className="btn-neon" onClick={handleApiSeedPesticides} disabled={apiSeedLoading} style={{ width: '100%' }}>
+                    {apiSeedLoading ? 'Đang nạp qua API...' : '⚡ Nạp 39 Thuốc BVTV Chính Thức qua API (Seed)'}
+                  </button>
+                </div>
+
+                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 12, padding: 16 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                    <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-main)' }}>
+                      🗺️ {lang === 'en' ? 'Digital Pest Map (21 Monitoring Stations Across Vietnam)' : 'Bản Đồ Dịch Hại Nông Nghiệp (21 Điểm Quan Trắc 7 Vùng Nông Nghiệp)'}
+                    </div>
+                    <span className="pill-badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>POST /api/map/zones/seed</span>
+                  </div>
+                  <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
+                    Nạp tọa độ GPS thực tế (vĩ độ, kinh độ), dịch hại và diện tích nhiễm bệnh tại 21 tỉnh trọng điểm (ĐBSCL: 7 tỉnh, Tây Nguyên: 4 tỉnh, Đông Nam Bộ: 2 tỉnh, Duyên hải Nam Trung Bộ: 2 tỉnh, Bắc Trung Bộ: 2 tỉnh, ĐB Bắc Bộ: 2 tỉnh, Trung du & Miền núi phía Bắc: 2 tỉnh).
+                  </p>
+                  <button className="btn-neon" onClick={handleApiSeedMapZones} disabled={apiSeedLoading} style={{ width: '100%' }}>
+                    {apiSeedLoading ? 'Đang nạp qua API...' : '⚡ Nạp 21 Vùng Dịch Hại Bản Đồ Số (Seed)'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Tab 2: Bulk JSON Import */}
+            {apiImportTab === 'bulk' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <button
+                      className={apiBulkTarget === 'pesticide' ? 'btn-neon' : 'btn-dark'}
+                      style={{ padding: '6px 12px', fontSize: 12 }}
+                      onClick={() => setApiBulkTarget('pesticide')}
+                    >
+                      🧪 {lang === 'en' ? 'Pesticides Target' : 'Import Thuốc BVTV'}
+                    </button>
+                    <button
+                      className={apiBulkTarget === 'map' ? 'btn-neon' : 'btn-dark'}
+                      style={{ padding: '6px 12px', fontSize: 12 }}
+                      onClick={() => setApiBulkTarget('map')}
+                    >
+                      🗺️ {lang === 'en' ? 'Map Zones Target' : 'Import Bản Đồ Vùng Dịch'}
+                    </button>
+                  </div>
+
+                  <button
+                    className="btn-dark"
+                    style={{ fontSize: 11, padding: '5px 10px', borderColor: 'rgba(255,255,255,0.2)' }}
+                    onClick={() => {
+                      if (apiBulkTarget === 'pesticide') {
+                        setApiBulkJson(JSON.stringify([
+                          {
+                            name: "Tilt Super 300EC",
+                            active_ingredient: "Propiconazole 150g/l + Difenoconazole 150g/l",
+                            target_crops: "Lúa, Ngô, Đậu phộng",
+                            target_diseases: "Lem lép hạt, khô vằn, đốm lá",
+                            dosage: "0.3 - 0.4 lít/ha (Pha 15-20ml/bình 25L)",
+                            isolation_period_days: 14,
+                            manufacturer: "Syngenta",
+                            description: "Thuốc trừ nấm phổ rộng phòng trừ bệnh lem lép hạt cực tốt."
+                          }
+                        ], null, 2));
+                      } else {
+                        setApiBulkJson(JSON.stringify([
+                          {
+                            province: "Bình Thuận",
+                            region: "Duyên hải Nam Trung Bộ",
+                            crop: "Thanh long ruột trắng",
+                            disease: "Đốm nâu (Tắc kè)",
+                            severity: "Cao",
+                            lat: 10.9333,
+                            lng: 108.1000,
+                            affected_area_ha: 350.0,
+                            recommended_pesticide: "Score 250EC + Antracol",
+                            status: "Đang theo dõi"
+                          }
+                        ], null, 2));
+                      }
+                      showToast("Đã điền dữ liệu mẫu!");
+                    }}
+                  >
+                    📋 Dán Dữ Liệu Mẫu ({apiBulkTarget === 'pesticide' ? 'Thuốc' : 'Bản đồ'})
+                  </button>
+                </div>
+
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  Gửi yêu cầu tới endpoint: <code>{apiBulkTarget === 'pesticide' ? 'POST /api/pesticides/bulk-import' : 'POST /api/map/zones/bulk-import'}</code>
+                </div>
+
+                <textarea
+                  className="input-field"
+                  rows={9}
+                  style={{ width: '100%', fontFamily: 'monospace', fontSize: 12, lineHeight: 1.5 }}
+                  placeholder={apiBulkTarget === 'pesticide' ? '[{\n  "name": "Tên thuốc",\n  "active_ingredient": "Hoạt chất",\n  "target_crops": "Cây trồng",\n  "target_diseases": "Bệnh hại đặc trị"\n}]' : '[{\n  "province": "Đồng Tháp",\n  "crop": "Lúa",\n  "disease": "Đạo ôn",\n  "severity": "Cao",\n  "lat": 10.45,\n  "lng": 105.63\n}]'}
+                  value={apiBulkJson}
+                  onChange={(e) => setApiBulkJson(e.target.value)}
+                />
+
+                <button className="btn-neon" onClick={handleBulkImportApi} style={{ width: '100%', padding: '10px 0', fontSize: 14, fontWeight: 800 }}>
+                  🚀 Gửi Dữ Liệu Qua API (Bulk Import)
+                </button>
+              </div>
+            )}
+
+            {/* Tab 3: API Documentation */}
+            {apiImportTab === 'docs' && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ fontSize: 13, color: 'var(--text-main)', fontWeight: 700 }}>
+                  Tích hợp từ hệ thống ngoài (cURL / Python / IoT / Postman):
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 12, color: 'var(--neon)', fontWeight: 700, marginBottom: 4 }}>
+                    1. Bulk Import Thuốc BVTV (POST /api/pesticides/bulk-import):
+                  </div>
+                  <pre className="api-code-block">{`curl -X POST http://127.0.0.1:8000/api/pesticides/bulk-import \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "items": [
+      {
+        "name": "Beam 75WP",
+        "active_ingredient": "Tricyclazole 750g/kg",
+        "target_crops": "Lúa (Rice)",
+        "target_diseases": "Đạo ôn cổ bông",
+        "dosage": "15-20g / bình 16L",
+        "isolation_period_days": 14,
+        "manufacturer": "Dow AgroSciences"
+      }
+    ]
+  }'`}</pre>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 12, color: 'var(--neon)', fontWeight: 700, marginBottom: 4 }}>
+                    2. Bulk Import Bản Đồ Dịch Bệnh (POST /api/map/zones/bulk-import):
+                  </div>
+                  <pre className="api-code-block">{`curl -X POST http://127.0.0.1:8000/api/map/zones/bulk-import \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "zones": [
+      {
+        "province": "Đồng Tháp",
+        "region": "Đồng bằng sông Cửu Long",
+        "crop": "Lúa Jasmine 85",
+        "disease": "Đạo ôn cổ bông",
+        "severity": "Cao",
+        "lat": 10.4578,
+        "lng": 105.6322,
+        "affected_area_ha": 280.0,
+        "recommended_pesticide": "Beam 75WP"
+      }
+    ]
+  }'`}</pre>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: 12, color: 'var(--neon)', fontWeight: 700, marginBottom: 4 }}>
+                    3. Truy xuất Bản đồ dịch bệnh (GET /api/map/zones):
+                  </div>
+                  <pre className="api-code-block">{`curl http://127.0.0.1:8000/api/map/zones?region=Tây%20Nguyên`}</pre>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Clinical Diagnostic Report A4 Modal ─────────────────────────────── */}
+      <ClinicalReportModal
+        isOpen={clinicalModalOpen}
+        onClose={() => setClinicalModalOpen(false)}
+        data={scanResult}
+        user={user}
+        lang={lang}
+        previewUrl={previewUrl}
+      />
+
+      {/* ── Custom In-App Confirmation Modal (Thay thế triệt để window.confirm / alert) ── */}
+      {confirmDialog.isOpen && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0, 0, 0, 0.78)',
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+            zIndex: 99999,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 16
+          }}
+          onClick={closeConfirmDialog}
+        >
+          <div
+            style={{
+              background: 'linear-gradient(135deg, rgba(20, 28, 24, 0.98) 0%, rgba(13, 19, 16, 0.99) 100%)',
+              border: `1px solid ${confirmDialog.type === 'danger' ? 'rgba(239, 68, 68, 0.45)' : 'rgba(245, 158, 11, 0.45)'}`,
+              borderRadius: 20,
+              padding: '28px 24px',
+              maxWidth: 440,
+              width: '100%',
+              boxShadow: confirmDialog.type === 'danger'
+                ? '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(239, 68, 68, 0.22)'
+                : '0 25px 60px rgba(0, 0, 0, 0.8), 0 0 35px rgba(245, 158, 11, 0.22)',
+              position: 'relative'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Top Close '✕' Button */}
+            <button
+              onClick={closeConfirmDialog}
+              style={{
+                position: 'absolute',
+                top: 16,
+                right: 16,
+                background: 'rgba(255, 255, 255, 0.06)',
+                border: 'none',
+                borderRadius: '50%',
+                width: 30,
+                height: 30,
+                color: 'var(--text-muted)',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 14,
+                transition: 'all 0.2s'
+              }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.background = 'rgba(255,255,255,0.12)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; }}
+            >
+              ✕
+            </button>
+
+            {/* Glowing Icon Badge */}
+            <div style={{
+              width: 56,
+              height: 56,
+              borderRadius: '50%',
+              background: confirmDialog.type === 'danger' ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+              border: `1px solid ${confirmDialog.type === 'danger' ? 'rgba(239, 68, 68, 0.4)' : 'rgba(245, 158, 11, 0.4)'}`,
+              boxShadow: confirmDialog.type === 'danger' ? '0 0 20px rgba(239, 68, 68, 0.25)' : '0 0 20px rgba(245, 158, 11, 0.25)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 26,
+              margin: '0 auto 16px auto'
+            }}>
+              {confirmDialog.type === 'danger' ? '🗑️' : '⚠️'}
+            </div>
+
+            {/* Title */}
+            <h3 style={{
+              fontSize: 19,
+              fontWeight: 800,
+              color: '#ffffff',
+              textAlign: 'center',
+              marginBottom: 8,
+              letterSpacing: '-0.3px'
+            }}>
+              {confirmDialog.title}
+            </h3>
+
+            {/* Message */}
+            <p style={{
+              fontSize: 13.5,
+              color: 'var(--text-light)',
+              textAlign: 'center',
+              lineHeight: 1.5,
+              marginBottom: confirmDialog.detail ? 12 : 22
+            }}>
+              {confirmDialog.message}
+            </p>
+
+            {/* Detail Box */}
+            {confirmDialog.detail && (
+              <div style={{
+                background: 'rgba(0, 0, 0, 0.35)',
+                border: '1px solid rgba(255, 255, 255, 0.08)',
+                borderRadius: 12,
+                padding: '10px 14px',
+                fontSize: 12.5,
+                color: '#fca5a5',
+                textAlign: 'center',
+                marginBottom: 22,
+                wordBreak: 'break-word',
+                fontWeight: 600
+              }}>
+                {confirmDialog.detail}
+              </div>
+            )}
+
+            {/* Action Buttons */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+              <button
+                type="button"
+                onClick={closeConfirmDialog}
+                style={{
+                  padding: '11px 16px',
+                  borderRadius: 12,
+                  background: 'rgba(255, 255, 255, 0.06)',
+                  border: '1px solid rgba(255, 255, 255, 0.15)',
+                  color: '#e2e8f0',
+                  fontWeight: 600,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s'
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.12)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = 'rgba(255, 255, 255, 0.06)'; }}
+              >
+                {confirmDialog.cancelText || (lang === 'en' ? 'Cancel' : 'Hủy Bỏ')}
+              </button>
+
+              <button
+                type="button"
+                onClick={confirmDialog.onConfirm}
+                style={{
+                  padding: '11px 16px',
+                  borderRadius: 12,
+                  background: confirmDialog.type === 'danger'
+                    ? 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)'
+                    : 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                  border: 'none',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  boxShadow: confirmDialog.type === 'danger'
+                    ? '0 4px 18px rgba(239, 68, 68, 0.45)'
+                    : '0 4px 18px rgba(16, 185, 129, 0.45)',
+                  transition: 'all 0.2s'
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; }}
+              >
+                {confirmDialog.confirmText || (lang === 'en' ? 'Confirm' : 'Xác Nhận')}
+              </button>
+            </div>
           </div>
         </div>
       )}

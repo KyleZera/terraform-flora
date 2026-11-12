@@ -190,36 +190,90 @@ def ndarray_to_base64_data_url(img_bgr: np.ndarray) -> str:
 
 def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str, Any]:
     """
-    Phân tích quang phổ màu HSV và khoanh vùng vết bệnh bằng OpenCV.
-    Dự phòng khi chưa nạp được mô hình YOLO26.
+    Phân tích quang phổ màu HSV và khoanh vùng các vết bệnh tổn thương (Dual-Domain Lesion Segmentation).
+    Khoanh vùng chính xác:
+    1. Vết ghẻ / đốm bệnh TRÊN QUẢ (Fruit Scabs/Lesions - VD: các đốm ghẻ đen trên vỏ quả táo)
+    2. Vết bệnh / đốm hoại tử TRÊN LÁ (Foliage Lesions - VD: đốm thán thư, mốc sương, cháy lá)
+    TUYỆT ĐỐI KHÔNG KHOANH TRỌN CẢ QUẢ TÁO HOẶC TOÀN BỘ CÂY TRỒNG.
     """
     annotated = img.copy()
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
     H, W = img.shape[:2]
     total_area = H * W
+    k_clean = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
+    min_area = max(20, int(total_area * 0.0003))
+    max_area = int(total_area * 0.10)
 
-    # Ngưỡng màu HSV cho các vùng vết bệnh
+    # ── 1. PHÁT HIỆN VẾT BỆNH TRÊN QUẢ (FRUIT LESIONS / SCABS) ──
+    # Nhận diện vùng vỏ quả (táo, cà chua, cam, quả có màu đỏ/hồng/vàng/cam)
+    mask_fruit = cv2.bitwise_or(
+        cv2.inRange(hsv, np.array([0, 25, 60]), np.array([32, 255, 255])),
+        cv2.inRange(hsv, np.array([150, 25, 60]), np.array([180, 255, 255]))
+    )
+    kernel_f = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))
+    fruit_filled = cv2.morphologyEx(mask_fruit, cv2.MORPH_CLOSE, kernel_f, iterations=3)
+
+    fruit_boxes = []
+    # Nếu có sự xuất hiện của vùng quả (diện tích quả >= 3% ảnh)
+    if cv2.countNonZero(fruit_filled) > int(total_area * 0.03):
+        # Đốm ghẻ hoại tử sẫm màu nằm BÊN TRONG quả: V < 135
+        mask_dark_fruit = cv2.inRange(hsv, np.array([0, 0, 10]), np.array([180, 255, 135]))
+        scabs_in_fruit = cv2.bitwise_and(mask_dark_fruit, fruit_filled)
+        scabs_clean = cv2.morphologyEx(scabs_in_fruit, cv2.MORPH_OPEN, k_clean, iterations=1)
+        scabs_clean = cv2.morphologyEx(scabs_clean, cv2.MORPH_CLOSE, k_clean, iterations=2)
+
+        cnts_f, _ = cv2.findContours(scabs_clean, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        for c in cnts_f:
+            a = cv2.contourArea(c)
+            if min_area <= a <= max_area:
+                x, y, w, h = cv2.boundingRect(c)
+                if w >= 8 and h >= 8 and (w < W * 0.35 and h < H * 0.35):
+                    fruit_boxes.append((x, y, w, h, a, "fruit"))
+
+        fruit_boxes = sorted(fruit_boxes, key=lambda b: b[4], reverse=True)[:8]
+
+    # ── 2. PHÁT HIỆN VẾT BỆNH TRÊN LÁ (FOLIAGE LESIONS) ──
+    leaves_area = cv2.bitwise_not(fruit_filled) if len(fruit_boxes) > 0 else np.full((H, W), 255, dtype=np.uint8)
     mask_yellow = cv2.inRange(hsv, np.array([14, 40, 70]), np.array([36, 255, 255]))
-    mask_brown = cv2.inRange(hsv, np.array([6, 45, 30]), np.array([22, 255, 195]))
+    mask_brown = cv2.inRange(hsv, np.array([5, 35, 20]), np.array([25, 255, 180]))
     mask_rust = cv2.inRange(hsv, np.array([0, 50, 40]), np.array([12, 255, 215]))
+    mask_dark_leaf = cv2.inRange(hsv, np.array([0, 0, 10]), np.array([180, 255, 80]))
 
-    combined_mask = cv2.bitwise_or(mask_yellow, cv2.bitwise_or(mask_brown, mask_rust))
-    kernel_close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
-    kernel_open = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-    mask_clean = cv2.morphologyEx(combined_mask, cv2.MORPH_CLOSE, kernel_close, iterations=2)
-    mask_clean = cv2.morphologyEx(mask_clean, cv2.MORPH_OPEN, kernel_open, iterations=1)
+    leaf_lesions_raw = cv2.bitwise_and(
+        cv2.bitwise_or(mask_dark_leaf, cv2.bitwise_or(mask_yellow, cv2.bitwise_or(mask_brown, mask_rust))),
+        leaves_area
+    )
+    clean_leaf = cv2.morphologyEx(leaf_lesions_raw, cv2.MORPH_OPEN, k_clean, iterations=1)
+    clean_leaf = cv2.morphologyEx(clean_leaf, cv2.MORPH_CLOSE, k_clean, iterations=1)
 
-    contours, _ = cv2.findContours(mask_clean, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    cnts_l, _ = cv2.findContours(clean_leaf, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    leaf_boxes = []
+    for c in cnts_l:
+        a = cv2.contourArea(c)
+        if min_area <= a <= max_area:
+            x, y, w, h = cv2.boundingRect(c)
+            if w >= 8 and h >= 8 and (w < W * 0.35 and h < H * 0.35):
+                leaf_boxes.append((x, y, w, h, a, "leaf"))
 
-    bounding_boxes = []
-    min_area = max(40, int(total_area * 0.0003))
-    max_area = int(total_area * 0.40)
+    leaf_boxes = sorted(leaf_boxes, key=lambda b: b[4], reverse=True)[:6]
 
-    valid_contours = [c for c in contours if min_area <= cv2.contourArea(c) <= max_area]
-    valid_contours = sorted(valid_contours, key=cv2.contourArea, reverse=True)[:8]
+    # ── 3. TỔNG HỢP VÀ KHOANH VÙNG CẢ TRÊN QUẢ VÀ TRÊN LÁ ──
+    all_lesion_boxes = fruit_boxes + leaf_boxes
+    box_count = len(all_lesion_boxes)
 
+    # Xác định loại bệnh học
     crop_lower = crop_name.lower()
-    if "lúa" in crop_lower or "rice" in crop_lower:
+    if "táo" in crop_lower or "apple" in crop_lower:
+        if len(fruit_boxes) > 0 or cv2.countNonZero(mask_dark_leaf) > cv2.countNonZero(mask_rust):
+            default_label = "Apple___Apple_scab"
+            display_name = "Ghẻ táo (Apple Scab)"
+        elif cv2.countNonZero(mask_rust) > 0:
+            default_label = "Apple___Cedar_apple_rust"
+            display_name = "Rỉ sắt táo (Cedar Apple Rust)"
+        else:
+            default_label = "Apple___Black_rot"
+            display_name = "Thối đen táo (Black Rot)"
+    elif "lúa" in crop_lower or "rice" in crop_lower:
         default_label = "Rice___Brownspot"
         display_name = "Bệnh đốm nâu lúa (Rice Brownspot)"
     elif "cà chua" in crop_lower or "tomato" in crop_lower:
@@ -231,42 +285,51 @@ def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str,
     elif "cà phê" in crop_lower or "coffee" in crop_lower:
         default_label = "Coffee___Leaf_Rust"
         display_name = "Gỉ sắt cà phê (Coffee Leaf Rust)"
+    elif "khoai tây" in crop_lower or "potato" in crop_lower:
+        default_label = "Potato___Early_blight"
+        display_name = "Đốm vòng khoai tây (Early Blight)"
     else:
-        default_label = "Apple___Cedar_apple_rust"
-        display_name = "Rỉ sắt táo (Cedar Apple Rust)"
+        if len(fruit_boxes) > 0:
+            default_label = "Apple___Apple_scab"
+            display_name = "Ghẻ táo (Apple Scab)"
+        else:
+            default_label = "Rice___Brownspot"
+            display_name = "Bệnh đốm nâu (Brownspot)"
 
-    confidence = 94.65 if len(valid_contours) > 0 else 98.20
+    confidence = 94.65 if box_count > 0 else 98.20
 
-    if len(valid_contours) == 0:
+    if box_count == 0:
         raw_label = f"{crop_name}___healthy"
         disease_name = f"{crop_name} khỏe mạnh"
         confidence = 97.50
-        box_count = 0
     else:
         raw_label = default_label
         disease_name = display_name
-        box_count = len(valid_contours)
 
-        for i, c in enumerate(valid_contours):
-            x, y, w, h = cv2.boundingRect(c)
-            x1, y1, x2, y2 = x, y, x + w, y + h
-            box_conf = round(float(confidence - i * 1.5), 1)
+    bounding_boxes = []
+    for i, (x, y, w, h, a, b_type) in enumerate(all_lesion_boxes):
+        box_conf = round(float(confidence - i * 1.2), 1)
 
-            cv2.rectangle(annotated, (x1, y1), (x2, y2), (0, 0, 255), 2)
-            label_text = f"Lesion #{i+1} {box_conf}%"
-            (text_w, text_h), _ = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.45, 1)
-            banner_y1 = max(0, y1 - text_h - 6)
-            cv2.rectangle(annotated, (x1, banner_y1), (x1 + text_w + 6, y1), (0, 0, 255), -1)
-            cv2.putText(annotated, label_text, (x1 + 3, y1 - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1, cv2.LINE_AA)
+        # Vết ghẻ trên quả dùng khung màu ĐỎ RỰC (Crimson Red)
+        # Vết bệnh trên lá dùng khung màu CAM ĐẬM (Amber Orange)
+        box_color = (0, 0, 245) if b_type == "fruit" else (0, 140, 255)
+        label_text = f"Vết ghẻ quả #{i+1} {box_conf}%" if b_type == "fruit" else f"Đốm lá #{i+1} {box_conf}%"
 
-            bounding_boxes.append({
-                "x1": x1,
-                "y1": y1,
-                "x2": x2,
-                "y2": y2,
-                "confidence": box_conf,
-                "label": raw_label
-            })
+        cv2.rectangle(annotated, (x, y), (x + w, y + h), box_color, 2)
+        (text_w, text_h), _ = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.40, 1)
+        banner_y1 = max(0, y - text_h - 6)
+        cv2.rectangle(annotated, (x, banner_y1), (x + text_w + 6, y), box_color, -1)
+        cv2.putText(annotated, label_text, (x + 3, y - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
+
+        bounding_boxes.append({
+            "x1": x,
+            "y1": y,
+            "x2": x + w,
+            "y2": y + h,
+            "confidence": box_conf,
+            "label": raw_label,
+            "location": "fruit" if b_type == "fruit" else "leaf"
+        })
 
     annotated_base64 = ndarray_to_base64_data_url(annotated)
 

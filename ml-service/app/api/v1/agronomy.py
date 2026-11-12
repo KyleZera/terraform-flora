@@ -1,3 +1,5 @@
+import os
+import json
 import logging
 from typing import Optional
 import httpx
@@ -11,6 +13,10 @@ from app.schemas.agronomy import (
     PesticideCreateRequest,
     PesticideUpdateRequest,
     PesticideListResponse,
+    PesticideBulkImportRequest,
+    PestMapZoneCreateRequest,
+    PestMapZoneBulkImportRequest,
+    PestMapZoneListResponse,
     LibraryArticleCreateRequest,
     LibraryArticleUpdateRequest,
     LibraryArticleListResponse,
@@ -112,6 +118,188 @@ async def update_pesticide_record(pesticide_id: str, pest: PesticideUpdateReques
 async def delete_pesticide_record(pesticide_id: str):
     safe_db_delete("pesticide_library", pesticide_id)
     return JSONResponse({"status": "ok", "deleted": pesticide_id})
+
+
+@router.post(
+    "/api/pesticides/bulk-import",
+    summary="Import hàng loạt danh mục thuốc BVTV qua API",
+    description="Nhận payload JSON chứa danh sách nhiều loại thuốc cùng lúc để import vào cơ sở dữ liệu."
+)
+async def bulk_import_pesticides(payload: PesticideBulkImportRequest):
+    """Import hàng loạt danh mục thuốc BVTV từ API bên ngoài hoặc file JSON/CSV."""
+    imported = []
+    for item in payload.items:
+        saved = safe_db_insert("pesticide_library", item.model_dump())
+        imported.append(saved)
+    return JSONResponse({
+        "status": "ok",
+        "message": f"Đã import thành công {len(imported)} loại thuốc BVTV vào thư viện.",
+        "total_imported": len(imported),
+        "items": imported
+    })
+
+
+@router.post(
+    "/api/pesticides/seed",
+    summary="Tự động nạp dữ liệu thuốc BVTV chuẩn vào thư viện",
+    description="Nạp danh mục thuốc BVTV chính thức theo chuẩn Cục Bảo vệ Thực vật — Bộ NN&PTNT qua API."
+)
+async def seed_pesticides():
+    """Tự động nạp bộ dữ liệu thuốc BVTV chính thức từ Cục BVTV qua API."""
+    existing = safe_db_select("pesticide_library")
+    existing_names = {str(p.get("name", "")).strip().lower() for p in existing}
+    added = []
+
+    seed_data = []
+    data_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "vietnam_pesticides_official.json")
+    if os.path.exists(data_path):
+        try:
+            with open(data_path, "r", encoding="utf-8") as f:
+                seed_data = json.load(f)
+        except Exception as e:
+            log.warning(f"Failed to read official pesticides json: {e}")
+
+    if not seed_data:
+        seed_data = [
+            {
+                "name": "Beam 75WP",
+                "active_ingredient": "Tricyclazole 750g/kg",
+                "target_crops": "Lúa (Rice)",
+                "target_diseases": "Đặc trị đạo ôn lá, đạo ôn cổ bông",
+                "dosage": "15-20g / bình 16L nước",
+                "isolation_period_days": 14,
+                "manufacturer": "Dow AgroSciences (Corteva)",
+                "description": "Thuốc trừ nấm nội hấp cực mạnh."
+            }
+        ]
+
+    for item in seed_data:
+        name_str = str(item.get("name", "")).strip().lower()
+        if name_str and name_str not in existing_names:
+            saved = safe_db_insert("pesticide_library", item)
+            added.append(saved)
+
+    return JSONResponse({
+        "status": "ok",
+        "message": f"Đã nạp {len(added)} loại thuốc BVTV chính thức từ Cục BVTV vào thư viện (Tổng hiện có: {len(existing) + len(added)}).",
+        "added_count": len(added),
+        "total": len(existing) + len(added)
+    })
+
+
+# ── Pest Map Zones & Outbreaks (Bản đồ số dịch hại) ──────────────────────────
+@router.get(
+    "/api/map/zones",
+    response_model=PestMapZoneListResponse,
+    summary="Truy xuất bản đồ các vùng giám sát sâu bệnh",
+    description="Trả về danh sách tọa độ GPS, mức độ cảnh báo, cây trồng và diện tích nhiễm bệnh theo từng tỉnh/vùng miền."
+)
+async def get_map_zones(
+    region: Optional[str] = None,
+    severity: Optional[str] = None,
+    crop: Optional[str] = None
+):
+    """Lấy danh sách các điểm quan trắc dịch hại trên bản đồ số nông nghiệp."""
+    zones = safe_db_select("pest_map_zones")
+    filtered = zones
+
+    if region and region != "Toàn quốc":
+        r_l = region.lower()
+        filtered = [z for z in filtered if r_l in str(z.get("region", "")).lower() or r_l in str(z.get("province", "")).lower()]
+    if severity and severity != "ALL":
+        s_l = severity.lower()
+        filtered = [z for z in filtered if s_l in str(z.get("severity", "")).lower()]
+    if crop:
+        c_l = crop.lower()
+        filtered = [z for z in filtered if c_l in str(z.get("crop", "")).lower()]
+
+    return JSONResponse({"zones": filtered, "total": len(filtered)})
+
+
+@router.post(
+    "/api/map/zones",
+    summary="Thêm điểm quan trắc dịch hại mới vào bản đồ",
+    description="Nhận tọa độ GPS (lat, lng), tỉnh, loại cây trồng và mức độ rủi ro để đánh dấu trên bản đồ."
+)
+async def create_map_zone(zone: PestMapZoneCreateRequest):
+    saved = safe_db_insert("pest_map_zones", zone.model_dump())
+    return JSONResponse({"status": "ok", "zone": saved})
+
+
+@router.post(
+    "/api/map/zones/bulk-import",
+    summary="Import danh sách các vùng bản đồ dịch hại qua API",
+    description="Nhận danh sách JSON các điểm tọa độ và tình hình dịch tễ để nạp vào hệ thống bản đồ số."
+)
+async def bulk_import_map_zones(payload: PestMapZoneBulkImportRequest):
+    imported = []
+    for item in payload.zones:
+        saved = safe_db_insert("pest_map_zones", item.model_dump())
+        imported.append(saved)
+    return JSONResponse({
+        "status": "ok",
+        "message": f"Đã import thành công {len(imported)} vùng giám sát lên bản đồ số.",
+        "total_imported": len(imported),
+        "zones": imported
+    })
+
+
+@router.post(
+    "/api/map/zones/seed",
+    summary="Tự động nạp dữ liệu bản đồ 21 vùng nông nghiệp trọng điểm Việt Nam",
+    description="Nạp dữ liệu tọa độ GPS và tình hình dịch bệnh của 21 tỉnh/vùng kinh tế nông nghiệp Việt Nam qua API."
+)
+async def seed_map_zones():
+    existing = safe_db_select("pest_map_zones")
+    existing_provinces = {str(z.get("province", "")).strip().lower() for z in existing}
+    added = []
+
+    seed_zones = []
+    data_path = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "data", "vietnam_pest_map_zones.json")
+    if os.path.exists(data_path):
+        try:
+            with open(data_path, "r", encoding="utf-8") as f:
+                seed_zones = json.load(f)
+        except Exception as e:
+            log.warning(f"Failed to read official pest map zones json: {e}")
+
+    if not seed_zones:
+        seed_zones = [
+            {
+                "province": "Đồng Tháp",
+                "region": "Đồng bằng sông Cửu Long",
+                "crop": "Lúa Jasmine 85",
+                "disease": "Đạo ôn cổ bông",
+                "severity": "Trung bình",
+                "lat": 10.4578,
+                "lng": 105.6322,
+                "affected_area_ha": 280.0,
+                "recommended_pesticide": "Beam 75WP (Tricyclazole)",
+                "status": "Đang theo dõi"
+            }
+        ]
+
+    for zone in seed_zones:
+        prov_str = str(zone.get("province", "")).strip().lower()
+        if prov_str and prov_str not in existing_provinces:
+            saved = safe_db_insert("pest_map_zones", zone)
+            added.append(saved)
+
+    return JSONResponse({
+        "status": "ok",
+        "message": f"Đã nạp {len(added)} trạm quan trắc bản đồ dịch bệnh số trên toàn quốc (Tổng hiện có: {len(existing) + len(added)}).",
+        "added_count": len(added),
+        "total": len(existing) + len(added)
+    })
+
+
+@router.delete(
+    "/api/map/zones/{zone_id}",
+    summary="Xóa điểm quan trắc khỏi bản đồ"
+)
+async def delete_map_zone(zone_id: str):
+    safe_db_delete("pest_map_zones", zone_id)
+    return JSONResponse({"status": "ok", "deleted": zone_id})
 
 
 # ── Library Articles ──────────────────────────────────────────────────────────

@@ -143,7 +143,18 @@ def execute_diagnostic_pipeline(
         active_yolo = get_active_yolo_model()
         detection_result: Dict[str, Any] = {}
 
-        if active_yolo is not None:
+        # Kiểm tra xem mô hình YOLO đang dùng là mô hình chuyên sâu bệnh cây (26 lớp PlantDoc)
+        # hay là mô hình nền COCO (80 lớp vật thể chung: apple, person, car...)
+        names_dict = getattr(active_yolo, "names", {}) if active_yolo else {}
+        is_plant_disease_model = bool(
+            active_yolo is not None and (
+                len(names_dict) != 80 or
+                any("___" in str(v) for v in names_dict.values())
+            )
+        )
+
+        if active_yolo is not None and is_plant_disease_model:
+            # Mô hình huấn luyện chuyên sâu bệnh cây: YOLO trực tiếp khoanh vùng các lớp bệnh
             try:
                 results = active_yolo(img_preprocessed, verbose=False)
                 res = results[0]
@@ -192,7 +203,33 @@ def execute_diagnostic_pipeline(
                 log.warning(f"Lỗi khi chạy YOLO26 inference: {e}. Chuyển sang OpenCV Lesion Detector.")
                 detection_result = opencv_detect_lesions(img_preprocessed, crop_name=crop_name_str)
         else:
-            detection_result = opencv_detect_lesions(img_preprocessed, crop_name=crop_name_str)
+            # Mô hình nền COCO (nhận diện vật thể quả/cây) hoặc chế độ Fallback
+            # 1. Trích xuất loại cây trồng từ đối tượng COCO phát hiện được (VD: 'apple' -> 'Táo')
+            detected_crop_from_yolo = crop_name_str
+            if active_yolo is not None:
+                try:
+                    coco_results = active_yolo(img_preprocessed, verbose=False)
+                    if coco_results and coco_results[0].boxes:
+                        for b in coco_results[0].boxes:
+                            cls_id = int(b.cls[0])
+                            c_name = str(names_dict.get(cls_id, "")).lower()
+                            if "apple" in c_name:
+                                detected_crop_from_yolo = "Táo"
+                                break
+                            elif "orange" in c_name or "citrus" in c_name:
+                                detected_crop_from_yolo = "Cam"
+                                break
+                            elif "banana" in c_name:
+                                detected_crop_from_yolo = "Chuối"
+                                break
+                            elif "plant" in c_name:
+                                detected_crop_from_yolo = "Cây trồng"
+                except Exception as e:
+                    log.warning(f"Lỗi khi phân tích COCO: {e}")
+
+            # 2. Khoanh vùng chính xác CÁC VẾT BỆNH TỔN THƯƠNG (đốm ghẻ, hoại tử, quầng úa)
+            # TUYỆT ĐỐI KHÔNG KHOANH TRỌN CẢ QUẢ TÁO!
+            detection_result = opencv_detect_lesions(img_preprocessed, crop_name=detected_crop_from_yolo)
 
         # 4. Tra cứu thông tin bệnh học & Phác đồ điều trị
         if task_id:
@@ -200,6 +237,27 @@ def execute_diagnostic_pipeline(
 
         raw_label_str: str = str(detection_result.get("raw_label", "unknown"))
         disease_info = get_disease_profile_info(raw_label_str)
+
+        # Suy luận tự động loại cây trồng từ nhãn bệnh học AI phát hiện
+        crop_translate = {
+            "Apple": "Táo",
+            "Coffee": "Cà phê",
+            "Corn": "Ngô",
+            "Grape": "Nho",
+            "Peach": "Đào",
+            "Pepper": "Ớt",
+            "Pepper__bell": "Ớt chuông",
+            "Potato": "Khoai tây",
+            "Rice": "Lúa",
+            "Strawberry": "Dâu tây",
+            "Tomato": "Cà chua",
+            "Orange": "Cam"
+        }
+        if "___" in raw_label_str:
+            c_tag = raw_label_str.split("___")[0]
+            crop_name_str = crop_translate.get(c_tag, c_tag)
+        elif raw_label_str.lower() in ["apple", "banana", "orange", "grape"]:
+            crop_name_str = crop_translate.get(raw_label_str.capitalize(), raw_label_str.capitalize())
 
         conf_raw = detection_result.get("confidence", 95.0)
         if isinstance(conf_raw, (int, float)):
@@ -241,7 +299,7 @@ def execute_diagnostic_pipeline(
             "confidence": confidence_val,
             "box_count": box_count_val,
             "bounding_boxes": detection_result.get("bounding_boxes", []),
-            "annotated_image": annotated_preview,
+            "annotated_image": annotated_img_full,
             "severity": disease_info.get("severity", "Trung bình"),
             "pathogen": disease_info.get("pathogen", ""),
             "risk_level": "high" if "nặng" in disease_info.get("severity", "").lower() else "warn",

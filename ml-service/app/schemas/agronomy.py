@@ -54,6 +54,37 @@ class PesticideListResponse(BaseModel):
     total: int = Field(..., examples=[45])
 
 
+class PesticideBulkImportRequest(BaseModel):
+    """Schema import danh sách nhiều thuốc BVTV cùng lúc qua API."""
+    items: List[PesticideCreateRequest] = Field(..., description="Danh sách các loại thuốc cần import")
+
+
+# ── Pest Map Zones & Outbreaks ────────────────────────────────────────────────
+class PestMapZoneCreateRequest(BaseModel):
+    """Schema tạo vùng giám sát dịch bệnh trên bản đồ số nông nghiệp."""
+    province: str = Field(..., description="Tên tỉnh / thành phố", examples=["Đồng Tháp"])
+    region: str = Field("Đồng bằng sông Cửu Long", description="Vùng kinh tế / nông nghiệp", examples=["Đồng bằng sông Cửu Long"])
+    crop: str = Field(..., description="Cây trồng chủ lực", examples=["Lúa Jasmine 85"])
+    disease: str = Field(..., description="Dịch bệnh đang theo dõi", examples=["Đạo ôn cổ bông"])
+    severity: str = Field("Trung bình", description="Mức độ nguy cơ: Thấp, Trung bình, Cao, Cảnh báo", examples=["Cao"])
+    lat: float = Field(..., description="Vĩ độ (Latitude)", examples=[10.4578])
+    lng: float = Field(..., description="Kinh độ (Longitude)", examples=[105.6322])
+    affected_area_ha: Optional[float] = Field(0.0, description="Diện tích nhiễm (ha)", examples=[280.0])
+    recommended_pesticide: Optional[str] = Field(None, description="Thuốc BVTV khuyến cáo", examples=["Beam 75WP (Tricyclazole)"])
+    status: Optional[str] = Field("Đang theo dõi", description="Trạng thái kiểm soát", examples=["Đang theo dõi"])
+
+
+class PestMapZoneBulkImportRequest(BaseModel):
+    """Schema import danh sách các vùng bản đồ dịch hại qua API."""
+    zones: List[PestMapZoneCreateRequest] = Field(..., description="Danh sách các điểm tọa độ vùng giám sát")
+
+
+class PestMapZoneListResponse(BaseModel):
+    """Danh sách các vùng giám sát dịch hại trên bản đồ số."""
+    zones: List[Dict[str, Any]] = Field(default_factory=list)
+    total: int = Field(..., examples=[7])
+
+
 # ── Library Articles ──────────────────────────────────────────────────────────
 class LibraryArticleCreateRequest(BaseModel):
     """Schema đăng bài viết kỹ thuật & cẩm nang nông nghiệp mới."""

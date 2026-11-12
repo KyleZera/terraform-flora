@@ -247,7 +247,7 @@ async def update_user_profile(payload: UserProfileUpdateRequest, current_user: O
     """Cập nhật thông tin hồ sơ người dùng: display_name, pronouns, bio, avatar."""
     email = str(payload.email or "").strip().lower()
     if not email and current_user:
-        email = current_user.get("email", "").strip().lower()
+        email = str(current_user.get("email", "")).strip().lower()
 
     display_name = str(payload.display_name or "").strip()
     pronouns = str(payload.pronouns or "").strip()

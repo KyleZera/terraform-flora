@@ -1,7 +1,7 @@
 import json
 import logging
 from pathlib import Path
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 import httpx
 try:
     from app.core.config import BASE_DIR, GEMINI_API_KEY, GEMINI_MODEL  # pyrefly: ignore[missing-import] # type: ignore
@@ -108,89 +108,181 @@ def find_matching_intent(query: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-async def generate_gemini_chat_reply(message: str, context: str = "Cây trồng nông nghiệp Việt Nam", mode: str = "summary") -> Dict[str, Any]:
-    matched_intent = find_matching_intent(message)
+async def generate_gemini_chat_reply(
+    message: str,
+    context: str = "Cây trồng nông nghiệp",
+    mode: str = "summary",
+    lang: str = "vi",
+    history: Optional[List[Dict[str, Any]]] = None
+) -> Dict[str, Any]:
+    """
+    Hội thoại trực tiếp song ngữ (Tiếng Việt & English) với AgriTech AI Advisor (Multi-turn LLM reasoning).
+    - Duy trì lịch sử đối thoại nhiều lượt (User / Model).
+    - Persona chuẩn Cố vấn Nông nghiệp AgriTech AI Advisor, không nhắc tên mô hình nền tảng.
+    - Grounding với 26 bệnh PlantDoc và danh mục hoạt chất bảo vệ thực vật.
+    - Tự động nhận diện và phản hồi lưu loát theo ngôn ngữ của người dùng (VI hoặc EN).
+    - Fallback mượt mà sang Intent Engine & Local KB khi mất mạng.
+    """
     matched = find_matching_disease_in_kb(f"{context} {message}")
 
-    if matched_intent and not matched:
-        return {
-            "status": "ok",
-            "reply": matched_intent.get("response", ""),
-            "quick_replies": matched_intent.get("quick_replies", []),
-            "provider": "AgroPro Intent Engine",
-            "intent": matched_intent.get("intent_key")
-        }
+    is_en = (lang == "en") or any(
+        w in message.lower().split() for w in ["hi", "hello", "what", "how", "why", "when", "where", "can", "is", "are", "tell", "explain", "pesticide", "disease", "treatment", "rice", "tomato", "fertilizer", "leaf"]
+    )
 
     system_prompt = (
-        f"Bạn là AgroPro — Cố vấn AI nông nghiệp thông minh của nền tảng AgriTech. "
-        f"Ngữ cảnh hiện tại: {context}. "
-        f"Hãy trả lời bằng tiếng Việt chuyên nghiệp, thực tế và dễ áp dụng cho nhà nông. "
+        "You are AgriTech AI Advisor — an intelligent, expert, and empathetic Agricultural & Crop Protection Consultant of the AgriTech OS ecosystem.\n"
+        "- Official Persona: Always identify yourself as 'AgriTech AI Advisor'. Strictly NEVER mention any underlying AI foundation model names such as Gemini, Google, OpenAI, or LLMs in your response.\n"
+        "- Multilingual Capability: You are fully bilingual (English & Vietnamese). Automatically respond in the user's language:\n"
+        "  * If the user communicates in English (or lang is 'en'), respond in articulate, professional, practical, and natural English.\n"
+        "  * If the user communicates in Vietnamese (or lang is 'vi'), respond in warm, practical, and helpful Vietnamese ('bà con nông dân', 'nhà nông').\n"
+        "  * If the user switches languages mid-conversation, seamlessly adapt to their current language.\n"
+        f"- Cultivation Context: {context}.\n"
+        "- Scope of Expertise: Crop management (rice, tomatoes, coffee, durian, pepper, fruit trees, greenhouse vegetables), plant pathology (fungal, bacterial, viral diseases), pest outbreaks, balanced fertilization (NPK, micronutrients, bio-organic compost), soil conditioning, smart irrigation, and agricultural weather.\n"
+        "- Response Style: Clean, beautiful Markdown with **bold** for key concepts and active chemical ingredients, bullet points for lists, and numbered steps for chronological procedures.\n"
+        "- Pesticide Safety: When recommending crop protection solutions, always reinforce the 4 Rights principles (Right product, Right dosage, Right timing, Right method) and emphasize adherence to the Pre-Harvest Interval (PHI) for consumer safety."
     )
 
     if matched:
         system_prompt += (
-            f"\n[DỮ LIỆU TRI THỨC AGROPRO KNOWLEDGE BASE]: "
-            f"Bệnh: {matched.get('disease_name')}, Cây: {matched.get('crop_name')}, "
-            f"Tác nhân: {matched.get('pathogen')} ({matched.get('pathogen_type')}), "
-            f"Mức độ: {matched.get('severity')}. "
-            f"Thuốc khuyến cáo: {', '.join(matched.get('treatment', {}).get('chemical', []))}. "
-            f"Cách ly (PHI): {matched.get('treatment', {}).get('phi_days', '7-14 ngày')}. "
-            f"Lưu ý canh tác: {', '.join(matched.get('prevention', []))}."
+            f"\n\n[AGRONOMIC REFERENCE DATA FOR DETECTED DISEASE]:\n"
+            f"- Disease: {matched.get('disease_name')} on {matched.get('crop_name')}\n"
+            f"- Pathogen: {matched.get('pathogen')} ({matched.get('pathogen_type')}) - Severity: {matched.get('severity')}\n"
+            f"- Symptoms: {'; '.join(matched.get('symptoms', []))}\n"
+            f"- Recommended Active Ingredients: {', '.join(matched.get('treatment', {}).get('chemical', []))}\n"
+            f"- Pre-Harvest Interval (PHI): {matched.get('treatment', {}).get('phi_days', '7-14 days')}\n"
+            f"- Prevention & Cultural Practices: {', '.join(matched.get('prevention', []))}\n"
+            "Naturally interpret and synthesize this knowledge into your response in the requested language."
         )
 
     if mode == "checklist":
-        system_prompt += "\nĐịnh dạng câu trả lời dạng [ ] Checklist các việc cần làm ngắn gọn."
+        system_prompt += "\n\nFormat the response as a concise [ ] Checklist."
     elif mode == "step_by_step":
-        system_prompt += "\nĐịnh dạng câu trả lời rõ ràng theo từng Bước 1, Bước 2, Bước 3..."
+        system_prompt += "\n\nFormat the response clearly into Step 1, Step 2, Step 3..."
     elif mode == "mistakes":
-        system_prompt += "\nChỉ rõ các sai lầm phổ biến bà con hay mắc phải và cách khắc phục."
-    else:
-        system_prompt += "\nTóm tắt súc tích, gạch đầu dòng các ý trọng tâm nhất."
+        system_prompt += "\n\nHighlight common farmer mistakes and actionable corrective measures."
 
+    quick_replies = [
+        "Dosage and dilution guide",
+        "Pre-Harvest Interval (PHI) safety",
+        "Biological and IPM prevention"
+    ] if is_en else [
+        "Tư vấn liều lượng pha thuốc",
+        "Thời gian cách ly an toàn (PHI)",
+        "Biện pháp phòng ngừa sinh học"
+    ]
+
+    # Xây dựng danh sách contents hội thoại nhiều lượt cho AI API
+    contents: List[Dict[str, Any]] = []
+    if history:
+        for turn in history[-10:]:
+            r = turn.get("role", "user")
+            t = turn.get("text") or turn.get("content") or ""
+            if not t:
+                continue
+            gemini_role = "user" if r in ("user", "human") else "model"
+            if contents and contents[-1]["role"] == gemini_role:
+                contents[-1]["parts"][0]["text"] += f"\n{t}"
+            else:
+                contents.append({"role": gemini_role, "parts": [{"text": t}]})
+
+    # Đảm bảo lượt gửi cuối cùng là tin nhắn mới của người dùng
+    if not contents or contents[-1]["role"] != "user" or contents[-1]["parts"][0]["text"] != message:
+        if contents and contents[-1]["role"] == "user":
+            ack_text = "I understand, please go ahead." if is_en else "Tôi hiểu rồi, bạn hãy tiếp tục."
+            contents.append({"role": "model", "parts": [{"text": ack_text}]})
+        contents.append({"role": "user", "parts": [{"text": message}]})
+
+    # 1. ƯU TIÊN GỌI AI API
     if GEMINI_API_KEY and "your-" not in GEMINI_API_KEY:
         try:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
             body_req = {
-                "contents": [
-                    {"role": "user", "parts": [{"text": f"{system_prompt}\n\nYêu cầu đặc biệt: Trả lời thật ngắn gọn, súc tích (dưới 150 từ), tập trung vào giải pháp và liều lượng.\n\nCâu hỏi: {message}"}]}
-                ],
+                "system_instruction": {
+                    "parts": [{"text": system_prompt}]
+                },
+                "contents": contents,
                 "generationConfig": {
-                    "temperature": 0.3,
-                    "maxOutputTokens": 350,
-                    "topP": 0.8
+                    "temperature": 0.7,
+                    "maxOutputTokens": 800,
+                    "topP": 0.95
                 }
             }
-            async with httpx.AsyncClient(timeout=10.0) as client:
+            async with httpx.AsyncClient(timeout=15.0) as client:
                 res = await client.post(url, json=body_req)
                 if res.status_code == 200:
                     resp_json = res.json()
-                    ans = resp_json["candidates"][0]["content"]["parts"][0]["text"]
-                    return {"status": "ok", "reply": ans, "provider": f"Google Gemini ({GEMINI_MODEL})"}
+                    candidates = resp_json.get("candidates", [])
+                    if candidates and "content" in candidates[0] and "parts" in candidates[0]["content"]:
+                        ans = candidates[0]["content"]["parts"][0]["text"]
+                        return {
+                            "status": "ok",
+                            "reply": ans,
+                            "source": "AgriTech AI Core",
+                            "provider": "AgriTech AI Advisor",
+                            "crop": matched.get("crop_name") if matched else None,
+                            "quick_replies": quick_replies
+                        }
+                else:
+                    log.warning(f"AI API returned status {res.status_code}: {res.text}")
         except Exception as e:
-            log.warning(f"Gemini API request failed: {e}")
+            log.warning(f"AI API request failed: {e}")
 
-    # Fallback phản hồi chuyên gia địa phương
+    # 2. FALLBACK NGOẠI TUYẾN KHI MẤT KẾT NỐI MẠNG
+    matched_intent = find_matching_intent(message)
+    if matched_intent and not matched:
+        intent_resp = matched_intent.get("response", "").replace("AgroPro", "AgriTech AI Advisor")
+        return {
+            "status": "ok",
+            "reply": intent_resp,
+            "quick_replies": quick_replies,
+            "source": "AgriTech Intent Engine (Offline)",
+            "provider": "AgriTech AI Advisor",
+            "intent": matched_intent.get("intent_key")
+        }
+
     if matched:
-        reply_lines = [
-            f"🌱 **{matched.get('disease_name')}** trên cây **{matched.get('crop_name')}**",
-            f"• **Tác nhân:** {matched.get('pathogen')} ({matched.get('pathogen_type')})",
-            f"• **Mức độ nguy hại:** {matched.get('severity')}",
-            f"• **Biểu hiện:** {'; '.join(matched.get('symptoms', []))}",
-            f"• **Thuốc BVTV khuyến nghị:** {', '.join(matched.get('treatment', {}).get('chemical', []))}",
-            f"• **Thời gian cách ly an toàn (PHI):** {matched.get('treatment', {}).get('phi_days', '7-14 ngày')}",
-            f"• **Biện pháp phòng ngừa:** {'; '.join(matched.get('prevention', []))}"
-        ]
+        if is_en:
+            reply_lines = [
+                f"🌱 **{matched.get('disease_name')}** on **{matched.get('crop_name')}**",
+                f"• **Pathogen:** {matched.get('pathogen')} ({matched.get('pathogen_type')})",
+                f"• **Severity Level:** {matched.get('severity')}",
+                f"• **Key Symptoms:** {'; '.join(matched.get('symptoms', []))}",
+                f"• **Recommended Fungicides/Chemicals:** {', '.join(matched.get('treatment', {}).get('chemical', []))}",
+                f"• **Pre-Harvest Interval (PHI):** {matched.get('treatment', {}).get('phi_days', '7-14 days')}",
+                f"• **Cultural & Preventive Measures:** {'; '.join(matched.get('prevention', []))}"
+            ]
+        else:
+            reply_lines = [
+                f"🌱 **{matched.get('disease_name')}** trên cây **{matched.get('crop_name')}**",
+                f"• **Tác nhân:** {matched.get('pathogen')} ({matched.get('pathogen_type')})",
+                f"• **Mức độ nguy hại:** {matched.get('severity')}",
+                f"• **Biểu hiện:** {'; '.join(matched.get('symptoms', []))}",
+                f"• **Thuốc BVTV khuyến nghị:** {', '.join(matched.get('treatment', {}).get('chemical', []))}",
+                f"• **Thời gian cách ly an toàn (PHI):** {matched.get('treatment', {}).get('phi_days', '7-14 ngày')}",
+                f"• **Biện pháp phòng ngừa:** {'; '.join(matched.get('prevention', []))}"
+            ]
         return {
             "status": "ok",
             "reply": "\n".join(reply_lines),
-            "provider": "AgroPro Local Knowledge Base",
-            "quick_replies": ["Cách phun thuốc 4 đúng", "Thời điểm phun hiệu quả", "Biện pháp sinh học thay thế"]
+            "source": "AgriTech Knowledge Base (Offline)",
+            "provider": "AgriTech AI Advisor",
+            "quick_replies": quick_replies
+        }
+
+    if is_en:
+        return {
+            "status": "ok",
+            "reply": f"Hello! I am AgriTech AI Advisor. The system is currently in offline fallback mode. Regarding your question '{message}', I recommend inspecting both upper and lower leaf surfaces for spots or mold, and you can upload a leaf photo to our 'Vision Scanner' for instant automated diagnosis.",
+            "source": "AgriTech Fallback Engine",
+            "provider": "AgriTech AI Advisor",
+            "quick_replies": quick_replies
         }
 
     return {
         "status": "ok",
-        "reply": f"Chào bạn! Tôi là AgroPro AI. Về câu hỏi '{message}', tôi khuyến nghị bạn nên kiểm tra kỹ mặt trước và mặt sau lá cây. Bạn có thể sử dụng tính năng 'Chẩn Đoán Bệnh AI' để tải ảnh hoặc video lá lên phân tích chính xác mầm bệnh.",
-        "provider": "AgroPro Fallback Engine",
-        "quick_replies": ["Chụp ảnh chẩn đoán bệnh", "Nguyên tắc 4 đúng khi dùng thuốc", "Lịch chăm sóc lúa và cà chua"]
+        "reply": f"Chào bạn! Tôi là AgriTech AI Advisor. Hiện tại hệ thống đang chạy ở chế độ ngoại tuyến. Về câu hỏi '{message}', tôi khuyến nghị bạn nên kiểm tra kỹ triệu chứng trên lá và có thể sử dụng chức năng 'Vision Scanner' để AI quét tự động mầm bệnh nhé!",
+        "source": "AgriTech Fallback Engine",
+        "provider": "AgriTech AI Advisor",
+        "quick_replies": quick_replies
     }
 

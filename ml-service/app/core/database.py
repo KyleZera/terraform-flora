@@ -32,6 +32,24 @@ CLEAN_TABLES = [
 ]
 
 # ── In-Memory Fallback Stores (Đảm bảo chạy offline không bao giờ bị sập) ─────────
+def _load_initial_json(filename: str) -> List[Dict[str, Any]]:
+    try:
+        from pathlib import Path
+        data_file = Path(__file__).resolve().parent.parent / "data" / filename
+        if data_file.exists():
+            with open(data_file, "r", encoding="utf-8") as f:
+                content = json.load(f)
+                if isinstance(content, list):
+                    prefix = filename.split(".")[0]
+                    for idx, item in enumerate(content):
+                        if isinstance(item, dict) and not item.get("id"):
+                            item["id"] = f"{prefix}-{idx+1}"
+                    return content
+    except Exception as e:
+        log.warning(f"Could not load initial data from {filename}: {e}")
+    return []
+
+
 IN_MEMORY_STORES: Dict[str, List[Dict[str, Any]]] = {
     "profiles": [
         {
@@ -80,12 +98,81 @@ IN_MEMORY_STORES: Dict[str, List[Dict[str, Any]]] = {
         }
     ],
     "crops": [],
-    "diagnoses": [],
+    "diagnoses": [
+        {
+            "id": "diag-demo-01",
+            "user_id": "usr-default",
+            "crop_name": "Táo",
+            "raw_label": "Apple___Apple_scab",
+            "disease_name": "Ghẻ táo (Apple Scab)",
+            "confidence": 83.64,
+            "box_count": 3,
+            "bounding_boxes": [
+                {"box": [112, 134, 198, 220], "confidence": 0.88, "label": "Ghẻ táo (Apple Scab)"},
+                {"box": [245, 178, 310, 248], "confidence": 0.82, "label": "Ghẻ táo (Apple Scab)"}
+            ],
+            "annotated_image": "",
+            "severity": "Cao",
+            "pathogen": "Nấm Venturia inaequalis",
+            "risk_level": "high",
+            "spread_speed": "Nhanh",
+            "symptoms": "Vết đốm hình tròn màu xanh oliu sẫm hoặc đen xám trên bề mặt lá và quả.",
+            "treatment": "Phun Score 250EC liều 0.3 - 0.5 ml/L nước khi phát hiện vết ghẻ non đầu tiên.\nLuân phiên Mancozeb 80WP (2g/L) hoặc Daconil 75WP (1.5g/L) để phòng ngừa nấm kháng thuốc.",
+            "recommendation": "Áp dụng phác đồ phòng trừ theo nguyên tắc 4 đúng.",
+            "prevention": "Thu gom lá rụng tiêu hủy vào mùa thu đông, tỉa cành tạo tán thông thoáng, tránh tưới phun mưa lên tán lá vào buổi chiều tối.",
+            "pesticide_type": "THUỐC TRỪ NẤM",
+            "treatment_checklist": [
+                "Cắt tỉa cành nhiễm bệnh",
+                "Phun Score 250EC vào sáng sớm",
+                "Luân phiên Mancozeb 80WP sau 7 ngày"
+            ],
+            "confidence_breakdown": {
+                "texture": 82.0,
+                "color": 82.8,
+                "morphology": 79.5
+            },
+            "created_at": "2026-11-12T17:48:00.000Z"
+        },
+        {
+            "id": "diag-demo-02",
+            "user_id": "usr-default",
+            "crop_name": "Lúa",
+            "raw_label": "Rice___Leaf_Blast",
+            "disease_name": "Đạo ôn lá lúa (Rice Blast)",
+            "confidence": 91.2,
+            "box_count": 2,
+            "bounding_boxes": [
+                {"box": [80, 95, 175, 180], "confidence": 0.93, "label": "Đạo ôn lá"}
+            ],
+            "annotated_image": "",
+            "severity": "Báo động đỏ",
+            "pathogen": "Nấm Magnaporthe oryzae",
+            "risk_level": "high",
+            "spread_speed": "Rất nhanh",
+            "symptoms": "Vết bệnh hình thoi, tâm xám trắng, mép viền nâu đậm.",
+            "treatment": "Phun Beam 75WP liều 20g/bình 16L ngay khi xuất hiện chấm kim đạo ôn.",
+            "recommendation": "Dừng bón phân đạm, rút nước thông thoáng.",
+            "prevention": "Sử dụng giống kháng, bón cân đối NPK có bổ sung Silic và Kali.",
+            "pesticide_type": "THUỐC TRỪ NẤM",
+            "treatment_checklist": [
+                "Ngắt nước ruộng nhiễm bệnh",
+                "Dừng bón đạm hoàn toàn",
+                "Phun Beam 75WP đẫm mặt lá"
+            ],
+            "confidence_breakdown": {
+                "texture": 89.4,
+                "color": 90.3,
+                "morphology": 86.6
+            },
+            "created_at": "2026-11-12T16:30:00.000Z"
+        }
+    ],
     "disease_assistant_profiles": [],
     "growth_cycles": [],
     "growth_tasks": [],
     "growth_photos": [],
-    "pesticide_library": [],
+    "pesticide_library": _load_initial_json("vietnam_pesticides_official.json"),
+    "pest_map_zones": _load_initial_json("vietnam_pest_map_zones.json"),
     "library_articles": []
 }
 
@@ -186,12 +273,15 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
     for item in mem_data:
         iid = str(item.get("id")) if item.get("id") else None
         iemail = str(item.get("email", "")).lower()
-        if iid and iid not in seen_ids:
-            seen_ids.add(iid)
-            merged = dict(item)
-            if iemail and iemail in prof_cache:
-                merged.update({k: v for k, v in prof_cache[iemail].items() if v is not None and v != ""})
-            combined.append(merged)
+        if iid:
+            if iid not in seen_ids:
+                seen_ids.add(iid)
+                merged = dict(item)
+                if iemail and iemail in prof_cache:
+                    merged.update({k: v for k, v in prof_cache[iemail].items() if v is not None and v != ""})
+                combined.append(merged)
+        else:
+            combined.append(dict(item))
 
     return combined[:limit]
 
