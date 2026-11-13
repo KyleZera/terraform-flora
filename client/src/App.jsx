@@ -5100,6 +5100,9 @@ export default function App() {
             if (k === 'admin' && (user.email || '').trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
               return null;
             }
+            if (k === 'profile') {
+              return null;
+            }
             return (
               <button
                 key={k}
