@@ -188,6 +188,73 @@ def ndarray_to_base64_data_url(img_bgr: np.ndarray) -> str:
     return f"data:image/jpeg;base64,{b64_str}"
 
 
+def compute_clinical_lesion_staging(lesion_percentage: float, box_count: int = 0) -> Dict[str, Any]:
+    """
+    Phân cấp lâm sàng mức độ tổn thương mô lá theo chuẩn bảo vệ thực vật (FAO & BVTV Việt Nam).
+    4 Cấp độ lâm sàng:
+      - Cấp 0 (Khỏe mạnh): 0%
+      - Cấp 1 (Chớm nhiễm): < 5%
+      - Cấp 2 (Phát triển): 5% - 15%
+      - Cấp 3 (Bùng phát): 15% - 30%
+      - Cấp 4 (Nguy kịch): > 30%
+    """
+    if box_count == 0 or lesion_percentage <= 0.0:
+        return {
+            "stage_code": 0,
+            "stage_name": "Cấp 0: Khỏe mạnh",
+            "severity_level": "Khỏe mạnh",
+            "lesion_percentage": 0.0,
+            "color": "#10b981",
+            "badge_class": "success",
+            "risk_status": "An toàn",
+            "action_guidance": "Cây không có dấu hiệu bệnh, duy trì chế độ chăm sóc và quan trắc định kỳ."
+        }
+    elif lesion_percentage < 5.0:
+        return {
+            "stage_code": 1,
+            "stage_name": "Cấp 1: Chớm nhiễm (Nhẹ < 5%)",
+            "severity_level": "Nhẹ",
+            "lesion_percentage": round(lesion_percentage, 1),
+            "color": "#34d399",
+            "badge_class": "info",
+            "risk_status": "Khởi phát",
+            "action_guidance": "Giai đoạn đốm chấm kim/vết bệnh khởi phát. Tỉa cành tạo độ thông thoáng, ưu tiên phun chế phẩm sinh học phòng ngừa, chưa cần lạm dụng thuốc hóa học liều cao."
+        }
+    elif lesion_percentage < 15.0:
+        return {
+            "stage_code": 2,
+            "stage_name": "Cấp 2: Phát triển (Vừa 5% - 15%)",
+            "severity_level": "Trung bình",
+            "lesion_percentage": round(lesion_percentage, 1),
+            "color": "#f59e0b",
+            "badge_class": "warning",
+            "risk_status": "Cảnh báo",
+            "action_guidance": "Vết bệnh bắt đầu mở rộng và liên kết thành mảng. Phun thuốc đặc trị liều tiêu chuẩn, cách ly khu vực nhiễm bệnh, ngưng bón thừa đạm (Urê) để hạn chế nấm phát tán."
+        }
+    elif lesion_percentage < 30.0:
+        return {
+            "stage_code": 3,
+            "stage_name": "Cấp 3: Bùng phát dịch (Nặng 15% - 30%)",
+            "severity_level": "Nặng",
+            "lesion_percentage": round(lesion_percentage, 1),
+            "color": "#f97316",
+            "badge_class": "warn",
+            "risk_status": "Nguy cơ cao",
+            "action_guidance": "Mô lá bị hoại tử diện rộng, giảm mạnh khả năng quang hợp và đậu quả. Phun thuốc đặc trị lưu dẫn mạnh 2 lần (cách nhau 5-7 ngày), tiêu hủy lá bệnh rơi rụng dưới gốc."
+        }
+    else:
+        return {
+            "stage_code": 4,
+            "stage_name": "Cấp 4: Nguy kịch (Rất nặng > 30%)",
+            "severity_level": "Nguy kịch",
+            "lesion_percentage": round(lesion_percentage, 1),
+            "color": "#ef4444",
+            "badge_class": "danger",
+            "risk_status": "Báo động đỏ",
+            "action_guidance": "Nguy cơ rụng lá hàng loạt hoặc mất trắng năng suất. Khẩn cấp cắt bỏ tiêu hủy cành bệnh nặng, phun sát khuẩn toàn bộ vườn và bổ sung phân bón lá tăng sức chống chịu."
+        }
+
+
 def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str, Any]:
     """
     Phân tích quang phổ màu HSV và khoanh vùng các vết bệnh tổn thương (Dual-Domain Lesion Segmentation).
@@ -333,13 +400,40 @@ def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str,
 
     annotated_base64 = ndarray_to_base64_data_url(annotated)
 
+    # ── 4. ĐỊNH LƯỢNG DIỆN TÍCH TỔN THƯƠNG & PHÂN CẤP LÂM SÀNG (FAO & BVTV VIỆT NAM) ──
+    total_lesion_pixels = sum(b[4] for b in all_lesion_boxes)
+
+    # Nhận diện vùng mô thực vật xanh (lá) hoặc vỏ quả
+    mask_green = cv2.inRange(hsv, np.array([25, 25, 20]), np.array([95, 255, 255]))
+    mask_plant_tissue = cv2.bitwise_or(
+        fruit_filled if len(fruit_boxes) > 0 else np.zeros((H, W), dtype=np.uint8),
+        cv2.bitwise_or(mask_green, leaf_lesions_raw)
+    )
+    plant_tissue_pixels = cv2.countNonZero(mask_plant_tissue)
+    if plant_tissue_pixels < int(total_area * 0.05):
+        plant_tissue_pixels = int(total_area * 0.65)
+
+    if box_count == 0:
+        lesion_percentage = 0.0
+    else:
+        raw_pct = (total_lesion_pixels / max(1, plant_tissue_pixels)) * 100.0
+        if raw_pct < 1.0:
+            raw_pct = max(1.5, float(box_count) * 1.8)
+        lesion_percentage = round(min(88.0, raw_pct), 1)
+
+    lesion_staging = compute_clinical_lesion_staging(lesion_percentage, box_count)
+
     return {
         "annotated_image": annotated_base64,
         "bounding_boxes": bounding_boxes,
         "box_count": box_count,
         "confidence": confidence,
         "disease_name": disease_name,
-        "raw_label": raw_label
+        "raw_label": raw_label,
+        "lesion_percentage": lesion_percentage,
+        "lesion_staging": lesion_staging,
+        "stage_code": lesion_staging.get("stage_code", 1),
+        "severity_stage": lesion_staging.get("stage_name", "Cấp 1: Chớm nhiễm")
     }
 
 

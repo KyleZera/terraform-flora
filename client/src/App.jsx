@@ -3,6 +3,7 @@ import './App.css';
 import localDiseasesData from './diseases.json';
 import ClinicalReportModal from './components/ClinicalReportModal';
 import DigitalPestMap from './components/DigitalPestMap';
+import PesticideDosingModal from './components/PesticideDosingModal';
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 const MASTER_ADMIN_EMAIL = "thanhdt.243@gmail.com";
@@ -402,7 +403,6 @@ export default function App() {
       return prev;
     });
   };
-  const [navDropdownOpen, setNavDropdownOpen] = useState(false);
   const [apiOnline, setApiOnline] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -581,6 +581,8 @@ export default function App() {
   const [activeTask, setActiveTask] = useState(null);
   const [scanResult, setScanResult] = useState(null);
   const [clinicalModalOpen, setClinicalModalOpen] = useState(false);
+  const [dosingModalOpen, setDosingModalOpen] = useState(false);
+  const [dosingModalData, setDosingModalData] = useState(null);
   const fileInputRef = useRef(null);
 
   // ── Diagnosis History States ───────────────────────────────────────────────
@@ -766,7 +768,6 @@ export default function App() {
 
   const navigate = (tabKey) => {
     setCurrentPage(tabKey);
-    setNavDropdownOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -1056,6 +1057,11 @@ export default function App() {
       box_count: item.box_count || (item.bounding_boxes ? item.bounding_boxes.length : 1),
       bounding_boxes: item.bounding_boxes || [],
       annotated_image: item.annotated_image || '',
+      lesion_percentage: item.lesion_percentage,
+      lesion_staging: item.lesion_staging,
+      stage_code: item.stage_code,
+      severity_stage: item.severity_stage,
+      action_guidance: item.action_guidance,
       disease_info: {
         disease_name: item.disease_name || 'Bệnh lá cây trồng',
         severity: item.severity || 'Trung bình',
@@ -1847,12 +1853,13 @@ export default function App() {
     setActiveTask(null);
   };
 
-  // ── Chatbot Send Message (Multi-turn Gemini) ──────────────────────────────
-  const handleSendChat = async (e) => {
-    e.preventDefault();
-    if (!chatInput.trim() || isChatLoading) return;
-    const userText = chatInput.trim();
-    setChatInput('');
+  // ── Chatbot Send Message (Multi-turn Gemini & Agronomy KB) ────────────────
+  const handleSendChatMessage = async (customText = null, customContext = null) => {
+    const userText = (customText !== null ? customText : chatInput).trim();
+    if (!userText || isChatLoading) return;
+    if (customText === null) {
+      setChatInput('');
+    }
 
     const now = new Date();
     const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
@@ -1870,8 +1877,8 @@ export default function App() {
     setChatMessages((prev) => [...prev, userMsg]);
     setIsChatLoading(true);
 
-    // Đảm bảo hiển thị hiệu ứng 3 chấm nhảy soạn câu trả lời tối thiểu 1.4 giây
-    const minTypingDelay = new Promise((resolve) => setTimeout(resolve, 1400));
+    // Đảm bảo hiển thị hiệu ứng 3 chấm nhảy soạn câu trả lời tối thiểu 1.2 giây
+    const minTypingDelay = new Promise((resolve) => setTimeout(resolve, 1200));
 
     try {
       const [res] = await Promise.all([
@@ -1880,7 +1887,7 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: userText,
-            context: lang === 'en' ? "Tropical & High-tech Agriculture" : "Cây trồng nông nghiệp Việt Nam",
+            context: customContext || (lang === 'en' ? "Tropical & High-tech Agriculture" : "Cây trồng nông nghiệp Việt Nam"),
             mode: "summary",
             lang: lang || 'vi',
             history: historyPayload
@@ -1911,7 +1918,9 @@ export default function App() {
     const lower = userText.toLowerCase();
     if (lang === 'en') {
       reply = "Based on agronomic pathology and cultivation protocols:\n";
-      if (lower.includes("rice") || lower.includes("blast") || lower.includes("brown spot") || lower.includes("lúa") || lower.includes("đốm nâu")) {
+      if (lower.includes("apple") || lower.includes("scab") || lower.includes("ghẻ") || lower.includes("táo")) {
+        reply += "1. Apple Scab (Venturia inaequalis) protocol:\n• Sanitation: Rake and destroy fallen leaves and infected fruit to eliminate the overwintering fungal ascospore reservoir.\n• Chemical control: Alternate systemic Difenoconazole (Score 250EC at 0.3-0.5 ml/L) or Azoxystrobin (Amistar Top 325SC at 0.5 ml/L) with contact protectant Mancozeb (Dithane M-45 80WP at 2g/L) or Chlorothalonil (Daconil 75WP).\n• Spray timing: Apply at initial symptom detection, early morning or late afternoon, repeating every 7-10 days in humid conditions.";
+      } else if (lower.includes("rice") || lower.includes("blast") || lower.includes("brown spot") || lower.includes("lúa") || lower.includes("đốm nâu")) {
         reply += "1. Rice blast or brown spot symptoms: Immediately stop nitrogen (Urea) fertilization and maintain paddy water depth at 3-5cm.\n2. Alternate systemic fungicides such as Tricyclazole (Beam 75WP) or Azoxystrobin (Amistar Top 325SC).\n3. Supplement Potassium and Silicon-rich foliar fertilizers to reinforce leaf epidermal cell walls.";
       } else if (lower.includes("tomato") || lower.includes("curl") || lower.includes("leaf") || lower.includes("cà chua") || lower.includes("xoăn")) {
         reply += "1. Early/late blight on tomato: Spray copper-based fungicides or Mancozeb (Antracol 70WP, Ridomil Gold).\n2. If leaf curl is caused by whiteflies transmitting virus: Apply Thiamethoxam (Actara 25WG) to eliminate vector insects and rogue heavily infected plants.";
@@ -1921,8 +1930,10 @@ export default function App() {
         reply += "1. Inspect both upper and lower leaf surfaces for necrotic lesions, chlorotic halos, or fungal spores.\n2. You can upload an image of the leaf to 'AI Vision Scanner' for automatic recognition and comprehensive treatment prescriptions.";
       }
     } else {
-      reply = "Dựa trên cơ sở dữ liệu bệnh học và quy trình canh tác:\n";
-      if (lower.includes("lúa") || lower.includes("đốm nâu") || lower.includes("đạo ôn")) {
+      reply = "Dựa trên cơ sở dữ liệu bệnh học và quy trình canh tác lâm sàng:\n";
+      if (lower.includes("táo") || lower.includes("ghẻ") || lower.includes("scab") || lower.includes("apple")) {
+        reply += "1. Phác đồ đặc trị bệnh Ghẻ táo (Apple Scab - do nấm Venturia inaequalis):\n• Vệ sinh vườn: Thu gom toàn bộ lá rụng và quả bệnh đem tiêu hủy hoặc chôn sâu để cắt đứt nguồn bào tử nấm lây lan qua vụ sau.\n• Biện pháp hóa học: Phun luân phiên thuốc trừ nấm nội hấp Score 250EC (liều 0.3 - 0.5 ml/L nước) hoặc Amistar Top 325SC luân phiên với Mancozeb 80WP (2g/L) hoặc Daconil 75WP (1.5g/L) để phòng ngừa nấm kháng thuốc.\n• Thời điểm phun: Phun khi phát hiện đốm ghẻ đầu tiên, lúc sáng sớm hoặc chiều mát, định kỳ 7-10 ngày/lần trong mùa mưa ẩm.";
+      } else if (lower.includes("lúa") || lower.includes("đốm nâu") || lower.includes("đạo ôn")) {
         reply += "1. Triệu chứng đốm nâu hoặc đạo ôn lá: Ngưng ngay phân đạm đơn (Urê), giữ mực nước ruộng 3-5cm.\n2. Phun luân phiên thuốc nấm nội hấp như Amistar Top 325SC hoặc Beam 75WP.\n3. Bổ sung Kali và phân bón lá giàu Silic để cứng tế bào biểu bì lá.";
       } else if (lower.includes("cà chua") || lower.includes("cháy lá") || lower.includes("xoăn")) {
         reply += "1. Bệnh cháy lá sớm/sương mai: Phun thuốc gốc đồng hoặc hoạt chất Mancozeb (Antracol 70WP, Ridomil Gold).\n2. Nếu xoăn lá do bọ phấn trắng chích hút truyền virus: Sử dụng Actara 25WG diệt môi giới và nhổ bỏ cây bệnh nặng.";
@@ -1935,6 +1946,83 @@ export default function App() {
 
     setChatMessages((prev) => [...prev, { role: "ai", time: timeStr, text: reply }]);
     setIsChatLoading(false);
+  };
+
+  const handleSendChat = (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    handleSendChatMessage();
+  };
+
+  // ── Chuyển tiếp ngữ cảnh bệnh án từ Chẩn Đoán sang Cố Vấn AI Chatbot ─────
+  const handleAskAdvisorFromDiagnosis = (diagData) => {
+    if (!diagData) {
+      navigate('chatbot');
+      return;
+    }
+
+    const crop = diagData.crop_name || diagData.crop || (lang === 'en' ? 'Crop' : 'Cây trồng');
+    const disease = diagData.disease_name_vi || diagData.disease_info?.disease_name || diagData.disease_name || (lang === 'en' ? 'Disease' : 'Bệnh hại');
+    const conf = diagData.confidence ? `${diagData.confidence}%` : '';
+    const boxCount = diagData.box_count || diagData.bounding_boxes?.length || 0;
+    const severity = diagData.severity || diagData.disease_info?.severity || (lang === 'en' ? 'Moderate' : 'Trung bình');
+    const pathogen = diagData.pathogen || diagData.disease_info?.pathogen || '';
+    const lesionPct = diagData.lesion_percentage !== undefined
+      ? `${diagData.lesion_percentage}%`
+      : (diagData.lesion_staging?.lesion_percentage ? `${diagData.lesion_staging.lesion_percentage}%` : null);
+    const stageName = diagData.severity_stage || diagData.lesion_staging?.stage_name || null;
+    const stageStr = stageName ? ` - Phân cấp: ${stageName}` : '';
+    const lesionStr = lesionPct ? ` - Tỷ lệ tổn thương mô: ${lesionPct}` : '';
+
+    let promptText = '';
+    let contextText = '';
+    if (lang === 'en') {
+      promptText = `I just diagnosed ${crop} with "${disease}"${conf ? ` (AI Confidence: ${conf})` : ''} and detected ${boxCount} lesion spot(s)${lesionStr}${stageStr} (Severity: ${severity}${pathogen ? `, Pathogen: ${pathogen}` : ''}). Please advise on specific treatment steps according to this disease stage, optimal fungicide rotation, and recovery practices.`;
+      contextText = `Clinical diagnosis of ${crop} with ${disease} (${boxCount} lesion spots detected, damage: ${lesionPct || 'N/A'}${stageName ? `, ${stageName}` : ''}).`;
+    } else {
+      promptText = `Tôi vừa chẩn đoán cây ${crop} bị "${disease}"${conf ? ` (Độ tin cậy AI: ${conf})` : ''} với ${boxCount} đốm tổn thương phát hiện${lesionStr}${stageStr} (Mức độ: ${severity}${pathogen ? `, Tác nhân: ${pathogen}` : ''}). Xin chuyên gia nông học hướng dẫn phác đồ điều trị chi tiết theo cấp độ bệnh này, thuốc bảo vệ thực vật cần dùng và các biện pháp phục hồi vườn cây.`;
+      contextText = `Hồ sơ chẩn đoán lâm sàng cây ${crop} bị bệnh ${disease} (phát hiện ${boxCount} vết bệnh, tổn thương: ${lesionPct || 'chưa rõ'}${stageName ? `, ${stageName}` : ''}).`;
+    }
+
+    // Đóng modal A4 nếu đang mở
+    setClinicalModalOpen(false);
+
+    // Chuyển tab sang Chatbot
+    navigate('chatbot');
+
+    // Tự động kích hoạt gửi câu hỏi kèm ngữ cảnh bệnh án
+    handleSendChatMessage(promptText, contextText);
+  };
+
+  // ── Chuyển tiếp ngữ cảnh thời tiết & dịch tễ sang Cố Vấn AI Chatbot ─────
+  const handleAskAIFromWeather = (weatherInfo, zone) => {
+    const province = zone?.province || (lang === 'en' ? 'Region' : 'Khu vực');
+    const crop = zone?.crop || (lang === 'en' ? 'Crop' : 'Cây trồng');
+    const disease = zone?.disease || (lang === 'en' ? 'Disease' : 'Sâu bệnh hại');
+    const temp = weatherInfo?.temp ?? 28;
+    const humidity = weatherInfo?.humidity ?? 80;
+    const risk = weatherInfo?.riskPercent ?? 50;
+    const pathogens = weatherInfo?.favorablePathogens && weatherInfo.favorablePathogens.length > 0
+      ? weatherInfo.favorablePathogens.join(', ')
+      : '';
+
+    let promptText = '';
+    let contextText = '';
+    if (lang === 'en') {
+      promptText = `Current agro-weather at ${province} is ${temp}°C with ${humidity}% relative humidity (Disease Outbreak Risk: ${risk}%${pathogens ? `, Highly Favorable Pathogens: ${pathogens}` : ''}). Key local crop is ${crop} (monitored disease: ${disease}). Please provide proactive preventive measures, weather-adaptive spraying guidelines, and IPM recommendations.`;
+      contextText = `Agro-weather risk analysis at ${province}: ${temp}°C, ${humidity}% humidity, risk ${risk}%.`;
+    } else {
+      promptText = `Thời tiết nông vụ hiện tại ở ${province} đang là ${temp}°C với độ ẩm không khí ${humidity}% (Chỉ số nguy cơ bùng phát dịch: ${risk}%${pathogens ? `, Mầm bệnh nguy hiểm có nguy cơ lây lan: ${pathogens}` : ''}). Cây trồng chủ lực là ${crop} (dịch hại đang theo dõi: ${disease}). Xin chuyên gia nông học tư vấn biện pháp phòng ngừa chủ động, khung giờ vàng phun thuốc an toàn và cách bảo vệ đồng ruộng.`;
+      contextText = `Cảnh báo dịch tễ thời tiết tại ${province}: ${temp}°C, ${humidity}% độ ẩm, rủi ro ${risk}%.`;
+    }
+
+    navigate('chatbot');
+    handleSendChatMessage(promptText, contextText);
+  };
+
+  // ── Mở Máy Tính Pha Bình Thuốc BVTV ───────────────────────────────────────
+  const handleOpenDosingCalculator = (diag = null) => {
+    setDosingModalData(diag || scanResult);
+    setDosingModalOpen(true);
   };
 
   // ── Render Page Components ─────────────────────────────────────────────────
@@ -2187,8 +2275,15 @@ export default function App() {
                 <div id="clinical-result-box">
                   {scanResult ? (
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 18, padding: 20 }}>
-                      <div className="tag-eyebrow">
-                        {lang === 'en' ? 'CLINICAL DIAGNOSTIC REPORT' : 'BÁO CÁO CHẨN ĐOÁN LÂM SÀNG'}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6, flexWrap: 'wrap', gap: 6 }}>
+                        <div className="tag-eyebrow" style={{ margin: 0 }}>
+                          {lang === 'en' ? 'CLINICAL DIAGNOSTIC REPORT' : 'BÁO CÁO CHẨN ĐOÁN LÂM SÀNG'}
+                        </div>
+                        {scanResult.engine_mode && (
+                          <span style={{ fontSize: 9.5, padding: '2px 8px', borderRadius: 999, background: 'rgba(16,185,129,0.15)', color: '#34d399', border: '1px solid rgba(52,211,153,0.3)', fontWeight: 700 }}>
+                            ⚡ {scanResult.engine_mode}
+                          </span>
+                        )}
                       </div>
 
                       {/* 1. Tên thực vật & Tên bệnh lý */}
@@ -2233,6 +2328,131 @@ export default function App() {
                           />
                         </div>
                       )}
+
+                      {/* 2.1 ĐỊNH LƯỢNG DIỆN TÍCH TỔN THƯƠNG & PHÂN CẤP LÂM SÀNG (FAO & BVTV VIỆT NAM) */}
+                      {(() => {
+                        const boxCount = scanResult.box_count || scanResult.bounding_boxes?.length || 0;
+                        const lesionPct = scanResult.lesion_percentage !== undefined
+                          ? Number(scanResult.lesion_percentage).toFixed(1)
+                          : (scanResult.lesion_staging?.lesion_percentage !== undefined
+                            ? Number(scanResult.lesion_staging.lesion_percentage).toFixed(1)
+                            : (boxCount > 0 ? (boxCount * 2.2).toFixed(1) : "0.0"));
+                        
+                        let stageCode = scanResult.stage_code !== undefined
+                          ? scanResult.stage_code
+                          : scanResult.lesion_staging?.stage_code;
+                        if (stageCode === undefined) {
+                          const numPct = Number(lesionPct);
+                          if (numPct === 0) stageCode = 0;
+                          else if (numPct < 5) stageCode = 1;
+                          else if (numPct < 15) stageCode = 2;
+                          else if (numPct < 30) stageCode = 3;
+                          else stageCode = 4;
+                        }
+
+                        const stageMeta = [
+                          { code: 0, label: lang === 'en' ? 'Healthy (0%)' : 'Cấp 0 (Khỏe mạnh)', range: '0%', color: '#10b981', action: lang === 'en' ? 'Healthy tissue. Maintain standard watering and nutrition.' : 'Mô lá khỏe mạnh, cây sinh trưởng tốt. Duy trì chăm sóc định kỳ.' },
+                          { code: 1, label: lang === 'en' ? 'Stage 1 (<5%)' : 'Cấp 1: Chớm bệnh (<5%)', range: '< 5%', color: '#34d399', action: lang === 'en' ? 'Incipient lesions. Prune dense foliage, apply biological protectants.' : 'Đốm chấm kim/vết bệnh khởi phát. Tỉa lá già thông thoáng, ưu tiên phun chế phẩm sinh học phòng ngừa, chưa cần lạm dụng thuốc hóa học liều cao.' },
+                          { code: 2, label: lang === 'en' ? 'Stage 2 (5-15%)' : 'Cấp 2: Phát triển (5-15%)', range: '5% - 15%', color: '#f59e0b', action: lang === 'en' ? 'Lesions expanding. Spray standard curative fungicide, halt excessive nitrogen.' : 'Vết bệnh bắt đầu mở rộng và liên kết. Phun thuốc đặc trị liều tiêu chuẩn, cách ly luống bệnh, ngưng bón thừa đạm (Urê).' },
+                          { code: 3, label: lang === 'en' ? 'Stage 3 (15-30%)' : 'Cấp 3: Bùng phát (15-30%)', range: '15% - 30%', color: '#f97316', action: lang === 'en' ? 'Severe necrosis. Apply systemic fungicide twice (5-7 days apart), rogue fallen leaves.' : 'Mô lá bị hoại tử diện rộng. Phun thuốc lưu dẫn mạnh 2 lần (cách nhau 5-7 ngày), tiêu hủy lá bệnh rơi rụng dưới gốc.' },
+                          { code: 4, label: lang === 'en' ? 'Stage 4 (>30%)' : 'Cấp 4: Nguy kịch (>30%)', range: '> 30%', color: '#ef4444', action: lang === 'en' ? 'Critical canopy loss. Urgent radical pruning, field quarantine, disinfect entire orchard.' : 'Nguy cơ rụng lá hàng loạt hoặc mất trắng. Khẩn cấp cắt bỏ tiêu hủy cành bệnh nặng, cách ly dập dịch toàn vườn.' }
+                        ];
+
+                        const curStage = stageMeta.find(s => s.code === stageCode) || stageMeta[1];
+                        const displayAction = scanResult.action_guidance || scanResult.lesion_staging?.action_guidance || curStage.action;
+
+                        return (
+                          <div style={{
+                            background: 'linear-gradient(145deg, rgba(16, 24, 39, 0.75) 0%, rgba(17, 24, 39, 0.45) 100%)',
+                            border: `1px solid ${curStage.color}55`,
+                            borderRadius: 14,
+                            padding: '14px 16px',
+                            marginBottom: 16,
+                            boxShadow: `0 4px 20px -5px ${curStage.color}22`
+                          }}>
+                            {/* Tiêu đề & Chỉ số phần trăm nổi bật */}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap', gap: 8 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <span style={{ fontSize: 18 }}>📐</span>
+                                <div>
+                                  <div style={{ fontSize: 12, fontWeight: 800, color: '#f3f4f6', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                    {lang === 'en' ? 'Lesion Severity Quantification & Staging' : 'Định Lượng Diện Tích Tổn Thương & Phân Cấp Bệnh'}
+                                  </div>
+                                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                    {lang === 'en' ? 'Computer Vision Contour Area Ratio (FAO / VN Plant Health Protocol)' : 'Tỷ lệ mô hoại tử trên bề mặt lá (Chuẩn BVTV Việt Nam & FAO)'}
+                                  </div>
+                                </div>
+                              </div>
+                              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, background: 'rgba(0,0,0,0.3)', padding: '4px 12px', borderRadius: 10, border: `1px solid ${curStage.color}66` }}>
+                                <span style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{lang === 'en' ? 'Damage' : 'Tổn thương'}:</span>
+                                <strong style={{ fontSize: 19, fontWeight: 900, color: curStage.color }}>
+                                  {lesionPct}%
+                                </strong>
+                              </div>
+                            </div>
+
+                            {/* Thước đo 4 Cấp độ lâm sàng (Multi-segment Staging Bar) */}
+                            <div style={{ marginBottom: 12 }}>
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, height: 10, borderRadius: 999, overflow: 'hidden', background: 'rgba(255,255,255,0.06)', padding: 2 }}>
+                                {stageMeta.slice(1).map((s) => {
+                                  const isActive = stageCode === s.code;
+                                  return (
+                                    <div
+                                      key={s.code}
+                                      style={{
+                                        height: '100%',
+                                        borderRadius: 4,
+                                        background: isActive ? s.color : `${s.color}33`,
+                                        boxShadow: isActive ? `0 0 10px ${s.color}` : 'none',
+                                        transition: 'all 0.3s ease'
+                                      }}
+                                      title={`${s.label}: ${s.range}`}
+                                    />
+                                  );
+                                })}
+                              </div>
+
+                              {/* Nhãn 4 cấp độ */}
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 4, marginTop: 6, textAlign: 'center', fontSize: 10 }}>
+                                {stageMeta.slice(1).map((s) => {
+                                  const isActive = stageCode === s.code;
+                                  return (
+                                    <div key={s.code} style={{
+                                      color: isActive ? s.color : 'var(--text-muted)',
+                                      fontWeight: isActive ? 800 : 500,
+                                      borderBottom: isActive ? `2px solid ${s.color}` : '2px solid transparent',
+                                      paddingBottom: 2
+                                    }}>
+                                      {s.label.split(' (')[0]}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
+                            {/* Huy hiệu Cấp độ hiện tại & Hành động khuyến nghị */}
+                            <div style={{
+                              background: 'rgba(0,0,0,0.35)',
+                              borderLeft: `3px solid ${curStage.color}`,
+                              borderRadius: '0 8px 8px 0',
+                              padding: '8px 12px',
+                              fontSize: 12,
+                              color: '#e5e7eb',
+                              lineHeight: 1.45
+                            }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                                <span style={{ fontWeight: 800, color: curStage.color, fontSize: 12, textTransform: 'uppercase' }}>
+                                  ● {scanResult.severity_stage || curStage.label}
+                                </span>
+                                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>({boxCount} {lang === 'en' ? 'lesion spots detected' : 'đốm bệnh phát hiện'})</span>
+                              </div>
+                              <div style={{ fontSize: 11.5, color: '#d1d5db' }}>
+                                <strong style={{ color: '#fff' }}>👉 {lang === 'en' ? 'Clinical Action:' : 'Hành động khuyến nghị:'}</strong> {displayAction}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })()}
 
                       {/* 3. Bảng chỉ số bệnh học: Mức độ bệnh, Tác nhân gây bệnh, Tốc độ lây lan */}
                       <div style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, padding: 14, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>
@@ -2320,8 +2540,36 @@ export default function App() {
                         </button>
                         <button
                           className="btn-dark"
-                          style={{ fontSize: 11, padding: '9px 14px' }}
-                          onClick={() => navigate('chatbot')}
+                          style={{
+                            fontSize: 11,
+                            padding: '9px 14px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(217, 119, 6, 0.28) 100%)',
+                            borderColor: 'rgba(245, 158, 11, 0.45)',
+                            color: '#fef08a',
+                            fontWeight: 700
+                          }}
+                          onClick={() => handleOpenDosingCalculator(scanResult)}
+                          title={lang === 'en' ? 'Open pesticide dosing and tank mix calculator' : 'Mở máy tính tính liều lượng pha bình thuốc BVTV chính xác'}
+                        >
+                          <span>🧮</span> {lang === 'en' ? 'Tank Mix Dosing' : 'Tính Liều Pha Bình'}
+                        </button>
+                        <button
+                          className="btn-dark"
+                          style={{
+                            fontSize: 11,
+                            padding: '9px 14px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            background: 'rgba(16, 185, 129, 0.12)',
+                            borderColor: 'rgba(52, 211, 153, 0.35)',
+                            color: '#a7f3d0'
+                          }}
+                          onClick={() => handleAskAdvisorFromDiagnosis(scanResult)}
+                          title={lang === 'en' ? 'Transfer this diagnosis to AgroPro AI for advice' : 'Chuyển dữ liệu bệnh án này sang Cố vấn AI để được tư vấn phác đồ'}
                         >
                           <span>💬</span> {lang === 'en' ? 'Ask AI Advisor' : 'Hỏi Cố Vấn AI'}
                         </button>
@@ -2692,6 +2940,19 @@ export default function App() {
                           }}>
                             📍 {item.box_count || (item.bounding_boxes ? item.bounding_boxes.length : 1)} {lang === 'en' ? 'lesions' : 'vùng bệnh'}
                           </span>
+
+                          {(item.lesion_percentage !== undefined || item.box_count > 0) && (
+                            <span style={{
+                              padding: '2px 8px',
+                              borderRadius: 6,
+                              background: 'rgba(245, 158, 11, 0.15)',
+                              color: '#fbbf24',
+                              border: '1px solid rgba(245, 158, 11, 0.3)',
+                              fontWeight: 700
+                            }}>
+                              📐 {item.lesion_percentage !== undefined ? `${item.lesion_percentage}%` : `${Math.min(38, (item.box_count * 2.2)).toFixed(1)}%`}
+                            </span>
+                          )}
                         </div>
 
                         {/* Bottom: Action Buttons */}
@@ -2721,6 +2982,25 @@ export default function App() {
                           >
                             <span>🖨️</span>
                             <span>{lang === 'en' ? 'PDF A4' : 'Xuất A4'}</span>
+                          </button>
+
+                          <button
+                            className="btn-dark"
+                            style={{
+                              fontSize: 11,
+                              padding: '7px 10px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              background: 'rgba(16, 185, 129, 0.1)',
+                              borderColor: 'rgba(52, 211, 153, 0.3)',
+                              color: '#a7f3d0'
+                            }}
+                            onClick={() => handleAskAdvisorFromDiagnosis(item)}
+                            title={lang === 'en' ? 'Consult AI Advisor regarding this historical case' : 'Hỏi Cố vấn AI về ca bệnh này'}
+                          >
+                            <span>💬</span>
+                            <span>{lang === 'en' ? 'Ask AI' : 'Hỏi AI'}</span>
                           </button>
 
                           <button
@@ -2766,6 +3046,51 @@ export default function App() {
         return (
           <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 20 }}>
             <div className="dark-card">
+              {scanResult && (
+                <div style={{
+                  marginBottom: 18,
+                  padding: 14,
+                  borderRadius: 14,
+                  background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(6, 78, 59, 0.25) 100%)',
+                  border: '1px solid rgba(52, 211, 153, 0.4)',
+                  boxShadow: '0 6px 20px rgba(16, 185, 129, 0.12)'
+                }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span style={{ fontSize: 9.5, fontWeight: 800, color: 'var(--neon)', letterSpacing: '0.5px' }}>
+                      {lang === 'en' ? '🌱 ACTIVE DIAGNOSIS' : '🌱 CA BỆNH VỪA CHẨN ĐOÁN'}
+                    </span>
+                    <span style={{ fontSize: 9, padding: '2px 6px', borderRadius: 6, background: 'rgba(16, 185, 129, 0.2)', color: '#6ee7b7', fontWeight: 700 }}>
+                      {scanResult.crop_name || scanResult.crop || 'Cây trồng'}
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: '#f0fdf4', marginBottom: 4, lineHeight: 1.3 }}>
+                    {scanResult.disease_name_vi || scanResult.disease_info?.disease_name || scanResult.disease_name || 'Bệnh hại'}
+                  </div>
+                  <div style={{ fontSize: 10.5, color: '#a7f3d0', marginBottom: 10, display: 'flex', gap: 8, alignItems: 'center' }}>
+                    {scanResult.confidence && <span>🎯 {scanResult.confidence}%</span>}
+                    <span>📍 {scanResult.box_count || scanResult.bounding_boxes?.length || 0} đốm bệnh</span>
+                  </div>
+                  <button
+                    className="btn-neon"
+                    style={{
+                      width: '100%',
+                      fontSize: 11,
+                      padding: '8px 10px',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 6
+                    }}
+                    onClick={() => handleAskAdvisorFromDiagnosis(scanResult)}
+                    title={lang === 'en' ? 'Transfer this clinical case to the conversation' : 'Hỏi phác đồ điều trị chi tiết cho ca bệnh này'}
+                  >
+                    <span>💬</span>
+                    <span>{lang === 'en' ? 'Ask Treatment Plan' : 'Hỏi phác đồ ca bệnh này'}</span>
+                  </button>
+                </div>
+              )}
+
               <div className="tag-eyebrow">{lang === 'en' ? 'SUGGESTED PROMPTS' : 'PROMPT GỢI Ý'}</div>
               <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12 }}>
                 {lang === 'en' ? 'Common Questions' : 'Câu hỏi thường gặp'}
@@ -3078,6 +3403,22 @@ export default function App() {
                 </button>
                 <button
                   className="btn-dark"
+                  onClick={() => handleOpenDosingCalculator(scanResult)}
+                  style={{
+                    background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(217, 119, 6, 0.3) 100%)',
+                    color: '#fef08a',
+                    borderColor: 'rgba(245, 158, 11, 0.5)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    fontWeight: 800
+                  }}
+                  title={lang === 'en' ? 'Open pesticide dosing & tank mix calculator' : 'Mở máy tính tính liều lượng pha bình thuốc BVTV chính xác'}
+                >
+                  <span>🧮</span> {lang === 'en' ? 'Tank Mix Calculator' : 'Máy Tính Pha Bình Thuốc'}
+                </button>
+                <button
+                  className="btn-dark"
                   onClick={() => setIsApiImportOpen(true)}
                   style={{ background: '#0d2818', color: '#10b981', borderColor: 'rgba(16,185,129,0.4)', display: 'flex', alignItems: 'center', gap: 6 }}
                 >
@@ -3330,6 +3671,7 @@ export default function App() {
                     zones={mapZones}
                     selectedRegion={mapRegion}
                     lang={lang}
+                    onAskAI={handleAskAIFromWeather}
                     onLookupPesticide={(pestName) => {
                       setPesticideSubTab('catalog');
                       setPesticideSearch(pestName || '');
@@ -4705,46 +5047,6 @@ export default function App() {
           <span className="brand-name">AgriTech</span>
         </div>
 
-        <div className="nav-center">
-          <button
-            className="nav-switcher-btn"
-            onClick={(e) => { e.stopPropagation(); setNavDropdownOpen(!navDropdownOpen); }}
-          >
-            <span style={{ fontSize: 15, color: 'var(--neon)' }}>☰</span>
-            <div>
-              <span className="nav-switcher-label">{t.navLabel}</span>
-              <span className="nav-switcher-current">{t.tabs[currentPage] || (currentPage === 'profile' ? (lang === 'en' ? 'Personal Profile' : 'Hồ Sơ Cá Nhân') : (lang === 'en' ? 'Overview' : "Tổng Quan"))}</span>
-            </div>
-            <span style={{ fontSize: 11, color: 'var(--text-muted)', marginLeft: 6 }}>▼</span>
-          </button>
-          <div className={`nav-dropdown ${navDropdownOpen ? 'open' : ''}`}>
-            {Object.keys(t.tabs).map(k => {
-              if (k === 'admin' && (user.email || '').trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
-                return null;
-              }
-              return (
-                <button
-                  key={k}
-                  className={`nav-drop-item ${currentPage === k ? 'active' : ''}`}
-                  onClick={() => navigate(k)}
-                >
-                  <span>{t.tabs[k]}</span>
-                  <span style={{ fontSize: 11, opacity: 0.7 }}>→</span>
-                </button>
-              );
-            })}
-            {user.loggedIn && (
-              <button
-                className={`nav-drop-item ${currentPage === 'profile' ? 'active' : ''}`}
-                onClick={() => navigate('profile')}
-              >
-                <span>{t.tabs.profile || (lang === 'en' ? '🪪 Personal Profile' : '🪪 Hồ Sơ Cá Nhân (Profile)')}</span>
-                <span style={{ fontSize: 11, opacity: 0.7 }}>→</span>
-              </button>
-            )}
-          </div>
-        </div>
-
         <div className="nav-right">
           <div className="lang-pill-group">
             <button className={`lang-btn ${lang === 'vi' ? 'active' : ''}`} onClick={() => changeLang('vi')}>VI</button>
@@ -5300,6 +5602,20 @@ export default function App() {
         user={user}
         lang={lang}
         previewUrl={previewUrl}
+        onAskAI={handleAskAdvisorFromDiagnosis}
+        onOpenDosing={handleOpenDosingCalculator}
+      />
+
+      {/* ── Pesticide Dosing & Tank Mix Calculator Modal ────────────────────── */}
+      <PesticideDosingModal
+        isOpen={dosingModalOpen}
+        onClose={() => setDosingModalOpen(false)}
+        diagData={dosingModalData || scanResult}
+        lang={lang}
+        onAskAI={(prompt, ctx) => {
+          navigate('chatbot');
+          handleSendChatMessage(prompt, ctx);
+        }}
       />
 
       {/* ── Custom In-App Confirmation Modal (Thay thế triệt để window.confirm / alert) ── */}

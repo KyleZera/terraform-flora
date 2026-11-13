@@ -16,6 +16,7 @@ from app.services.yolo_service import (  # pyrefly: ignore[missing-import] # typ
     preprocess_image,
     compute_psnr,
     opencv_detect_lesions,
+    compute_clinical_lesion_staging,
     get_disease_profile_info,
     extract_video_frames,
     DISEASES,
@@ -28,6 +29,7 @@ from app.services.task_service import (  # pyrefly: ignore[missing-import] # typ
     get_task,
     submit_background_task,
 )
+from app.services.gemini_service import gemini_multimodal_diagnose  # pyrefly: ignore[missing-import] # type: ignore
 from app.schemas.diagnosis import (
     DiagnosticPipelineResponse,
     AsyncTaskResponse,
@@ -231,47 +233,96 @@ def execute_diagnostic_pipeline(
             # TUYỆT ĐỐI KHÔNG KHOANH TRỌN CẢ QUẢ TÁO!
             detection_result = opencv_detect_lesions(img_preprocessed, crop_name=detected_crop_from_yolo)
 
+        # 3. Kích hoạt Hội chẩn Thị giác Đa phương thức Gemini Multimodal Vision (Zero-Shot AI)
+        # Giúp nhận diện chính xác mọi loại cây trồng nông nghiệp (kể cả ngoài PlantDoc: Sầu riêng, Thanh long, Xoài, Tiêu...)
+        gemini_vision_res = None
+        if task_id:
+            update_task_progress(task_id, 86, "multimodal_ai", "Đang hội chẩn thị giác đa phương thức Gemini Multimodal AI...")
+        try:
+            target_img_bytes = raw_bytes
+            if is_video and img_bgr is not None:
+                _, buf = cv2.imencode(".jpg", img_bgr)
+                target_img_bytes = buf.tobytes()
+            gemini_vision_res = gemini_multimodal_diagnose(target_img_bytes, crop_hint=detected_crop_from_yolo)
+        except Exception as e:
+            log.warning(f"Gemini Multimodal Vision call failed: {e}")
+
         # 4. Tra cứu thông tin bệnh học & Phác đồ điều trị
         if task_id:
             update_task_progress(task_id, 92, "compiling_report", "Đang đối chiếu cơ sở dữ liệu bệnh học & tổng hợp phác đồ 4 đúng...")
 
         raw_label_str: str = str(detection_result.get("raw_label", "unknown"))
         disease_info = get_disease_profile_info(raw_label_str)
+        active_engine_mode = MODEL_STATUS
 
-        # Suy luận tự động loại cây trồng từ nhãn bệnh học AI phát hiện
-        crop_translate = {
-            "Apple": "Táo",
-            "Coffee": "Cà phê",
-            "Corn": "Ngô",
-            "Grape": "Nho",
-            "Peach": "Đào",
-            "Pepper": "Ớt",
-            "Pepper__bell": "Ớt chuông",
-            "Potato": "Khoai tây",
-            "Rice": "Lúa",
-            "Strawberry": "Dâu tây",
-            "Tomato": "Cà chua",
-            "Orange": "Cam"
-        }
-        if "___" in raw_label_str:
-            c_tag = raw_label_str.split("___")[0]
-            crop_name_str = crop_translate.get(c_tag, c_tag)
-        elif raw_label_str.lower() in ["apple", "banana", "orange", "grape"]:
-            crop_name_str = crop_translate.get(raw_label_str.capitalize(), raw_label_str.capitalize())
-
-        conf_raw = detection_result.get("confidence", 95.0)
-        if isinstance(conf_raw, (int, float)):
-            confidence_val: float = float(conf_raw)
-        elif isinstance(conf_raw, str):
-            try:
-                confidence_val = float(conf_raw)
-            except ValueError:
-                confidence_val = 95.0
+        # Nếu Gemini Vision nhận diện thành công: Ưu tiên áp dụng thông tin bệnh học từ Gemini
+        if gemini_vision_res and gemini_vision_res.get("disease_name"):
+            crop_name_str = gemini_vision_res.get("crop_name", detected_crop_from_yolo or "Cây trồng")
+            disease_name_str = gemini_vision_res.get("disease_name", disease_info.get("disease_name", raw_label_str))
+            raw_label_str = disease_name_str
+            disease_info = {
+                "disease_name": disease_name_str,
+                "pathogen": gemini_vision_res.get("pathogen", disease_info.get("pathogen", "Nấm / Vi khuẩn gây hại")),
+                "severity": gemini_vision_res.get("severity", disease_info.get("severity", "Cao")),
+                "spread_speed": gemini_vision_res.get("spread_speed", disease_info.get("spread_speed", "Nhanh")),
+                "symptoms": gemini_vision_res.get("symptoms", disease_info.get("symptoms", "Tổn thương mô tế bào")),
+                "treatment": gemini_vision_res.get("treatment", disease_info.get("treatment", [])),
+                "prevention": gemini_vision_res.get("prevention", disease_info.get("prevention", ""))
+            }
+            conf_gemini = gemini_vision_res.get("confidence", 92.5)
+            confidence_val = float(conf_gemini) if isinstance(conf_gemini, (int, float)) else 92.5
+            active_engine_mode = "AgriTech Multimodal Vision (Gemini + YOLO26)"
         else:
-            confidence_val = 95.0
+            # Suy luận tự động loại cây trồng từ nhãn bệnh học AI phát hiện (Fallback)
+            crop_translate = {
+                "Apple": "Táo",
+                "Coffee": "Cà phê",
+                "Corn": "Ngô",
+                "Grape": "Nho",
+                "Peach": "Đào",
+                "Pepper": "Ớt",
+                "Pepper__bell": "Ớt chuông",
+                "Potato": "Khoai tây",
+                "Rice": "Lúa",
+                "Strawberry": "Dâu tây",
+                "Tomato": "Cà chua",
+                "Orange": "Cam"
+            }
+            if "___" in raw_label_str:
+                c_tag = raw_label_str.split("___")[0]
+                crop_name_str = crop_translate.get(c_tag, c_tag)
+            elif raw_label_str.lower() in ["apple", "banana", "orange", "grape"]:
+                crop_name_str = crop_translate.get(raw_label_str.capitalize(), raw_label_str.capitalize())
+
+            conf_raw = detection_result.get("confidence", 95.0)
+            if isinstance(conf_raw, (int, float)):
+                confidence_val = float(conf_raw)
+            elif isinstance(conf_raw, str):
+                try:
+                    confidence_val = float(conf_raw)
+                except ValueError:
+                    confidence_val = 95.0
+            else:
+                confidence_val = 95.0
 
         box_count_raw = detection_result.get("box_count", 0)
         box_count_val: int = int(box_count_raw) if isinstance(box_count_raw, (int, float)) else 0
+
+        # Định lượng diện tích tổn thương & Phân cấp lâm sàng (Lesion Quantification & Staging)
+        opencv_lesion_pct = float(detection_result.get("lesion_percentage", 0.0))
+        gemini_lesion_pct = None
+        if gemini_vision_res and gemini_vision_res.get("estimated_lesion_percentage") is not None:
+            try:
+                gemini_lesion_pct = float(gemini_vision_res["estimated_lesion_percentage"])
+            except (ValueError, TypeError):
+                gemini_lesion_pct = None
+
+        if gemini_lesion_pct is not None and gemini_lesion_pct > 0:
+            final_lesion_pct = round(opencv_lesion_pct * 0.5 + gemini_lesion_pct * 0.5, 1)
+        else:
+            final_lesion_pct = opencv_lesion_pct
+
+        lesion_staging = compute_clinical_lesion_staging(final_lesion_pct, box_count_val)
 
         # 5. Thuật toán Top-K Prediction (K=3)
         top_predictions = [
@@ -300,9 +351,9 @@ def execute_diagnostic_pipeline(
             "box_count": box_count_val,
             "bounding_boxes": detection_result.get("bounding_boxes", []),
             "annotated_image": annotated_img_full,
-            "severity": disease_info.get("severity", "Trung bình"),
+            "severity": lesion_staging.get("severity_level", disease_info.get("severity", "Trung bình")),
             "pathogen": disease_info.get("pathogen", ""),
-            "risk_level": "high" if "nặng" in disease_info.get("severity", "").lower() else "warn",
+            "risk_level": "high" if lesion_staging.get("stage_code", 1) >= 3 else "warn",
             "spread_speed": disease_info.get("spread_speed", "Trung bình"),
             "symptoms": disease_info.get("symptoms", "Đốm lá tổn thương"),
             "treatment": "\n".join(disease_info.get("treatment", [])) if isinstance(disease_info.get("treatment"), list) else str(disease_info.get("treatment", "")),
@@ -312,7 +363,12 @@ def execute_diagnostic_pipeline(
             "treatment_checklist": disease_info.get("treatment_checklist", ["Vệ sinh đồng ruộng", "Phun thuốc theo liều"]),
             "confidence_breakdown": confidence_breakdown,
             "top_predictions": top_predictions,
-            "provider": MODEL_STATUS,
+            "lesion_percentage": final_lesion_pct,
+            "lesion_staging": lesion_staging,
+            "stage_code": lesion_staging.get("stage_code", 1),
+            "severity_stage": lesion_staging.get("stage_name", "Cấp 1: Chớm nhiễm"),
+            "action_guidance": lesion_staging.get("action_guidance", ""),
+            "provider": active_engine_mode,
             "model": MODEL_PATH,
             "created_at": utc_now_iso()
         }
@@ -329,9 +385,14 @@ def execute_diagnostic_pipeline(
             "box_count": box_count_val,
             "bounding_boxes": detection_result.get("bounding_boxes", []),
             "annotated_image": detection_result.get("annotated_image", ""),
+            "lesion_percentage": final_lesion_pct,
+            "lesion_staging": lesion_staging,
+            "stage_code": lesion_staging.get("stage_code", 1),
+            "severity_stage": lesion_staging.get("stage_name", "Cấp 1: Chớm nhiễm"),
+            "action_guidance": lesion_staging.get("action_guidance", ""),
             "psnr_db": psnr_db,
             "processing_latency_ms": latency_ms,
-            "engine_mode": MODEL_STATUS,
+            "engine_mode": active_engine_mode,
             "disease_info": disease_info,
             "top_predictions": top_predictions,
             "confidence_breakdown": confidence_breakdown,

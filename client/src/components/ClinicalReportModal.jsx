@@ -10,7 +10,9 @@ export default function ClinicalReportModal({
   data,
   user,
   lang = 'vi',
-  previewUrl = null
+  previewUrl = null,
+  onAskAI = null,
+  onOpenDosing = null
 }) {
   const printAreaRef = useRef(null);
 
@@ -46,6 +48,36 @@ export default function ClinicalReportModal({
           lang === 'en' ? "Score 250EC (Difenoconazole): 0.3ml/L water for curative control" : "Score 250EC (Difenoconazole): Pha 10ml / bình 16L dập dịch nấm lây lan"
         ]);
 
+  // Định lượng diện tích tổn thương & Phân cấp lâm sàng
+  const boxCount = data.box_count || data.bounding_boxes?.length || 0;
+  const lesionPercentage = data.lesion_percentage !== undefined
+    ? Number(data.lesion_percentage).toFixed(1)
+    : (data.lesion_staging?.lesion_percentage !== undefined
+      ? Number(data.lesion_staging.lesion_percentage).toFixed(1)
+      : (boxCount > 0 ? (boxCount * 2.2).toFixed(1) : "0.0"));
+
+  const severityStage = data.severity_stage || data.lesion_staging?.stage_name || (
+    Number(lesionPercentage) < 5
+      ? (lang === 'en' ? "Stage 1: Incipient (<5%)" : "Cấp 1: Chớm nhiễm (<5%)")
+      : (Number(lesionPercentage) < 15
+        ? (lang === 'en' ? "Stage 2: Expanding (5-15%)" : "Cấp 2: Phát triển (5-15%)")
+        : (Number(lesionPercentage) < 30
+          ? (lang === 'en' ? "Stage 3: Outbreak (15-30%)" : "Cấp 3: Bùng phát dịch (15-30%)")
+          : (lang === 'en' ? "Stage 4: Critical (>30%)" : "Cấp 4: Nguy kịch (>30%)")))
+  );
+
+  const stageColor = Number(lesionPercentage) < 5 ? "#059669" : (Number(lesionPercentage) < 15 ? "#d97706" : (Number(lesionPercentage) < 30 ? "#ea580c" : "#dc2626"));
+
+  const actionGuidance = data.action_guidance || data.lesion_staging?.action_guidance || (
+    Number(lesionPercentage) < 5
+      ? "Giai đoạn đốm chấm kim/vết bệnh khởi phát. Tỉa cành tạo độ thông thoáng, phun chế phẩm sinh học phòng ngừa."
+      : (Number(lesionPercentage) < 15
+        ? "Vết bệnh bắt đầu mở rộng. Phun thuốc đặc trị liều tiêu chuẩn, cách ly luống bệnh, ngưng bón thừa đạm (Urê)."
+        : (Number(lesionPercentage) < 30
+          ? "Mô lá bị hoại tử diện rộng. Phun thuốc lưu dẫn mạnh 2 lần (cách nhau 5-7 ngày), tiêu hủy lá bệnh."
+          : "Khẩn cấp cắt bỏ tiêu hủy cành bệnh nặng, phun sát khuẩn toàn bộ vườn để dập dịch."))
+  );
+
   const prevention = data.disease_info?.prevention || data.prevention || (
     lang === 'en'
       ? "Sanitize infected residues, isolate batch, maintain foliage ventilation, and avoid single-nitrogen fertilization."
@@ -63,6 +95,36 @@ export default function ClinicalReportModal({
             <span className="toolbar-sub">{lang === 'en' ? 'Verified by AgriTech AI Pathology Engine' : 'Chứng nhận bởi Hệ sinh thái AI AgriTech OS'}</span>
           </div>
           <div className="toolbar-right">
+            {onAskAI && (
+              <button
+                className="btn-print-action"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25) 0%, rgba(5, 150, 105, 0.35) 100%)',
+                  border: '1px solid rgba(52, 211, 153, 0.4)',
+                  color: '#a7f3d0'
+                }}
+                onClick={() => onAskAI(data)}
+                title={lang === 'en' ? 'Consult AI Advisor regarding this clinical report' : 'Chuyển hồ sơ bệnh án này sang Cố vấn AI để được tư vấn phác đồ'}
+              >
+                <span className="icon">💬</span>
+                <span>{lang === 'en' ? 'Ask AI Advisor' : 'Hỏi Cố Vấn AI'}</span>
+              </button>
+            )}
+            {onOpenDosing && (
+              <button
+                className="btn-print-action"
+                style={{
+                  background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(217, 119, 6, 0.35) 100%)',
+                  border: '1px solid rgba(245, 158, 11, 0.4)',
+                  color: '#fef08a'
+                }}
+                onClick={() => onOpenDosing(data)}
+                title={lang === 'en' ? 'Open pesticide dosing and tank mix calculator' : 'Mở máy tính tính liều lượng pha bình thuốc BVTV'}
+              >
+                <span className="icon">🧮</span>
+                <span>{lang === 'en' ? 'Dosing Calc' : 'Tính Liều Pha'}</span>
+              </button>
+            )}
             <button className="btn-print-action" onClick={handlePrint}>
               <span className="icon">🖨️</span>
               <span>{lang === 'en' ? 'Print / Save as PDF' : 'In Phiếu / Xuất PDF'}</span>
@@ -187,6 +249,12 @@ export default function ClinicalReportModal({
                   <td className="tbl-label">Tốc độ lây nhiễm:</td>
                   <td className="tbl-val"><strong>Nhanh qua bào tử gió & nguồn nước</strong></td>
                 </tr>
+                <tr>
+                  <td className="tbl-label">Tổn thương mô lá:</td>
+                  <td className="tbl-val"><strong style={{ color: '#d97706' }}>{lesionPercentage}%</strong> diện tích lá</td>
+                  <td className="tbl-label">Phân cấp lâm sàng:</td>
+                  <td className="tbl-val"><strong style={{ color: stageColor }}>{severityStage}</strong></td>
+                </tr>
               </tbody>
             </table>
           </div>
@@ -236,6 +304,10 @@ export default function ClinicalReportModal({
                 <span className="m-val hl-green">{confidence}%</span>
               </div>
               <div className="metric-pill">
+                <span className="m-title">TỔN THƯƠNG MÔ</span>
+                <span className="m-val" style={{ color: '#d97706' }}>{lesionPercentage}%</span>
+              </div>
+              <div className="metric-pill">
                 <span className="m-title">CHỈ SỐ PSNR</span>
                 <span className="m-val">{psnrValue}</span>
               </div>
@@ -257,6 +329,10 @@ export default function ClinicalReportModal({
             </div>
 
             <div className="regimen-box">
+              <div className="phi-warning" style={{ background: '#fef3c7', borderColor: '#f59e0b', color: '#92400e', marginBottom: 12 }}>
+                <strong>🔬 Hướng dẫn xử lý thực địa theo {severityStage}:</strong> {actionGuidance}
+              </div>
+
               <div className="regimen-sub-header">1. Hoạt chất đặc trị & Liều lượng pha chế (Nguyên tắc 4 Đúng):</div>
               <ul className="regimen-list">
                 {treatments.map((t, i) => (

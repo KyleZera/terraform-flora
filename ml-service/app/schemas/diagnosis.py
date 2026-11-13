@@ -4,7 +4,7 @@ YOLO26 detection, OpenCV CLAHE metrics, Async Task Queue responses.
 """
 
 from typing import Optional, List, Dict, Any
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class BoundingBoxModel(BaseModel):
@@ -36,6 +36,8 @@ class VideoSummaryModel(BaseModel):
 
 class DiagnosticPipelineResponse(BaseModel):
     """Kết quả chẩn đoán toàn diện từ hệ thống AI Vision Pipeline."""
+    model_config = ConfigDict(extra="allow")
+
     status: str = Field("ok", examples=["ok"])
     disease_name: str = Field(..., description="Tên bệnh nhận diện chính thức", examples=["Rice___Brownspot"])
     disease_name_vi: str = Field(..., description="Tên tiếng Việt", examples=["Bệnh Đốm Nâu Hại Lúa"])
@@ -45,6 +47,11 @@ class DiagnosticPipelineResponse(BaseModel):
     pipeline_mode: str = Field(..., description="Chế độ pipeline thực thi", examples=["YOLO26 Foundation v3 (26 classes)"])
     bounding_boxes: List[BoundingBoxModel] = Field(default_factory=list)
     annotated_image: Optional[str] = Field(None, description="Ảnh trực quan hóa hộp bounding box (Base64 Data URL)")
+    lesion_percentage: Optional[float] = Field(None, description="Tỷ lệ diện tích bề mặt lá bị tổn thương (%)", examples=[14.5])
+    lesion_staging: Optional[Dict[str, Any]] = Field(None, description="Thông tin phân cấp lâm sàng 4 cấp độ")
+    stage_code: Optional[int] = Field(None, description="Mã cấp độ (0, 1, 2, 3, 4)", examples=[2])
+    severity_stage: Optional[str] = Field(None, description="Tên cấp độ lâm sàng", examples=["Cấp 2: Phát triển (Vừa 5% - 15%)"])
+    action_guidance: Optional[str] = Field(None, description="Hướng dẫn xử lý lâm sàng theo cấp độ")
     disease_info: DiseaseInfoModel
     top_predictions: List[Dict[str, Any]] = Field(default_factory=list)
     confidence_breakdown: Dict[str, Any] = Field(default_factory=dict)

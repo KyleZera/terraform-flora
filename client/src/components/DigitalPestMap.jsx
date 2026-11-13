@@ -1,20 +1,41 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+// Công thức tính khoảng cách Haversine giữa 2 tọa độ GPS (km)
+function calculateDistanceKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c * 10) / 10;
+}
+
 export default function DigitalPestMap({
   zones = [],
   selectedRegion = 'Toàn quốc',
   onSelectZone,
   onLookupPesticide,
-  lang = 'vi'
+  lang = 'vi',
+  onAskAI = null
 }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
+  const userMarkerRef = useRef(null);
+  const userAccuracyCircleRef = useRef(null);
+
   const [activeZone, setActiveZone] = useState(null);
   const [weatherData, setWeatherData] = useState(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [leafletReady, setLeafletReady] = useState(false);
   const [protocolModalOpen, setProtocolModalOpen] = useState(false);
   const [copiedProtocol, setCopiedProtocol] = useState(false);
+
+  // Trạng thái định vị GPS
+  const [isLocating, setIsLocating] = useState(false);
+  const [locationNotice, setLocationNotice] = useState(null);
 
   // Set default active zone when zones load
   useEffect(() => {
@@ -227,11 +248,45 @@ export default function DigitalPestMap({
 
             riskPercent = Math.min(riskPercent, 98);
 
+            // Fungal & Bacterial Epidemic Biological Indices (Mô hình dịch tễ học nông nghiệp)
+            const isFungalDanger = humidity >= 80 && temp >= 19 && temp <= 27;
+            const isBacterialDanger = humidity >= 80 && temp > 27 && rain > 0.2;
+            const isInsectMigration = temp >= 28 && humidity < 75 && wind >= 10;
+
+            const favorablePathogens = [];
+            if (isFungalDanger) {
+              favorablePathogens.push(lang === 'en' ? 'Rice Blast (Pyricularia)' : 'Bệnh Đạo ôn (Pyricularia)');
+              favorablePathogens.push(lang === 'en' ? 'Apple Scab (Venturia)' : 'Bệnh Ghẻ táo (Venturia)');
+              favorablePathogens.push(lang === 'en' ? 'Late Blight / Downy Mildew' : 'Mốc sương (Phytophthora)');
+            }
+            if (isBacterialDanger) {
+              favorablePathogens.push(lang === 'en' ? 'Bacterial Leaf Blight' : 'Bạc lá vi khuẩn (Xanthomonas)');
+            }
+            if (isInsectMigration) {
+              favorablePathogens.push(lang === 'en' ? 'Brown Planthopper & Thrips' : 'Rầy nâu & Bọ trĩ di trú');
+            }
+
+            // Spray Golden Window (Khung giờ vàng phun thuốc BVTV)
+            let sprayRecommendation = '';
+            if (rain > 1.0) {
+              sprayRecommendation = lang === 'en'
+                ? '🌧️ Rain detected (>1mm). Postpone spraying to prevent chemical wash-off.'
+                : '🌧️ Đang có mưa (>1mm). Tạm hoãn phun thuốc để tránh bị nước mưa rửa trôi hoạt chất.';
+            } else if (wind > 15) {
+              sprayRecommendation = lang === 'en'
+                ? '💨 High wind (>15km/h). Delay spraying to avoid chemical drift.'
+                : '💨 Gió giật mạnh (>15km/h). Nên chờ gió lặng để thuốc không bị bay tản xa.';
+            } else {
+              sprayRecommendation = lang === 'en'
+                ? '☀️ Ideal Spray Window: Early morning (06:00 - 09:00) or cool late afternoon (16:00 - 18:00).'
+                : '☀️ Khung giờ vàng phun thuốc: Sáng sớm (06:00 - 09:00) hoặc chiều mát (16:00 - 18:00).';
+            }
+
             if (riskPercent >= 80) {
               riskLabel = lang === 'en' ? 'Critical Outbreak Risk' : 'Rủi ro bùng phát dịch rất cao (Báo động đỏ)';
               riskBadgeClass = 'alert';
               aiAdvice = lang === 'en'
-                ? `Current humidity (${humidity}%) and warm temperature (${temp}°C) create optimal conditions for rapid pathogen sporulation. Recommended immediate preventive spraying with ${activeZone.recommended_pesticide || 'fungicide'}.`
+                ? `Current humidity (${humidity}%) and temperature (${temp}°C) create optimal conditions for rapid pathogen sporulation. Recommended immediate preventive spraying with ${activeZone.recommended_pesticide || 'fungicide'}.`
                 : `Độ ẩm không khí (${humidity}%) và nền nhiệt (${temp}°C) đang ở ngưỡng lý tưởng cho bào tử nấm lây lan mạnh qua giọt bắn. Khuyến cáo khẩn cấp: Phun thuốc đặc trị (${activeZone.recommended_pesticide || 'thuốc BVTV'}) trước 9h sáng hoặc sau 16h chiều.`;
             } else if (riskPercent >= 60) {
               riskLabel = lang === 'en' ? 'Moderate to High Risk' : 'Nguy cơ lây lan trung bình - cao';
@@ -256,6 +311,11 @@ export default function DigitalPestMap({
               riskLabel,
               riskBadgeClass,
               aiAdvice,
+              isFungalDanger,
+              isBacterialDanger,
+              isInsectMigration,
+              favorablePathogens,
+              sprayRecommendation,
               time: current.time ? new Date(current.time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : 'Vừa xong'
             });
           }
@@ -273,6 +333,103 @@ export default function DigitalPestMap({
       isMounted = false;
     };
   }, [activeZone, lang]);
+
+  // ── Xử lý Định vị GPS Ruộng/Vườn của Người dùng ──
+  const handleLocateUser = () => {
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      setLocationNotice(lang === 'en' ? 'Geolocation is not supported by your browser.' : 'Trình duyệt không hỗ trợ định vị GPS.');
+      return;
+    }
+
+    setIsLocating(true);
+    setLocationNotice(lang === 'en' ? '📡 Connecting to GPS satellites & locating your field...' : '📡 Đang kết nối GPS vệ tinh xác định vị trí ruộng/vườn của bạn...');
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setIsLocating(false);
+        const { latitude, longitude, accuracy } = pos.coords;
+
+        if (mapInstanceRef.current && window.L) {
+          const L = window.L;
+          const map = mapInstanceRef.current;
+
+          if (userMarkerRef.current) {
+            map.removeLayer(userMarkerRef.current);
+          }
+          if (userAccuracyCircleRef.current) {
+            map.removeLayer(userAccuracyCircleRef.current);
+          }
+
+          const userIcon = L.divIcon({
+            className: 'custom-leaflet-user-marker',
+            html: `
+              <div style="position: relative; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;">
+                <span style="position: absolute; width: 100%; height: 100%; border-radius: 50%; background: rgba(37, 99, 235, 0.45); box-shadow: 0 0 14px #2563eb;"></span>
+                <span style="position: relative; width: 14px; height: 14px; background: #ffffff; border: 3px solid #1d4ed8; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.3);"></span>
+              </div>
+            `,
+            iconSize: [30, 30],
+            iconAnchor: [15, 15]
+          });
+
+          userMarkerRef.current = L.marker([latitude, longitude], { icon: userIcon }).addTo(map);
+          userMarkerRef.current.bindPopup(`
+            <div style="font-family: Inter, sans-serif; padding: 4px; min-width: 180px;">
+              <strong style="color: #1d4ed8; font-size: 13px;">📍 Vị Trí Của Bạn (GPS)</strong>
+              <div style="font-size: 11px; color: #444; margin-top: 3px;">Tọa độ: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}</div>
+              <div style="font-size: 10.5px; color: #666;">Độ chính xác: ±${Math.round(accuracy)}m</div>
+            </div>
+          `).openPopup();
+
+          userAccuracyCircleRef.current = L.circle([latitude, longitude], {
+            radius: Math.max(accuracy, 250),
+            color: '#1d4ed8',
+            fillColor: '#60a5fa',
+            fillOpacity: 0.16,
+            weight: 1.5
+          }).addTo(map);
+
+          map.flyTo([latitude, longitude], 10, { duration: 1.4 });
+
+          // Tìm trạm dịch tễ gần nhất
+          if (zones && zones.length > 0) {
+            let closest = null;
+            let minDist = Infinity;
+
+            zones.forEach(z => {
+              if (z.lat && z.lng) {
+                const dist = calculateDistanceKm(latitude, longitude, z.lat, z.lng);
+                if (dist < minDist) {
+                  minDist = dist;
+                  closest = { ...z, distanceKm: dist };
+                }
+              }
+            });
+
+            if (closest) {
+              setLocationNotice(
+                lang === 'en'
+                  ? `📍 Located! Nearest station: ${closest.province} (${closest.distanceKm} km away) — Monitoring: ${closest.disease}`
+                  : `📍 Đã định vị thành công! Trạm dịch tễ gần nhất: ${closest.province} (cách ${closest.distanceKm} km) — Đang cảnh báo: ${closest.disease}`
+              );
+              setActiveZone(closest);
+              if (onSelectZone) onSelectZone(closest);
+            }
+          }
+        }
+      },
+      (err) => {
+        setIsLocating(false);
+        console.warn("GPS error:", err);
+        setLocationNotice(
+          lang === 'en'
+            ? 'Could not retrieve GPS position. Please allow location permissions in your browser.'
+            : 'Không thể truy cập tọa độ GPS. Vui lòng cho phép quyền vị trí trên trình duyệt.'
+        );
+      },
+      { enableHighAccuracy: true, timeout: 9000 }
+    );
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -292,7 +449,27 @@ export default function DigitalPestMap({
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button
+            className="btn-neon"
+            style={{
+              padding: '7px 14px',
+              fontSize: 12,
+              fontWeight: 700,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              borderRadius: 8,
+              boxShadow: '0 2px 8px rgba(16, 185, 129, 0.2)'
+            }}
+            onClick={handleLocateUser}
+            disabled={isLocating}
+            title={lang === 'en' ? 'Locate your current farm via GPS' : 'Định vị GPS vị trí ruộng/vườn của bạn'}
+          >
+            <span>{isLocating ? '⏳' : '📍'}</span>
+            <span>{isLocating ? (lang === 'en' ? 'Locating...' : 'Đang định vị...') : (lang === 'en' ? 'My Location (GPS)' : 'Vị trí của tôi (GPS)')}</span>
+          </button>
+
           <div style={{ background: '#fbfbf7', padding: '6px 12px', borderRadius: 8, border: '1px solid var(--border-light)', fontSize: 12 }}>
             <span style={{ color: 'var(--text-dark-muted)' }}>{lang === 'en' ? 'Total Stations:' : 'Trạm quan trắc:'} </span>
             <strong style={{ color: '#10241a' }}>{zones.length}</strong>
@@ -307,6 +484,34 @@ export default function DigitalPestMap({
           </div>
         </div>
       </div>
+
+      {/* GPS Location Notification Banner */}
+      {locationNotice && (
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
+          border: '1px solid #93c5fd',
+          borderRadius: 10,
+          padding: '10px 14px',
+          fontSize: 12.5,
+          color: '#1e40af',
+          fontWeight: 600,
+          boxShadow: '0 2px 8px rgba(59, 130, 246, 0.1)'
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span>📡</span>
+            <span>{locationNotice}</span>
+          </div>
+          <button
+            onClick={() => setLocationNotice(null)}
+            style={{ background: 'transparent', border: 'none', color: '#1e40af', cursor: 'pointer', fontSize: 14, fontWeight: 700 }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
 
       {/* Main Grid: Leaflet Map (Left) + Real-time AI Weather Outbreak Widget (Right) */}
       <div style={{ display: 'grid', gridTemplateColumns: '1.8fr 1.2fr', gap: 18, alignItems: 'start' }}>
@@ -411,9 +616,56 @@ export default function DigitalPestMap({
                         }}></div>
                       </div>
 
-                      <div style={{ fontSize: 12, color: '#4b5563', lineHeight: 1.5 }}>
+                      <div style={{ fontSize: 12, color: '#4b5563', lineHeight: 1.5, marginBottom: 8 }}>
                         {weatherData.aiAdvice}
                       </div>
+
+                      {/* 🚨 Fungal Epidemic Early Warning Biological Alert */}
+                      {weatherData.isFungalDanger && (
+                        <div style={{
+                          background: 'linear-gradient(135deg, rgba(239, 68, 68, 0.12) 0%, rgba(185, 28, 28, 0.2) 100%)',
+                          border: '1px solid rgba(239, 68, 68, 0.45)',
+                          borderRadius: 8,
+                          padding: '10px 12px',
+                          marginTop: 8,
+                          marginBottom: 8
+                        }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#dc2626', fontSize: 11, fontWeight: 800, textTransform: 'uppercase', marginBottom: 4 }}>
+                            <span>🚨</span>
+                            <span>{lang === 'en' ? 'FUNGAL EPIDEMIC EARLY WARNING' : 'CẢNH BÁO SỚM NGUY CƠ BỆNH NẤM BÙNG PHÁT'}</span>
+                          </div>
+                          <div style={{ fontSize: 11.5, color: '#991b1b', lineHeight: 1.4, marginBottom: 6 }}>
+                            {lang === 'en'
+                              ? `Continuous humidity (${weatherData.humidity}%) and temperature (${weatherData.temp}°C) create optimal incubation for fungal spore germination and rapid splash dispersal.`
+                              : `Độ ẩm kéo dài (${weatherData.humidity}%) kết hợp nền nhiệt (${weatherData.temp}°C) tạo điều kiện vàng cho bào tử nấm nảy mầm và phát tán dịch tễ nhanh chóng.`}
+                          </div>
+                          {weatherData.favorablePathogens && weatherData.favorablePathogens.length > 0 && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                              {weatherData.favorablePathogens.map((p, idx) => (
+                                <span key={idx} style={{ fontSize: 10, padding: '2px 7px', borderRadius: 4, background: '#fee2e2', color: '#991b1b', fontWeight: 700, border: '1px solid #fca5a5' }}>
+                                  ⚠️ {p}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Spray Golden Window */}
+                      {weatherData.sprayRecommendation && (
+                        <div style={{
+                          background: '#ecfdf5',
+                          border: '1px solid #a7f3d0',
+                          borderRadius: 8,
+                          padding: '8px 10px',
+                          fontSize: 11.5,
+                          color: '#065f46',
+                          fontWeight: 600,
+                          marginTop: 8
+                        }}>
+                          {weatherData.sprayRecommendation}
+                        </div>
+                      )}
                     </div>
                   </>
                 ) : (
@@ -422,6 +674,32 @@ export default function DigitalPestMap({
                   </div>
                 )}
               </div>
+
+              {/* Consult AI Advisor about this Weather Alert */}
+              {onAskAI && weatherData && (
+                <button
+                  className="btn-dark"
+                  style={{
+                    width: '100%',
+                    padding: '10px 0',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 6,
+                    marginBottom: 10,
+                    background: 'rgba(16, 185, 129, 0.12)',
+                    borderColor: 'rgba(52, 211, 153, 0.35)',
+                    color: '#047857'
+                  }}
+                  onClick={() => onAskAI(weatherData, activeZone)}
+                  title={lang === 'en' ? 'Consult AI Advisor for preventative advice based on current weather' : 'Hỏi Cố Vấn AI cách phòng trừ theo tình hình thời tiết này'}
+                >
+                  <span>💬</span>
+                  <span>{lang === 'en' ? 'Ask AI Advisor About Weather Protection' : 'Hỏi Cố Vấn AI cách phòng trừ theo thời tiết này'}</span>
+                </button>
+              )}
 
               {/* Action Button */}
               <button

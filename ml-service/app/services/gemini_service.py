@@ -1,4 +1,5 @@
 import json
+import base64
 import logging
 from pathlib import Path
 from typing import Optional, Dict, Any, List
@@ -203,11 +204,11 @@ async def generate_gemini_chat_reply(
                 "contents": contents,
                 "generationConfig": {
                     "temperature": 0.7,
-                    "maxOutputTokens": 800,
+                    "maxOutputTokens": 3000,
                     "topP": 0.95
                 }
             }
-            async with httpx.AsyncClient(timeout=15.0) as client:
+            async with httpx.AsyncClient(timeout=30.0) as client:
                 res = await client.post(url, json=body_req)
                 if res.status_code == 200:
                     resp_json = res.json()
@@ -285,4 +286,76 @@ async def generate_gemini_chat_reply(
         "provider": "AgriTech AI Advisor",
         "quick_replies": quick_replies
     }
+
+
+def gemini_multimodal_diagnose(img_bytes: bytes, crop_hint: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """
+    Chẩn đoán thị giác đa phương thức (Multimodal Vision) qua Gemini API:
+    - Nhận diện không giới hạn mọi loại cây trồng nông nghiệp (kể cả ngoài PlantDoc: Sầu riêng, Thanh long, Xoài, Tiêu...).
+    - Định danh chính xác căn bệnh, mầm bệnh nấm/khuẩn, mức độ nguy hại và phác đồ điều trị 4 đúng tại Việt Nam.
+    """
+    if not GEMINI_API_KEY or "your-" in GEMINI_API_KEY:
+        return None
+
+    try:
+        img_b64 = base64.b64encode(img_bytes).decode("utf-8")
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
+
+        hint_clause = f" Gợi ý loại cây trồng có thể là: '{crop_hint}'." if crop_hint and crop_hint not in ("Lúa", "Cây trồng") else ""
+
+        prompt = (
+            f"Bạn là chuyên gia giám định bệnh học thực vật và bảo vệ thực vật Việt Nam.{hint_clause} "
+            "Hãy quan sát kỹ các đốm bệnh tổn thương trên mô lá hoặc vỏ quả trong hình ảnh đính kèm, "
+            "sau đó trả về duy nhất chuỗi JSON chuẩn mực theo cấu trúc sau:\n"
+            "{\n"
+            '  "crop_name": "Tên loại cây trồng (tiếng Việt, ví dụ: Sầu riêng, Thanh long, Táo, Lúa, Cà chua...)",\n'
+            '  "disease_name": "Tên bệnh hại chuẩn xác (tiếng Việt kèm tên tiếng Anh/khoa học nếu có)",\n'
+            '  "pathogen": "Tác nhân gây bệnh (Tên nấm / vi khuẩn / virus / thiếu vi lượng cụ thể)",\n'
+            '  "severity": "Nhẹ | Trung bình | Cao",\n'
+            '  "estimated_lesion_percentage": 14.5,\n'
+            '  "spread_speed": "Chậm | Trung bình | Nhanh",\n'
+            '  "confidence": 92.5,\n'
+            '  "symptoms": "Mô tả ngắn gọn về đặc điểm vết bệnh (màu sắc, hình dạng, quầng úa, hoại tử)",\n'
+            '  "treatment": [\n'
+            '    "Tên thuốc BVTV 1 (Hoạt chất) - Liều lượng pha cụ thể theo lít nước",\n'
+            '    "Tên thuốc BVTV luân phiên 2 - Liều lượng pha cụ thể"\n'
+            '  ],\n'
+            '  "prevention": "Biện pháp canh tác, tỉa cành, thu dọn tàn dư và cách ly phòng ngừa"\n'
+            "}\n"
+            "Chỉ trả về nội dung JSON hợp lệ, không thêm lời dẫn giải Markdown."
+        )
+
+        payload = {
+            "contents": [{
+                "parts": [
+                    {"inlineData": {"mimeType": "image/jpeg", "data": img_b64}},
+                    {"text": prompt}
+                ]
+            }],
+            "generationConfig": {
+                "temperature": 0.2,
+                "maxOutputTokens": 1500,
+                "responseMimeType": "application/json"
+            }
+        }
+
+        with httpx.Client(timeout=25.0) as client:
+            res = client.post(url, json=payload)
+            if res.status_code == 200:
+                resp_json = res.json()
+                candidates = resp_json.get("candidates", [])
+                if candidates and "content" in candidates[0] and "parts" in candidates[0]["content"]:
+                    raw_text = candidates[0]["content"]["parts"][0]["text"].strip()
+                    diag_data = json.loads(raw_text)
+                    diag_data["provider"] = "AgriTech Multimodal Vision (Gemini + OpenCV)"
+                    return diag_data
+            else:
+                log.warning(f"Gemini Vision API status {res.status_code}: {res.text}")
+    except Exception as e:
+        log.warning(f"Gemini Multimodal Vision inference error: {e}")
+
+    return None
+
+    return None
+
 
