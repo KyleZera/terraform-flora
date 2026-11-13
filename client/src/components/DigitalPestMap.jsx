@@ -132,7 +132,7 @@ export default function DigitalPestMap({
         // 2. Custom Pulsing HTML Pin
         const pulseIcon = L.divIcon({
           className: 'custom-leaflet-marker',
-          html: `<div class="pest-marker-pulse" style="background-color: ${color};"><span class="pest-marker-core"></span></div>`,
+          html: `<div class="pest-marker-pulse pulse-${pulseClass}" style="background-color: ${color};"><span class="pest-marker-core"></span></div>`,
           iconSize: [28, 28],
           iconAnchor: [14, 14]
         });

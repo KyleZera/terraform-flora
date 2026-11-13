@@ -1,4 +1,4 @@
-import React, { useRef, useMemo } from 'react';
+import React, { useRef } from 'react';
 
 /**
  * Phiếu Kết Quả Chẩn Đoán Bệnh Học Lâm Sàng & Phác Đồ Điều Trị A4 (Clinical Plant Pathology Report)
@@ -14,26 +14,12 @@ export default function ClinicalReportModal({
 }) {
   const printAreaRef = useRef(null);
 
-  // Sinh mã bệnh án duy nhất theo ngày giờ
-  const caseId = useMemo(() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, '0');
-    const d = String(now.getDate()).padStart(2, '0');
-    const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
-    return `AGRI-CASE-${y}${m}${d}-${rand}`;
-  }, [data]);
+  // Lấy mã bệnh án từ bản ghi hoặc sinh mã theo dữ liệu ca chẩn đoán
+  const caseId = data?.id || data?.record_id || (data ? `AGRI-CASE-${(data.created_at ? data.created_at.slice(0, 10) : '20261113').replace(/-/g, '')}-8899` : 'AGRI-CASE-0000');
 
-  const timestamp = useMemo(() => {
-    return new Date().toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit'
-    });
-  }, [lang]);
+  const timestamp = data?.created_at
+    ? new Date(data.created_at).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')
+    : new Date().toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN');
 
   if (!isOpen || !data) return null;
 
