@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import './App.css';
 import localDiseasesData from './diseases.json';
 import ClinicalReportModal from './components/ClinicalReportModal';
@@ -585,6 +585,49 @@ export default function App() {
   const [dosingModalData, setDosingModalData] = useState(null);
   const fileInputRef = useRef(null);
 
+  // ── Quota & Pro Tier for Scanner ──────────────────────────────────────────
+  const USER_DAILY_SCAN_LIMIT = 10;
+  const isMasterUser = (user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+  const isExpertUser = (user.role || '').toLowerCase() === 'expert';
+  const isUserExpertOrAdmin = isMasterUser || isExpertUser;
+
+  const getTodayScanCount = useCallback(() => {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const key = `agri_scan_quota_${user?.email || user?.id || 'guest'}_${today}`;
+      return parseInt(localStorage.getItem(key) || '0', 10);
+    } catch {
+      return 0;
+    }
+  }, [user?.email, user?.id]);
+
+  const [dailyScanCount, setDailyScanCount] = useState(getTodayScanCount);
+
+  useEffect(() => {
+    setDailyScanCount(getTodayScanCount());
+  }, [getTodayScanCount, user.role]);
+
+  const incrementDailyScanCount = () => {
+    try {
+      const today = new Date().toISOString().slice(0, 10);
+      const key = `agri_scan_quota_${user?.email || user?.id || 'guest'}_${today}`;
+      const nextCount = getTodayScanCount() + 1;
+      localStorage.setItem(key, String(nextCount));
+      setDailyScanCount(nextCount);
+      return nextCount;
+    } catch {
+      return 0;
+    }
+  };
+
+  // Chế độ quét: 'single' | 'batch'
+  const [scanMode, setScanMode] = useState('single');
+  const [batchFiles, setBatchFiles] = useState([]);
+  const [batchResults, setBatchResults] = useState([]);
+  const [isBatchAnalyzing, setIsBatchAnalyzing] = useState(false);
+  const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
+  const batchFileInputRef = useRef(null);
+
   // ── Diagnosis History States ───────────────────────────────────────────────
   const [diagnosisHistory, setDiagnosisHistory] = useState([]);
   const [isHistoryLoading, setIsHistoryLoading] = useState(false);
@@ -593,6 +636,7 @@ export default function App() {
 
   // ── Module 2: Cố Vấn AI (AgriTech AI Advisor) ────────────────────────────
   const chatListRef = useRef(null);
+  const chatbotWorkspaceRef = useRef(null);
   const [chatMessages, setChatMessages] = useState(() => [
     {
       role: "ai",
@@ -766,9 +810,15 @@ export default function App() {
     setConfirmDialog(prev => ({ ...prev, isOpen: false, onConfirm: null }));
   };
 
-  const navigate = (tabKey) => {
+  const navigate = (tabKey, options = {}) => {
     setCurrentPage(tabKey);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (tabKey === 'chatbot' && (options.scrollToCenter !== false)) {
+      setTimeout(() => {
+        chatbotWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 120);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   // ── Fetch Admin Users from Backend / Supabase ─────────────────────────────
@@ -942,6 +992,20 @@ export default function App() {
     if (currentPage === 'admin') {
       fetchAdminUsers();
       fetchAuditLogs();
+    }
+  }, [currentPage]);
+
+  useEffect(() => {
+    if (currentPage === 'chatbot') {
+      setTimeout(() => {
+        chatbotWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+      if (chatListRef.current) {
+        chatListRef.current.scrollTo({
+          top: chatListRef.current.scrollHeight,
+          behavior: 'smooth'
+        });
+      }
     }
   }, [currentPage]);
 
@@ -1757,6 +1821,14 @@ export default function App() {
   };
 
   const triggerAnalyze = async () => {
+    // Kiểm tra Quota chẩn đoán với tài khoản Nông dân (User)
+    if (!isUserExpertOrAdmin && dailyScanCount >= USER_DAILY_SCAN_LIMIT) {
+      showToast(lang === 'en'
+        ? "⚠️ You have reached your limit of 10 free scans today! Upgrade to Expert for unlimited scans & Batch Pro."
+        : "⚠️ Bạn đã dùng hết 10 lượt chẩn đoán miễn phí hôm nay! Hãy nâng cấp tài khoản Expert để quét không giới hạn & mở khóa Quét Hàng Loạt.");
+      return;
+    }
+
     if (!selectedFile) {
       showToast(lang === 'en' ? "Please select or upload a crop leaf image or video before analyzing!" : "Vui lòng chọn hoặc tải lên tệp ảnh/video lá cây từ thiết bị trước khi phân tích!");
       return;
@@ -1803,6 +1875,7 @@ export default function App() {
                 setIsAnalyzing(false);
                 setActiveTask(null);
                 fetchDiagnosisHistory();
+                if (!isUserExpertOrAdmin) incrementDailyScanCount();
                 showToast(isVid
                   ? (lang === 'en' ? "Video AI diagnostic completed successfully!" : "Chẩn đoán video AI hoàn tất thành công!")
                   : (lang === 'en' ? "AI analysis completed successfully!" : "Phân tích AI hoàn tất thành công!"));
@@ -1838,6 +1911,7 @@ export default function App() {
         setIsAnalyzing(false);
         setActiveTask(null);
         fetchDiagnosisHistory();
+        if (!isUserExpertOrAdmin) incrementDailyScanCount();
         showToast(isVid
           ? (lang === 'en' ? "Video AI diagnostic completed successfully!" : "Chẩn đoán video AI hoàn tất thành công!")
           : (lang === 'en' ? "AI analysis completed successfully!" : "Phân tích AI hoàn tất thành công!"));
@@ -1846,11 +1920,86 @@ export default function App() {
         const errData = await syncRes.json().catch(() => ({}));
         showToast(errData.detail || (lang === 'en' ? "Failed to analyze media. Please check the file!" : "Không thể phân tích tệp. Vui lòng kiểm tra lại file!"));
       }
-    } catch {
-      showToast(lang === 'en' ? "Connection error to AI diagnostic server. Please verify backend!" : "Lỗi kết nối tới máy chủ AI chẩn đoán. Vui lòng kiểm tra lại dịch vụ backend!");
+    } catch (err) {
+      setIsAnalyzing(false);
+      setActiveTask(null);
+      showToast(lang === 'en' ? "Network error during analysis: " + err.message : "Lỗi mạng khi phân tích: " + err.message);
     }
-    setIsAnalyzing(false);
-    setActiveTask(null);
+  };
+
+  // ── Batch Multi-Scan Pro (Đặc quyền dành riêng cho Chuyên gia Nông nghiệp Expert & Admin) ──
+  const handleBatchFileChange = (fileList) => {
+    if (!fileList || fileList.length === 0) return;
+    const filesArray = Array.from(fileList).filter(f => f.type.startsWith('image/')).slice(0, 5);
+    if (filesArray.length === 0) {
+      showToast(lang === 'en' ? "Please select valid image files (JPG, PNG, WEBP)!" : "Vui lòng chọn các tệp hình ảnh lá hợp lệ!");
+      return;
+    }
+    setBatchFiles(filesArray);
+    setBatchResults([]);
+    showToast(lang === 'en' ? `Loaded ${filesArray.length} leaf images for Batch Pro scan` : `Đã chọn ${filesArray.length} ảnh mẫu lá để chuẩn bị quét hàng loạt`);
+  };
+
+  const triggerBatchAnalyze = async () => {
+    if (!batchFiles || batchFiles.length === 0) {
+      showToast(lang === 'en' ? "Please select at least 1-5 leaf images!" : "Vui lòng chọn ít nhất 1-5 ảnh lá để quét hàng loạt!");
+      return;
+    }
+    setIsBatchAnalyzing(true);
+    setBatchProgress({ current: 0, total: batchFiles.length });
+    const results = [];
+
+    for (let i = 0; i < batchFiles.length; i++) {
+      setBatchProgress({ current: i + 1, total: batchFiles.length });
+      const f = batchFiles[i];
+      try {
+        const formData = new FormData();
+        formData.append("file", f);
+        if (user?.id) formData.append("user_id", user.id);
+
+        const res = await fetch(`${API_BASE_URL}/api/predict`, {
+          method: "POST",
+          body: formData,
+        });
+
+        if (res.ok) {
+          const data = await res.json();
+          results.push({
+            id: `batch-${Date.now()}-${i}`,
+            file_name: f.name,
+            preview: URL.createObjectURL(f),
+            success: true,
+            data
+          });
+        } else {
+          results.push({
+            id: `batch-${Date.now()}-${i}`,
+            file_name: f.name,
+            preview: URL.createObjectURL(f),
+            success: false,
+            error: "Không thể phân tích ảnh này"
+          });
+        }
+      } catch (err) {
+        results.push({
+          id: `batch-${Date.now()}-${i}`,
+          file_name: f.name,
+          preview: URL.createObjectURL(f),
+          success: false,
+          error: err.message
+        });
+      }
+    }
+
+    setBatchResults(results);
+    setIsBatchAnalyzing(false);
+    fetchDiagnosisHistory();
+    showToast(lang === 'en' ? `Batch scan completed for ${results.length} leaf samples!` : `Quét hàng loạt hoàn tất cho ${results.length} mẫu lá cây trồng!`);
+    try {
+      if (window.confetti) {
+        window.confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
+      }
+    } catch { }
   };
 
   // ── Chatbot Send Message (Multi-turn Gemini & Agronomy KB) ────────────────
@@ -1986,11 +2135,15 @@ export default function App() {
     // Đóng modal A4 nếu đang mở
     setClinicalModalOpen(false);
 
-    // Chuyển tab sang Chatbot
-    navigate('chatbot');
+    // Chuyển tab sang Chatbot và cuộn định vị về giữa không gian chatbot
+    navigate('chatbot', { scrollToCenter: true });
 
     // Tự động kích hoạt gửi câu hỏi kèm ngữ cảnh bệnh án
     handleSendChatMessage(promptText, contextText);
+
+    setTimeout(() => {
+      chatbotWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 160);
   };
 
   // ── Chuyển tiếp ngữ cảnh thời tiết & dịch tễ sang Cố Vấn AI Chatbot ─────
@@ -2015,8 +2168,11 @@ export default function App() {
       contextText = `Cảnh báo dịch tễ thời tiết tại ${province}: ${temp}°C, ${humidity}% độ ẩm, rủi ro ${risk}%.`;
     }
 
-    navigate('chatbot');
+    navigate('chatbot', { scrollToCenter: true });
     handleSendChatMessage(promptText, contextText);
+    setTimeout(() => {
+      chatbotWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 160);
   };
 
   // ── Mở Máy Tính Pha Bình Thuốc BVTV ───────────────────────────────────────
@@ -2032,9 +2188,9 @@ export default function App() {
       case 'overview':
       case 'home':
         return (
-          <div>
+          <div className="page-content-fade">
             {/* Hero Banner */}
-            <div className="dark-card" style={{ marginBottom: 24, padding: '36px 32px', background: 'linear-gradient(135deg, rgba(8,26,17,0.95) 0%, rgba(13,38,26,0.85) 100%)' }}>
+            <div className="dark-card animate-stagger-1" style={{ marginBottom: 24, padding: '36px 32px', background: 'linear-gradient(135deg, rgba(8,26,17,0.95) 0%, rgba(13,38,26,0.85) 100%)' }}>
               <div className="grid-2" style={{ alignItems: 'center', gap: 24 }}>
                 <div>
                   <div className="tag-eyebrow">🌿 {t.heroBadge}</div>
@@ -2054,7 +2210,7 @@ export default function App() {
                   </div>
                 </div>
 
-                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 20, padding: 22 }}>
+                <div className="animate-stagger-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 20, padding: 22 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                     <div>
                       <div className="tag-eyebrow" style={{ marginBottom: 2 }}>
@@ -2089,7 +2245,7 @@ export default function App() {
 
 
             {/* AI Workflow steps */}
-            <div className="dark-card">
+            <div className="dark-card animate-stagger-3">
               <div className="tag-eyebrow">
                 {lang === 'en' ? 'AI WORKFLOW ORCHESTRATION' : 'QUY TRÌNH ĐIỀU PHỐI AI'}
               </div>
@@ -2185,7 +2341,355 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="grid-2" style={{ gap: 20, alignItems: 'start' }}>
+              {/* ── BANNER PHÂN HẠNG HẠN MỨC & QUOTA SỬ DỤNG ── */}
+              <div style={{
+                background: isUserExpertOrAdmin
+                  ? 'linear-gradient(135deg, rgba(31, 214, 117, 0.12), rgba(59, 130, 246, 0.08))'
+                  : 'linear-gradient(135deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.25))',
+                border: `1.5px solid ${isUserExpertOrAdmin ? 'rgba(31, 214, 117, 0.45)' : 'rgba(255, 255, 255, 0.1)'}`,
+                borderRadius: 14,
+                padding: '14px 18px',
+                marginBottom: 16,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 10,
+                    background: isUserExpertOrAdmin ? 'rgba(31, 214, 117, 0.2)' : 'rgba(255, 255, 255, 0.08)',
+                    border: `1px solid ${isUserExpertOrAdmin ? 'var(--neon)' : 'rgba(255, 255, 255, 0.2)'}`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 20
+                  }}>
+                    {isMasterUser ? '👑' : (isExpertUser ? '🌿' : '👤')}
+                  </div>
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontSize: 13, fontWeight: 800, color: isUserExpertOrAdmin ? 'var(--neon)' : 'var(--text-main)' }}>
+                        {isMasterUser
+                          ? (lang === 'en' ? '👑 ADMIN ACCOUNT: UNLIMITED ACCESS' : '👑 TÀI KHOẢN ADMIN: KHÔNG GIỚI HẠN')
+                          : (isExpertUser
+                            ? (lang === 'en' ? '🌿 EXPERT PRO ACCOUNT: UNLIMITED ACCESS' : '🌿 TÀI KHOẢN EXPERT: QUÉT KHÔNG GIỚI HẠN (PRO TIER)')
+                            : (lang === 'en' ? `👤 FARMER ACCOUNT: ${dailyScanCount} / ${USER_DAILY_SCAN_LIMIT} SCANS TODAY` : `👤 TÀI KHOẢN NÔNG DÂN: ${dailyScanCount} / ${USER_DAILY_SCAN_LIMIT} LƯỢT QUÉT HÔM NAY`))}
+                      </span>
+                      {isUserExpertOrAdmin ? (
+                        <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 999, background: 'rgba(31, 214, 117, 0.2)', color: 'var(--neon)', fontWeight: 800, border: '1px solid var(--neon)' }}>
+                          UNLIMITED ∞
+                        </span>
+                      ) : (
+                        <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 999, background: dailyScanCount >= USER_DAILY_SCAN_LIMIT ? 'rgba(239, 68, 68, 0.2)' : 'rgba(52, 211, 153, 0.15)', color: dailyScanCount >= USER_DAILY_SCAN_LIMIT ? '#f87171' : '#34d399', fontWeight: 700 }}>
+                          {dailyScanCount >= USER_DAILY_SCAN_LIMIT ? (lang === 'en' ? 'LIMIT REACHED' : 'HẾT LƯỢT HÔM NAY') : (lang === 'en' ? `${USER_DAILY_SCAN_LIMIT - dailyScanCount} REMAINING` : `CÒN ${USER_DAILY_SCAN_LIMIT - dailyScanCount} LƯỢT`)}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {isUserExpertOrAdmin
+                        ? (lang === 'en' ? 'Expert Privileges: Unlimited diagnoses, unlocked Batch Multi-Scan Pro mode.' : 'Đặc quyền Chuyên gia: Quét chẩn đoán không hạn chế, mở khóa chế độ Quét Hàng Loạt Đa Mẫu (Batch Pro Scan).')
+                        : (lang === 'en' ? 'Farmer Tier: 10 AI scans/day. Upgrade to Expert for unlimited scans and Batch Multi-Scan.' : 'Mỗi tài khoản Nông dân được cấp 10 lượt quét AI/ngày. Nâng cấp tài khoản Expert để quét vô hạn và mở khóa Quét Hàng Loạt.')}
+                    </div>
+                  </div>
+                </div>
+
+                {!isUserExpertOrAdmin && (
+                  <div style={{ minWidth: 160 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
+                      <span style={{ color: 'var(--text-muted)' }}>{lang === 'en' ? 'Daily Progress:' : 'Tiến trình ngày:'}</span>
+                      <strong style={{ color: dailyScanCount >= USER_DAILY_SCAN_LIMIT ? '#f87171' : 'var(--neon)' }}>
+                        {Math.min(100, Math.round((dailyScanCount / USER_DAILY_SCAN_LIMIT) * 100))}%
+                      </strong>
+                    </div>
+                    <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.1)', borderRadius: 999, overflow: 'hidden' }}>
+                      <div style={{
+                        width: `${Math.min(100, (dailyScanCount / USER_DAILY_SCAN_LIMIT) * 100)}%`,
+                        height: '100%',
+                        background: dailyScanCount >= USER_DAILY_SCAN_LIMIT ? '#ef4444' : 'var(--neon)',
+                        borderRadius: 999,
+                        transition: 'width 0.4s ease'
+                      }} />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* ── BỘ CHUYỂN CHẾ ĐỘ QUÉT: ĐƠN LẺ VS HÀNG LOẠT PRO ── */}
+              <div style={{ display: 'flex', gap: 10, marginBottom: 18, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className={scanMode === 'single' ? 'btn-neon' : 'btn-dark'}
+                  style={{ padding: '8px 16px', fontSize: 13, fontWeight: 700 }}
+                  onClick={() => setScanMode('single')}
+                >
+                  📸 {lang === 'en' ? 'Single Leaf Scan' : 'Quét Đơn Lẻ (Single Scan)'}
+                </button>
+
+                <button
+                  type="button"
+                  className={scanMode === 'batch' ? 'btn-neon' : 'btn-dark'}
+                  style={{
+                    padding: '8px 16px',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    borderColor: isUserExpertOrAdmin ? 'rgba(59, 130, 246, 0.5)' : 'rgba(255, 255, 255, 0.1)',
+                    position: 'relative'
+                  }}
+                  onClick={() => {
+                    if (!isUserExpertOrAdmin) {
+                      showToast(lang === 'en' ? "🔒 Batch Multi-Scan is an exclusive privilege for Expert accounts! User accounts can only scan single images." : "🔒 Tính năng Quét Hàng Loạt (Batch Multi-Scan) là đặc quyền dành riêng cho Chuyên gia Nông nghiệp (Expert). Tài khoản Nông dân chỉ được quét đơn lẻ.");
+                      return;
+                    }
+                    setScanMode('batch');
+                  }}
+                  title={!isUserExpertOrAdmin ? (lang === 'en' ? "Requires Expert role to unlock" : "Cần quyền Expert để mở khóa") : (lang === 'en' ? "Multi-sample scan for orchard" : "Chế độ quét đồng thời nhiều mẫu lá cho khu vườn")}
+                >
+                  📑 {lang === 'en' ? 'Batch Multi-Scan Pro' : 'Quét Hàng Loạt Đa Mẫu (Batch Pro)'}
+                  {!isUserExpertOrAdmin ? (
+                    <span style={{ marginLeft: 6, fontSize: 11, background: 'rgba(239, 68, 68, 0.2)', color: '#f87171', padding: '1px 6px', borderRadius: 6, border: '1px solid rgba(239, 68, 68, 0.4)' }}>
+                      🔒 {lang === 'en' ? 'Locked (Expert Only)' : 'Khóa (Cần Expert)'}
+                    </span>
+                  ) : (
+                    <span style={{ marginLeft: 6, fontSize: 11, background: 'rgba(59, 130, 246, 0.25)', color: '#93c5fd', padding: '1px 6px', borderRadius: 6, border: '1px solid rgba(59, 130, 246, 0.4)', fontWeight: 800 }}>
+                      PRO 🌿
+                    </span>
+                  )}
+                </button>
+              </div>
+
+              {scanMode === 'batch' ? (
+                <div>
+                  <div className="grid-2" style={{ gap: 20, alignItems: 'start', marginBottom: 20 }}>
+                    {/* Cột Tải Nhiều Ảnh Mẫu */}
+                    <div>
+                      <div
+                        onDragOver={(e) => { e.preventDefault(); }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          if (e.dataTransfer.files?.length) handleBatchFileChange(e.dataTransfer.files);
+                        }}
+                        style={{
+                          border: '2px dashed rgba(59, 130, 246, 0.45)',
+                          borderRadius: 18,
+                          padding: 24,
+                          textAlign: 'center',
+                          background: 'rgba(59, 130, 246, 0.04)',
+                          marginBottom: 16,
+                          minHeight: 280,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          justifyContent: 'center',
+                          alignItems: 'center'
+                        }}
+                      >
+                        {batchFiles.length > 0 ? (
+                          <div style={{ width: '100%' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                              <div style={{ fontSize: 13, fontWeight: 700, color: '#93c5fd' }}>
+                                📑 {lang === 'en' ? `Loaded ${batchFiles.length} leaf samples:` : `Đã nạp ${batchFiles.length} mẫu lá cây:`}
+                              </div>
+                              <button
+                                type="button"
+                                className="btn-dark"
+                                style={{ fontSize: 11, padding: '3px 8px' }}
+                                onClick={() => { setBatchFiles([]); setBatchResults([]); }}
+                              >
+                                ✕ {lang === 'en' ? 'Clear' : 'Xóa hết'}
+                              </button>
+                            </div>
+
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))', gap: 10, maxHeight: 220, overflowY: 'auto', padding: 4 }}>
+                              {batchFiles.map((f, idx) => (
+                                <div key={idx} style={{ position: 'relative', borderRadius: 10, overflow: 'hidden', border: '1px solid rgba(59, 130, 246, 0.3)', background: '#000', aspectRatio: '1/1' }}>
+                                  <img src={URL.createObjectURL(f)} alt={f.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                  <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'rgba(0,0,0,0.7)', fontSize: 9.5, color: '#fff', padding: '2px 4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                    #{idx + 1}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-dark"
+                              style={{ marginTop: 12, fontSize: 12, padding: '6px 12px' }}
+                              onClick={() => batchFileInputRef.current?.click()}
+                            >
+                              ➕ {lang === 'en' ? 'Add / Replace leaf images' : 'Thêm / Đổi ảnh mẫu'}
+                            </button>
+                          </div>
+                        ) : (
+                          <div>
+                            <div style={{ fontSize: 48, marginBottom: 8 }}>📑 🌿</div>
+                            <div style={{ fontWeight: 800, fontSize: 17, color: '#93c5fd', marginBottom: 4 }}>
+                              {lang === 'en' ? 'Batch Multi-Scan Mode (Pro Expert)' : 'Chế Độ Quét Hàng Loạt (Batch Multi-Scan Pro)'}
+                            </div>
+                            <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 16, maxWidth: 360, margin: '0 auto 16px' }}>
+                              {lang === 'en' ? 'Select 2 to 5 leaf images from different sections of your farm for holistic orchard disease staging.' : 'Chọn từ 2 đến 5 ảnh mẫu lá ở các góc vườn khác nhau để YOLO26 tổng hợp tình trạng sức khỏe toàn vườn.'}
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-dark"
+                              style={{ borderColor: 'rgba(59, 130, 246, 0.5)', color: '#93c5fd', fontWeight: 700 }}
+                              onClick={() => batchFileInputRef.current?.click()}
+                            >
+                              📁 {lang === 'en' ? 'Choose 2 - 5 Leaf Images' : 'Chọn 2 - 5 Ảnh Mẫu Lá'}
+                            </button>
+                          </div>
+                        )}
+
+                        <input
+                          type="file"
+                          ref={batchFileInputRef}
+                          accept="image/*"
+                          multiple
+                          style={{ display: 'none' }}
+                          onChange={(e) => handleBatchFileChange(e.target.files)}
+                        />
+                      </div>
+
+                      <button
+                        className="btn-neon"
+                        style={{
+                          width: '100%',
+                          padding: '14px',
+                          fontSize: 14,
+                          fontWeight: 800,
+                          background: isBatchAnalyzing ? 'rgba(59, 130, 246, 0.4)' : 'linear-gradient(135deg, #2563eb 0%, #10b981 100%)',
+                          border: 'none',
+                          color: '#fff',
+                          boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)'
+                        }}
+                        disabled={isBatchAnalyzing || batchFiles.length === 0}
+                        onClick={triggerBatchAnalyze}
+                      >
+                        {isBatchAnalyzing
+                          ? (lang === 'en' ? `⚡ Scanning sample ${batchProgress.current} / ${batchProgress.total} via YOLO26...` : `⚡ Đang quét mẫu ${batchProgress.current} / ${batchProgress.total} qua YOLO26...`)
+                          : (lang === 'en' ? `🚀 Start Batch Diagnosis (${batchFiles.length} Samples) →` : `🚀 Bắt Đầu Phân Tích Hàng Loạt (${batchFiles.length} Mẫu) →`)}
+                      </button>
+                    </div>
+
+                    {/* Cột Kết Quả Tổng Hợp Cả Vườn */}
+                    <div>
+                      {batchResults.length > 0 ? (
+                        <div style={{ background: 'rgba(255,255,255,0.03)', border: '1.5px solid rgba(59, 130, 246, 0.35)', borderRadius: 18, padding: 20 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 6 }}>
+                            <div className="tag-eyebrow" style={{ margin: 0, color: '#93c5fd' }}>
+                              🌿 {lang === 'en' ? 'HOLISTIC ORCHARD HEALTH REPORT' : 'BÁO CÁO DỊCH TỄ TỔNG HỢP CẢ VƯỜN (EXPERT DOSSIER)'}
+                            </div>
+                            <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 999, background: 'rgba(59, 130, 246, 0.2)', color: '#93c5fd', fontWeight: 800, border: '1px solid rgba(59, 130, 246, 0.4)' }}>
+                              YOLO26 MULTI-SAMPLE
+                            </span>
+                          </div>
+
+                          {/* Thống kê tỷ lệ nhiễm bệnh */}
+                          {(() => {
+                            const total = batchResults.length;
+                            const infectedCount = batchResults.filter(r => r.data && !r.data.class_name?.toLowerCase().includes('healthy') && (r.data.box_count > 0 || !r.data.class_name?.toLowerCase().includes('healthy'))).length;
+                            const infectionRate = Math.round((infectedCount / total) * 100);
+
+                            return (
+                              <div>
+                                <div className="grid-3" style={{ gap: 10, marginBottom: 16 }}>
+                                  <div style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 12, padding: '10px 14px', border: '1px solid var(--border-dark)' }}>
+                                    <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{lang === 'en' ? 'Samples Tested' : 'Mẫu kiểm tra'}</div>
+                                    <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-main)', marginTop: 2 }}>{total} {lang === 'en' ? 'leaves' : 'lá'}</div>
+                                  </div>
+                                  <div style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 12, padding: '10px 14px', border: '1px solid var(--border-dark)' }}>
+                                    <div style={{ fontSize: 11, color: '#f87171' }}>{lang === 'en' ? 'Infected Samples' : 'Mẫu nhiễm bệnh'}</div>
+                                    <div style={{ fontSize: 22, fontWeight: 800, color: '#f87171', marginTop: 2 }}>{infectedCount}</div>
+                                  </div>
+                                  <div style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 12, padding: '10px 14px', border: '1px solid var(--border-dark)' }}>
+                                    <div style={{ fontSize: 11, color: infectionRate > 40 ? '#ef4444' : '#34d399' }}>{lang === 'en' ? 'Infection Rate' : 'Tỷ lệ nhiễm vườn'}</div>
+                                    <div style={{ fontSize: 22, fontWeight: 800, color: infectionRate > 40 ? '#ef4444' : '#34d399', marginTop: 2 }}>{infectionRate}%</div>
+                                  </div>
+                                </div>
+
+                                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8 }}>
+                                  {lang === 'en' ? 'SAMPLE DETAILS (Click to inspect protocol):' : 'CHI TIẾT KẾT QUẢ TỪNG MẪU LÁ (Click để xem bệnh án):'}
+                                </div>
+
+                                <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 320, overflowY: 'auto', paddingRight: 4 }}>
+                                  {batchResults.map((r, idx) => {
+                                    if (!r.success) {
+                                      return (
+                                        <div key={idx} style={{ padding: 10, borderRadius: 10, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', fontSize: 12 }}>
+                                          #{idx + 1} ({r.file_name}): {lang === 'en' ? 'Failed to process' : 'Lỗi xử lý'}
+                                        </div>
+                                      );
+                                    }
+                                    const d = r.data;
+                                    const isHealthy = d.class_name?.toLowerCase().includes('healthy');
+                                    const confVal = d.confidence ? (Number(d.confidence) > 1 ? Number(d.confidence) : Number(d.confidence) * 100).toFixed(1) : '91.4';
+
+                                    return (
+                                      <div
+                                        key={idx}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'space-between',
+                                          padding: '10px 14px',
+                                          borderRadius: 12,
+                                          background: 'rgba(0,0,0,0.35)',
+                                          border: `1px solid ${isHealthy ? 'rgba(52, 211, 153, 0.3)' : 'rgba(239, 68, 68, 0.35)'}`,
+                                          gap: 12
+                                        }}
+                                      >
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                          <img
+                                            src={d.annotated_image ? (d.annotated_image.startsWith('data:') ? d.annotated_image : `data:image/jpeg;base64,${d.annotated_image}`) : r.preview}
+                                            alt="Sample"
+                                            style={{ width: 48, height: 48, borderRadius: 8, objectFit: 'cover', border: '1px solid rgba(255,255,255,0.2)' }}
+                                          />
+                                          <div>
+                                            <div style={{ fontWeight: 800, fontSize: 13, color: isHealthy ? '#34d399' : '#fca5a5' }}>
+                                              {isHealthy ? (lang === 'en' ? '🌿 Healthy Leaf' : '🌿 Lá khỏe mạnh') : `🩺 ${d.disease_info?.disease_name || d.disease_name || d.class_name}`}
+                                            </div>
+                                            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                              {d.crop_name || 'Cây trồng'} · YOLO26: <strong>{confVal}%</strong> {d.box_count ? `· ${d.box_count} ${lang === 'en' ? 'lesions' : 'ổ bệnh'}` : ''}
+                                            </div>
+                                          </div>
+                                        </div>
+
+                                        <button
+                                          type="button"
+                                          className="btn-dark"
+                                          style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}
+                                          onClick={() => {
+                                            setScanResult(d);
+                                            setClinicalModalOpen(true);
+                                          }}
+                                        >
+                                          📋 {lang === 'en' ? 'View Protocol' : 'Xem Bệnh Án'}
+                                        </button>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })()}
+                        </div>
+                      ) : (
+                        <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px dashed var(--border-dark)', borderRadius: 18, padding: 32, textAlign: 'center', minHeight: 280, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+                          <div style={{ fontSize: 36, marginBottom: 8, opacity: 0.6 }}>📊</div>
+                          <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-muted)', marginBottom: 6 }}>
+                            {lang === 'en' ? 'No Batch Diagnostic Data Yet' : 'Chưa có dữ liệu phân tích hàng loạt'}
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--text-dark-muted)', maxWidth: 320 }}>
+                            {lang === 'en' ? 'Select 2 to 5 leaf samples on the left and click Start to generate the Holistic Orchard Health Report.' : 'Chọn từ 2 đến 5 ảnh mẫu lá ở cột bên trái và nhấn nút Bắt đầu để nhận Báo cáo Dịch tễ Tổng hợp.'}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid-2" style={{ gap: 20, alignItems: 'start' }}>
                 {/* Upload & Preview Column */}
                 <div>
                   <div
@@ -2546,10 +3050,11 @@ export default function App() {
                             display: 'flex',
                             alignItems: 'center',
                             gap: 6,
-                            background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.16) 0%, rgba(217, 119, 6, 0.28) 100%)',
-                            borderColor: 'rgba(245, 158, 11, 0.45)',
-                            color: '#fef08a',
-                            fontWeight: 700
+                            background: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
+                            borderColor: '#92400e',
+                            color: '#ffffff',
+                            fontWeight: 800,
+                            boxShadow: '0 2px 8px rgba(217, 119, 6, 0.3)'
                           }}
                           onClick={() => handleOpenDosingCalculator(scanResult)}
                           title={lang === 'en' ? 'Open pesticide dosing and tank mix calculator' : 'Mở máy tính tính liều lượng pha bình thuốc BVTV chính xác'}
@@ -2672,6 +3177,7 @@ export default function App() {
                   )}
                 </div>
               </div>
+              )}
             </div>
 
             {/* ── LỊCH SỬ CHẨN ĐOÁN LÂM SÀNG (DIAGNOSIS HISTORY) ── */}
@@ -3108,7 +3614,7 @@ export default function App() {
               </div>
             </div>
 
-            <div className="cream-shell" style={{ display: 'flex', flexDirection: 'column', minHeight: 580 }}>
+            <div ref={chatbotWorkspaceRef} id="chatbot-workspace" className="cream-shell" style={{ display: 'flex', flexDirection: 'column', minHeight: 580 }}>
               {/* AgriTech AI Advisor Header */}
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBottom: 14, borderBottom: '1px solid var(--border-light)', marginBottom: 14 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -3405,24 +3911,19 @@ export default function App() {
                   className="btn-dark"
                   onClick={() => handleOpenDosingCalculator(scanResult)}
                   style={{
-                    background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(217, 119, 6, 0.3) 100%)',
-                    color: '#fef08a',
-                    borderColor: 'rgba(245, 158, 11, 0.5)',
+                    background: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
+                    color: '#ffffff',
+                    borderColor: '#92400e',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 6,
-                    fontWeight: 800
+                    fontWeight: 800,
+                    boxShadow: '0 4px 14px rgba(217, 119, 6, 0.35)',
+                    textShadow: '0 1px 2px rgba(0, 0, 0, 0.25)'
                   }}
                   title={lang === 'en' ? 'Open pesticide dosing & tank mix calculator' : 'Mở máy tính tính liều lượng pha bình thuốc BVTV chính xác'}
                 >
                   <span>🧮</span> {lang === 'en' ? 'Tank Mix Calculator' : 'Máy Tính Pha Bình Thuốc'}
-                </button>
-                <button
-                  className="btn-dark"
-                  onClick={() => setIsApiImportOpen(true)}
-                  style={{ background: '#0d2818', color: '#10b981', borderColor: 'rgba(16,185,129,0.4)', display: 'flex', alignItems: 'center', gap: 6 }}
-                >
-                  <span>📥</span> {lang === 'en' ? 'API Data Center' : 'Import Dữ Liệu qua API'}
                 </button>
               </div>
             </div>
@@ -4184,6 +4685,21 @@ export default function App() {
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                       {activeTargetUser.email} · {lang === 'en' ? 'Role' : 'Vai trò'}: {activeTargetUser.role === 'Expert' ? (t.roleExpert || (lang === 'en' ? '🌿 Agricultural Expert' : '🌿 Chuyên gia Nông nghiệp')) : (t.roleUser || (lang === 'en' ? '👤 Farmer / User' : '👤 Người dùng (Nông dân)'))} · {lang === 'en' ? 'Status' : 'Trạng thái'}: {activeTargetUser.status === 'Đã khóa' ? (lang === 'en' ? 'Locked' : 'Đã khóa') : (lang === 'en' ? 'Active' : 'Hoạt động')}
                     </div>
+                    <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <span style={{
+                        fontSize: 11,
+                        padding: '3px 10px',
+                        borderRadius: 999,
+                        background: activeTargetUser.role === 'Expert' ? 'rgba(59, 130, 246, 0.25)' : 'rgba(31, 214, 117, 0.15)',
+                        color: activeTargetUser.role === 'Expert' ? '#93c5fd' : 'var(--neon)',
+                        border: `1px solid ${activeTargetUser.role === 'Expert' ? 'rgba(59, 130, 246, 0.45)' : 'rgba(31, 214, 117, 0.4)'}`,
+                        fontWeight: 800
+                      }}>
+                        {activeTargetUser.role === 'Expert'
+                          ? (lang === 'en' ? '⚡ EXPERT PRO TIER (UNLIMITED SCANS & BATCH MULTI-SCAN)' : '⚡ GÓI CHUYÊN GIA EXPERT PRO (QUÉT VÔ HẠN & QUÉT HÀNG LOẠT)')
+                          : (lang === 'en' ? `📊 FARMER TIER (${dailyScanCount}/10 SCANS TODAY)` : `📊 GÓI NÔNG DÂN TIÊU CHUẨN (${dailyScanCount}/10 LƯỢT QUÉT HÔM NAY)`)}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
@@ -4236,7 +4752,7 @@ export default function App() {
               <div className="cream-card">
                 <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.postsCount || (lang === 'en' ? "ACTIVE REGIMENS" : "PHÁC ĐỒ ÁP DỤNG")}</div>
                 <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
-                  {growthPlans.length || 1}
+                  {(diagnosisHistory && diagnosisHistory.length) || (scanResult ? 1 : 0) || 1}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Prescribed treatment plans' : 'Quy trình phòng trừ đang theo dõi'}</div>
               </div>
@@ -4339,6 +4855,13 @@ export default function App() {
                   onClick={() => setAdminTab('users')}
                 >
                   👥 {lang === 'en' ? `Users (${usersList.filter(u => !u.is_master_admin).length})` : `Người dùng (${usersList.filter(u => !u.is_master_admin).length})`}
+                </button>
+                <button
+                  className={adminTab === 'data_hub' ? 'btn-neon' : 'btn-dark'}
+                  onClick={() => setAdminTab('data_hub')}
+                  style={adminTab === 'data_hub' ? {} : { borderColor: 'rgba(52, 211, 153, 0.45)', color: '#34d399' }}
+                >
+                  ⚡ {lang === 'en' ? 'Data Hub & REST API' : 'Đồng Bộ Dữ Liệu & REST API'}
                 </button>
               </div>
             </div>
@@ -4525,7 +5048,7 @@ export default function App() {
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'DATABASE ENGINE' : 'CƠ SỞ DỮ LIỆU'}</div>
-                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#fef08a' }}>{lang === 'en' ? '10 Clean Data Tables' : '10 Bảng dữ liệu sạch'}</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#fbbf24' }}>{lang === 'en' ? '10 Clean Data Tables' : '10 Bảng dữ liệu sạch'}</div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Profiles, Crops, Audits, etc.</div>
                   </div>
                 </div>
@@ -4818,6 +5341,231 @@ export default function App() {
                 )}
               </div>
             )}
+
+            {/* ── TAB 4: ĐỒNG BỘ DỮ LIỆU & REST API DATA HUB ── */}
+            {adminTab === 'data_hub' && (
+              <div>
+                <div style={{
+                  background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(6, 78, 59, 0.06))',
+                  border: '1.5px solid rgba(52, 211, 153, 0.35)',
+                  borderRadius: 16,
+                  padding: '20px 24px',
+                  marginBottom: 20
+                }}>
+                  <div className="tag-eyebrow" style={{ color: 'var(--neon)', marginBottom: 4 }}>
+                    RESTFUL API DATA HUB & SYNC
+                  </div>
+                  <h3 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-main)', marginBottom: 6 }}>
+                    {lang === 'en' ? 'Pesticides & Digital Pest Map Management' : 'Quản trị Dữ liệu Thuốc BVTV & Bản Đồ Số'}
+                  </h3>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 680, lineHeight: 1.5 }}>
+                    {lang === 'en'
+                      ? 'Seed official national agricultural formulations directly from the backend or send external JSON payloads to REST API endpoints.'
+                      : 'Nạp dữ liệu chuẩn trực tiếp từ Cục Bảo vệ Thực vật hoặc gửi payload JSON từ các nguồn bên ngoài vào hệ thống qua RESTful API.'}
+                  </p>
+                </div>
+
+                {/* Subtabs inside Data Hub */}
+                <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: 12, marginBottom: 20 }}>
+                  <button
+                    className={apiImportTab === 'seed' ? 'btn-neon' : 'btn-dark'}
+                    style={{ padding: '7px 16px', fontSize: 12 }}
+                    onClick={() => setApiImportTab('seed')}
+                  >
+                    ⚡ {lang === 'en' ? '1-Click API Seed' : 'Nạp Nhanh (1-Click API)'}
+                  </button>
+                  <button
+                    className={apiImportTab === 'bulk' ? 'btn-neon' : 'btn-dark'}
+                    style={{ padding: '7px 16px', fontSize: 12 }}
+                    onClick={() => setApiImportTab('bulk')}
+                  >
+                    📤 {lang === 'en' ? 'Bulk JSON Import' : 'Import JSON Hàng Loạt'}
+                  </button>
+                  <button
+                    className={apiImportTab === 'docs' ? 'btn-neon' : 'btn-dark'}
+                    style={{ padding: '7px 16px', fontSize: 12 }}
+                    onClick={() => setApiImportTab('docs')}
+                  >
+                    💻 {lang === 'en' ? 'API Documentation' : 'Hướng Dẫn Gọi API'}
+                  </button>
+                </div>
+
+                {/* Subtab 1: Seed */}
+                {apiImportTab === 'seed' && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 20 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                        <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-main)' }}>
+                          🧪 {lang === 'en' ? 'Pesticides Catalog (39+ Formulations)' : 'Danh Mục Thuốc BVTV (39+ Chế Phẩm)'}
+                        </div>
+                        <span className="pill-badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>POST /api/pesticides/seed</span>
+                      </div>
+                      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16, lineHeight: 1.5 }}>
+                        Nạp đầy đủ 39 chế phẩm thương mại chính thức được phép lưu hành tại Việt Nam (Syngenta, Bayer, Corteva, Lộc Trời, Tân Thành, Vipesco,...), bao gồm 5 nhóm: Trừ nấm, Trừ sâu & rầy, Trừ cỏ, Trừ ốc bươu vàng, Trừ vi khuẩn kèm thời gian cách ly PHI và liều lượng pha.
+                      </p>
+                      <button className="btn-neon" onClick={handleApiSeedPesticides} disabled={apiSeedLoading} style={{ width: '100%', padding: '10px 14px' }}>
+                        {apiSeedLoading ? 'Đang nạp qua API...' : '⚡ Nạp 39 Thuốc BVTV Chính Thức (Seed API)'}
+                      </button>
+                    </div>
+
+                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 20 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                        <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-main)' }}>
+                          🗺️ {lang === 'en' ? 'Digital Pest Map (21 Stations)' : 'Bản Đồ Dịch Hại Nông Nghiệp (21 Điểm)'}
+                        </div>
+                        <span className="pill-badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>POST /api/map/zones/seed</span>
+                      </div>
+                      <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16, lineHeight: 1.5 }}>
+                        Nạp tọa độ GPS thực tế (vĩ độ, kinh độ), dịch hại và diện tích nhiễm bệnh tại 21 tỉnh trọng điểm (ĐBSCL: 7 tỉnh, Tây Nguyên: 4 tỉnh, Đông Nam Bộ: 2 tỉnh, Duyên hải Nam Trung Bộ: 2 tỉnh, Bắc Trung Bộ: 2 tỉnh, ĐB Bắc Bộ: 2 tỉnh, Trung du & Miền núi phía Bắc: 2 tỉnh).
+                      </p>
+                      <button className="btn-neon" onClick={handleApiSeedMapZones} disabled={apiSeedLoading} style={{ width: '100%', padding: '10px 14px' }}>
+                        {apiSeedLoading ? 'Đang nạp qua API...' : '⚡ Nạp 21 Vùng Dịch Hại Bản Đồ Số (Seed API)'}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Subtab 2: Bulk */}
+                {apiImportTab === 'bulk' && (
+                  <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 20 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button
+                          className={apiBulkTarget === 'pesticide' ? 'btn-neon' : 'btn-dark'}
+                          style={{ padding: '6px 14px', fontSize: 12 }}
+                          onClick={() => setApiBulkTarget('pesticide')}
+                        >
+                          🧪 {lang === 'en' ? 'Pesticides Target' : 'Import Thuốc BVTV'}
+                        </button>
+                        <button
+                          className={apiBulkTarget === 'map' ? 'btn-neon' : 'btn-dark'}
+                          style={{ padding: '6px 14px', fontSize: 12 }}
+                          onClick={() => setApiBulkTarget('map')}
+                        >
+                          🗺️ {lang === 'en' ? 'Map Zones Target' : 'Import Bản Đồ Vùng Dịch'}
+                        </button>
+                      </div>
+
+                      <button
+                        className="btn-dark"
+                        style={{ fontSize: 11, padding: '6px 12px', borderColor: 'rgba(255,255,255,0.2)' }}
+                        onClick={() => {
+                          if (apiBulkTarget === 'pesticide') {
+                            setApiBulkJson(JSON.stringify([
+                              {
+                                name: "Tilt Super 300EC",
+                                active_ingredient: "Propiconazole 150g/l + Difenoconazole 150g/l",
+                                target_crops: "Lúa, Ngô, Đậu phộng",
+                                target_diseases: "Lem lép hạt, vàng lá, đốm vằn",
+                                category: "THUỐC TRỪ NẤM",
+                                isolation_days: "14 ngày",
+                                description: "Thuốc trừ nấm phổ rộng lưu dẫn mạnh mẽ bảo vệ hạt lúa sáng đẹp."
+                              },
+                              {
+                                name: "Antracol 70WP",
+                                active_ingredient: "Propineb 700g/kg + Kẽm (Zn) tinh khiết",
+                                target_crops: "Lúa, Cà chua, Ớt, Xoài",
+                                target_diseases: "Thán thư, đốm lá, sương mai",
+                                category: "THUỐC TRỪ NẤM",
+                                isolation_days: "7 ngày",
+                                description: "Cung cấp áo giáp kẽm giúp cứng cây, đứng lá, chống chịu nấm bệnh xâm nhiễm."
+                              }
+                            ], null, 2));
+                          } else {
+                            setApiBulkJson(JSON.stringify([
+                              {
+                                province: "Đồng Tháp",
+                                region: "Đồng bằng sông Cửu Long",
+                                crop: "Lúa",
+                                disease: "Đạo ôn lá (Pyricularia oryzae)",
+                                severity: "Cao",
+                                area_hectares: 1250,
+                                lat: 10.4578,
+                                lng: 105.6324,
+                                alert_message: "Áp lực bào tử đạo ôn tăng mạnh sau mưa kéo dài",
+                                recommended_pesticide: "Beam 75WP + Filia 525SE"
+                              }
+                            ], null, 2));
+                          }
+                        }}
+                      >
+                        📋 Dán Dữ Liệu Mẫu ({apiBulkTarget === 'pesticide' ? 'Thuốc' : 'Bản đồ'})
+                      </button>
+                    </div>
+
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
+                      Endpoint tiếp nhận: <code>{apiBulkTarget === 'pesticide' ? 'POST /api/pesticides/bulk-import' : 'POST /api/map/zones/bulk-import'}</code>
+                    </div>
+
+                    <textarea
+                      className="input-field"
+                      style={{ width: '100%', minHeight: 180, fontFamily: 'monospace', fontSize: 12, padding: 12, background: 'rgba(0,0,0,0.4)', borderRadius: 10, marginBottom: 14 }}
+                      placeholder="Dán mảng JSON dữ liệu vào đây..."
+                      value={apiBulkJson}
+                      onChange={e => setApiBulkJson(e.target.value)}
+                    />
+
+                    <button
+                      className="btn-neon"
+                      style={{ width: '100%', padding: '10px 14px' }}
+                      onClick={handleBulkImportApi}
+                      disabled={apiSeedLoading || !apiBulkJson.trim()}
+                    >
+                      {apiSeedLoading ? 'Đang gửi payload tới Backend...' : `🚀 Gửi Payload Import ${apiBulkTarget === 'pesticide' ? 'Thuốc BVTV' : 'Bản Đồ Số'} qua API`}
+                    </button>
+                  </div>
+                )}
+
+                {/* Subtab 3: Docs */}
+                {apiImportTab === 'docs' && (
+                  <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 20 }}>
+                    <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 10 }}>
+                      💻 Hướng Dẫn Gọi REST API từ Terminal (cURL)
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
+                      Các endpoint này mở cho phép trạm bảo vệ thực vật, hệ thống IoT nông nghiệp hoặc nhà nghiên cứu đồng bộ dữ liệu tự động.
+                    </div>
+
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>
+                      1. Bulk Import Thuốc BVTV (POST /api/pesticides/bulk-import):
+                    </div>
+                    <pre className="api-code-block" style={{ marginBottom: 16 }}>{`curl -X POST http://127.0.0.1:8000/api/pesticides/bulk-import \\
+  -H "Content-Type: application/json" \\
+  -d '[
+    {
+      "name": "Beam 75WP",
+      "active_ingredient": "Tricyclazole 750g/kg",
+      "target_crops": "Lúa",
+      "target_diseases": "Đạo ôn lá, đạo ôn cổ bông",
+      "category": "THUỐC TRỪ NẤM",
+      "isolation_days": "14 ngày",
+      "description": "Thuốc đặc trị đạo ôn hàng đầu thế giới."
+    }
+  ]'`}</pre>
+
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>
+                      2. Bulk Import Bản Đồ Vùng Dịch (POST /api/map/zones/bulk-import):
+                    </div>
+                    <pre className="api-code-block">{`curl -X POST http://127.0.0.1:8000/api/map/zones/bulk-import \\
+  -H "Content-Type: application/json" \\
+  -d '[
+    {
+      "province": "An Giang",
+      "region": "Đồng bằng sông Cửu Long",
+      "crop": "Lúa",
+      "disease": "Rầy nâu (Nilaparvata lugens)",
+      "severity": "Cảnh báo",
+      "area_hectares": 850,
+      "lat": 10.3833,
+      "lng": 105.4167,
+      "alert_message": "Rầy nâu di trú tuổi 2-3 mật độ cao",
+      "recommended_pesticide": "Actara 25WG + Chess 50WG"
+    }
+  ]'`}</pre>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         );
       }
@@ -5095,7 +5843,7 @@ export default function App() {
       {/* ── Main Page Shell ──────────────────────────────────────────────────── */}
       <main className="page-shell">
         {/* Quick Module Strip */}
-        <div className="quick-module-strip">
+        <div className="quick-module-strip animate-stagger-1">
           {Object.keys(t.tabs).map(k => {
             if (k === 'admin' && (user.email || '').trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
               return null;
@@ -5127,8 +5875,10 @@ export default function App() {
           )}
         </div>
 
-        {/* Dynamic Page Content */}
-        {renderContent()}
+        {/* Dynamic Page Content (Hiệu ứng chuyển động mượt mà vào vị trí khi đăng nhập hoặc chuyển tab) */}
+        <div key={currentPage + (user.loggedIn ? `-${user.email}` : '-guest')} className="page-content-fade">
+          {renderContent()}
+        </div>
       </main>
 
       {/* ── Footer Copyright ─────────────────────────────────────────────────── */}
@@ -5616,8 +6366,11 @@ export default function App() {
         diagData={dosingModalData || scanResult}
         lang={lang}
         onAskAI={(prompt, ctx) => {
-          navigate('chatbot');
+          navigate('chatbot', { scrollToCenter: true });
           handleSendChatMessage(prompt, ctx);
+          setTimeout(() => {
+            chatbotWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 160);
         }}
       />
 

@@ -543,7 +543,7 @@ Xin chuyên gia tư vấn:
                 <div style={{ fontSize: 32, fontWeight: 900, color: '#34d399', margin: '4px 0' }}>
                   {calculation.dosePerTank} <span style={{ fontSize: 20 }}>{activePesticide.unit}</span>
                 </div>
-                <div style={{ fontSize: 12, color: '#fef08a', fontWeight: 600 }}>
+                <div style={{ fontSize: 13, color: '#fbbf24', fontWeight: 700, textShadow: '0 1px 2px rgba(0,0,0,0.5)' }}>
                   👉 {calculation.householdMeasure}
                 </div>
               </div>

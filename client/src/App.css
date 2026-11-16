@@ -896,6 +896,37 @@ body {
   100% { transform: scale(0.95); opacity: 0.8; }
 }
 
+/* ── Entrance Motion into Position (Chuyển động mượt mà vào vị trí) ── */
+@keyframes entranceSlideUp {
+  0% {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-content-fade {
+  animation: entranceSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-stagger-1 {
+  animation: entranceSlideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: 0.06s;
+}
+
+.animate-stagger-2 {
+  animation: entranceSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: 0.14s;
+}
+
+.animate-stagger-3 {
+  animation: entranceSlideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: 0.22s;
+}
+
 /* ── Footer Copyright ──────────────────────────────────────────── */
 .app-footer {
   width: 100%;

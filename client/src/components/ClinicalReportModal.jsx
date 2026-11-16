@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useRef, useMemo } from 'react';
 
 /**
  * Phiếu Kết Quả Chẩn Đoán Bệnh Học Lâm Sàng & Phác Đồ Điều Trị A4 (Clinical Plant Pathology Report)
@@ -19,9 +19,11 @@ export default function ClinicalReportModal({
   // Lấy mã bệnh án từ bản ghi hoặc sinh mã theo dữ liệu ca chẩn đoán
   const caseId = data?.id || data?.record_id || (data ? `AGRI-CASE-${(data.created_at ? data.created_at.slice(0, 10) : '20261113').replace(/-/g, '')}-8899` : 'AGRI-CASE-0000');
 
-  const timestamp = data?.created_at
-    ? new Date(data.created_at).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')
-    : new Date().toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN');
+  const timestamp = useMemo(() => {
+    return data?.created_at
+      ? new Date(data.created_at).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')
+      : (lang === 'en' ? 'Recently' : 'Gần đây');
+  }, [data?.created_at, lang]);
 
   if (!isOpen || !data) return null;
 
@@ -114,9 +116,11 @@ export default function ClinicalReportModal({
               <button
                 className="btn-print-action"
                 style={{
-                  background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.25) 0%, rgba(217, 119, 6, 0.35) 100%)',
-                  border: '1px solid rgba(245, 158, 11, 0.4)',
-                  color: '#fef08a'
+                  background: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
+                  border: '1px solid #92400e',
+                  color: '#ffffff',
+                  fontWeight: 800,
+                  boxShadow: '0 2px 8px rgba(217, 119, 6, 0.3)'
                 }}
                 onClick={() => onOpenDosing(data)}
                 title={lang === 'en' ? 'Open pesticide dosing and tank mix calculator' : 'Mở máy tính tính liều lượng pha bình thuốc BVTV'}
