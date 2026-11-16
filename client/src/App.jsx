@@ -1631,6 +1631,7 @@ export default function App() {
         name: finalUser.name,
         isMaster: finalIsMaster,
         role: finalUser.role,
+        isRegister: isRegister,
         isFading: false
       });
       setTimeout(() => {
@@ -1688,7 +1689,7 @@ export default function App() {
     setAuthForm({ name: '', email: '', pass: '' });
     setAuthError(null);
     setAuthModalOpen(false);
-    if (isAuto) {
+    if (isAuto === true) {
       showToast(lang === 'en'
         ? "Session expired due to 30 minutes of inactivity. Please sign in again!"
         : "Phiên làm việc đã hết hạn do bạn không thao tác trong 30 phút. Vui lòng đăng nhập lại!");
@@ -3898,14 +3899,14 @@ export default function App() {
                   onClick={() => setPesticideSubTab('catalog')}
                   style={{ display: 'flex', alignItems: 'center', gap: 6 }}
                 >
-                  <span>🧪</span> {lang === 'en' ? `Pesticide Catalog (${pesticides.length})` : `Danh Mục Thuốc (${pesticides.length})`}
+                  <span>🧪</span> {lang === 'en' ? 'Pesticide Catalog' : 'Danh Mục Thuốc'}
                 </button>
                 <button
                   className={pesticideSubTab === 'map' ? 'btn-neon' : 'btn-dark'}
                   onClick={() => setPesticideSubTab('map')}
                   style={{ display: 'flex', alignItems: 'center', gap: 6 }}
                 >
-                  <span>🗺️</span> {lang === 'en' ? `Pest Map Zones (${mapZones.length})` : `Bản Đồ Dịch Tễ (${mapZones.length})`}
+                  <span>🗺️</span> {lang === 'en' ? 'Pest Map Zones' : 'Bản Đồ Dịch Tễ'}
                 </button>
                 <button
                   className="btn-dark"
@@ -4513,7 +4514,7 @@ export default function App() {
                 <button
                   className="btn-dark"
                   style={{ borderColor: 'rgba(239, 68, 68, 0.4)', color: '#f87171' }}
-                  onClick={handleLogout}
+                  onClick={() => handleLogout()}
                 >
                   🚪 {t.authLogout || "ĐĂNG XUẤT"}
                 </button>
@@ -4724,7 +4725,7 @@ export default function App() {
                   <button
                     className="btn-dark"
                     style={{ borderColor: 'rgba(239, 68, 68, 0.4)', color: '#f87171', background: 'rgba(239, 68, 68, 0.08)', padding: '8px 16px', fontSize: 12 }}
-                    onClick={handleLogout}
+                    onClick={() => handleLogout()}
                     title={lang === 'en' ? 'Log out of system' : "Đăng xuất khỏi hệ thống"}
                   >
                     🚪 {t.authLogout || (lang === 'en' ? "LOGOUT" : "Đăng Xuất")}
@@ -4854,7 +4855,7 @@ export default function App() {
                   className={adminTab === 'users' ? 'btn-neon' : 'btn-dark'}
                   onClick={() => setAdminTab('users')}
                 >
-                  👥 {lang === 'en' ? `Users (${usersList.filter(u => !u.is_master_admin).length})` : `Người dùng (${usersList.filter(u => !u.is_master_admin).length})`}
+                  👥 {lang === 'en' ? 'Users' : 'Người dùng'}
                 </button>
                 <button
                   className={adminTab === 'data_hub' ? 'btn-neon' : 'btn-dark'}
@@ -5766,20 +5767,28 @@ export default function App() {
         <div className={`login-transition-overlay ${loginAnim.isFading ? 'fading-out' : ''}`}>
           <div className="login-transition-content">
             <div className="login-anim-icon-wrap">
-              {loginAnim.isMaster ? '👑' : '🌿'}
+              {loginAnim.isMaster ? '👑' : (loginAnim.isRegister ? '🎉' : '🌿')}
             </div>
             <div className="login-anim-badge">
-              {loginAnim.isMaster ? 'MASTER ADMINISTRATOR' : (lang === 'en' ? 'AUTHENTICATION SUCCESSFUL' : 'XÁC THỰC THÀNH CÔNG')}
+              {loginAnim.isMaster
+                ? 'MASTER ADMINISTRATOR'
+                : (loginAnim.isRegister
+                  ? (lang === 'en' ? 'NEW ACCOUNT ACTIVATED' : 'ĐĂNG KÝ THÀNH CÔNG')
+                  : (lang === 'en' ? 'AUTHENTICATION SUCCESSFUL' : 'XÁC THỰC THÀNH CÔNG'))}
             </div>
             <h2 className="login-anim-title">
               {loginAnim.isMaster
                 ? (lang === 'en' ? `Welcome Administrator ${loginAnim.name}!` : `Xin chào Quản trị viên ${loginAnim.name}!`)
-                : (lang === 'en' ? `Welcome back, ${loginAnim.name}!` : `Chào mừng ${loginAnim.name} trở lại!`)}
+                : (loginAnim.isRegister
+                  ? (lang === 'en' ? `Welcome to AgriTech, ${loginAnim.name}!` : `Chào mừng ${loginAnim.name} gia nhập AgriTech!`)
+                  : (lang === 'en' ? `Welcome back, ${loginAnim.name}!` : `Chào mừng ${loginAnim.name} trở lại!`))}
             </h2>
             <p className="login-anim-subtitle">
               {loginAnim.isMaster
                 ? (lang === 'en' ? 'Starting AgriTech Supervisory & Agricultural OS...' : 'Đang khởi động Hệ thống Giám sát & Quản trị Nông nghiệp AgriTech...')
-                : (lang === 'en' ? 'Connecting AI PlantDoc diagnostic engine & advisor...' : 'Đang kết nối hệ thống chẩn đoán AI PlantDoc & cố vấn nông nghiệp...')}
+                : (loginAnim.isRegister
+                  ? (lang === 'en' ? 'Account created! Initializing your personal smart farming workspace...' : 'Tài khoản đã tạo thành công! Đang thiết lập Workspace nông nghiệp cá nhân...')
+                  : (lang === 'en' ? 'Connecting AI PlantDoc diagnostic engine & advisor...' : 'Đang kết nối hệ thống chẩn đoán AI PlantDoc & cố vấn nông nghiệp...'))}
             </p>
             <div className="login-progress-track">
               <div className="login-progress-bar" />
@@ -5823,7 +5832,7 @@ export default function App() {
             <button
               className="nav-pill-btn"
               style={{ borderColor: 'rgba(239, 68, 68, 0.4)', color: '#f87171', background: 'rgba(239, 68, 68, 0.08)' }}
-              onClick={handleLogout}
+              onClick={() => handleLogout()}
               title={lang === 'en' ? "Log out of current account" : "Đăng xuất khỏi tài khoản hiện tại"}
             >
               🚪 <span>{t.authLogout || (lang === 'en' ? "LOGOUT" : "ĐĂNG XUẤT")}</span>
@@ -6078,7 +6087,7 @@ export default function App() {
                   type="button"
                   className="btn-dark"
                   style={{ marginTop: 10, width: '100%', borderColor: 'rgba(239, 68, 68, 0.4)', color: '#f87171', background: 'rgba(239, 68, 68, 0.08)', padding: 7, fontSize: 12 }}
-                  onClick={handleLogout}
+                  onClick={() => handleLogout()}
                 >
                   🚪 {lang === 'en' ? 'Sign Out of This Account' : 'Đăng Xuất Khỏi Tài Khoản Này'}
                 </button>
