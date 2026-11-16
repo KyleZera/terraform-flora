@@ -355,7 +355,3 @@ def gemini_multimodal_diagnose(img_bytes: bytes, crop_hint: Optional[str] = None
         log.warning(f"Gemini Multimodal Vision inference error: {e}")
 
     return None
-
-    return None
-
-
