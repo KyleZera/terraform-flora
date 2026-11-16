@@ -8,6 +8,7 @@ import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 # Core imports
@@ -111,6 +112,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# ── GZip Compression Middleware (Tối ưu hóa nén JSON & dữ liệu đường truyền) ──
+app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 # ── Include Modular API Routers ───────────────────────────────────────────────
 app.include_router(api_router)
