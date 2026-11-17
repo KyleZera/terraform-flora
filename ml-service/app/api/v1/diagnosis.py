@@ -168,6 +168,7 @@ def execute_diagnostic_pipeline(
 
         active_yolo = get_active_yolo_model()
         detection_result: Dict[str, Any] = {}
+        detected_crop_from_yolo: str = crop_name_str
 
         # Kiểm tra xem mô hình YOLO đang dùng là mô hình chuyên sâu bệnh cây (26 lớp PlantDoc)
         # hay là mô hình nền COCO (80 lớp vật thể chung: apple, person, car...)
@@ -215,19 +216,34 @@ def execute_diagnostic_pipeline(
                             "label": name
                         })
 
+                    if "___" in best_cls_name:
+                        c_tag = best_cls_name.split("___")[0]
+                        crop_map = {
+                            "Apple": "Táo", "Coffee": "Cà phê", "Corn": "Ngô", "Grape": "Nho",
+                            "Peach": "Đào", "Pepper": "Ớt", "Pepper__bell": "Ớt chuông",
+                            "Potato": "Khoai tây", "Rice": "Lúa", "Strawberry": "Dâu tây",
+                            "Tomato": "Cà chua", "Orange": "Cam"
+                        }
+                        detected_crop_from_yolo = crop_map.get(c_tag, c_tag)
+
                     detection_result = {
                         "annotated_image": annotated_base64,
                         "bounding_boxes": bounding_boxes,
                         "box_count": len(bounding_boxes),
                         "confidence": round(best_conf * 100, 2),
                         "disease_name": best_cls_name,
-                        "raw_label": best_cls_name
+                        "raw_label": best_cls_name,
+                        "crop_name": detected_crop_from_yolo
                     }
                 else:
                     detection_result = opencv_detect_lesions(img_preprocessed, crop_name=crop_name_str)
+                    if detection_result.get("crop_name"):
+                        detected_crop_from_yolo = detection_result["crop_name"]
             except Exception as e:
                 log.warning(f"Lỗi khi chạy YOLO26 inference: {e}. Chuyển sang OpenCV Lesion Detector.")
                 detection_result = opencv_detect_lesions(img_preprocessed, crop_name=crop_name_str)
+                if detection_result.get("crop_name"):
+                    detected_crop_from_yolo = detection_result["crop_name"]
         else:
             # Mô hình nền COCO (nhận diện vật thể quả/cây) hoặc chế độ Fallback
             # 1. Trích xuất loại cây trồng từ đối tượng COCO phát hiện được (VD: 'apple' -> 'Táo')
