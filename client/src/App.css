@@ -576,6 +576,56 @@ body {
   box-shadow: 0 0 0 2px rgba(31, 214, 117, 0.15);
 }
 
+/* ── Modern Custom Select Element Styling ──────────────────────── */
+select.input-field,
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-color: #122119 !important;
+  color: #ecfdf5 !important;
+  border: 1px solid rgba(52, 211, 153, 0.3) !important;
+  border-radius: 12px !important;
+  padding: 10px 38px 10px 14px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2334d399' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 14px center !important;
+  background-size: 15px !important;
+  transition: all 0.2s ease !important;
+  outline: none !important;
+}
+
+select.input-field:hover,
+select:hover {
+  border-color: rgba(52, 211, 153, 0.6) !important;
+  background-color: #162b20 !important;
+  box-shadow: 0 0 12px rgba(52, 211, 153, 0.15) !important;
+}
+
+select.input-field:focus,
+select:focus {
+  border-color: var(--neon) !important;
+  box-shadow: 0 0 0 2px rgba(31, 214, 117, 0.25) !important;
+}
+
+select option {
+  background: #0f1d16 !important;
+  color: #f3f4f6 !important;
+  padding: 10px 14px !important;
+  font-size: 13px !important;
+}
+
+select optgroup {
+  background: #09130e !important;
+  color: #34d399 !important;
+  font-weight: 700 !important;
+  font-style: normal !important;
+  padding: 8px 10px !important;
+}
+
 .cream-shell .input-field,
 .modal-box.light .input-field {
   background: #fff;

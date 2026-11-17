@@ -6,7 +6,7 @@ import tempfile
 from typing import Optional, Dict, Any
 import cv2  # pyrefly: ignore[missing-import] # type: ignore
 import numpy as np  # pyrefly: ignore[missing-import] # type: ignore
-from fastapi import APIRouter, File, UploadFile, HTTPException, Request
+from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Form
 from fastapi.responses import JSONResponse
 from app.core.config import MODEL_PATH  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import safe_db_select, safe_db_insert, safe_db_delete, utc_now_iso  # pyrefly: ignore[missing-import] # type: ignore
@@ -129,7 +129,31 @@ def execute_diagnostic_pipeline(
         if img_bgr is None:
             raise ValueError("Không thể giải mã dữ liệu hình ảnh hoặc video. Vui lòng kiểm tra lại định dạng tệp.")
 
-        crop_name_str: str = crop_name if isinstance(crop_name, str) and crop_name.strip() else "Lúa"
+        # Trích xuất gợi ý cây trồng từ tên tệp (filename hints)
+        fn_lower = filename.lower() if filename else ""
+        file_crop_hint = None
+        if any(k in fn_lower for k in ["tomato", "ca_chua", "cachua", "cà chua", "bacterial_spot", "late_blight", "early_blight_tomato"]):
+            file_crop_hint = "Cà chua"
+        elif any(k in fn_lower for k in ["apple", "tao", "táo", "apple_scab", "black_rot", "cedar_apple_rust"]):
+            file_crop_hint = "Táo"
+        elif any(k in fn_lower for k in ["rice", "lua", "lúa", "brown_spot", "blast"]):
+            file_crop_hint = "Lúa"
+        elif any(k in fn_lower for k in ["corn", "bap", "ngo", "ngô", "bắp", "gray_leaf_spot", "common_rust"]):
+            file_crop_hint = "Ngô"
+        elif any(k in fn_lower for k in ["potato", "khoai_tay", "khoaitay", "khoai tây"]):
+            file_crop_hint = "Khoai tây"
+        elif any(k in fn_lower for k in ["grape", "nho"]):
+            file_crop_hint = "Nho"
+        elif any(k in fn_lower for k in ["coffee", "ca_phe", "caphe", "cà phê"]):
+            file_crop_hint = "Cà phê"
+
+        passed_crop = crop_name.strip() if isinstance(crop_name, str) and crop_name.strip() else ""
+        if passed_crop and passed_crop.lower() not in ["auto", "cây trồng", ""]:
+            crop_name_str: str = passed_crop
+        elif file_crop_hint:
+            crop_name_str = file_crop_hint
+        else:
+            crop_name_str = "auto"
 
         # 2. Tiền xử lý OpenCV (Bilateral + CLAHE) & Đo chất lượng PSNR
         if task_id:
@@ -208,6 +232,7 @@ def execute_diagnostic_pipeline(
             # Mô hình nền COCO (nhận diện vật thể quả/cây) hoặc chế độ Fallback
             # 1. Trích xuất loại cây trồng từ đối tượng COCO phát hiện được (VD: 'apple' -> 'Táo')
             detected_crop_from_yolo = crop_name_str
+            coco_labels = []
             if active_yolo is not None:
                 try:
                     coco_results = active_yolo(img_preprocessed, verbose=False)
@@ -215,23 +240,42 @@ def execute_diagnostic_pipeline(
                         for b in coco_results[0].boxes:
                             cls_id = int(b.cls[0])
                             c_name = str(names_dict.get(cls_id, "")).lower()
-                            if "apple" in c_name:
-                                detected_crop_from_yolo = "Táo"
-                                break
-                            elif "orange" in c_name or "citrus" in c_name:
-                                detected_crop_from_yolo = "Cam"
-                                break
-                            elif "banana" in c_name:
-                                detected_crop_from_yolo = "Chuối"
-                                break
-                            elif "plant" in c_name:
-                                detected_crop_from_yolo = "Cây trồng"
+                            coco_labels.append(c_name)
                 except Exception as e:
                     log.warning(f"Lỗi khi phân tích COCO: {e}")
+
+            # Lưu ý cốt lõi: COCO-80 có 'apple', 'orange', 'banana' nhưng KHÔNG CÓ 'tomato' (cà chua)!
+            # Do đó quả cà chua tròn luôn bị COCO gán nhãn thành 'apple'.
+            # Kiểm tra ưu tiên:
+            if crop_name_str and crop_name_str.lower() in ["cà chua", "tomato"]:
+                detected_crop_from_yolo = "Cà chua"
+            elif any("apple" in c for c in coco_labels):
+                # Kiểm tra hình thái học quang phổ xem có phải cà chua:
+                # Quả cà chua có đài hoa xanh hình sao (calyx) hoặc tông màu vàng cam
+                hsv_test = cv2.cvtColor(img_preprocessed, cv2.COLOR_BGR2HSV)
+                mask_calyx = cv2.inRange(hsv_test, np.array([35, 40, 40]), np.array([85, 255, 255]))
+                mask_yellow = cv2.inRange(hsv_test, np.array([15, 45, 60]), np.array([35, 255, 255]))
+                h_t, w_t = img_preprocessed.shape[:2]
+                area_t = h_t * w_t
+                if cv2.countNonZero(mask_calyx) > int(area_t * 0.004) and cv2.countNonZero(mask_yellow) > int(area_t * 0.02):
+                    detected_crop_from_yolo = "Cà chua"
+                elif crop_name_str in ["auto", "Auto", "Lúa", "Cây trồng", ""]:
+                    detected_crop_from_yolo = "Táo"
+                else:
+                    detected_crop_from_yolo = crop_name_str
+            elif any("orange" in c or "citrus" in c for c in coco_labels):
+                detected_crop_from_yolo = "Cam"
+            elif any("banana" in c for c in coco_labels):
+                detected_crop_from_yolo = "Chuối"
+            elif any("plant" in c for c in coco_labels):
+                if detected_crop_from_yolo in ["auto", "Auto", ""]:
+                    detected_crop_from_yolo = "Cây trồng"
 
             # 2. Khoanh vùng chính xác CÁC VẾT BỆNH TỔN THƯƠNG (đốm ghẻ, hoại tử, quầng úa)
             # TUYỆT ĐỐI KHÔNG KHOANH TRỌN CẢ QUẢ TÁO!
             detection_result = opencv_detect_lesions(img_preprocessed, crop_name=detected_crop_from_yolo)
+            if detection_result.get("crop_name"):
+                detected_crop_from_yolo = detection_result["crop_name"]
 
         # 3. Kích hoạt Hội chẩn Thị giác Đa phương thức Gemini Multimodal Vision (Zero-Shot AI)
         # Giúp nhận diện chính xác mọi loại cây trồng nông nghiệp (kể cả ngoài PlantDoc: Sầu riêng, Thanh long, Xoài, Tiêu...)
@@ -288,7 +332,9 @@ def execute_diagnostic_pipeline(
                 "Tomato": "Cà chua",
                 "Orange": "Cam"
             }
-            if "___" in raw_label_str:
+            if detection_result.get("crop_name") and detection_result["crop_name"] != "auto":
+                crop_name_str = detection_result["crop_name"]
+            elif "___" in raw_label_str:
                 c_tag = raw_label_str.split("___")[0]
                 crop_name_str = crop_translate.get(c_tag, c_tag)
             elif raw_label_str.lower() in ["apple", "banana", "orange", "grape"]:
@@ -424,7 +470,9 @@ def execute_diagnostic_pipeline(
 )
 async def diagnose(
     request: Request,
-    file: Optional[UploadFile] = File(None)
+    file: Optional[UploadFile] = File(None),
+    crop_name: Optional[str] = Form(None),
+    user_id: Optional[str] = Form(None)
 ):
     """
     Endpoint chẩn đoán đồng bộ (Synchronous):
@@ -432,23 +480,34 @@ async def diagnose(
     """
     filename = "leaf_image.jpg"
     raw_bytes = b""
-    crop_name = "Lúa"
-    user_id: Optional[str] = None
+    resolved_crop = crop_name or "auto"
+    resolved_uid: Optional[str] = user_id
 
     content_type = request.headers.get("content-type", "")
 
     if file is not None and file.filename:
         filename = file.filename
         raw_bytes = await file.read()
+        if not resolved_crop or resolved_crop == "auto" or not resolved_uid:
+            try:
+                form = await request.form()
+                if not resolved_crop or resolved_crop == "auto":
+                    resolved_crop = str(form.get("crop_name") or form.get("cropId") or "auto")
+                if not resolved_uid:
+                    raw_uid = form.get("user_id")
+                    if raw_uid:
+                        resolved_uid = str(raw_uid).strip()
+            except Exception:
+                pass
     elif "application/json" in content_type:
         try:
             body = await request.json()
-            crop_name = str(body.get("crop_name") or body.get("cropId") or "Lúa")
+            resolved_crop = str(body.get("crop_name") or body.get("cropId") or "auto")
             raw_uid = body.get("user_id")
             if isinstance(raw_uid, str) and raw_uid.strip():
-                user_id = raw_uid.strip()
+                resolved_uid = raw_uid.strip()
             elif isinstance(raw_uid, (int, float)):
-                user_id = str(raw_uid)
+                resolved_uid = str(raw_uid)
             b64_data = body.get("image_base64") or body.get("image") or ""
             if "," in b64_data:
                 b64_data = b64_data.split(",")[1]
@@ -459,12 +518,12 @@ async def diagnose(
     else:
         try:
             form = await request.form()
-            crop_name = str(form.get("crop_name") or form.get("cropId") or "Lúa")
+            resolved_crop = str(form.get("crop_name") or form.get("cropId") or "auto")
             raw_uid = form.get("user_id")
             if isinstance(raw_uid, str) and raw_uid.strip():
-                user_id = raw_uid.strip()
+                resolved_uid = raw_uid.strip()
             elif isinstance(raw_uid, (int, float)):
-                user_id = str(raw_uid)
+                resolved_uid = str(raw_uid)
             b64_raw = form.get("image_base64") or form.get("image") or ""
             b64_str = str(b64_raw)
             if "," in b64_str:
@@ -481,7 +540,7 @@ async def diagnose(
         )
 
     try:
-        result = execute_diagnostic_pipeline(raw_bytes, filename=filename, crop_name=crop_name, user_id=user_id)
+        result = execute_diagnostic_pipeline(raw_bytes, filename=filename, crop_name=resolved_crop, user_id=resolved_uid)
         return JSONResponse(result)
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
@@ -498,7 +557,9 @@ async def diagnose(
 )
 async def diagnose_async(
     request: Request,
-    file: Optional[UploadFile] = File(None)
+    file: Optional[UploadFile] = File(None),
+    crop_name: Optional[str] = Form(None),
+    user_id: Optional[str] = Form(None)
 ):
     """
     Điểm tiếp nhận tác vụ nặng bất đồng bộ (In-Process Task Queue):
@@ -509,23 +570,34 @@ async def diagnose_async(
     """
     filename = "leaf_image.jpg"
     raw_bytes = b""
-    crop_name = "Lúa"
-    user_id: Optional[str] = None
+    resolved_crop = crop_name or "auto"
+    resolved_uid: Optional[str] = user_id
 
     content_type = request.headers.get("content-type", "")
 
     if file is not None and file.filename:
         filename = file.filename
         raw_bytes = await file.read()
+        if not resolved_crop or resolved_crop == "auto" or not resolved_uid:
+            try:
+                form = await request.form()
+                if not resolved_crop or resolved_crop == "auto":
+                    resolved_crop = str(form.get("crop_name") or form.get("cropId") or "auto")
+                if not resolved_uid:
+                    raw_uid = form.get("user_id")
+                    if raw_uid:
+                        resolved_uid = str(raw_uid).strip()
+            except Exception:
+                pass
     elif "application/json" in content_type:
         try:
             body = await request.json()
-            crop_name = str(body.get("crop_name") or body.get("cropId") or "Lúa")
+            resolved_crop = str(body.get("crop_name") or body.get("cropId") or "auto")
             raw_uid = body.get("user_id")
             if isinstance(raw_uid, str) and raw_uid.strip():
-                user_id = raw_uid.strip()
+                resolved_uid = raw_uid.strip()
             elif isinstance(raw_uid, (int, float)):
-                user_id = str(raw_uid)
+                resolved_uid = str(raw_uid)
             b64_data = body.get("image_base64") or body.get("image") or ""
             if "," in b64_data:
                 b64_data = b64_data.split(",")[1]
@@ -536,12 +608,12 @@ async def diagnose_async(
     else:
         try:
             form = await request.form()
-            crop_name = str(form.get("crop_name") or form.get("cropId") or "Lúa")
+            resolved_crop = str(form.get("crop_name") or form.get("cropId") or "auto")
             raw_uid = form.get("user_id")
             if isinstance(raw_uid, str) and raw_uid.strip():
-                user_id = raw_uid.strip()
+                resolved_uid = raw_uid.strip()
             elif isinstance(raw_uid, (int, float)):
-                user_id = str(raw_uid)
+                resolved_uid = str(raw_uid)
             b64_raw = form.get("image_base64") or form.get("image") or ""
             b64_str = str(b64_raw)
             if "," in b64_str:
@@ -565,8 +637,8 @@ async def diagnose_async(
         execute_diagnostic_pipeline,
         raw_bytes,
         filename,
-        crop_name,
-        user_id,
+        resolved_crop,
+        resolved_uid,
         task_id
     )
 

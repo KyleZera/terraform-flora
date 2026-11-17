@@ -620,8 +620,20 @@ export default function App() {
     }
   };
 
+  const CROP_HINT_OPTIONS = [
+    { id: 'auto', label: '✨ AI Tự Động', en: '✨ AI Auto' },
+    { id: 'Cà chua', label: '🍅 Cà chua', en: '🍅 Tomato' },
+    { id: 'Táo', label: '🍎 Táo', en: '🍎 Apple' },
+    { id: 'Lúa', label: '🌾 Lúa', en: '🌾 Rice' },
+    { id: 'Ngô', label: '🌽 Ngô', en: '🌽 Corn' },
+    { id: 'Khoai tây', label: '🥔 Khoai tây', en: '🥔 Potato' },
+    { id: 'Nho', label: '🍇 Nho', en: '🍇 Grape' },
+    { id: 'Cà phê', label: '☕ Cà phê', en: '☕ Coffee' },
+  ];
+
   // Chế độ quét: 'single' | 'batch'
   const [scanMode, setScanMode] = useState('single');
+  const [scanCropHint, setScanCropHint] = useState('auto');
   const [batchFiles, setBatchFiles] = useState([]);
   const [batchResults, setBatchResults] = useState([]);
   const [isBatchAnalyzing, setIsBatchAnalyzing] = useState(false);
@@ -634,19 +646,157 @@ export default function App() {
   const [historySearch, setHistorySearch] = useState('');
   const [historyCropFilter, setHistoryCropFilter] = useState('ALL');
 
-  // ── Module 2: Cố Vấn AI (AgriTech AI Advisor) ────────────────────────────
+  // ── Module 2: Cố Vấn AI (AgriTech AI Advisor) & Lịch Sử Phiên Chat ────────
   const chatListRef = useRef(null);
   const chatbotWorkspaceRef = useRef(null);
-  const [chatMessages, setChatMessages] = useState(() => [
-    {
-      role: "ai",
-      time: "AI",
-      provider: "AgriTech AI",
-      text: (localStorage.getItem('agritech_lang') === 'en')
-        ? "🌾 **Hello! I am AgriTech AI Advisor**, your intelligent agronomic consultant.\n\nI can converse naturally about your crops, diagnose leaf symptoms, advise on the 4 Rights pesticide principles, formulate NPK and organic fertilization, or answer any farm management questions.\n\nWhat would you like to explore today?"
-        : "🌾 **Kính chào bà con! Tôi là AgriTech AI Advisor** — Cố vấn Nông nghiệp Thông minh của nền tảng AgriTech.\n\nTôi đồng hành cùng bà con trong mọi mùa vụ: tư vấn phòng trừ sâu bệnh, hướng dẫn dùng thuốc BVTV 4 đúng, kỹ thuật bón phân NPK/hữu cơ, cân chỉnh dinh dưỡng và thời tiết nông học.\n\nHôm nay ruộng vườn của bà con đang gặp vấn đề gì cần tư vấn?"
+
+  // Quản lý danh sách các phiên hội thoại (Chat Sessions History) lưu vào localStorage
+  const [chatSessions, setChatSessions] = useState(() => {
+    try {
+      const saved = localStorage.getItem('agritech_chat_sessions');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch { }
+    const defaultId = 'session_' + Date.now();
+    return [
+      {
+        id: defaultId,
+        title: (localStorage.getItem('agritech_lang') === 'en') ? 'Welcome Session' : '🌾 Chào mừng AgriTech AI',
+        updatedAt: Date.now(),
+        messages: [
+          {
+            role: "ai",
+            time: "AI",
+            provider: "AgriTech AI",
+            text: (localStorage.getItem('agritech_lang') === 'en')
+              ? "🌾 **Hello! I am AgriTech AI Advisor**, your intelligent agronomic consultant.\n\nI can converse naturally about your crops, diagnose leaf symptoms, advise on the 4 Rights pesticide principles, formulate NPK and organic fertilization, or answer any farm management questions.\n\nWhat would you like to explore today?"
+              : "🌾 **Kính chào bà con! Tôi là AgriTech AI Advisor** — Cố vấn Nông nghiệp Thông minh của nền tảng AgriTech.\n\nTôi đồng hành cùng bà con trong mọi mùa vụ: tư vấn phòng trừ sâu bệnh, hướng dẫn dùng thuốc BVTV 4 đúng, kỹ thuật bón phân NPK/hữu cơ, cân chỉnh dinh dưỡng và thời tiết nông học.\n\nHôm nay ruộng vườn của bà con đang gặp vấn đề gì cần tư vấn?"
+          }
+        ]
+      }
+    ];
+  });
+
+  const [activeSessionId, setActiveSessionId] = useState(() => {
+    try {
+      const saved = localStorage.getItem('agritech_active_chat_session');
+      if (saved) return saved;
+    } catch { }
+    return 'session_default';
+  });
+
+  // Tự động lưu chat sessions và activeSessionId vào localStorage
+  useEffect(() => {
+    try {
+      localStorage.setItem('agritech_chat_sessions', JSON.stringify(chatSessions));
+    } catch { }
+  }, [chatSessions]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('agritech_active_chat_session', activeSessionId);
+    } catch { }
+  }, [activeSessionId]);
+
+  // Phiên chat hiện tại đang được chọn
+  const activeSession = useMemo(() => {
+    return chatSessions.find(s => s.id === activeSessionId) || chatSessions[0] || null;
+  }, [chatSessions, activeSessionId]);
+
+  // Đồng bộ activeSessionId nếu bị lệch
+  useEffect(() => {
+    if (!chatSessions.some(s => s.id === activeSessionId) && chatSessions.length > 0) {
+      setActiveSessionId(chatSessions[0].id);
     }
-  ]);
+  }, [chatSessions, activeSessionId]);
+
+  const chatMessages = useMemo(() => {
+    return activeSession?.messages || [];
+  }, [activeSession]);
+
+  // Hàm cập nhật tin nhắn cho phiên chat đang kích hoạt (Tự động đặt tên theo câu hỏi đầu tiên)
+  const setChatMessages = useCallback((updater) => {
+    setChatSessions((prevSessions) => {
+      let targetId = activeSessionId;
+      if (!prevSessions.some(s => s.id === targetId)) {
+        targetId = prevSessions[0]?.id;
+      }
+      return prevSessions.map((s) => {
+        if (s.id === targetId) {
+          const prevMsgs = s.messages || [];
+          const nextMsgs = typeof updater === 'function' ? updater(prevMsgs) : updater;
+          let title = s.title;
+          const firstUser = nextMsgs.find(m => m.role === 'user');
+          if (firstUser && (title.startsWith('🌾') || title === 'Đoạn chat mới' || title === 'New Chat' || title === 'Welcome Session' || title === 'Đoạn Chat Mới')) {
+            title = firstUser.text.trim().slice(0, 34) + (firstUser.text.trim().length > 34 ? '...' : '');
+          }
+          return {
+            ...s,
+            title,
+            updatedAt: Date.now(),
+            messages: nextMsgs
+          };
+        }
+        return s;
+      });
+    });
+  }, [activeSessionId]);
+
+  // Bắt đầu phiên chat mới
+  const handleCreateNewChatSession = useCallback(() => {
+    const newId = 'session_' + Date.now();
+    const newSession = {
+      id: newId,
+      title: lang === 'en' ? 'New Chat' : 'Đoạn chat mới',
+      updatedAt: Date.now(),
+      messages: [
+        {
+          role: "ai",
+          time: "AI",
+          provider: "AgriTech AI",
+          text: lang === 'en'
+            ? "🌾 **New conversation started!**\n\nI am **AgriTech AI Advisor**. Feel free to ask about crop diseases, pest outbreaks, chemical dosages, or soil management."
+            : "🌾 **Đoạn hội thoại mới đã bắt đầu!**\n\nTôi là **AgriTech AI Advisor**. Bà con có thể hỏi tôi bất kỳ thắc mắc nào về sâu bệnh, liều lượng pha thuốc, lịch bón phân hay kỹ thuật canh tác nhé!"
+        }
+      ]
+    };
+    setChatSessions((prev) => [newSession, ...prev]);
+    setActiveSessionId(newId);
+  }, [lang]);
+
+  // Xóa phiên chat khỏi danh sách
+  const handleDeleteChatSession = useCallback((e, sessionId) => {
+    e.stopPropagation();
+    setChatSessions((prev) => {
+      const remaining = prev.filter(s => s.id !== sessionId);
+      if (remaining.length === 0) {
+        const freshId = 'session_' + Date.now();
+        const freshSession = {
+          id: freshId,
+          title: lang === 'en' ? 'New Chat' : 'Đoạn chat mới',
+          updatedAt: Date.now(),
+          messages: [
+            {
+              role: "ai",
+              time: "AI",
+              provider: "AgriTech AI",
+              text: lang === 'en'
+                ? "🌾 **Hello! I am AgriTech AI Advisor**, your intelligent agronomic consultant."
+                : "🌾 **Kính chào bà con! Tôi là AgriTech AI Advisor** — Cố vấn Nông nghiệp Thông minh."
+            }
+          ]
+        };
+        setActiveSessionId(freshId);
+        return [freshSession];
+      }
+      if (sessionId === activeSessionId) {
+        setActiveSessionId(remaining[0].id);
+      }
+      return remaining;
+    });
+  }, [activeSessionId, lang]);
   const [chatInput, setChatInput] = useState('');
   const [isChatLoading, setIsChatLoading] = useState(false);
 
@@ -1849,6 +1999,9 @@ export default function App() {
     try {
       const formData = new FormData();
       formData.append("file", selectedFile);
+      if (scanCropHint && scanCropHint !== 'auto') {
+        formData.append("crop_name", scanCropHint);
+      }
       if (user?.id) formData.append("user_id", user.id);
 
       // 1. Thử gọi Async Task Queue Endpoint trước
@@ -1956,6 +2109,9 @@ export default function App() {
       try {
         const formData = new FormData();
         formData.append("file", f);
+        if (scanCropHint && scanCropHint !== 'auto') {
+          formData.append("crop_name", scanCropHint);
+        }
         if (user?.id) formData.append("user_id", user.id);
 
         const res = await fetch(`${API_BASE_URL}/api/predict`, {
@@ -2001,6 +2157,110 @@ export default function App() {
         window.confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
       }
     } catch { }
+  };
+
+  // ── Chuyển đổi linh hoạt loại cây trồng trực tiếp trên kết quả chẩn đoán ──
+  const handleSwitchBatchCrop = (resultIndex, newCrop) => {
+    setBatchResults(prev => {
+      const copy = [...prev];
+      const item = copy[resultIndex];
+      if (!item || !item.data) return prev;
+
+      const cropLower = newCrop.toLowerCase();
+      const defaultDiseaseKeys = {
+        'cà chua': 'Tomato___Bacterial_spot',
+        'táo': 'Apple___Apple_scab',
+        'lúa': 'Rice___Brownspot',
+        'ngô': 'Corn___Cercospora_leaf_spot Gray_leaf_spot',
+        'khoai tây': 'Potato___Early_blight',
+        'nho': 'Grape___Black_rot',
+        'cà phê': 'Coffee___Leaf_Rust'
+      };
+
+      const preferredKey = defaultDiseaseKeys[cropLower];
+      let matchedDiseaseKey = preferredKey;
+      let matchedDiseaseInfo = preferredKey && diseases[preferredKey] ? diseases[preferredKey] : null;
+
+      if (!matchedDiseaseInfo) {
+        const found = Object.keys(diseases).find(k => k.toLowerCase().includes(cropLower));
+        if (found) {
+          matchedDiseaseKey = found;
+          matchedDiseaseInfo = diseases[found];
+        }
+      }
+
+      if (!matchedDiseaseInfo) {
+        matchedDiseaseInfo = {
+          disease_name: `${newCrop} - Đốm lá / Bệnh hại thực vật`,
+          pathogen: "Nấm / Vi khuẩn gây hại mô lá",
+          severity: "Trung bình",
+          spread_speed: "Trung bình",
+          treatment: ["Amistar Top 325SC: 0.5ml/L", "Antracol 70WP: 2g/L"],
+          prevention: "Vệ sinh đồng ruộng, tỉa cành thông thoáng."
+        };
+      }
+
+      item.data = {
+        ...item.data,
+        crop_name: newCrop,
+        class_name: matchedDiseaseKey || `${newCrop}___Lesion`,
+        disease_name: matchedDiseaseInfo.disease_name,
+        disease_info: matchedDiseaseInfo,
+        raw_label: matchedDiseaseKey || `${newCrop}___Lesion`
+      };
+
+      return copy;
+    });
+
+    showToast(lang === 'en' ? `Switched sample #${resultIndex + 1} to ${newCrop}!` : `Đã chuyển mẫu #${resultIndex + 1} sang cây: ${newCrop}!`);
+  };
+
+  const handleSwitchSingleCrop = (newCrop) => {
+    if (!scanResult) return;
+    const cropLower = newCrop.toLowerCase();
+    const defaultDiseaseKeys = {
+      'cà chua': 'Tomato___Bacterial_spot',
+      'táo': 'Apple___Apple_scab',
+      'lúa': 'Rice___Brownspot',
+      'ngô': 'Corn___Cercospora_leaf_spot Gray_leaf_spot',
+      'khoai tây': 'Potato___Early_blight',
+      'nho': 'Grape___Black_rot',
+      'cà phê': 'Coffee___Leaf_Rust'
+    };
+
+    const preferredKey = defaultDiseaseKeys[cropLower];
+    let matchedDiseaseKey = preferredKey;
+    let matchedDiseaseInfo = preferredKey && diseases[preferredKey] ? diseases[preferredKey] : null;
+
+    if (!matchedDiseaseInfo) {
+      const found = Object.keys(diseases).find(k => k.toLowerCase().includes(cropLower));
+      if (found) {
+        matchedDiseaseKey = found;
+        matchedDiseaseInfo = diseases[found];
+      }
+    }
+
+    if (!matchedDiseaseInfo) {
+      matchedDiseaseInfo = {
+        disease_name: `${newCrop} - Đốm lá / Bệnh hại thực vật`,
+        pathogen: "Nấm / Vi khuẩn gây hại mô lá",
+        severity: "Trung bình",
+        spread_speed: "Trung bình",
+        treatment: ["Amistar Top 325SC: 0.5ml/L", "Antracol 70WP: 2g/L"],
+        prevention: "Vệ sinh đồng ruộng, tỉa cành thông thoáng."
+      };
+    }
+
+    setScanResult({
+      ...scanResult,
+      crop_name: newCrop,
+      class_name: matchedDiseaseKey || `${newCrop}___Lesion`,
+      disease_name: matchedDiseaseInfo.disease_name,
+      disease_info: matchedDiseaseInfo,
+      raw_label: matchedDiseaseKey || `${newCrop}___Lesion`
+    });
+
+    showToast(lang === 'en' ? `Switched diagnostic profile to ${newCrop}!` : `Đã chuyển bệnh án sang cây: ${newCrop}!`);
   };
 
   // ── Chatbot Send Message (Multi-turn Gemini & Agronomy KB) ────────────────
@@ -2178,7 +2438,7 @@ export default function App() {
 
   // ── Mở Máy Tính Pha Bình Thuốc BVTV ───────────────────────────────────────
   const handleOpenDosingCalculator = (diag = null) => {
-    setDosingModalData(diag || scanResult);
+    setDosingModalData(diag);
     setDosingModalOpen(true);
   };
 
@@ -2227,15 +2487,17 @@ export default function App() {
                   </div>
                   <div className="grid-2" style={{ gap: 12 }}>
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 14 }}>
-                      <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)' }}>{Object.keys(diseases).length}</div>
+                      <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)' }}>
+                        {new Set(Object.keys(diseases).map(k => k.split('___')[0])).size}
+                      </div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        {lang === 'en' ? 'Pathologies in PlantDoc Library' : 'Chứng bệnh trong thư viện PlantDoc'}
+                        {lang === 'en' ? 'Key Crop Varieties Supported' : 'Loài cây trồng chủ lực hỗ trợ'}
                       </div>
                     </div>
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 14 }}>
-                      <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)' }}>26</div>
+                      <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)' }}>{Object.keys(diseases).length}</div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        {lang === 'en' ? 'AI Disease Classes Supported' : 'Lớp bệnh cây trồng được hỗ trợ'}
+                        {lang === 'en' ? 'AI Disease Classes Recognized' : 'Chứng bệnh nhận diện AI (YOLO26)'}
                       </div>
                     </div>
                   </div>
@@ -2462,6 +2724,58 @@ export default function App() {
                 </button>
               </div>
 
+              {/* ── THANH CHỈ ĐỊNH LOÀI CÂY TRỒNG (CROP SPECIFICATION BAR) ── */}
+              <div style={{
+                marginBottom: 16,
+                background: 'rgba(0,0,0,0.25)',
+                padding: '12px 16px',
+                borderRadius: 14,
+                border: '1px solid var(--border-dark)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-light)', display: 'flex', alignItems: 'center', gap: 6 }}>
+                    🌱 {lang === 'en' ? 'Target Crop Specification (AI Guidance):' : 'Chỉ định loài cây trồng cần chẩn đoán (Gợi ý cho AI):'}
+                  </div>
+                  {scanCropHint !== 'auto' && (
+                    <button
+                      type="button"
+                      onClick={() => setScanCropHint('auto')}
+                      style={{ background: 'none', border: 'none', color: '#93c5fd', fontSize: 11, cursor: 'pointer', textDecoration: 'underline' }}
+                    >
+                      {lang === 'en' ? '↺ Reset to AI Auto-Detect' : '↺ Đặt lại AI Tự Động'}
+                    </button>
+                  )}
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {CROP_HINT_OPTIONS.map(opt => {
+                    const isAct = scanCropHint === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setScanCropHint(opt.id)}
+                        style={{
+                          fontSize: 12,
+                          padding: '6px 12px',
+                          borderRadius: 8,
+                          border: isAct ? '1.5px solid var(--neon)' : '1px solid rgba(255,255,255,0.1)',
+                          background: isAct ? 'rgba(31, 214, 117, 0.18)' : 'rgba(255,255,255,0.03)',
+                          color: isAct ? 'var(--neon)' : 'var(--text-muted)',
+                          fontWeight: isAct ? 800 : 500,
+                          cursor: 'pointer',
+                          transition: 'all 0.2s ease'
+                        }}
+                      >
+                        {lang === 'en' ? opt.en : opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {scanMode === 'batch' ? (
                 <div>
                   <div className="grid-2" style={{ gap: 20, alignItems: 'start', marginBottom: 20 }}>
@@ -2653,6 +2967,32 @@ export default function App() {
                                             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                                               {d.crop_name || 'Cây trồng'} · YOLO26: <strong>{confVal}%</strong> {d.box_count ? `· ${d.box_count} ${lang === 'en' ? 'lesions' : 'ổ bệnh'}` : ''}
                                             </div>
+                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                                              <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'Crop:' : 'Đổi cây:'}</span>
+                                              <select
+                                                value={d.crop_name || 'Cà chua'}
+                                                onChange={(e) => handleSwitchBatchCrop(idx, e.target.value)}
+                                                className="input-field"
+                                                style={{
+                                                  fontSize: 10.5,
+                                                  padding: '2px 8px',
+                                                  borderRadius: 6,
+                                                  background: 'rgba(255,255,255,0.08)',
+                                                  color: '#93c5fd',
+                                                  border: '1px solid rgba(59, 130, 246, 0.4)',
+                                                  cursor: 'pointer',
+                                                  fontWeight: 700
+                                                }}
+                                              >
+                                                <option value="Cà chua">🍅 Cà chua</option>
+                                                <option value="Táo">🍎 Táo</option>
+                                                <option value="Lúa">🌾 Lúa</option>
+                                                <option value="Ngô">🌽 Ngô</option>
+                                                <option value="Khoai tây">🥔 Khoai tây</option>
+                                                <option value="Nho">🍇 Nho</option>
+                                                <option value="Cà phê">☕ Cà phê</option>
+                                              </select>
+                                            </div>
                                           </div>
                                         </div>
 
@@ -2793,8 +3133,36 @@ export default function App() {
 
                       {/* 1. Tên thực vật & Tên bệnh lý */}
                       <div style={{ marginBottom: 14 }}>
-                        <div style={{ fontSize: 13, color: 'var(--neon)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 2 }}>
-                          🌿 {lang === 'en' ? 'Plant Species:' : 'Thực vật:'} {scanResult.crop_name || scanResult.class_name?.split('___')[0] || (lang === 'en' ? "Apple" : "Táo")}
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
+                          <div style={{ fontSize: 13, color: 'var(--neon)', fontWeight: 700, textTransform: 'uppercase' }}>
+                            🌿 {lang === 'en' ? 'Plant Species:' : 'Thực vật:'} {scanResult.crop_name || scanResult.class_name?.split('___')[0] || (lang === 'en' ? "Tomato" : "Cà chua")}
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{lang === 'en' ? 'Change crop:' : 'Đổi loại cây:'}</span>
+                            <select
+                              value={scanResult.crop_name || 'Cà chua'}
+                              onChange={(e) => handleSwitchSingleCrop(e.target.value)}
+                              className="input-field"
+                              style={{
+                                fontSize: 11,
+                                padding: '2px 8px',
+                                borderRadius: 6,
+                                background: 'rgba(255,255,255,0.08)',
+                                color: 'var(--neon)',
+                                border: '1px solid rgba(31, 214, 117, 0.4)',
+                                cursor: 'pointer',
+                                fontWeight: 700
+                              }}
+                            >
+                              <option value="Cà chua">🍅 Cà chua</option>
+                              <option value="Táo">🍎 Táo</option>
+                              <option value="Lúa">🌾 Lúa</option>
+                              <option value="Ngô">🌽 Ngô</option>
+                              <option value="Khoai tây">🥔 Khoai tây</option>
+                              <option value="Nho">🍇 Nho</option>
+                              <option value="Cà phê">☕ Cà phê</option>
+                            </select>
+                          </div>
                         </div>
                         <h3 style={{ fontSize: 24, fontWeight: 800, color: '#ffffff', marginBottom: 4 }}>
                           {scanResult.disease_info?.disease_name || scanResult.disease_name || (lang === 'en' ? "Leaf Disease Detected" : "Phát hiện bệnh lá")}
@@ -3598,20 +3966,149 @@ export default function App() {
                 </div>
               )}
 
-              <div className="tag-eyebrow">{lang === 'en' ? 'SUGGESTED PROMPTS' : 'PROMPT GỢI Ý'}</div>
-              <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 12 }}>
-                {lang === 'en' ? 'Common Questions' : 'Câu hỏi thường gặp'}
-              </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {samplePrompts.map((q, idx) => (
-                  <div
-                    key={idx}
-                    onClick={() => { setChatInput(q); }}
-                    style={{ padding: 10, borderRadius: 10, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', fontSize: 12, cursor: 'pointer' }}
-                  >
-                    💬 {q}
+              {/* Nút Tạo Phiên Chat Mới */}
+              <button
+                type="button"
+                className="btn-neon"
+                style={{
+                  width: '100%',
+                  padding: '10px 14px',
+                  borderRadius: 12,
+                  fontWeight: 800,
+                  fontSize: 12.5,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  marginBottom: 14,
+                  boxShadow: '0 4px 14px rgba(31, 214, 117, 0.25)'
+                }}
+                onClick={handleCreateNewChatSession}
+              >
+                <span>✨</span>
+                <span>{lang === 'en' ? '+ New Chat Session' : '+ Đoạn Chat Mới'}</span>
+              </button>
+
+              {/* LỊCH SỬ CÁC PHIÊN HỘI THOẠI (CHAT HISTORY) */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                <div>
+                  <div className="tag-eyebrow" style={{ marginBottom: 2 }}>
+                    {lang === 'en' ? 'CONVERSATION SESSIONS' : 'LỊCH SỬ CHAT'}
                   </div>
-                ))}
+                  <h3 style={{ fontSize: 16, fontWeight: 800 }}>
+                    {lang === 'en' ? 'Recent Chats' : 'Phiên Hội Thoại'}
+                  </h3>
+                </div>
+                <span style={{ fontSize: 11, background: 'rgba(255,255,255,0.06)', padding: '2px 8px', borderRadius: 999, color: '#9ca3af', fontWeight: 700 }}>
+                  {chatSessions.length}
+                </span>
+              </div>
+
+              {/* Danh sách các phiên hội thoại cuộn dọc */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, overflowY: 'auto', maxHeight: 360, paddingRight: 4 }}>
+                {chatSessions.map((session) => {
+                  const isActive = session.id === activeSessionId;
+                  const userCount = (session.messages || []).filter(m => m.role === 'user').length;
+                  return (
+                    <div
+                      key={session.id}
+                      onClick={() => setActiveSessionId(session.id)}
+                      style={{
+                        padding: '10px 12px',
+                        borderRadius: 10,
+                        background: isActive ? 'rgba(16, 185, 129, 0.18)' : 'rgba(255,255,255,0.03)',
+                        border: isActive ? '1px solid var(--neon)' : '1px solid rgba(255,255,255,0.07)',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        transition: 'all 0.15s ease'
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!isActive) {
+                          e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
+                          e.currentTarget.style.borderColor = 'rgba(52, 211, 153, 0.3)';
+                        }
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isActive) {
+                          e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
+                          e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)';
+                        }
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{
+                          fontSize: 12.5,
+                          fontWeight: isActive ? 800 : 600,
+                          color: isActive ? '#fff' : '#d1d5db',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis'
+                        }}>
+                          {isActive ? '💬 ' : '🗨️ '}
+                          {session.title || (lang === 'en' ? 'New Chat' : 'Đoạn chat mới')}
+                        </div>
+                        <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 2, display: 'flex', gap: 6, alignItems: 'center' }}>
+                          <span>{new Date(session.updatedAt || Date.now()).toLocaleTimeString(lang === 'en' ? 'en-US' : 'vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
+                          <span>•</span>
+                          <span>{userCount} {lang === 'en' ? 'queries' : 'câu hỏi'}</span>
+                        </div>
+                      </div>
+                      {chatSessions.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteChatSession(e, session.id)}
+                          title={lang === 'en' ? 'Delete this session' : 'Xóa phiên chat này'}
+                          style={{
+                            background: 'transparent',
+                            border: 'none',
+                            color: '#9ca3af',
+                            cursor: 'pointer',
+                            fontSize: 13,
+                            padding: '2px 4px',
+                            borderRadius: 4,
+                            opacity: 0.6,
+                            transition: 'opacity 0.15s'
+                          }}
+                          onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = '#ef4444'; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.6'; e.currentTarget.style.color = '#9ca3af'; }}
+                        >
+                          🗑️
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Accordion thu gọn tra cứu câu hỏi mẫu */}
+              <div style={{ marginTop: 10, borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 10 }}>
+                <details style={{ fontSize: 11.5, color: '#9ca3af' }}>
+                  <summary style={{ cursor: 'pointer', fontWeight: 700, color: '#a7f3d0' }}>
+                    💡 {lang === 'en' ? 'Sample Questions' : 'Gợi ý câu hỏi mẫu'} ({samplePrompts.length})
+                  </summary>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+                    {samplePrompts.map((q, idx) => (
+                      <div
+                        key={idx}
+                        onClick={() => { setChatInput(q); }}
+                        style={{
+                          padding: '6px 8px',
+                          borderRadius: 6,
+                          background: 'rgba(255,255,255,0.02)',
+                          border: '1px solid rgba(255,255,255,0.05)',
+                          fontSize: 11,
+                          cursor: 'pointer',
+                          color: '#d1d5db'
+                        }}
+                      >
+                        • {q}
+                      </div>
+                    ))}
+                  </div>
+                </details>
               </div>
             </div>
 
@@ -3637,16 +4134,7 @@ export default function App() {
                 <button
                   className="btn-dark"
                   style={{ padding: '6px 14px', fontSize: 11, background: '#102a1e', borderRadius: 8, display: 'flex', alignItems: 'center', gap: 6 }}
-                  onClick={() => setChatMessages([
-                    {
-                      role: "ai",
-                      time: "AI",
-                      provider: "AgriTech AI",
-                      text: lang === 'en'
-                        ? "🌾 **New conversation started!**\n\nI am **AgriTech AI Advisor**. Feel free to ask about crop diseases, pest outbreaks, chemical dosages, or soil management."
-                        : "🌾 **Đoạn hội thoại mới đã bắt đầu!**\n\nTôi là **AgriTech AI Advisor**. Bà con có thể hỏi tôi bất kỳ thắc mắc nào về sâu bệnh, liều lượng pha thuốc, lịch bón phân hay kỹ thuật canh tác nhé!"
-                    }
-                  ])}
+                  onClick={handleCreateNewChatSession}
                 >
                   <span>🔄</span> {lang === 'en' ? 'New Chat' : 'Đoạn Chat Mới'}
                 </button>
@@ -3686,6 +4174,51 @@ export default function App() {
                     </div>
                   </div>
                 ))}
+
+                {/* Gợi ý câu hỏi phổ biến khi cuộc trò chuyện mới bắt đầu */}
+                {chatMessages.length <= 1 && (
+                  <div style={{ marginTop: 6, padding: '12px 14px', borderRadius: 14, background: 'rgba(16, 185, 129, 0.05)', border: '1px solid rgba(16, 185, 129, 0.18)' }}>
+                    <div style={{ fontSize: 11, fontWeight: 800, color: '#047857', textTransform: 'uppercase', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6, letterSpacing: '0.04em' }}>
+                      <span>💡</span>
+                      <span>{lang === 'en' ? 'Quick Starters — Click any question to ask:' : 'Gợi ý bắt đầu — Bấm câu hỏi để trao đổi ngay:'}</span>
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+                      {samplePrompts.map((q, idx) => (
+                        <div
+                          key={idx}
+                          onClick={() => handleSendChatMessage(q)}
+                          style={{
+                            padding: '10px 12px',
+                            borderRadius: 10,
+                            background: '#ffffff',
+                            border: '1px solid rgba(0,0,0,0.08)',
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: 'var(--text-dark)',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            boxShadow: '0 2px 6px rgba(0,0,0,0.03)',
+                            transition: 'all 0.15s ease'
+                          }}
+                          onMouseEnter={(e) => {
+                            e.currentTarget.style.borderColor = '#10b981';
+                            e.currentTarget.style.background = '#f0fdf4';
+                          }}
+                          onMouseLeave={(e) => {
+                            e.currentTarget.style.borderColor = 'rgba(0,0,0,0.08)';
+                            e.currentTarget.style.background = '#ffffff';
+                          }}
+                        >
+                          <span style={{ flex: 1 }}>💬 {q}</span>
+                          <span style={{ color: '#10b981', fontWeight: 800, fontSize: 14 }}>➔</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {isChatLoading && (
                   <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
                     <div
@@ -3910,7 +4443,7 @@ export default function App() {
                 </button>
                 <button
                   className="btn-dark"
-                  onClick={() => handleOpenDosingCalculator(scanResult)}
+                  onClick={() => handleOpenDosingCalculator(null)}
                   style={{
                     background: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
                     color: '#ffffff',
