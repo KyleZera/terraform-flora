@@ -854,13 +854,6 @@ export default function DigitalPestMap({
                 >
                   {copiedProtocol ? '✓ Đã Sao Chép!' : '📋 Sao Chép Phác Đồ'}
                 </button>
-                <button
-                  className="btn-dark"
-                  style={{ fontSize: 12, padding: '8px 14px' }}
-                  onClick={() => window.print()}
-                >
-                  🖨️ In Phác Đồ
-                </button>
                 {onLookupPesticide && activeZone.recommended_pesticide && (
                   <button
                     className="btn-dark"

@@ -4,6 +4,7 @@ import localDiseasesData from './diseases.json';
 import ClinicalReportModal from './components/ClinicalReportModal';
 import DigitalPestMap from './components/DigitalPestMap';
 import PesticideDosingModal from './components/PesticideDosingModal';
+import PesticideDetailModal from './components/PesticideDetailModal';
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 const MASTER_ADMIN_EMAIL = "thanhdt.243@gmail.com";
@@ -746,6 +747,7 @@ export default function App() {
 
   // Bắt đầu phiên chat mới
   const handleCreateNewChatSession = useCallback(() => {
+    setCurrentChatContext(null);
     const newId = 'session_' + Date.now();
     const newSession = {
       id: newId,
@@ -798,7 +800,127 @@ export default function App() {
     });
   }, [activeSessionId, lang]);
   const [chatInput, setChatInput] = useState('');
+  const [currentChatContext, setCurrentChatContext] = useState(null);
   const [isChatLoading, setIsChatLoading] = useState(false);
+  const [streamingMessage, setStreamingMessage] = useState(null);
+  const typingTimerRef = useRef(null);
+  const streamingSessionRef = useRef(null);
+  const streamingFullTextRef = useRef(null);
+  const streamingTimeStrRef = useRef(null);
+  const streamingProviderRef = useRef(null);
+
+  // Chốt dứt điểm tin nhắn streaming vào lịch sử session nếu người dùng chuyển tab hoặc thoát
+  const flushStreamingMessage = useCallback(() => {
+    if (typingTimerRef.current) {
+      clearInterval(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+    if (streamingSessionRef.current && streamingFullTextRef.current) {
+      const targetId = streamingSessionRef.current;
+      const fullText = streamingFullTextRef.current;
+      const timeStr = streamingTimeStrRef.current;
+      const provider = streamingProviderRef.current;
+      setChatSessions((prev) => prev.map((s) => {
+        if (s.id === targetId) {
+          return {
+            ...s,
+            updatedAt: Date.now(),
+            messages: [...(s.messages || []), {
+              role: "ai",
+              time: timeStr,
+              text: fullText,
+              provider: provider || "AgriTech AI Advisor"
+            }]
+          };
+        }
+        return s;
+      }));
+      streamingSessionRef.current = null;
+      streamingFullTextRef.current = null;
+      streamingTimeStrRef.current = null;
+      streamingProviderRef.current = null;
+    }
+    setStreamingMessage(null);
+  }, []);
+
+  // Tự động chốt tin nhắn khi đổi phiên hội thoại
+  useEffect(() => {
+    if (streamingSessionRef.current && streamingSessionRef.current !== activeSessionId) {
+      flushStreamingMessage();
+    }
+  }, [activeSessionId, flushStreamingMessage]);
+
+  // Dọn dẹp timer khi component unmount
+  useEffect(() => {
+    return () => {
+      if (typingTimerRef.current) {
+        clearInterval(typingTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Hàm tạo hiệu ứng chữ gõ từng ký tự (Typewriter Streaming)
+  const streamAiMessage = useCallback((fullText, timeStr, provider, targetSessionId) => {
+    if (typingTimerRef.current) {
+      clearInterval(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+
+    const sessId = targetSessionId || activeSessionId;
+    streamingSessionRef.current = sessId;
+    streamingFullTextRef.current = fullText;
+    streamingTimeStrRef.current = timeStr;
+    streamingProviderRef.current = provider;
+
+    let currentIndex = 0;
+    // Tự động tính toán số ký tự mỗi nhịp (~20ms) để hiển thị mượt mà không bị quá chậm
+    const step = Math.max(2, Math.ceil(fullText.length / 85));
+
+    setStreamingMessage({
+      role: "ai",
+      time: timeStr,
+      text: "",
+      provider: provider || "AgriTech AI Advisor",
+      isStreaming: true
+    });
+
+    typingTimerRef.current = setInterval(() => {
+      currentIndex += step;
+      if (currentIndex >= fullText.length) {
+        clearInterval(typingTimerRef.current);
+        typingTimerRef.current = null;
+        setStreamingMessage(null);
+        streamingSessionRef.current = null;
+        streamingFullTextRef.current = null;
+        streamingTimeStrRef.current = null;
+        streamingProviderRef.current = null;
+
+        setChatSessions((prev) => prev.map((s) => {
+          if (s.id === sessId) {
+            return {
+              ...s,
+              updatedAt: Date.now(),
+              messages: [...(s.messages || []), {
+                role: "ai",
+                time: timeStr,
+                text: fullText,
+                provider: provider || "AgriTech AI Advisor"
+              }]
+            };
+          }
+          return s;
+        }));
+      } else {
+        setStreamingMessage({
+          role: "ai",
+          time: timeStr,
+          text: fullText.slice(0, currentIndex),
+          provider: provider || "AgriTech AI Advisor",
+          isStreaming: true
+        });
+      }
+    }, 20);
+  }, [activeSessionId]);
 
   // ── Module 4: Khuyến Nghị & Phác Đồ ────────────────────────────────────────
   const [activeDiseaseKey, setActiveDiseaseKey] = useState(null);
@@ -848,6 +970,7 @@ export default function App() {
   const [pesticideSearch, setPesticideSearch] = useState('');
   const [pesticideTypeFilter, setPesticideTypeFilter] = useState('ALL');
   const [pesticideFilterContext, setPesticideFilterContext] = useState(null);
+  const [selectedPesticideDetail, setSelectedPesticideDetail] = useState(null);
   const [mapRegion, setMapRegion] = useState('Toàn quốc');
   const [newPestForm, setNewPestForm] = useState({ name: '', ingredient: '', crops: '', target: '' });
 
@@ -1166,7 +1289,7 @@ export default function App() {
         behavior: 'smooth'
       });
     }
-  }, [chatMessages, isChatLoading, currentPage]);
+  }, [chatMessages, isChatLoading, streamingMessage, currentPage]);
 
   // ── Pesticide & Pest Map API Data Fetching & Sync ───────────────────────────
   const fetchBackendPesticides = async () => {
@@ -1189,7 +1312,9 @@ export default function App() {
             crops: p.target_crops || p.crops || 'Nông sản',
             isolation: p.isolation_period_days ? `${p.isolation_period_days} ngày (${p.isolation_period_days} days)` : (p.isolation || '7 ngày'),
             target: p.target_diseases || p.target || '',
-            desc: p.description || p.desc || ''
+            desc: p.description || p.desc || '',
+            dosage: p.dosage || '15 - 20ml (hoặc 15 - 20g) cho bình 25L nước',
+            manufacturer: p.manufacturer || ''
           }));
           setPesticides(normalized);
           try { localStorage.setItem('agritech_pesticides', JSON.stringify(normalized)); } catch { }
@@ -2266,9 +2391,13 @@ export default function App() {
   // ── Chatbot Send Message (Multi-turn Gemini & Agronomy KB) ────────────────
   const handleSendChatMessage = async (customText = null, customContext = null) => {
     const userText = (customText !== null ? customText : chatInput).trim();
-    if (!userText || isChatLoading) return;
+    if (!userText || isChatLoading || !!streamingMessage) return;
     if (customText === null) {
       setChatInput('');
+    }
+
+    if (customContext) {
+      setCurrentChatContext(customContext);
     }
 
     const now = new Date();
@@ -2297,7 +2426,7 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: userText,
-            context: customContext || (lang === 'en' ? "Tropical & High-tech Agriculture" : "Cây trồng nông nghiệp Việt Nam"),
+            context: customContext || currentChatContext || (lang === 'en' ? "Tropical & High-tech Agriculture" : "Cây trồng nông nghiệp Việt Nam"),
             mode: "summary",
             lang: lang || 'vi',
             history: historyPayload
@@ -2309,13 +2438,8 @@ export default function App() {
       if (res.ok) {
         const data = await res.json();
         const replyText = data.reply || (lang === 'en' ? "No reply from AI." : "Không nhận được phản hồi từ AI.");
-        setChatMessages((prev) => [...prev, {
-          role: "ai",
-          time: timeStr,
-          text: replyText,
-          provider: data.provider || "AgriTech AI Advisor"
-        }]);
         setIsChatLoading(false);
+        streamAiMessage(replyText, timeStr, data.provider || "AgriTech AI Advisor", activeSessionId);
         return;
       }
     } catch (err) {
@@ -2354,8 +2478,8 @@ export default function App() {
       }
     }
 
-    setChatMessages((prev) => [...prev, { role: "ai", time: timeStr, text: reply }]);
     setIsChatLoading(false);
+    streamAiMessage(reply, timeStr, "AgriTech Knowledge Base (Offline)", activeSessionId);
   };
 
   const handleSendChat = (e) => {
@@ -4242,8 +4366,41 @@ export default function App() {
                         <span className="typing-dot"></span>
                       </div>
                       <span style={{ fontSize: 12, color: 'var(--text-dark-muted)', fontStyle: 'italic', marginLeft: 2 }}>
-                        {lang === 'en' ? 'typing...' : 'đang soạn câu trả lời...'}
+                        {lang === 'en' ? 'thinking...' : 'đang soạn câu trả lời...'}
                       </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Tin nhắn streaming theo hiệu ứng gõ chữ (Typewriter effect) */}
+                {streamingMessage && (
+                  <div style={{ display: 'flex', justifyContent: 'flex-start' }}>
+                    <div
+                      style={{
+                        maxWidth: '88%',
+                        padding: '12px 18px',
+                        borderRadius: '18px 18px 18px 2px',
+                        background: '#ffffff',
+                        color: 'var(--text-dark)',
+                        fontSize: 13.5,
+                        boxShadow: '0 2px 12px rgba(0,0,0,0.05)',
+                        border: '1px solid rgba(16,185,129,0.25)'
+                      }}
+                    >
+                      <div style={{ fontSize: 9.5, opacity: 0.8, marginBottom: 6, fontWeight: 700, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, borderBottom: '1px solid rgba(0,0,0,0.06)', paddingBottom: 4 }}>
+                        <span>
+                          ✨ AGRITECH AI ADVISOR · {streamingMessage.time}
+                        </span>
+                        {streamingMessage.provider && (
+                          <span style={{ fontSize: 8.5, padding: '1px 6px', borderRadius: 4, background: 'rgba(16,185,129,0.1)', color: '#047857' }}>
+                            ⚡ {streamingMessage.provider}
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        {renderMarkdownText(streamingMessage.text)}
+                        <span className="typewriter-cursor">▌</span>
+                      </div>
                     </div>
                   </div>
                 )}
@@ -4257,11 +4414,11 @@ export default function App() {
                   placeholder={lang === 'en' ? "Ask AgriTech AI anything about crops, diseases, dosages, or cultivation..." : "Hỏi AgriTech AI bất kỳ điều gì về sâu bệnh, liều lượng phân thuốc, kỹ thuật canh tác..."}
                   value={chatInput}
                   onChange={(e) => setChatInput(e.target.value)}
-                  disabled={isChatLoading}
+                  disabled={isChatLoading || !!streamingMessage}
                   required
                 />
-                <button type="submit" className="btn-neon" style={{ padding: '0 20px', borderRadius: 12, fontWeight: 700 }} disabled={isChatLoading}>
-                  {isChatLoading ? (lang === 'en' ? 'Thinking...' : 'Đang xử lý...') : (lang === 'en' ? 'Send ➔' : 'Gửi ➔')}
+                <button type="submit" className="btn-neon" style={{ padding: '0 20px', borderRadius: 12, fontWeight: 700 }} disabled={isChatLoading || !!streamingMessage}>
+                  {isChatLoading ? (lang === 'en' ? 'Thinking...' : 'Đang xử lý...') : streamingMessage ? (lang === 'en' ? 'Typing...' : 'Đang trả lời...') : (lang === 'en' ? 'Send ➔' : 'Gửi ➔')}
                 </button>
               </form>
             </div>
@@ -4353,9 +4510,6 @@ export default function App() {
                   </button>
                   <button className="btn-dark" onClick={() => showToast(lang === 'en' ? 'Protocol copied to clipboard!' : 'Đã sao chép phác đồ vào bộ nhớ tạm!')}>
                     {lang === 'en' ? '📋 Copy Regimen' : '📋 Sao Chép Phác Đồ'}
-                  </button>
-                  <button className="btn-dark" onClick={() => window.print()}>
-                    {lang === 'en' ? '🖨️ Print Regimen' : '🖨️ In Phác Đồ'}
                   </button>
                   <button
                     className="btn-dark"
@@ -4607,10 +4761,19 @@ export default function App() {
                             </div>
                             <button
                               className="btn-dark"
-                              style={{ padding: '6px 12px', fontSize: 11, background: '#102a1e' }}
-                              onClick={() => showToast(lang === 'en' ? `Dosage: Dilute 15-20ml per 25L sprayer tank for ${item.name}` : `Liều lượng: Pha 15-20ml / bình 25L nước đối với ${item.name}`)}
+                              style={{
+                                padding: '6px 14px',
+                                fontSize: 11.5,
+                                background: '#102a1e',
+                                fontWeight: 700,
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6
+                              }}
+                              onClick={() => setSelectedPesticideDetail(item)}
+                              title={lang === 'en' ? `View detailed introduction & guidelines for ${item.name}` : `Xem giới thiệu chi tiết về thuốc ${item.name}`}
                             >
-                              {lang === 'en' ? 'Dosage Guidelines →' : 'Hướng dẫn liều lượng →'}
+                              <span>🔍</span> {lang === 'en' ? 'Details' : 'Chi tiết'}
                             </button>
                           </div>
                         ))}
@@ -6913,6 +7076,24 @@ export default function App() {
           setTimeout(() => {
             chatbotWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }, 160);
+        }}
+      />
+
+      {/* ── Pesticide Technical Profile & Detail Introduction Modal ─────────── */}
+      <PesticideDetailModal
+        isOpen={Boolean(selectedPesticideDetail)}
+        onClose={() => setSelectedPesticideDetail(null)}
+        pesticide={selectedPesticideDetail}
+        lang={lang}
+        onAskAI={(prompt, ctx) => {
+          navigate('chatbot', { scrollToCenter: true });
+          handleSendChatMessage(prompt, ctx);
+          setTimeout(() => {
+            chatbotWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 160);
+        }}
+        onOpenDosing={(info) => {
+          handleOpenDosingCalculator(info);
         }}
       />
 

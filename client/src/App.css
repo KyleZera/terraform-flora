@@ -1996,6 +1996,21 @@ select optgroup {
   }
 }
 
+/* ── Typewriter Streaming Cursor ────────────────────────────────────────── */
+@keyframes typewriterBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.typewriter-cursor {
+  display: inline-block;
+  color: #10b981;
+  font-weight: 900;
+  margin-left: 3px;
+  animation: typewriterBlink 0.75s infinite;
+  user-select: none;
+}
+
 /* ── Digital Pest Map & API Import Modal Styles ── */
 .severity-pill {
   font-size: 11px;

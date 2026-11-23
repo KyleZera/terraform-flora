@@ -125,6 +125,14 @@ async def generate_gemini_chat_reply(
     - Fallback mượt mà sang Intent Engine & Local KB khi mất mạng.
     """
     matched = find_matching_disease_in_kb(f"{context} {message}")
+    if not matched and history:
+        for turn in reversed(history):
+            t_hist = turn.get("text") or turn.get("content") or ""
+            if t_hist:
+                h_match = find_matching_disease_in_kb(t_hist)
+                if h_match:
+                    matched = h_match
+                    break
 
     is_en = (lang == "en") or any(
         w in message.lower().split() for w in ["hi", "hello", "what", "how", "why", "when", "where", "can", "is", "are", "tell", "explain", "pesticide", "disease", "treatment", "rice", "tomato", "fertilizer", "leaf"]
@@ -242,6 +250,164 @@ async def generate_gemini_chat_reply(
         }
 
     if matched:
+        msg_l = message.lower()
+        is_alt_treatment = any(w in msg_l for w in [
+            "khác", "thay thế", "sinh học", "hữu cơ", "thảo mộc", "còn cách", "liệu pháp", "phương pháp khác", "thuốc nào khác", "ipm", "alternative", "biological", "organic", "không dùng thuốc"
+        ])
+        is_dosage = any(w in msg_l for w in [
+            "liều lượng", "pha", "bao nhiêu", "cách pha", "bình", "ml", "dosage", "dilution", "how much"
+        ])
+        is_phi = any(w in msg_l for w in [
+            "cách ly", "phi", "thu hoạch", "an toàn", "bao lâu", "harvest", "interval"
+        ])
+        is_symptoms = any(w in msg_l for w in [
+            "triệu chứng", "nguyên nhân", "dấu hiệu", "do đâu", "tại sao", "symptom", "cause"
+        ])
+
+        crop_vn = matched.get("crop_name", "cây trồng")
+        disease_vn = matched.get("disease_name", "bệnh hại")
+
+        if is_alt_treatment:
+            if is_en:
+                reply_lines = [
+                    f"🌾 **Integrated & Alternative IPM Protocols for {disease_vn} on {crop_vn}**:",
+                    f"Besides the standard chemical fungicides, here are highly effective non-chemical, biological, and cultural alternatives:",
+                    "",
+                    "1. **Biological Control Agents (Vi sinh & Nấm đối kháng):**",
+                    "• **Trichoderma spp. (Trichoderma viride/harzianum):** Spray or soil-drench at 2-3g/L to colonize rhizosphere and parasitize fungal mycelium.",
+                    "• **Bacillus subtilis:** Beneficial bacteria producing natural lipopeptide antibiotics, preventing spore germination.",
+                    "• **Herbal Extracts:** Fermented garlic, chili, and ginger solution (diluted 1:100) acts as an anti-spore barrier and insect repellent.",
+                    "",
+                    "2. **Nutritional & Agronomic Cultivation Adjustments:**",
+                    "• **Zero Pure Nitrogen (Urea):** Stop all nitrogen fertilization immediately during active outbreak stages.",
+                    "• **Foliar Silicon (SiO2) & Potassium:** Apply potassium silicate or soluble silica foliar fertilizer to harden and thicken leaf cuticle walls against fungal penetration.",
+                    "• **Water & Humidity Management:** Drain field surface water for 3-5 days to reduce microclimate humidity.",
+                    "",
+                    "3. **Chemical Rotation (Alternative Modes of Action):**",
+                    "• To prevent resistance, alternate with different FRAC groups such as Copper Hydroxide (Champion 77WP), Kasugamycin (Kasumin 2SL), or Isoprothiolane (Fujione 40EC)."
+                ]
+            else:
+                reply_lines = [
+                    f"🌾 **Giải pháp thay thế, sinh học & quản lý dịch hại tổng hợp (IPM) cho {disease_vn} trên {crop_vn}**:",
+                    f"Bên cạnh các dòng thuốc hóa học thông thường, bạn hoàn toàn có thể áp dụng các liệu pháp thay thế an toàn, sinh học và kỹ thuật canh tác sau:",
+                    "",
+                    "1. **Liệu pháp Vi sinh & Nấm đối kháng (Sinh học an toàn):**",
+                    "• **Nấm đối kháng Trichoderma (T. viride / T. harzianum):** Hòa nước phun hoặc tưới gốc (liều 20-30g / bình 16L). Bào tử nấm Trichoderma sẽ cạnh tranh dinh dưỡng, ký sinh và tiêu diệt sợi nấm bệnh trong đất và rơm rạ.",
+                    "• **Vi khuẩn có ích Bacillus subtilis:** Tiết kháng sinh sinh học tự nhiên ức chế bào tử nấm nảy mầm, rất an toàn cho môi trường và không để lại dư lượng.",
+                    "• **Dịch chiết thảo mộc (Gừng - Tỏi - Ớt ngâm rượu):** Pha tỷ lệ 1:100 phun sương mặt lá, tạo lớp màng bảo vệ hạn chế nấm và xua đuổi côn trùng chích hút.",
+                    "",
+                    "2. **Kỹ thuật Canh tác & Cân chỉnh Dinh dưỡng Cây trồng:**",
+                    "• **Cắt giảm 100% phân đạm đơn (Urê):** Khi cây đang nhiễm bệnh, bón thừa đạm sẽ làm mô lá mềm mọng nước, khiến nấm lây lan bùng phát gấp 3 lần.",
+                    "• **Bổ sung Phân bón lá Silic (SiO₂) & Canxi - Kali:** Phun phân bón lá Silic giúp làm dày và hóa gỗ lớp biểu bì ngoài của lá lúa/lá cây, tạo 'tấm khiên' cơ học ngăn sợi nấm chọc thủng vách tế bào.",
+                    "• **Điều tiết ẩm độ:** Rút cạn nước ruộng phơi nứt chân chim (3-5 ngày) để triệt tiêu vi khí hậu ẩm ướt thuận lợi cho nấm bệnh.",
+                    "",
+                    "3. **Luân phiên Nhóm Hoạt chất Hóa học khác (Chống kháng thuốc):**",
+                    "• Nếu đã dùng nhóm Azole (Difenoconazole, Tebuconazole), hãy đổi sang nhóm khác như **Kasugamycin** (Kasumin 2SL - gốc kháng sinh sinh học), **Isoprothiolane** (Fujione 40EC), hoặc **Gốc đồng hữu cơ** để cắt đứt tình trạng lờn thuốc."
+                ]
+            return {
+                "status": "ok",
+                "reply": "\n".join(reply_lines),
+                "source": "AgriTech IPM & Biological Knowledge Base",
+                "provider": "AgriTech AI Advisor",
+                "quick_replies": [
+                    "Cách ủ và phun nấm Trichoderma",
+                    "Phân bón lá Silic tăng sức đề kháng",
+                    "Khung giờ vàng phun thuốc an toàn"
+                ]
+            }
+
+        elif is_dosage:
+            chemicals = matched.get('treatment', {}).get('chemical', [])
+            chem_str = ', '.join(chemicals) if chemicals else 'Thuốc bảo vệ thực vật đặc trị'
+            if is_en:
+                reply_lines = [
+                    f"🧪 **Dilution & Dosage Protocol for {disease_vn} on {crop_vn}**:",
+                    f"• **Recommended Formulations:** {chem_str}",
+                    f"• **Standard 16L Backpack Sprayer:** Mix 15 - 20ml (or 20 - 30g) per 16L of clean water.",
+                    f"• **25L Motorized Sprayer:** Mix 25 - 30ml (or 40 - 50g) per 25L of water.",
+                    f"• **Water Volume per Hectare:** 400 - 500 Liters/ha (approx. 25-30 tanks 16L/ha).",
+                    f"• **4 Rights Principle:** Spray thoroughly wetting both upper and lower canopy leaves during early mornings or late afternoons."
+                ]
+            else:
+                reply_lines = [
+                    f"🧪 **Hướng dẫn liều lượng pha bình chuẩn cho {disease_vn} trên {crop_vn}**:",
+                    f"• **Thuốc đặc trị khuyến nghị:** {chem_str}",
+                    f"• **Bình đeo vai 16 Lít:** Đong 15 – 20ml (hoặc 20 – 30g dạng bột) cho 1 bình 16L nước sạch.",
+                    f"• **Bình gạt máy 25 Lít:** Đong 25 – 30ml (hoặc 40 – 50g dạng bột) cho 1 bình 25L nước.",
+                    f"• **Lượng nước thuốc toàn vườn:** 400 – 500 Lít/ha (tương đương 25 – 30 bình 16L/ha).",
+                    f"• **Nguyên tắc 4 Đúng:** Phun ướt đều cả mặt trên và mặt dưới tán lá, chỉnh béc phun dạng sương mịn, phun lúc sáng sớm (6-9h) hoặc chiều mát (16-18h)."
+                ]
+            return {
+                "status": "ok",
+                "reply": "\n".join(reply_lines),
+                "source": "AgriTech Dosing & Application Engine",
+                "provider": "AgriTech AI Advisor",
+                "quick_replies": [
+                    "Thời gian cách ly an toàn (PHI)",
+                    "Có liệu pháp sinh học khác không",
+                    "Khung giờ vàng phun thuốc"
+                ]
+            }
+
+        elif is_phi:
+            phi_val = matched.get('treatment', {}).get('phi_days', '7 - 14 ngày')
+            if is_en:
+                reply_lines = [
+                    f"⏱️ **Pre-Harvest Interval (PHI) & Safety Guide for {disease_vn}**:",
+                    f"• **Required Safety Interval (PHI):** {phi_val} before harvest.",
+                    "• **Health & Food Safety:** Do not harvest fruits or leaves during the PHI window to ensure zero chemical residue for consumers.",
+                    "• **Re-entry Interval:** Wait at least 24 - 48 hours after spraying before entering the field without protective gear."
+                ]
+            else:
+                reply_lines = [
+                    f"⏱️ **Thời gian cách ly an toàn (PHI) cho {disease_vn} trên {crop_vn}**:",
+                    f"• **Thời gian cách ly bắt buộc (PHI):** **{phi_val}** tính từ lần phun thuốc cuối cùng đến ngày thu hoạch nông sản.",
+                    "• **Đảm bảo an toàn thực phẩm:** Tuyệt đối không thu hoạch hoặc cắt tỉa trong thời gian cách ly để đảm bảo hoạt chất thuốc phân hủy hoàn toàn, không để lại dư lượng độc hại cho người tiêu dùng.",
+                    "• **Thời gian tái nhập vườn:** Sau khi phun ít nhất 24 – 48 giờ mới vào vườn làm cỏ hoặc chăm sóc (khi vào cần mang ủng và găng tay bảo hộ)."
+                ]
+            return {
+                "status": "ok",
+                "reply": "\n".join(reply_lines),
+                "source": "AgriTech Safety & PHI Regulations",
+                "provider": "AgriTech AI Advisor",
+                "quick_replies": [
+                    "Tư vấn liều lượng pha bình 16L",
+                    "Liệu pháp sinh học phòng ngừa",
+                    "Các bước vệ sinh đồng ruộng"
+                ]
+            }
+
+        elif is_symptoms:
+            syms = matched.get('symptoms', [])
+            sym_str = '; '.join(syms) if syms else 'Đốm hoại tử, vàng úa tế bào lá'
+            if is_en:
+                reply_lines = [
+                    f"🔍 **Pathology & Diagnostic Indicators for {disease_vn} on {crop_vn}**:",
+                    f"• **Causative Pathogen:** {matched.get('pathogen')} ({matched.get('pathogen_type')})",
+                    f"• **Severity Classification:** {matched.get('severity')}",
+                    f"• **Characteristic Symptoms:** {sym_str}",
+                    "• **Environmental Triggers:** High humidity (>80%) and warm fluctuating temperatures foster rapid mycelial colonization."
+                ]
+            else:
+                reply_lines = [
+                    f"🔍 **Bệnh học & Dấu hiệu nhận biết {disease_vn} trên {crop_vn}**:",
+                    f"• **Tác nhân gây bệnh:** {matched.get('pathogen')} ({matched.get('pathogen_type')})",
+                    f"• **Mức độ gây hại:** Cấp độ {matched.get('severity')}",
+                    f"• **Triệu chứng điển hình:** {sym_str}",
+                    "• **Điều kiện bùng phát:** Độ ẩm không khí cao (>80%), sương mù kéo dài hoặc mưa xen kẽ nắng nóng, ruộng bón thừa đạm (Urê)."
+                ]
+            return {
+                "status": "ok",
+                "reply": "\n".join(reply_lines),
+                "source": "AgriTech Agronomy Pathology Guide",
+                "provider": "AgriTech AI Advisor",
+                "quick_replies": [
+                    "Có liệu pháp khác không",
+                    "Thuốc đặc trị và liều lượng",
+                    "Thời gian cách ly an toàn (PHI)"
+                ]
+            }
+
         if is_en:
             reply_lines = [
                 f"🌱 **{matched.get('disease_name')}** on **{matched.get('crop_name')}**",
@@ -267,7 +433,11 @@ async def generate_gemini_chat_reply(
             "reply": "\n".join(reply_lines),
             "source": "AgriTech Knowledge Base (Offline)",
             "provider": "AgriTech AI Advisor",
-            "quick_replies": quick_replies
+            "quick_replies": [
+                "Có liệu pháp khác không",
+                "Tư vấn liều lượng pha thuốc",
+                "Thời gian cách ly an toàn (PHI)"
+            ]
         }
 
     if is_en:
