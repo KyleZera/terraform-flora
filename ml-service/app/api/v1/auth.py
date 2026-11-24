@@ -22,7 +22,7 @@ from app.schemas.auth import (
     WorkspaceSummaryResponse,
 )
 
-router = APIRouter(tags=["Authentication & User Profile"])
+router = APIRouter(tags=["1. Authentication & RBAC Access Control"])
 
 
 @router.post(

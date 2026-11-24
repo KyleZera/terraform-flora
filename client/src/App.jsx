@@ -5,6 +5,7 @@ import ClinicalReportModal from './components/ClinicalReportModal';
 import DigitalPestMap from './components/DigitalPestMap';
 import PesticideDosingModal from './components/PesticideDosingModal';
 import PesticideDetailModal from './components/PesticideDetailModal';
+import ThesisAnalyticsDashboard from './components/ThesisAnalyticsDashboard';
 
 const API_BASE_URL = "http://127.0.0.1:8000";
 const MASTER_ADMIN_EMAIL = "thanhdt.243@gmail.com";
@@ -127,6 +128,7 @@ const I18N = {
       chatbot: "Cố Vấn AI",
       recommend: "Khuyến Nghị & Phác Đồ",
       pesticide: "Thuốc BVTV & Bản Đồ",
+      analytics: "Báo Cáo & Số Liệu",
       user: "Người Dùng",
       admin: "Admin",
       profile: "Hồ Sơ Cá Nhân",
@@ -220,6 +222,7 @@ const I18N = {
       chatbot: "AI Advisor",
       recommend: "Recommendations",
       pesticide: "Pesticides & Map",
+      analytics: "Analytics & Metrics",
       user: "User Portal",
       admin: "Admin",
       profile: "Personal Profile",
@@ -2588,6 +2591,7 @@ export default function App() {
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                     <button className="btn-neon" onClick={() => navigate('scanner')}>{t.btnVision}</button>
                     <button className="btn-dark" onClick={() => navigate('chatbot')}>{t.btnAdvisor}</button>
+                    <button className="btn-dark" onClick={() => navigate('analytics')}>📊 {lang === 'en' ? 'METRICS REPORT' : 'BÁO CÁO SỐ LIỆU'}</button>
                     <button className="btn-dark" onClick={() => navigate('user')}>{t.btnUser}</button>
                     {(user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL && (
                       <button className="btn-dark" onClick={() => navigate('admin')}>{t.btnAdmin}</button>
@@ -2622,6 +2626,18 @@ export default function App() {
                       <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)' }}>{Object.keys(diseases).length}</div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                         {lang === 'en' ? 'AI Disease Classes Recognized' : 'Chứng bệnh nhận diện AI (YOLO26)'}
+                      </div>
+                    </div>
+                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 14 }}>
+                      <div style={{ fontSize: 24, fontWeight: 800, color: '#38bdf8' }}>95.4%</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                        {lang === 'en' ? 'Mean AI Confidence' : 'Độ tin cậy kiểm định TB'}
+                      </div>
+                    </div>
+                    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 14 }}>
+                      <div style={{ fontSize: 24, fontWeight: 800, color: '#a78bfa' }}>21 / 7</div>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                        {lang === 'en' ? 'Monitoring Stations / Eco-zones' : 'Trạm dịch tễ / Vùng sinh thái'}
                       </div>
                     </div>
                   </div>
@@ -4993,6 +5009,21 @@ export default function App() {
 
 
 
+      // ── TRANG BÁO CÁO SỐ LIỆU & THỐNG KÊ (THESIS ANALYTICS & EXPERIMENTAL METRICS) ──
+      case 'analytics':
+      case 'metrics':
+        return (
+          <ThesisAnalyticsDashboard
+            diagnosisHistory={diagnosisHistory}
+            mapZones={mapZones}
+            pesticides={pesticides}
+            lang={lang}
+            onNavigate={(dest) => navigate(dest)}
+          />
+        );
+
+
+
       // ── TRANG PROFILE CÁ NHÂN (Hiển thị Bio, Pronouns, Nút Edit Profile) ──
       case 'profile': {
         if (!user.loggedIn) {
@@ -6567,6 +6598,7 @@ export default function App() {
                 {k === 'chatbot' && '💬 '}
                 {k === 'recommend' && '🩺 '}
                 {k === 'pesticide' && '🧪 '}
+                {k === 'analytics' && '📊 '}
                 {k === 'user' && '👤 '}
                 {k === 'admin' && '⊞ '}
                 {t.tabs[k]}

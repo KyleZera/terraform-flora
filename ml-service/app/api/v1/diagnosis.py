@@ -39,7 +39,7 @@ from app.schemas.diagnosis import (
 )
 
 log = logging.getLogger("agritech.diagnosis")
-router = APIRouter(tags=["AI Diagnosis & Vision Scanner"])
+router = APIRouter(tags=["2. AI Vision Scanner & Computer Vision"])
 
 
 def execute_diagnostic_pipeline(

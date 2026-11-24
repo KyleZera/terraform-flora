@@ -29,7 +29,7 @@ from app.schemas.admin import (
 )
 
 log = logging.getLogger("agritech.admin")
-router = APIRouter(tags=["Admin Management"])
+router = APIRouter(tags=["5. System Administration & Auditing"])
 
 
 def ensure_master_admin_seeded():

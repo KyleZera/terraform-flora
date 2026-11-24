@@ -7,7 +7,7 @@ from app.schemas.chatbot import (
     KnowledgeBaseResponse,
 )
 
-router = APIRouter(tags=["AgriTech AI Advisor"])
+router = APIRouter(tags=["3. AgriTech AI Advisor (Gemini LLM)"])
 
 
 @router.get(

@@ -60,47 +60,99 @@ async def lifespan(app: FastAPI):
 
 
 # ==============================================================================
-# FASTAPI APPLICATION SETUP (OPENAPI v3 & SWAGGER UI)
+# FASTAPI APPLICATION SETUP (OPENAPI v3 & SWAGGER UI - GRADUATION THESIS EDITION)
 # ==============================================================================
 OPENAPI_TAGS = [
     {
-        "name": "Authentication & User Profile",
-        "description": "Quản lý danh tính, đăng ký, đăng nhập bảo mật bằng **Bcrypt Hashing**, cấp phát **JWT Token** và đồng bộ hồ sơ cá nhân.",
+        "name": "1. Authentication & RBAC Access Control",
+        "description": "Phân hệ Quản lý danh tính người dùng: Đăng ký, đăng nhập bảo mật bằng **Bcrypt Hashing**, cấp phát **JWT Bearer Token** và đồng bộ hồ sơ cá nhân với Supabase PostgreSQL.",
     },
     {
-        "name": "AI Diagnosis & Vision Scanner",
-        "description": "Hệ thống thị giác máy tính suy luận sâu bệnh trên lá: Tiền xử lý **OpenCV CLAHE**, đo chất lượng **PSNR**, mô hình **YOLO26**, và hàng đợi tác vụ bất đồng bộ **Async Task Queue**.",
+        "name": "2. AI Vision Scanner & Computer Vision",
+        "description": "Phân hệ Thị giác máy tính nhận diện sâu bệnh trên lá: Tiền xử lý nâng cao bằng **OpenCV CLAHE**, lọc nhiễu **Bilateral Filter**, đo định lượng độ sắc nét **PSNR**, mô hình nhận diện **YOLO26**, thuật toán đo tỷ lệ tổn thương lá **Lesion Severity Staging** và hàng đợi tác vụ bất đồng bộ **Async Task Queue**.",
     },
     {
-        "name": "AgroPro AI Chatbot",
-        "description": "Trợ lý ảo nông nghiệp thông minh: Nhận diện ý định (**Intent Matching**) kết hợp mô hình ngôn ngữ lớn **Google Gemini 2.5 Flash**.",
+        "name": "3. AgriTech AI Advisor (Gemini LLM)",
+        "description": "Phân hệ Cố vấn Nông nghiệp Thông minh: Nhận diện ý định chuyên sâu (**Intent Matching**) kết hợp mô hình ngôn ngữ lớn **Google Gemini API** hỗ trợ hội thoại song ngữ (VI / EN) đa lượt (**Multi-turn Context**) và cơ chế dự phòng ngoại tuyến **Offline Knowledge Base**.",
     },
     {
-        "name": "Agronomy: Crops, Pesticides, Regimens & Library",
-        "description": "Hệ thống tri thức nông học: Danh mục cây trồng, thư viện thuốc bảo vệ thực vật, phác đồ điều trị và cẩm nang kỹ thuật canh tác.",
+        "name": "4. Agronomy Knowledge & Digital Pest Map",
+        "description": "Phân hệ Cơ sở dữ liệu Nông học & Bản đồ dịch tễ: Danh mục 39 chế phẩm thuốc BVTV chuẩn Cục Bảo Vệ Thực Vật (Bộ NN&PTNT), Bản đồ dịch tễ GPS tại 21 trạm quan trắc 7 vùng sinh thái, phác đồ điều trị 4 Đúng và cẩm nang kỹ thuật canh tác.",
     },
     {
-        "name": "Admin Management",
-        "description": "Trung tâm điều hành Quản trị viên: Thống kê số liệu toàn hệ sinh thái, phân quyền người dùng, nạp lại mô hình AI và nhật ký kiểm toán (**Audit Logs**).",
+        "name": "5. System Administration & Auditing",
+        "description": "Trung tâm điều hành Quản trị viên (Master Admin): Thống kê số liệu toàn hệ sinh thái, phân quyền người dùng (Master Admin / Farmer), nạp nóng lại mô hình AI (Model Hot-Reload) và nhật ký kiểm toán (**Audit Logs**).",
+    },
+    {
+        "name": "6. System Health & Infrastructure Diagnostics",
+        "description": "Kiểm tra tình trạng toàn diện máy chủ: Trạng thái nạp mô hình AI YOLO26, kết nối cơ sở dữ liệu Supabase PostgreSQL Cloud, tài nguyên và thời gian hoạt động (Health Check).",
     },
 ]
 
-app = FastAPI(
-    title="AgriTech OS — AI Microservice Ecosystem",
-    description="""
-### 🌾 Hệ sinh thái Nông nghiệp Thông minh AgriTech (Terraform Flora) v3.0
+THESIS_DESCRIPTION = """
+## 🌾 ĐỒ ÁN TỐT NGHIỆP: HỆ THỐNG NÔNG NGHIỆP THÔNG MINH GIÁM SÁT DỊCH BỆNH & CỐ VẤN CANH TÁC
+### *Smart Agricultural Disease Surveillance & Agronomic Advisory Ecosystem (AgriTech OS v3.0)*
 
-Hệ thống tích hợp toàn diện Trí tuệ Nhân tạo phục vụ giám sát và bảo vệ thực vật:
-* **Mô hình AI Thị giác (Vision)**: YOLO26 + OpenCV CLAHE + Bilateral Filter + Đo chỉ số PSNR.
-* **Xử lý tác vụ nặng**: In-Process Task Queue với Worker Pool chạy ngầm cho ảnh và video độ phân giải cao.
-* **Mô hình Ngôn ngữ (LLM)**: Google Gemini API cố vấn chuyên sâu và phân tích bệnh học lâm sàng.
-* **Bảo mật & Xác thực**: Chuẩn băm muối mật khẩu Bcrypt + JSON Web Token (JWT) + Phân quyền RBAC.
-* **Cơ sở dữ liệu bền vững**: Supabase PostgreSQL Cloud kết hợp cơ chế Offline In-Memory Fallback.
-""",
-    version="3.0.0",
+---
+
+### 🎓 Thông Tin Học Thuật & Đề Tài (Academic Profile)
+* **Đề tài tốt nghiệp**: *Nghiên cứu & Ứng dụng Học sâu (YOLO26 & Google Gemini LLM) trong Nhận diện Sâu bệnh Cây trồng và Cố vấn Nông nghiệp Thông minh*
+* **Chuyên ngành**: Công nghệ Thông tin / Kỹ thuật Phần mềm & Trí tuệ Nhân tạo
+* **Kiến trúc hệ thống**: Microservices & Clean Architecture (FastAPI RESTful API OpenAPI v3 + Supabase PostgreSQL)
+* **Kho lưu trữ mã nguồn**: [GitHub Repository: KyleZera/terraform-flora](https://github.com/KyleZera/terraform-flora)
+
+---
+
+### 🔬 Điểm Sáng Khoa Học & Đóng Góp Của Đề Tài (Scientific Highlights & Novelty)
+1. **Pipeline Tiền xử lý Thị giác (Computer Vision Preprocessing)**:
+   * Kết hợp bộ lọc cân bằng tương phản thích ứng **CLAHE (Contrast Limited Adaptive Histogram Equalization)** và bộ lọc song phương **Bilateral Filter** giúp nổi bật viền tổn thương của mô bệnh trong điều kiện ánh sáng đồng ruộng chói lóa hoặc bóng râm.
+   * Đo lường chỉ số nhiễu ảnh định lượng bằng **PSNR (Peak Signal-to-Noise Ratio)** nhằm đánh giá chất lượng ảnh trước khi suy luận.
+2. **Mô hình Nhận diện Vật thể (Object Detection Engine)**:
+   * Ứng dụng kiến trúc **YOLO26 / YOLOv8** tối ưu hóa trên tập dữ liệu PlantDoc đa lớp bệnh cây trồng nông nghiệp nhiệt đới.
+   * Thuật toán **Phân cấp mức độ bệnh (Lesion Severity Staging)**: Tự động đo diện tích tổn thương mô lá (%) để xếp cấp độ dịch hại (*Nhẹ < 15%, Trung bình 15-40%, Nặng > 40%*).
+3. **Mô hình Ngôn ngữ Lớn Cố vấn Kỹ thuật (Generative AI Reasoning Engine)**:
+   * Tích hợp **Google Gemini API** (`gemini-flash-lite-latest`) với bộ quy tắc 4 Đúng theo chuẩn Cục Bảo Vệ Thực Vật (Bộ NN&PTNT).
+   * Cơ chế **Multi-turn Contextual Memory**: Duy trì ngữ cảnh cây trồng và ca bệnh vừa quét xuyên suốt cuộc trò chuyện.
+   * Chế độ **Offline Knowledge Base Fallback**: Đảm bảo hệ thống vẫn phản hồi chuẩn xác khi mất kết nối Internet.
+4. **Hàng đợi Tác vụ Bất đồng bộ (Async In-Process Task Queue)**:
+   * Phân tách tác vụ giải mã video và ảnh độ nét cao qua `ThreadPoolExecutor` (4 background workers), phản hồi `task_id` trong 20ms và thông báo tiến độ 0% -> 100%.
+
+---
+
+### 🧭 Hướng Dẫn Kiểm Thử Nhanh Trước Hội Đồng (Reviewer Quick-Test Guide)
+* Bấm vào nút **`Try it out`** tại bất kỳ endpoint nào để gửi dữ liệu thử nghiệm trực tiếp trên trình duyệt.
+* **Chẩn đoán sâu bệnh**: Dùng endpoint `POST /api/predict` (hoặc gửi `crop_name="Lúa"` và tệp ảnh lá).
+* **Cố vấn AI Chatbot**: Dùng endpoint `POST /api/ai/chat` (đã có sẵn JSON câu hỏi mẫu tiếng Việt).
+* **Tra cứu thuốc BVTV**: Dùng endpoint `GET /api/pesticides` với tham số `q=Beam` hoặc `crop=Lúa`.
+* **Bản đồ dịch tễ GPS**: Dùng endpoint `GET /api/map/zones` để lấy tọa độ 21 trạm quan trắc toàn quốc.
+"""
+
+app = FastAPI(
+    title="AgriTech OS — Smart Agriculture AI Microservice (Đồ Án Tốt Nghiệp)",
+    description=THESIS_DESCRIPTION,
+    version="3.0.0 (Graduation Capstone Edition)",
     openapi_tags=OPENAPI_TAGS,
     docs_url="/docs",
     redoc_url="/redoc",
+    swagger_ui_parameters={
+        "docExpansion": "list",  # Mặc định thu gọn các nhóm endpoint để giao diện khoa học, dễ nhìn
+        "filter": True,  # Bật thanh tìm kiếm tức thì cho các API endpoint
+        "displayRequestDuration": True,  # Hiển thị thời gian phản hồi (ms) khi Execute
+        "defaultModelsExpandDepth": -1,  # Thu gọn Schemas dài ở cuối trang
+        "showExtensions": True,
+        "showCommonExtensions": True,
+        "tryItOutEnabled": True,  # Tự động kích hoạt sẵn nút "Try it out" cho Hội đồng kiểm thử nhanh
+        "persistAuthorization": True,  # Ghi nhớ JWT Token khi refresh trang
+    },
+    contact={
+        "name": "Nhóm Tác Giả Đồ Án Tốt Nghiệp — Hệ Sinh Thái AgriTech OS",
+        "url": "https://github.com/KyleZera/terraform-flora",
+        "email": "thanhdt.243@gmail.com",
+    },
+    license_info={
+        "name": "MIT Academic Research License",
+        "url": "https://opensource.org/licenses/MIT",
+    },
     lifespan=lifespan
 )
 
@@ -123,12 +175,14 @@ app.include_router(api_router)
 # ── Root & Health Check ───────────────────────────────────────────────────────
 @app.get(
     "/api/health",
+    tags=["6. System Health & Infrastructure Diagnostics"],
     response_model=HealthCheckResponse,
-    summary="Kiểm tra trạng thái hệ thống toàn diện (Health Check)",
+    summary="Kiểm tra trạng thái hệ thống toàn diện (System Health Check)",
     description="Trả về thông tin phiên bản, trạng thái nạp mô hình AI YOLO26, kết nối cơ sở dữ liệu Supabase và thời gian hoạt động của máy chủ."
 )
 @app.get(
     "/",
+    tags=["6. System Health & Infrastructure Diagnostics"],
     response_model=HealthCheckResponse,
     include_in_schema=False
 )

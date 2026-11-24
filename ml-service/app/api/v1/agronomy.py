@@ -27,7 +27,7 @@ from app.schemas.agronomy import (
 )
 
 log = logging.getLogger("agritech.agronomy")
-router = APIRouter(tags=["Agronomy: Crops, Pesticides, Regimens & Library"])
+router = APIRouter(tags=["4. Agronomy Knowledge & Digital Pest Map"])
 
 
 # ── Crops Endpoints ───────────────────────────────────────────────────────────
