@@ -369,7 +369,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO public.admin_audit_logs (admin_name, action, target_resource, details, status)
 VALUES
   ('Admin Hệ Thống', 'SYSTEM_INIT', 'schema', '{"message": "Khởi tạo hệ thống 10 bảng sạch Terraform Flora"}', 'success'),
-  ('Admin Hệ Thống', 'MODEL_LOAD', 'yolo26', '{"model": "yolo26n.pt", "status": "loaded"}', 'success')
+  ('Admin Hệ Thống', 'MODEL_LOAD', 'yolo11', '{"model": "yolo11n.pt", "status": "loaded"}', 'success')
 ON CONFLICT DO NOTHING;
 
 -- Seed 4: crops

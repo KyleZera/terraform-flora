@@ -1,6 +1,6 @@
 """
 AgriTech OS — Computer Vision & AI Diagnosis Pydantic Schemas
-YOLO26 detection, OpenCV CLAHE metrics, Async Task Queue responses.
+YOLO11 detection, OpenCV CLAHE metrics, Async Task Queue responses.
 """
 
 from typing import Optional, List, Dict, Any
@@ -44,9 +44,11 @@ class DiagnosticPipelineResponse(BaseModel):
     confidence: float = Field(..., description="Độ tin cậy tổng thể (%)", examples=[94.5])
     psnr_db: float = Field(..., description="Chỉ số chất lượng ảnh sau lọc CLAHE (dB)", examples=[34.2])
     processing_time_ms: int = Field(..., description="Thời gian suy luận toàn trình (ms)", examples=[185])
-    pipeline_mode: str = Field(..., description="Chế độ pipeline thực thi", examples=["YOLO26 Foundation v3 (26 classes)"])
+    pipeline_mode: str = Field(..., description="Chế độ pipeline thực thi", examples=["YOLO11 Foundation v3 (26 classes)"])
     bounding_boxes: List[BoundingBoxModel] = Field(default_factory=list)
     annotated_image: Optional[str] = Field(None, description="Ảnh trực quan hóa hộp bounding box (Base64 Data URL)")
+    attention_image: Optional[str] = Field(None, description="Ảnh bản đồ nhiệt vùng chú ý Vision Transformer (ViT Self-Attention Heatmap Base64 Data URL)")
+    vit_used: Optional[bool] = Field(False, description="Cho biết phân loại tinh giai đoạn 2 bằng Vision Transformer có được kích hoạt")
     lesion_percentage: Optional[float] = Field(None, description="Tỷ lệ diện tích bề mặt lá bị tổn thương (%)", examples=[14.5])
     lesion_staging: Optional[Dict[str, Any]] = Field(None, description="Thông tin phân cấp lâm sàng 4 cấp độ")
     stage_code: Optional[int] = Field(None, description="Mã cấp độ (0, 1, 2, 3, 4)", examples=[2])

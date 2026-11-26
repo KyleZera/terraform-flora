@@ -38,63 +38,438 @@ def load_diseases() -> dict:
 
 DISEASES: dict = load_diseases()
 
+# Ánh xạ chuẩn từ bộ 30 nhãn PlantDoc (YOLO11 + ViT) sang khóa chuẩn trong diseases.json
+PLANTDOC_30_TO_DISEASE_KEY: Dict[str, str] = {
+    "apple scab leaf": "Apple___Apple_scab",
+    "apple rust leaf": "Apple___Cedar_apple_rust",
+    "apple leaf": "Apple___healthy",
+    "bell_pepper leaf spot": "Pepper___Bacterial_spot",
+    "bell_pepper leaf": "Bell_pepper___healthy",
+    "blueberry leaf": "Blueberry___healthy",
+    "cherry leaf": "Cherry___healthy",
+    "corn gray leaf spot": "Corn___Cercospora_leaf_spot",
+    "corn leaf blight": "Corn___Northern_Leaf_Blight",
+    "corn rust leaf": "Corn___Common_rust",
+    "peach leaf": "Peach___healthy",
+    "potato leaf early blight": "Potato___Early_blight",
+    "potato leaf late blight": "Potato___Late_blight",
+    "potato leaf": "Potato___healthy",
+    "raspberry leaf": "Raspberry___healthy",
+    "soyabean leaf": "Soybean___healthy",
+    "soybean leaf": "Soybean___healthy",
+    "squash powdery mildew leaf": "Squash___Powdery_mildew",
+    "strawberry leaf": "Strawberry___healthy",
+    "tomato early blight leaf": "Tomato___Early_blight",
+    "tomato septoria leaf spot": "Tomato___Septoria_leaf_spot",
+    "tomato leaf bacterial spot": "Tomato___Bacterial_spot",
+    "tomato leaf late blight": "Tomato___Late_blight",
+    "tomato leaf mosaic virus": "Tomato___Tomato_mosaic_virus",
+    "tomato leaf yellow virus": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
+    "tomato leaf": "Tomato___healthy",
+    "tomato mold leaf": "Tomato___Leaf_Mold",
+    "tomato two spotted spider mites leaf": "Tomato___Spider_mites",
+    "grape leaf black rot": "Grape___Black_rot",
+    "grape leaf": "Grape___healthy",
+}
+
+EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
+    "Squash___Powdery_mildew": {
+        "crop_name": "Bí ngô",
+        "disease_name": "Phấn trắng hại bí (Squash Powdery Mildew)",
+        "pathogen": "Nấm Podosphaera xanthii (Erysiphe cichoracearum)",
+        "severity": "Trung bình",
+        "spread_speed": "Nhanh",
+        "symptoms": "Xuất hiện các đốm bột phấn trắng mịn phủ trên bề mặt phiến lá và cuống lá, làm lá vàng khô dần.",
+        "treatment": [
+            "Phun Anvil 5SC (1ml/L) hoặc Kumulus 80DF (2.5g/L) ngay khi thấy đốm phấn trắng đầu tiên.",
+            "Luân phiên Amistar Top 325SC (0.5ml/L) phun đều hai mặt lá vào sáng mát."
+        ],
+        "prevention": "Tỉa bỏ lá già tầng gốc tạo độ thông thoáng, tránh trồng quá dày và hạn chế bón thừa phân đạm."
+    },
+    "Tomato___Tomato_mosaic_virus": {
+        "crop_name": "Cà chua",
+        "disease_name": "Khảm lá virus cà chua (Tomato Mosaic Virus - ToMV)",
+        "pathogen": "Virus Tomato mosaic virus (Lây truyền cơ học qua tiếp xúc & hạt giống)",
+        "severity": "Cao",
+        "spread_speed": "Nhanh",
+        "symptoms": "Phiến lá loang lổ mảng xanh đậm xen xanh nhạt/vàng (dạng khảm), lá non biến dạng nhăn nheo, cây còi cọc.",
+        "treatment": [
+            "Bệnh do virus không có thuốc hóa học đặc trị trực tiếp; cần nhổ bỏ cây nhiễm nặng tiêu hủy xa vườn.",
+            "Phun phân bón lá trung vi lượng (Kẽm, Silic, Amino Acid) và chế phẩm kích kháng tăng sức đề kháng cho cây khỏe xung quanh."
+        ],
+        "prevention": "Khử trùng kéo cắt tỉa và rửa tay bằng xà phòng trước khi bấm ngọn tỉa chồi, xử lý hạt giống sạch bệnh."
+    },
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+        "crop_name": "Cà chua",
+        "disease_name": "Xoăn vàng lá virus cà chua (Tomato Yellow Leaf Curl Virus - TYLCV)",
+        "pathogen": "Virus Begomovirus TYLCV (Bọ phấn trắng Bemisia tabaci truyền bệnh)",
+        "severity": "Nghiêm trọng",
+        "spread_speed": "Rất nhanh",
+        "symptoms": "Lá ngọn nhỏ lại, mép lá cong cuộn lên trên hình thìa, rìa lá chuyển vàng sáng, hoa dễ rụng không đậu quả.",
+        "treatment": [
+            "Phun trừ triệt để bọ phấn trắng môi giới bằng Movento 150OD (1ml/L), Oshin 20WP hoặc Confidor 200SL (0.5ml/L).",
+            "Treo bẫy dính màu vàng thu bắt bọ phấn trưởng thành, nhổ bỏ sớm cây chớm xoăn ngọn trong giai đoạn cây con."
+        ],
+        "prevention": "Ươm cây con trong nhà lưới chắn côn trùng (mắt lưới >= 50 mesh), vệ sinh cỏ dại ký chủ quanh bờ ruộng."
+    },
+}
+
+HEALTHY_PLANTDOC_LABELS = {
+    "apple leaf",
+    "bell_pepper leaf",
+    "blueberry leaf",
+    "cherry leaf",
+    "peach leaf",
+    "potato leaf",
+    "raspberry leaf",
+    "soyabean leaf",
+    "soybean leaf",
+    "strawberry leaf",
+    "tomato leaf",
+    "grape leaf",
+}
+
+
+def is_healthy_plant_label(raw_label: str) -> bool:
+    """Kiểm tra một nhãn phân loại (cả chuẩn 26 lớp '___healthy' lẫn 30 lớp PlantDoc) có phải lá khỏe mạnh không."""
+    if not raw_label:
+        return False
+    norm = " ".join(raw_label.strip().lower().split())
+    if "___healthy" in norm or norm.endswith("_healthy") or "healthy" in norm:
+        return True
+    return norm in HEALTHY_PLANTDOC_LABELS
+
 
 def get_disease_profile_info(raw_label: str) -> dict:
-    """Tra cứu thông tin bệnh học từ diseases.json hoặc cấu hình mặc định."""
-    label_lower = raw_label.lower().replace(" ", "_")
+    """
+    Tra cứu thông tin bệnh học từ diseases.json hoặc tự động phân tích và tạo phác đồ
+    chuyên nghiệp cho bất kỳ lớp bệnh nào từ file trained của người dùng.
+    """
+    if not raw_label:
+        return {
+            "disease_name": "Không xác định",
+            "crop_name": "Cây trồng",
+            "pathogen": "Chưa rõ",
+            "severity": "Nhẹ",
+            "spread_speed": "Chậm",
+            "treatment": ["Theo dõi thêm sự phát triển của cây"],
+            "prevention": "Duy trì chăm sóc bình thường."
+        }
+
+    crop_translate = {
+        "apple": "Táo", "banana": "Chuối", "blueberry": "Việt quất", "cherry": "Anh đào",
+        "coffee": "Cà phê", "corn": "Ngô", "grape": "Nho", "mango": "Xoài",
+        "orange": "Cam", "peach": "Đào", "pepper": "Ớt chuông", "pepper__bell": "Ớt chuông",
+        "bell_pepper": "Ớt chuông", "potato": "Khoai tây", "raspberry": "Mâm xôi",
+        "rice": "Lúa", "soybean": "Đậu nành", "soyabean": "Đậu nành",
+        "squash": "Bí ngô", "strawberry": "Dâu tây", "tea": "Chè", "tomato": "Cà chua"
+    }
+
+    norm_space = " ".join(raw_label.strip().lower().split())
+    mapped_key = PLANTDOC_30_TO_DISEASE_KEY.get(norm_space, raw_label)
+
+    # 0. Kiểm tra bảng ánh xạ chuyên biệt cho 3 bệnh bổ sung của bộ 30 lớp PlantDoc
+    if mapped_key in EXTRA_CURATED_DISEASES:
+        return dict(EXTRA_CURATED_DISEASES[mapped_key])
+
+    # 1. Tra cứu trực tiếp trong từ điển diseases.json
+    if mapped_key in DISEASES:
+        res = dict(DISEASES[mapped_key])
+        if not res.get("crop_name"):
+            c_tag = mapped_key.split("___")[0] if "___" in mapped_key else mapped_key.split()[0].split("_")[0]
+            res["crop_name"] = crop_translate.get(c_tag.lower(), c_tag)
+        return res
+
+    # 2. Xử lý chính xác các lớp lá khỏe mạnh trước khi so khớp chuỗi con (tránh nhầm sang lá bệnh cùng cây)
+    if is_healthy_plant_label(mapped_key) or is_healthy_plant_label(raw_label):
+        first_token = (
+            mapped_key.split("___")[0]
+            if "___" in mapped_key
+            else ("bell_pepper" if norm_space.startswith("bell_pepper") else norm_space.split()[0].split("_")[0])
+        )
+        crop_vn = crop_translate.get(first_token.lower(), first_token.capitalize())
+        return {
+            "crop_name": crop_vn,
+            "disease_name": f"{crop_vn} khỏe mạnh (Healthy)",
+            "pathogen": "Không phát hiện mầm bệnh",
+            "severity": "An toàn",
+            "risk_level": "safe",
+            "spread_speed": "Không lây lan",
+            "symptoms": "Phiến lá xanh tốt, mô tế bào nguyên vẹn không có đốm hoại tử.",
+            "treatment": [
+                "Cây sinh trưởng khỏe mạnh, tiếp tục duy trì chế độ tưới tiêu hợp lý.",
+                "Bón phân cân đối N-P-K theo từng giai đoạn phát triển.",
+                "Không cần can thiệp thuốc bảo vệ thực vật hóa học."
+            ],
+            "prevention": "Thường xuyên thăm vườn, tỉa bỏ cành già để duy trì độ thông thoáng."
+        }
+
+    label_lower = mapped_key.lower().replace(" ", "_")
     for key, val in DISEASES.items():
-        if key.lower().replace(" ", "_") in label_lower or label_lower in key.lower():
-            return val
+        k_clean = key.lower().replace(" ", "_")
+        if k_clean == label_lower or k_clean in label_lower or label_lower in k_clean:
+            res = dict(val)
+            if not res.get("crop_name"):
+                c_tag = key.split("___")[0] if "___" in key else key.split("_")[0]
+                res["crop_name"] = crop_translate.get(c_tag.lower(), c_tag)
+            return res
+
+    # 3. Xử lý bí danh cây trồng phổ biến (aliases, e.g. Bell_pepper <-> Pepper)
+    if "bell_pepper" in label_lower:
+        alt_key = label_lower.replace("bell_pepper", "pepper")
+        for key, val in DISEASES.items():
+            if key.lower().replace(" ", "_") in alt_key or alt_key in key.lower().replace(" ", "_"):
+                res = dict(val)
+                if not res.get("crop_name"):
+                    res["crop_name"] = "Ớt chuông"
+                return res
+
+    # 4. Tự động dịch và sinh thông tin bệnh học chuyên sâu cho bất kỳ lớp bệnh nào từ file trained
+    raw_parts = mapped_key.split("___") if "___" in mapped_key else []
+    if len(raw_parts) > 1:
+        c_tag = raw_parts[0]
+        disease_tag = raw_parts[1]
+    elif norm_space.startswith("bell_pepper"):
+        c_tag = "bell_pepper"
+        disease_tag = norm_space[len("bell_pepper"):].strip() or raw_label
+    else:
+        tokens = raw_label.replace("_", " ").split()
+        c_tag = tokens[0] if tokens else raw_label
+        disease_tag = " ".join(tokens[1:]) if len(tokens) > 1 else raw_label
+
+    disease_tag_lower = disease_tag.lower().replace(" ", "_")
+    crop_vn = crop_translate.get(c_tag.lower(), c_tag)
+
+    # Nếu là lá khỏe mạnh (___healthy)
+    if "healthy" in disease_tag_lower:
+        return {
+            "crop_name": crop_vn,
+            "disease_name": f"{crop_vn} khỏe mạnh (Healthy)",
+            "pathogen": "Không phát hiện mầm bệnh",
+            "severity": "An toàn",
+            "risk_level": "safe",
+            "spread_speed": "Không lây lan",
+            "symptoms": "Phiến lá xanh tốt, mô tế bào nguyên vẹn không có đốm hoại tử.",
+            "treatment": [
+                "Cây sinh trưởng khỏe mạnh, tiếp tục duy trì chế độ tưới tiêu hợp lý.",
+                "Bón phân cân đối N-P-K theo từng giai đoạn phát triển.",
+                "Không cần can thiệp thuốc bảo vệ thực vật hóa học."
+            ],
+            "prevention": "Thường xuyên thăm vườn, tỉa bỏ cành già để duy trì độ thông thoáng."
+        }
+
+    # Bệnh học: Dịch các loại bệnh phổ biến chuẩn quốc tế
+    disease_names_map = {
+        "bacterial_spot": "Đốm vi khuẩn",
+        "early_blight": "Đốm vòng / Cháy lá sớm",
+        "late_blight": "Mốc sương (Sương mai)",
+        "leaf_mold": "Mốc lá",
+        "septoria_leaf_spot": "Đốm lá Septoria",
+        "spider_mites": "Nhện đỏ hại lá",
+        "target_spot": "Đốm mục tiêu",
+        "yellow_leaf_curl_virus": "Xoăn vàng lá virus",
+        "leaf_curl": "Xoăn lá virus",
+        "mosaic_virus": "Khảm lá virus",
+        "powdery_mildew": "Phấn trắng",
+        "common_rust": "Rỉ sắt",
+        "rust": "Rỉ sắt",
+        "gray_leaf_spot": "Đốm xám lá",
+        "northern_leaf_blight": "Cháy lá lớn",
+        "black_rot": "Thối đen",
+        "esca": "Bệnh Esca (Khô cành nho)",
+        "scab": "Bệnh ghẻ",
+        "apple_scab": "Bệnh ghẻ táo",
+        "common_scab": "Bệnh ghẻ củ",
+        "brown_spot": "Đốm nâu",
+        "brownspot": "Đốm nâu",
+        "blast": "Đạo ôn lá",
+        "leaf_scorch": "Cháy mép lá",
+        "anthracnose": "Thán thư"
+    }
+
+    matched_name = None
+    for k, v in disease_names_map.items():
+        if k in disease_tag_lower:
+            matched_name = v
+            break
+
+    display_name = f"{matched_name} {crop_vn} ({disease_tag.replace('_', ' ').title()})" if matched_name else f"{crop_vn} - {disease_tag.replace('_', ' ').title()}"
+
+    if any(k in disease_tag_lower for k in ["bacterial", "bacteria", "vi_khuan"]):
+        pathogen = "Vi khuẩn gây bệnh (Bacterium)"
+        pesticide_rec = ["Kasumin 2SL: 2ml/L", "Starner 20WP: 1.5g/L", "Đồng oxyclorua (Cuproxat 345SC): 2ml/L"]
+    elif any(k in disease_tag_lower for k in ["virus", "curl", "mosaic"]):
+        pathogen = "Virus gây bệnh (Truyền qua côn trùng chích hút)"
+        pesticide_rec = ["Diệt bọ trĩ/rầy phấn trắng môi giới: Confidor 200SL: 0.5ml/L", "Bổ sung vi lượng tăng sức đề kháng"]
+    elif any(k in disease_tag_lower for k in ["mite", "nhen"]):
+        pathogen = "Nhện đỏ / Côn trùng chích hút hại mô lá"
+        pesticide_rec = ["Ortus 5SC: 1ml/L", "Nissorum 10EC: 1ml/L", "Dầu khoáng SK Enspray 99EC"]
+    else:
+        pathogen = "Nấm gây bệnh hại mô lá thực vật"
+        pesticide_rec = ["Amistar Top 325SC: 0.5ml/L", "Ridomil Gold 68WG: 2.5g/L", "Antracol 70WP: 2g/L"]
+
     return {
-        "disease_name": raw_label,
-        "pathogen": "Nấm / Vi khuẩn gây bệnh mô lá",
+        "crop_name": crop_vn,
+        "disease_name": display_name,
+        "pathogen": pathogen,
         "severity": "Trung bình",
-        "spread_speed": "Trung bình",
-        "treatment": ["Amistar Top 325SC: 0.5ml/L", "Antracol 70WP: 2g/L"],
-        "prevention": "Vệ sinh đồng ruộng, tỉa cành thông thoáng và duy trì độ ẩm vừa phải."
+        "spread_speed": "Nhanh khi ẩm độ cao",
+        "symptoms": f"Xuất hiện đốm tổn thương mô lá dạng {matched_name or 'đốm bệnh'}, làm giảm quang hợp và suy giảm năng suất.",
+        "treatment": pesticide_rec,
+        "prevention": "Cắt tỉa bộ phận nhiễm bệnh tiêu hủy, bón phân cân đối N-P-K, giữ đất thoát nước tốt."
     }
 
 
 # ==============================================================================
-# HỆ THỐNG QUẢN LÝ VÀ TỰ ĐỘNG PHÁT HIỆN MÔ HÌNH YOLO26 (SMART MODEL AUTO-LOADER)
+# HỆ THỐNG QUẢN LÝ VÀ TỰ ĐỘNG PHÁT HIỆN MÔ HÌNH YOLO & FILE YAML (SMART MODEL & YAML AUTO-LOADER)
 # ==============================================================================
-YOLO_MODEL = None
+YOLO_MODEL: Any = None
 MODEL_STATUS = "Initializing..."
 LAST_LOADED_MODEL_PATH: Optional[str] = None
 LAST_LOADED_MODEL_MTIME: float = 0.0
+LAST_LOADED_YAML_PATH: Optional[str] = None
+LAST_LOADED_YAML_CLASSES: Dict[int, str] = {}
+
+
+def find_dataset_yaml_path() -> Optional[Path]:
+    """
+    Tự động quét tìm file cấu hình dataset YAML (data.yaml, dataset.yaml, *.yaml)
+    được đặt cùng với mô hình hoặc trong thư mục dự án theo thứ tự ưu tiên:
+    1. ml-service/weights/*.yaml (e.g. data.yaml, dataset.yaml)
+    2. ml-service/*.yaml
+    3. weights/*.yaml (thư mục gốc)
+    4. ai-pipeline/*.yaml (e.g. plantdoc_yolo26.yaml)
+    5. *.yaml (thư mục gốc)
+    """
+    root_dir = BASE_DIR.parent
+
+    search_dirs = [
+        BASE_DIR / "weights",
+        BASE_DIR,
+        root_dir / "weights",
+        root_dir / "ai-pipeline",
+        root_dir
+    ]
+
+    priority_names = ["data.yaml", "dataset.yaml", "plantdoc_yolo11.yaml", "plantdoc_yolo26.yaml", "plant_doc_data.yaml"]
+
+    for s_dir in search_dirs:
+        if s_dir.exists() and s_dir.is_dir():
+            for name in priority_names:
+                p = s_dir / name
+                if p.is_file():
+                    return p
+            for p in s_dir.glob("*.yaml"):
+                if p.is_file() and not p.name.startswith("."):
+                    return p
+            for p in s_dir.glob("*.yml"):
+                if p.is_file() and not p.name.startswith("."):
+                    return p
+
+    return None
+
+
+def load_yaml_dataset_classes(yaml_path: Optional[Path] = None) -> Tuple[Optional[Path], Dict[int, str]]:
+    """
+    Đọc và phân tích file dataset YAML (data.yaml) để lấy danh sách tên lớp bệnh (names).
+    Hỗ trợ cả định dạng list: ['cls0', 'cls1'] và dict: {0: 'cls0', 1: 'cls1'}.
+    """
+    if yaml_path is None:
+        yaml_path = find_dataset_yaml_path()
+
+    if not yaml_path or not yaml_path.exists():
+        return None, {}
+
+    try:
+        import yaml
+        with open(yaml_path, "r", encoding="utf-8") as f:
+            data = yaml.safe_load(f)
+
+        if not isinstance(data, dict):
+            return yaml_path, {}
+
+        raw_names = data.get("names")
+        classes_dict: Dict[int, str] = {}
+
+        if isinstance(raw_names, list):
+            for i, name in enumerate(raw_names):
+                classes_dict[i] = str(name).strip()
+        elif isinstance(raw_names, dict):
+            for k, v in raw_names.items():
+                try:
+                    classes_dict[int(k)] = str(v).strip()
+                except ValueError:
+                    classes_dict[len(classes_dict)] = str(v).strip()
+
+        return yaml_path, classes_dict
+    except Exception as e:
+        log.warning(f"Không thể đọc file dataset YAML từ {yaml_path}: {e}")
+        return yaml_path, {}
 
 
 def find_best_available_model_path() -> Optional[Path]:
     """
-    Tự động quét và tìm kiếm file trọng số mô hình YOLO26 tốt nhất theo thứ tự ưu tiên:
-    1. ml-service/best.pt
-    2. best.pt (thư mục gốc)
-    3. ml-service/weights/best.pt
-    4. runs/train/**/weights/best.pt
-    5. Đường dẫn cấu hình trong MODEL_PATH
-    6. ml-service/yolo26n.pt
+    Tự động quét và tìm kiếm file trọng số mô hình đã huấn luyện (Trained File) theo thứ tự ưu tiên:
+    1. ml-service/weights/best.pt hoặc ml-service/weights/trained.pt
+    2. ml-service/best.pt hoặc best.pt (thư mục gốc)
+    3. Bất kỳ file *.pt tùy chỉnh nào đặt trong thư mục ml-service/weights/
+    4. runs/detect/**/weights/best.pt hoặc runs/train/**/weights/best.pt (kết quả train Ultralytics)
+    5. Đường dẫn cấu hình trong MODEL_PATH (nếu có)
+    6. ml-service/yolo26n.pt (mô hình nền dự phòng)
     """
     root_dir = BASE_DIR.parent
 
-    custom_candidates = [
-        BASE_DIR / "best.pt",
-        root_dir / "best.pt",
+    # 1. Các vị trí ưu tiên file best.pt / trained.pt trực tiếp
+    explicit_trained = [
         BASE_DIR / "weights" / "best.pt",
+        BASE_DIR / "best.pt",
         root_dir / "weights" / "best.pt",
-        BASE_DIR / MODEL_PATH if MODEL_PATH and MODEL_PATH != "yolo26n.pt" else None,
-        root_dir / MODEL_PATH if MODEL_PATH and MODEL_PATH != "yolo26n.pt" else None,
+        root_dir / "best.pt",
+        BASE_DIR / "weights" / "trained.pt",
+        BASE_DIR / "trained.pt",
+        root_dir / "trained.pt",
     ]
+    for p in explicit_trained:
+        if p and p.exists() and p.is_file():
+            return p
 
-    runs_dir = root_dir / "runs" / "train"
-    if runs_dir.exists():
-        for p in runs_dir.glob("**/weights/best.pt"):
-            custom_candidates.append(p)
+    # 2. Quét mọi file *.pt trong thư mục weights/ (ngoại trừ yolo11n.pt / yolo26n.pt foundation và vit*.pt)
+    weights_dirs = [BASE_DIR / "weights", root_dir / "weights"]
+    for w_dir in weights_dirs:
+        if w_dir.exists() and w_dir.is_dir():
+            candidates = [
+                p for p in w_dir.glob("*.pt")
+                if p.is_file()
+                and p.name not in ("yolo11n.pt", "yolo26n.pt")
+                and "vit" not in p.name.lower()
+            ]
+            if candidates:
+                # Ưu tiên file có mtime mới nhất
+                candidates.sort(key=lambda x: x.stat().st_mtime, reverse=True)
+                return candidates[0]
 
-    for cand in custom_candidates:
-        if cand and cand.exists() and cand.is_file():
-            return cand
+    # 3. Quét các thư mục đầu ra huấn luyện Ultralytics runs/detect và runs/train (bỏ qua runs/vit)
+    runs_dirs = [root_dir / "runs", BASE_DIR / "runs"]
+    for r_dir in runs_dirs:
+        if r_dir.exists() and r_dir.is_dir():
+            for p in r_dir.glob("**/weights/best.pt"):
+                if p.is_file() and "vit" not in str(p).lower():
+                    return p
+            for p in r_dir.glob("**/weights/*.pt"):
+                if p.is_file() and "vit" not in str(p).lower():
+                    return p
 
+    # 4. Kiểm tra cấu hình MODEL_PATH trong biến môi trường
+    if MODEL_PATH and MODEL_PATH not in ("yolo11n.pt", "yolo26n.pt"):
+        for cand in [BASE_DIR / MODEL_PATH, root_dir / MODEL_PATH, Path(MODEL_PATH)]:
+            if cand.exists() and cand.is_file():
+                return cand
+
+    # 5. Mô hình nền tảng dự phòng (Foundation Model)
     foundation_candidates = [
+        BASE_DIR / "yolo11n.pt",
+        root_dir / "yolo11n.pt",
+        BASE_DIR / "weights" / "yolo11n.pt",
         BASE_DIR / "yolo26n.pt",
         root_dir / "yolo26n.pt",
         BASE_DIR / "weights" / "yolo26n.pt",
@@ -109,11 +484,14 @@ def find_best_available_model_path() -> Optional[Path]:
 def get_active_yolo_model() -> Any:
     """
     Trả về instance YOLO_MODEL đang hoạt động.
-    Tự động phát hiện khi người dùng thêm/cập nhật file 'best.pt' mới và hot-reload ngay lập tức!
+    Tự động phát hiện khi người dùng thêm/cập nhật file trained (.pt) hoặc file data.yaml mới
+    và hot-reload ngay lập tức!
     """
     global YOLO_MODEL, MODEL_STATUS, LAST_LOADED_MODEL_PATH, LAST_LOADED_MODEL_MTIME
+    global LAST_LOADED_YAML_PATH, LAST_LOADED_YAML_CLASSES
 
     best_candidate = find_best_available_model_path()
+    yaml_candidate, yaml_classes = load_yaml_dataset_classes()
 
     if not best_candidate:
         YOLO_MODEL = None
@@ -122,23 +500,69 @@ def get_active_yolo_model() -> Any:
 
     candidate_str = str(best_candidate.resolve())
     current_mtime = best_candidate.stat().st_mtime
+    yaml_str = str(yaml_candidate.resolve()) if yaml_candidate else None
 
-    if YOLO_MODEL is None or candidate_str != LAST_LOADED_MODEL_PATH or current_mtime > LAST_LOADED_MODEL_MTIME:
+    if (
+        YOLO_MODEL is None
+        or candidate_str != LAST_LOADED_MODEL_PATH
+        or current_mtime > LAST_LOADED_MODEL_MTIME
+        or yaml_str != LAST_LOADED_YAML_PATH
+    ):
         try:
             from ultralytics import YOLO
             log.info(f"🔄 Đang nạp mô hình AI từ: {best_candidate}...")
-            loaded_model = YOLO(candidate_str)
+            loaded_model: Any = YOLO(candidate_str)
             YOLO_MODEL = loaded_model
             LAST_LOADED_MODEL_PATH = candidate_str
             LAST_LOADED_MODEL_MTIME = current_mtime
 
             num_classes = len(getattr(loaded_model, "names", {}))
-            if best_candidate.name == "best.pt" or "train" in candidate_str or num_classes == 26:
-                MODEL_STATUS = f"Ultralytics YOLO26 Custom Trained ({best_candidate.name} — {num_classes} classes)"
-                log.info(f"🎯 ĐÃ KÍCH HOẠT THÀNH CÔNG MÔ HÌNH HUẤN LUYỆN RIÊNG: {best_candidate} ({num_classes} lớp bệnh)!")
+
+            # Đồng bộ nhãn từ file dataset YAML nếu người dùng có cung cấp kèm theo:
+            # - Khi file YAML được đặt trong weights/ hoặc ml-service/ (người dùng chủ động đặt cùng file model)
+            # - Hoặc khi số lớp của file YAML khớp đúng với số lớp của mô hình (ví dụ: model 26 lớp & YAML 26 lớp)
+            yaml_in_target = yaml_candidate and ("weights" in str(yaml_candidate) or yaml_candidate.parent == BASE_DIR)
+            should_sync_yaml = bool(yaml_classes) and (len(yaml_classes) == num_classes or yaml_in_target)
+
+            if should_sync_yaml:
+                try:
+                    if hasattr(loaded_model, "model") and hasattr(loaded_model.model, "names"):
+                        loaded_model.model.names = yaml_classes
+                    if hasattr(loaded_model, "overrides") and isinstance(loaded_model.overrides, dict):
+                        loaded_model.overrides.pop("names", None)
+                except Exception as ex:
+                    log.warning(f"Không thể gán model.names: {ex}")
+                LAST_LOADED_YAML_PATH = yaml_str
+                LAST_LOADED_YAML_CLASSES = yaml_classes
+                num_classes = len(yaml_classes)
+                log.info(f"📋 Đã đồng bộ {num_classes} nhãn lớp bệnh từ file YAML: {yaml_candidate.name if yaml_candidate else 'data.yaml'}")
             else:
-                MODEL_STATUS = f"Ultralytics YOLO26n Foundation ({best_candidate.name})"
-                log.info(f"✅ Đã kích hoạt mô hình nền YOLO26: {best_candidate}")
+                LAST_LOADED_YAML_PATH = None
+                LAST_LOADED_YAML_CLASSES = {}
+
+            names_list = list(getattr(loaded_model, "names", {}).values())
+
+            yaml_active_name = (yaml_candidate.name if yaml_candidate else "data.yaml") if should_sync_yaml else None
+
+            # Tự động phát hiện mô hình đã huấn luyện riêng (Custom Trained)
+            # Khác với mô hình COCO 80 lớp chung (person, car...), mô hình cây trồng có các lớp bệnh
+            is_custom = (
+                num_classes != 80
+                or bool(yaml_active_name)
+                or "best" in best_candidate.name.lower()
+                or "trained" in best_candidate.name.lower()
+                or "runs" in candidate_str.lower()
+                or any("___" in str(v) for v in names_list)
+                or any(k in str(v).lower().replace("_", " ").split() for v in names_list for k in ["spot", "rust", "blight", "scab", "mildew", "mosaic", "curl", "lesion", "rot"])
+            )
+
+            yaml_suffix = f" + YAML: {yaml_active_name}" if yaml_active_name else ""
+            if is_custom:
+                MODEL_STATUS = f"Ultralytics YOLO11 Custom Trained ({best_candidate.name} — {num_classes} classes{yaml_suffix})"
+                log.info(f"🎯 ĐÃ KÍCH HOẠT THÀNH CÔNG MÔ HÌNH HUẤN LUYỆN RIÊNG: {best_candidate.name} ({num_classes} lớp bệnh{yaml_suffix})!")
+            else:
+                MODEL_STATUS = f"Ultralytics YOLO11n Foundation ({best_candidate.name})"
+                log.info(f"✅ Đang sử dụng mô hình nền tảng YOLO11: {best_candidate.name}")
 
         except Exception as e:
             log.warning(f"⚠️ Lỗi khi nạp mô hình từ {best_candidate}: {e}. Chuyển sang chế độ OpenCV Lesion Detector.")

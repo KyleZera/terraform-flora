@@ -23,7 +23,7 @@ class HealthCheckResponse(BaseModel):
     version: str = Field(..., examples=["3.0.0"])
     architecture: str = Field(..., examples=["Modular Clean Architecture (Routers & Services)"])
     security: str = Field(..., examples=["Bcrypt Hashing + JWT Access Token"])
-    active_model: str = Field(..., examples=["YOLO26 Foundation v3 (26 classes)"])
+    active_model: str = Field(..., examples=["YOLO11 Foundation v3 (26 classes)"])
     active_model_path: str = Field(..., examples=["ml-service/best.pt"])
     has_custom_model: bool = Field(..., examples=[True])
     supabase_status: str = Field(..., examples=["Connected"])

@@ -176,8 +176,8 @@ export default function ThesisAnalyticsDashboard({
             </h1>
             <p style={{ fontSize: 13.5, color: 'var(--text-muted)', margin: 0, maxWidth: 640, lineHeight: 1.6 }}>
               {isEn
-                ? 'Empirical quantitative evaluation metrics (YOLO26 Inference, Lesion Severity Staging, Model Latency, and Regional Epidemiological Hotspots).'
-                : 'Tổng hợp số liệu định lượng phục vụ báo cáo và luận văn tốt nghiệp (Độ tin cậy YOLO26, Tỷ lệ tổn thương mô lá, Tốc độ suy luận AI và Giám sát 21 trạm dịch tễ toàn quốc).'}
+                ? 'Empirical quantitative evaluation metrics (YOLO11 Inference, Lesion Severity Staging, Model Latency, and Regional Epidemiological Hotspots).'
+                : 'Tổng hợp số liệu định lượng phục vụ báo cáo và luận văn tốt nghiệp (Độ tin cậy YOLO11, Tỷ lệ tổn thương mô lá, Tốc độ suy luận AI và Giám sát 21 trạm dịch tễ toàn quốc).'}
             </p>
           </div>
 
@@ -243,7 +243,7 @@ export default function ThesisAnalyticsDashboard({
             {metrics.avgConf}%
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? 'mAP@50 benchmark: 94.2%' : 'Độ chính xác mô hình YOLO26'}
+            {isEn ? 'mAP@50 benchmark: 94.2%' : 'Độ chính xác mô hình YOLO11'}
           </div>
         </div>
 
@@ -256,7 +256,7 @@ export default function ThesisAnalyticsDashboard({
             38.2 <span style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 500 }}>ms/ảnh</span>
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? 'OpenCV CLAHE + YOLO26' : 'Đạt chuẩn thời gian thực (>25 FPS)'}
+            {isEn ? 'OpenCV CLAHE + YOLO11' : 'Đạt chuẩn thời gian thực (>25 FPS)'}
           </div>
         </div>
 

@@ -3,10 +3,12 @@ import time
 import base64
 import logging
 import tempfile
+from pathlib import Path
 from typing import Optional, Dict, Any
 import cv2  # pyrefly: ignore[missing-import] # type: ignore
 import numpy as np  # pyrefly: ignore[missing-import] # type: ignore
 from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Form
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from app.core.config import MODEL_PATH  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import safe_db_select, safe_db_insert, safe_db_delete, utc_now_iso  # pyrefly: ignore[missing-import] # type: ignore
@@ -18,8 +20,14 @@ from app.services.yolo_service import (  # pyrefly: ignore[missing-import] # typ
     opencv_detect_lesions,
     compute_clinical_lesion_staging,
     get_disease_profile_info,
+    is_healthy_plant_label,
     extract_video_frames,
     DISEASES,
+)
+from app.services.vit_service import (  # pyrefly: ignore[missing-import] # type: ignore
+    VIT_STATUS,
+    get_active_vit_engine,
+    crop_bgr_region,
 )
 from app.services.task_service import (  # pyrefly: ignore[missing-import] # type: ignore
     create_task,
@@ -97,7 +105,8 @@ def execute_diagnostic_pipeline(
                                 for box in preds[0].boxes:
                                     c = float(box.conf[0])
                                     cls_id = int(box.cls[0])
-                                    lbl = active_yolo.names.get(cls_id, f"Class {cls_id}")
+                                    model_names = getattr(active_yolo, "names", {}) if hasattr(active_yolo, "names") else {}
+                                    lbl = model_names.get(cls_id, f"Class {cls_id}") if isinstance(model_names, dict) else f"Class {cls_id}"
                                     detected_set.add(lbl)
                                     if c > frm_conf:
                                         frm_conf = c
@@ -162,9 +171,9 @@ def execute_diagnostic_pipeline(
         img_preprocessed = preprocess_image(img_bgr)
         psnr_db = compute_psnr(img_bgr, img_preprocessed)
 
-        # 3. Suy luận AI Kép (YOLO26 Foundation/Custom + OpenCV Fallback)
+        # 3. Suy luận AI Kép (YOLO11 Foundation/Custom + OpenCV Fallback)
         if task_id:
-            update_task_progress(task_id, 80, "ai_inference", "Đang chạy mô hình AI YOLO26 phát hiện đốm bệnh...")
+            update_task_progress(task_id, 80, "ai_inference", "Đang chạy mô hình AI YOLO11 phát hiện đốm bệnh...")
 
         active_yolo = get_active_yolo_model()
         detection_result: Dict[str, Any] = {}
@@ -181,66 +190,121 @@ def execute_diagnostic_pipeline(
         )
 
         if active_yolo is not None and is_plant_disease_model:
-            # Mô hình huấn luyện chuyên sâu bệnh cây: YOLO trực tiếp khoanh vùng các lớp bệnh
+            # Mô hình huấn luyện chuyên sâu bệnh cây (Trained Weights)
             try:
-                results = active_yolo(img_preprocessed, verbose=False)
-                res = results[0]
-                boxes = res.boxes
+                # 1. Thử suy luận trên ảnh tiền xử lý (Bilateral + CLAHE) với ngưỡng conf nhạy 0.15
+                results = active_yolo(img_preprocessed, conf=0.15, verbose=False)
+                res = results[0] if results and len(results) > 0 else None
+                boxes = res.boxes if res else []
+
+                # 2. Nếu chưa bắt được, thử lại trên ảnh gốc
+                if not boxes or len(boxes) == 0:
+                    results = active_yolo(img_bgr, conf=0.15, verbose=False)
+                    res = results[0] if results and len(results) > 0 else None
+                    boxes = res.boxes if res else []
 
                 if boxes and len(boxes) > 0:
-                    annotated_frame = res.plot()
+                    raw_boxes_data = []
+                    total_lesion_area = 0.0
+                    img_h, img_w = img_bgr.shape[:2]
+                    total_area = float(img_h * img_w)
+
+                    for idx, box in enumerate(boxes):
+                        conf = float(box.conf[0])
+                        cls_id = int(box.cls[0])
+                        name = names_dict.get(cls_id, f"Class {cls_id}")
+                        is_healthy = is_healthy_plant_label(name)
+                        xyxy = box.xyxy[0].tolist()
+                        bw = max(0, xyxy[2] - xyxy[0])
+                        bh = max(0, xyxy[3] - xyxy[1])
+
+                        raw_boxes_data.append({
+                            "idx": idx,
+                            "box": box,
+                            "conf": conf,
+                            "name": name,
+                            "is_healthy": is_healthy,
+                            "xyxy": xyxy,
+                            "area": bw * bh
+                        })
+
+                    # Chiến lược ưu tiên bệnh học (Disease Priority):
+                    # Nếu có bất kỳ vết bệnh nào, ưu tiên chẩn đoán bệnh.
+                    # Chỉ chẩn đoán khỏe mạnh khi toàn bộ các box đều là healthy.
+                    disease_boxes = [b for b in raw_boxes_data if not b["is_healthy"]]
+                    healthy_boxes = [b for b in raw_boxes_data if b["is_healthy"]]
+
+                    if disease_boxes:
+                        disease_boxes.sort(key=lambda x: x["conf"], reverse=True)
+                        primary_item = disease_boxes[0]
+                        has_disease = True
+                        kept_boxes = disease_boxes
+                    else:
+                        healthy_boxes.sort(key=lambda x: x["conf"], reverse=True)
+                        primary_item = healthy_boxes[0]
+                        has_disease = False
+                        kept_boxes = healthy_boxes
+
+                    best_cls_name = primary_item["name"]
+                    best_conf = primary_item["conf"]
+
+                    # Lọc box vẽ lên ảnh để không xung đột thị giác
+                    keep_indices = [b["idx"] for b in kept_boxes]
+                    annotated_frame = None
+                    if res is not None:
+                        try:
+                            filtered_res = res[keep_indices]
+                            annotated_frame = filtered_res.plot()
+                        except Exception:
+                            annotated_frame = res.plot()
+                    if annotated_frame is None:
+                        annotated_frame = img_bgr.copy()
+
                     annotated_base64 = ""
                     success, buffer = cv2.imencode(".jpg", annotated_frame, [cv2.IMWRITE_JPEG_QUALITY, 92])
                     if success:
                         annotated_base64 = f"data:image/jpeg;base64,{base64.b64encode(buffer).decode('utf-8')}"
 
                     bounding_boxes = []
-                    best_conf = 0.0
-                    best_cls_name = "Rice___Brownspot"
-
-                    for box in boxes:
-                        conf = float(box.conf[0])
-                        cls_id = int(box.cls[0])
-                        name = active_yolo.names.get(cls_id, f"Class {cls_id}")
-                        if conf > best_conf:
-                            best_conf = conf
-                            best_cls_name = name
-
-                        xyxy = box.xyxy[0].tolist()
+                    for b in kept_boxes:
+                        total_lesion_area += b["area"]
+                        name = b["name"]
+                        conf = b["conf"]
+                        xyxy = b["xyxy"]
+                        p_info = get_disease_profile_info(name)
                         bounding_boxes.append({
                             "x1": int(xyxy[0]),
                             "y1": int(xyxy[1]),
                             "x2": int(xyxy[2]),
                             "y2": int(xyxy[3]),
                             "confidence": round(conf * 100, 1),
-                            "label": name
+                            "label": p_info.get("disease_name", name),
+                            "class_name": name
                         })
 
-                    if "___" in best_cls_name:
-                        c_tag = best_cls_name.split("___")[0]
-                        crop_map = {
-                            "Apple": "Táo", "Coffee": "Cà phê", "Corn": "Ngô", "Grape": "Nho",
-                            "Peach": "Đào", "Pepper": "Ớt", "Pepper__bell": "Ớt chuông",
-                            "Potato": "Khoai tây", "Rice": "Lúa", "Strawberry": "Dâu tây",
-                            "Tomato": "Cà chua", "Orange": "Cam"
-                        }
-                        detected_crop_from_yolo = crop_map.get(c_tag, c_tag)
+                    # Trích xuất thông tin bệnh học và cây trồng
+                    p_info_best = get_disease_profile_info(best_cls_name)
+                    detected_crop_from_yolo = p_info_best.get("crop_name", crop_name_str or "Cây trồng")
+                    calc_lesion_pct = min(85.0, round((total_lesion_area / total_area) * 100, 1))
 
                     detection_result = {
                         "annotated_image": annotated_base64,
                         "bounding_boxes": bounding_boxes,
-                        "box_count": len(bounding_boxes),
+                        "box_count": len(bounding_boxes) if has_disease else 0,
                         "confidence": round(best_conf * 100, 2),
-                        "disease_name": best_cls_name,
+                        "disease_name": p_info_best.get("disease_name", best_cls_name),
                         "raw_label": best_cls_name,
-                        "crop_name": detected_crop_from_yolo
+                        "crop_name": detected_crop_from_yolo,
+                        "lesion_percentage": max(1.5, calc_lesion_pct) if has_disease else 0.0,
+                        "best_xyxy": primary_item["xyxy"],
+                        "yolo_has_disease": has_disease,
                     }
                 else:
                     detection_result = opencv_detect_lesions(img_preprocessed, crop_name=crop_name_str)
                     if detection_result.get("crop_name"):
                         detected_crop_from_yolo = detection_result["crop_name"]
             except Exception as e:
-                log.warning(f"Lỗi khi chạy YOLO26 inference: {e}. Chuyển sang OpenCV Lesion Detector.")
+                log.warning(f"Lỗi khi chạy YOLO custom inference: {e}. Chuyển sang OpenCV Lesion Detector.")
                 detection_result = opencv_detect_lesions(img_preprocessed, crop_name=crop_name_str)
                 if detection_result.get("crop_name"):
                     detected_crop_from_yolo = detection_result["crop_name"]
@@ -293,30 +357,100 @@ def execute_diagnostic_pipeline(
             if detection_result.get("crop_name"):
                 detected_crop_from_yolo = detection_result["crop_name"]
 
-        # 3. Kích hoạt Hội chẩn Thị giác Đa phương thức Gemini Multimodal Vision (Zero-Shot AI)
-        # Giúp nhận diện chính xác mọi loại cây trồng nông nghiệp (kể cả ngoài PlantDoc: Sầu riêng, Thanh long, Xoài, Tiêu...)
+        # 3A. GIAI ĐOẠN 2: Phân loại tinh bằng Vision Transformer (ViT-Base/16 TTA) + Bản đồ nhiệt Self-Attention
+        non_plantdoc_crops = {
+            "lúa", "rice", "cà phê", "coffee", "cam", "orange", "chuối", "banana",
+            "xoài", "mango", "sầu riêng", "durian", "thanh long", "chè", "tea", "tiêu", "pepper_black"
+        }
+        explicit_non_plantdoc = passed_crop.lower() in non_plantdoc_crops if passed_crop else (file_crop_hint or "").lower() in non_plantdoc_crops
+
+        active_vit = get_active_vit_engine()
+        vit_top_predictions = []
+        attention_img_full = ""
+        vit_authoritative = False
+        vit_chosen_label = ""
+        vit_chosen_conf = 0.0
+
+        if active_vit is not None:
+            if task_id:
+                update_task_progress(task_id, 85, "vit_classification", "Đang phân loại chuyên sâu bằng Vision Transformer (ViT TTA) & trích xuất Attention Heatmap...")
+            try:
+                best_xyxy = detection_result.get("best_xyxy")
+                vit_crop_bgr = crop_bgr_region(img_bgr, best_xyxy, margin=0.06) if best_xyxy else img_bgr
+                vit_preds = active_vit.predict_tta(vit_crop_bgr, top_k=3)
+                attention_img_full = active_vit.attention_heatmap_base64(vit_crop_bgr)
+
+                for vp in vit_preds:
+                    vp_info = get_disease_profile_info(vp["class_name"])
+                    vit_top_predictions.append({
+                        "label": vp["class_name"],
+                        "name": vp_info.get("disease_name", vp["class_name"]),
+                        "confidence": round(vp["confidence"] * 100.0, 2),
+                    })
+
+                if vit_preds and not explicit_non_plantdoc:
+                    top1_cls = vit_preds[0]["class_name"]
+                    top1_conf = round(vit_preds[0]["confidence"] * 100.0, 2)
+                    yolo_has_disease = bool(detection_result.get("yolo_has_disease", False))
+                    yolo_conf = float(detection_result.get("confidence", 0.0))
+
+                    # Đồng bộ nhất quán giữa YOLO (Stage 1) và ViT (Stage 2):
+                    # Nếu YOLO bắt được ổ bệnh mà Top-1 của ViT là lá khỏe: ưu tiên lớp bệnh ở Top-2/Top-3 của ViT (nếu >= 15%)
+                    # hoặc nhãn bệnh của YOLO (nếu YOLO conf >= 35%), tránh mâu thuẫn nhãn khỏe mạnh nhưng có vùng bệnh lớn.
+                    if yolo_has_disease and is_healthy_plant_label(top1_cls):
+                        alt_disease = next(
+                            (vp for vp in vit_preds[1:] if not is_healthy_plant_label(vp["class_name"]) and vp["confidence"] >= 0.15),
+                            None,
+                        )
+                        if alt_disease:
+                            vit_chosen_label = alt_disease["class_name"]
+                            vit_chosen_conf = round(max(yolo_conf, alt_disease["confidence"] * 100.0), 2)
+                            vit_authoritative = True
+                        elif yolo_conf >= 35.0:
+                            vit_chosen_label = str(detection_result.get("raw_label", top1_cls))
+                            vit_chosen_conf = round(yolo_conf, 2)
+                            vit_authoritative = True
+                        elif top1_conf >= 55.0:
+                            vit_chosen_label = top1_cls
+                            vit_chosen_conf = top1_conf
+                            vit_authoritative = True
+                    elif top1_conf >= 45.0:
+                        vit_chosen_label = top1_cls
+                        vit_chosen_conf = top1_conf
+                        vit_authoritative = True
+            except Exception as e:
+                log.warning(f"ViT Stage-2 classification warning: {e}")
+
+        # 3B. Kích hoạt Hội chẩn Thị giác Đa phương thức Gemini Multimodal Vision (Zero-Shot Fallback cho cây ngoài tập PlantDoc)
         gemini_vision_res = None
-        if task_id:
-            update_task_progress(task_id, 86, "multimodal_ai", "Đang hội chẩn thị giác đa phương thức Gemini Multimodal AI...")
-        try:
-            target_img_bytes = raw_bytes
-            if is_video and img_bgr is not None:
-                _, buf = cv2.imencode(".jpg", img_bgr)
-                target_img_bytes = buf.tobytes()
-            gemini_vision_res = gemini_multimodal_diagnose(target_img_bytes, crop_hint=detected_crop_from_yolo)
-        except Exception as e:
-            log.warning(f"Gemini Multimodal Vision call failed: {e}")
+        if not vit_authoritative:
+            if task_id:
+                update_task_progress(task_id, 88, "multimodal_ai", "Đang hội chẩn thị giác đa phương thức Gemini Multimodal AI...")
+            try:
+                target_img_bytes = raw_bytes
+                if is_video and img_bgr is not None:
+                    _, buf = cv2.imencode(".jpg", img_bgr)
+                    target_img_bytes = buf.tobytes()
+                gemini_vision_res = gemini_multimodal_diagnose(target_img_bytes, crop_hint=detected_crop_from_yolo)
+            except Exception as e:
+                log.warning(f"Gemini Multimodal Vision call failed: {e}")
 
         # 4. Tra cứu thông tin bệnh học & Phác đồ điều trị
         if task_id:
             update_task_progress(task_id, 92, "compiling_report", "Đang đối chiếu cơ sở dữ liệu bệnh học & tổng hợp phác đồ 4 đúng...")
 
-        raw_label_str: str = str(detection_result.get("raw_label", "unknown"))
+        raw_label_str: str = vit_chosen_label if vit_authoritative else str(detection_result.get("raw_label", "unknown"))
         disease_info = get_disease_profile_info(raw_label_str)
-        active_engine_mode = MODEL_STATUS
+        active_engine_mode = "Two-Stage Deep Learning (YOLOv11 + ViT-Base/16)" if vit_authoritative else MODEL_STATUS
 
-        # Nếu Gemini Vision nhận diện thành công: Ưu tiên áp dụng thông tin bệnh học từ Gemini
-        if gemini_vision_res and gemini_vision_res.get("disease_name"):
+        if vit_authoritative:
+            crop_name_str = disease_info.get("crop_name", detected_crop_from_yolo or "Cây trồng")
+            confidence_val = vit_chosen_conf
+            if is_healthy_plant_label(raw_label_str):
+                detection_result["lesion_percentage"] = 0.0
+                detection_result["box_count"] = 0
+        # Nếu ngoài tập PlantDoc và Gemini Vision nhận diện thành công: Áp dụng thông tin bệnh học từ Gemini
+        elif gemini_vision_res and gemini_vision_res.get("disease_name"):
             crop_name_str = gemini_vision_res.get("crop_name", detected_crop_from_yolo or "Cây trồng")
             disease_name_str = gemini_vision_res.get("disease_name", disease_info.get("disease_name", raw_label_str))
             raw_label_str = disease_name_str
@@ -331,7 +465,7 @@ def execute_diagnostic_pipeline(
             }
             conf_gemini = gemini_vision_res.get("confidence", 92.5)
             confidence_val = float(conf_gemini) if isinstance(conf_gemini, (int, float)) else 92.5
-            active_engine_mode = "AgriTech Multimodal Vision (Gemini + YOLO26)"
+            active_engine_mode = "AgriTech Multimodal Vision (Gemini + YOLO11)"
         else:
             # Suy luận tự động loại cây trồng từ nhãn bệnh học AI phát hiện (Fallback)
             crop_translate = {
@@ -369,13 +503,25 @@ def execute_diagnostic_pipeline(
 
         box_count_raw = detection_result.get("box_count", 0)
         box_count_val: int = int(box_count_raw) if isinstance(box_count_raw, (int, float)) else 0
+        if is_healthy_plant_label(raw_label_str):
+            box_count_val = 0
+            detection_result["lesion_percentage"] = 0.0
 
         # Định lượng diện tích tổn thương & Phân cấp lâm sàng (Lesion Quantification & Staging)
         opencv_lesion_pct = float(detection_result.get("lesion_percentage", 0.0))
+        if vit_authoritative and not is_healthy_plant_label(raw_label_str) and opencv_lesion_pct <= 0.0:
+            # Trường hợp YOLO không bắt được khung nhưng ViT phát hiện lá có bệnh: đo diện tích đốm qua OpenCV
+            cv_fallback = opencv_detect_lesions(img_preprocessed, crop_name=crop_name_str)
+            opencv_lesion_pct = max(2.0, float(cv_fallback.get("lesion_percentage", 3.5)))
+            box_count_val = max(1, int(cv_fallback.get("box_count", 1)))
+            if not detection_result.get("annotated_image"):
+                detection_result["annotated_image"] = cv_fallback.get("annotated_image", "")
+                detection_result["bounding_boxes"] = cv_fallback.get("bounding_boxes", [])
+
         gemini_lesion_pct = None
         if gemini_vision_res and gemini_vision_res.get("estimated_lesion_percentage") is not None:
             try:
-                gemini_lesion_pct = float(gemini_vision_res["estimated_lesion_percentage"])
+                gemini_lesion_pct = float(gemini_vision_res.get("estimated_lesion_percentage", 0))
             except (ValueError, TypeError):
                 gemini_lesion_pct = None
 
@@ -386,12 +532,19 @@ def execute_diagnostic_pipeline(
 
         lesion_staging = compute_clinical_lesion_staging(final_lesion_pct, box_count_val)
 
-        # 5. Thuật toán Top-K Prediction (K=3)
-        top_predictions = [
-            {"label": raw_label_str, "name": disease_info.get("disease_name", raw_label_str), "confidence": confidence_val},
-            {"label": f"{crop_name_str}___Secondary_spot", "name": f"Đốm lá phụ {crop_name_str}", "confidence": round(max(5.0, 100.0 - confidence_val - 2.5), 1)},
-            {"label": f"{crop_name_str}___healthy", "name": f"{crop_name_str} khỏe mạnh", "confidence": round(max(1.0, 100.0 - confidence_val - 8.0), 1)}
-        ]
+        # 5. Thuật toán Top-K Prediction (K=3): Ưu tiên xác suất Softmax thực từ Vision Transformer
+        if vit_authoritative and vit_top_predictions:
+            top_predictions = sorted(
+                vit_top_predictions,
+                key=lambda item: (item["label"] == raw_label_str, item["confidence"]),
+                reverse=True,
+            )
+        else:
+            top_predictions = [
+                {"label": raw_label_str, "name": disease_info.get("disease_name", raw_label_str), "confidence": confidence_val},
+                {"label": f"{crop_name_str}___Secondary_spot", "name": f"Đốm lá phụ {crop_name_str}", "confidence": round(max(5.0, 100.0 - confidence_val - 2.5), 1)},
+                {"label": f"{crop_name_str}___healthy", "name": f"{crop_name_str} khỏe mạnh", "confidence": round(max(1.0, 100.0 - confidence_val - 8.0), 1)}
+            ]
 
         confidence_breakdown = {
             "texture": round(min(99.0, confidence_val * 0.98), 1),
@@ -413,9 +566,10 @@ def execute_diagnostic_pipeline(
             "box_count": box_count_val,
             "bounding_boxes": detection_result.get("bounding_boxes", []),
             "annotated_image": annotated_img_full,
+            "attention_image": attention_img_full,
             "severity": lesion_staging.get("severity_level", disease_info.get("severity", "Trung bình")),
             "pathogen": disease_info.get("pathogen", ""),
-            "risk_level": "high" if lesion_staging.get("stage_code", 1) >= 3 else "warn",
+            "risk_level": "safe" if lesion_staging.get("stage_code", 1) == 0 else ("high" if lesion_staging.get("stage_code", 1) >= 3 else "warn"),
             "spread_speed": disease_info.get("spread_speed", "Trung bình"),
             "symptoms": disease_info.get("symptoms", "Đốm lá tổn thương"),
             "treatment": "\n".join(disease_info.get("treatment", [])) if isinstance(disease_info.get("treatment"), list) else str(disease_info.get("treatment", "")),
@@ -447,6 +601,8 @@ def execute_diagnostic_pipeline(
             "box_count": box_count_val,
             "bounding_boxes": detection_result.get("bounding_boxes", []),
             "annotated_image": detection_result.get("annotated_image", ""),
+            "attention_image": attention_img_full,
+            "vit_used": bool(active_vit is not None and attention_img_full),
             "lesion_percentage": final_lesion_pct,
             "lesion_staging": lesion_staging,
             "stage_code": lesion_staging.get("stage_code", 1),
@@ -454,6 +610,8 @@ def execute_diagnostic_pipeline(
             "action_guidance": lesion_staging.get("action_guidance", ""),
             "psnr_db": psnr_db,
             "processing_latency_ms": latency_ms,
+            "processing_time_ms": int(round(latency_ms)),
+            "pipeline_mode": active_engine_mode,
             "engine_mode": active_engine_mode,
             "disease_info": disease_info,
             "top_predictions": top_predictions,
@@ -481,8 +639,8 @@ def execute_diagnostic_pipeline(
 @router.post(
     "/api/predict",
     response_model=DiagnosticPipelineResponse,
-    summary="Chẩn đoán sâu bệnh đồng bộ (YOLO26 + OpenCV CLAHE + Gemini)",
-    description="Thực hiện xử lý toàn trình: Lọc nhiễu Bilateral, cân bằng tương phản thích ứng CLAHE, tính chỉ số PSNR, suy luận mô hình YOLO26 và xuất phác đồ điều trị."
+    summary="Chẩn đoán sâu bệnh đồng bộ (YOLO11 + OpenCV CLAHE + Gemini)",
+    description="Thực hiện xử lý toàn trình: Lọc nhiễu Bilateral, cân bằng tương phản thích ứng CLAHE, tính chỉ số PSNR, suy luận mô hình YOLO11 và xuất phác đồ điều trị."
 )
 async def diagnose(
     request: Request,
@@ -556,7 +714,13 @@ async def diagnose(
         )
 
     try:
-        result = execute_diagnostic_pipeline(raw_bytes, filename=filename, crop_name=resolved_crop, user_id=resolved_uid)
+        result = await run_in_threadpool(
+            execute_diagnostic_pipeline,
+            raw_bytes,
+            filename,
+            resolved_crop,
+            resolved_uid,
+        )
         return JSONResponse(result)
     except ValueError as ve:
         raise HTTPException(status_code=400, detail=str(ve))
@@ -729,3 +893,74 @@ async def delete_diagnosis_record(diagnosis_id: str):
 async def get_diseases():
     """Từ điển 26 bệnh PlantDoc (tương thích ngược)."""
     return JSONResponse(DISEASES)
+
+
+@router.get(
+    "/api/model/status",
+    summary="Trạng thái nạp mô hình AI (Custom Trained Model & YAML Readiness)",
+    description="Kiểm tra thông tin mô hình AI đang nạp, file dataset YAML (data.yaml) đi kèm, danh sách các lớp bệnh được huấn luyện và trạng thái sẵn sàng."
+)
+async def get_model_status():
+    """Endpoint kiểm tra trạng thái mô hình và độ sẵn sàng nhận file trained + file dataset YAML."""
+    from app.services.yolo_service import (
+        LAST_LOADED_MODEL_PATH, MODEL_STATUS,
+        LAST_LOADED_YAML_PATH, LAST_LOADED_YAML_CLASSES,
+        find_dataset_yaml_path
+    )
+    from app.services import vit_service
+    active_yolo = get_active_yolo_model()
+    active_vit = vit_service.get_active_vit_engine()
+    model_path = LAST_LOADED_MODEL_PATH
+    active_names: dict = getattr(active_yolo, "names", {}) if (active_yolo is not None and hasattr(active_yolo, "names")) else {}
+    num_classes = len(active_names)
+    classes_list = list(active_names.values())
+    yaml_file = find_dataset_yaml_path()
+
+    is_custom = (
+        active_yolo is not None and (
+            num_classes != 80 or
+            bool(LAST_LOADED_YAML_CLASSES) or
+            any("___" in str(v) for v in classes_list) or
+            (model_path is not None and ("best" in model_path.lower() or "train" in model_path.lower()))
+        )
+    )
+
+    model_filename = os.path.basename(model_path) if (model_path is not None and len(model_path) > 0) else None
+    model_name_display = model_filename or "mô hình riêng"
+    yaml_name_str = yaml_file.name if yaml_file is not None else ""
+
+    return JSONResponse({
+        "status": "ready",
+        "is_custom_trained": is_custom,
+        "model_status": MODEL_STATUS,
+        "model_path": model_path,
+        "model_filename": model_filename,
+        "num_classes": num_classes,
+        "classes": classes_list,
+        "yaml_config": {
+            "detected": yaml_file is not None,
+            "yaml_path": str(yaml_file) if yaml_file is not None else None,
+            "yaml_filename": yaml_name_str if yaml_file is not None else None,
+            "yaml_classes_count": len(LAST_LOADED_YAML_CLASSES) if LAST_LOADED_YAML_CLASSES else (len(classes_list) if yaml_file is not None else 0)
+        },
+        "vit_classifier": {
+            "ready": active_vit is not None,
+            "status": vit_service.VIT_STATUS,
+            "checkpoint_path": vit_service.LAST_LOADED_VIT_PATH,
+        },
+        "hot_reload_enabled": True,
+        "drop_locations": [
+            "ml-service/weights/best.pt",
+            "ml-service/weights/data.yaml",
+            "ml-service/best.pt",
+            "ml-service/data.yaml",
+            "ml-service/weights/<any_custom_name>.pt"
+        ],
+        "message": (
+            (f"🎯 Đang kích hoạt mô hình huấn luyện riêng: {model_name_display} ({num_classes} lớp bệnh)" +
+             (f" kèm cấu hình YAML: {yaml_name_str}" if yaml_file is not None else ""))
+            if is_custom else
+            "⚡ Đang sử dụng mô hình nền tảng. Hệ thống đã sẵn sàng: bạn có thể thả file 'best.pt' và 'data.yaml' vào thư mục 'ml-service/weights/' bất kỳ lúc nào để tự động kích hoạt!"
+        )
+    })
+

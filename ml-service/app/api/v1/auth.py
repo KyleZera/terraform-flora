@@ -35,8 +35,8 @@ router = APIRouter(tags=["1. Authentication & RBAC Access Control"])
 async def auth_register(payload: UserRegisterRequest, background_tasks: BackgroundTasks):
     """Đăng ký người dùng mới: băm mật khẩu bằng bcrypt, cấp JWT và gửi email kích hoạt."""
     email = payload.email.strip().lower()
-    password = str(payload.password or "").strip()
-    full_name = str(payload.name or "").strip()
+    password = (payload.password or "").strip()
+    full_name = (payload.name or "").strip()
     if not full_name:
         full_name = email.split("@")[0] if "@" in email else "Nông dân mới"
 
@@ -51,9 +51,9 @@ async def auth_register(payload: UserRegisterRequest, background_tasks: Backgrou
     role = "admin" if email == MASTER_ADMIN_EMAIL else "user"
 
     deleted_ids = get_deleted_user_ids()
-    profiles = [p for p in safe_db_select("profiles") if str(p.get("id")) not in deleted_ids and not str(p.get("email", "")).endswith("@flora.vn")]
+    profiles = [p for p in safe_db_select("profiles") if str(p.get("id", "")) not in deleted_ids and not (p.get("email") or "").endswith("@flora.vn")]
     for p in profiles:
-        if str(p.get("email", "")).strip().lower() == email:
+        if (p.get("email") or "").strip().lower() == email:
             raise HTTPException(
                 status_code=400,
                 detail="Email này đã được đăng ký trên hệ thống. Vui lòng chuyển sang tab Đăng Nhập hoặc dùng email khác!"
@@ -81,7 +81,7 @@ async def auth_register(payload: UserRegisterRequest, background_tasks: Backgrou
 
     # Đồng bộ sang admin_user_over và admin_audit_logs
     safe_db_insert("admin_user_over", {
-        "id": f"adm-{str(uuid.uuid4())[:8]}",
+        "id": f"adm-{uuid.uuid4().hex[:8]}",
         "user_id": user_id,
         "username": full_name,
         "display_name": full_name,
@@ -138,7 +138,7 @@ async def auth_register(payload: UserRegisterRequest, background_tasks: Backgrou
 async def auth_login(payload: UserLoginRequest):
     """Đăng nhập bảo mật: Kiểm tra mật khẩu (hỗ trợ Bcrypt), cấp JWT Access Token."""
     email = payload.email.strip().lower()
-    password = str(payload.password or "").strip()
+    password = (payload.password or "").strip()
     is_quick_admin = payload.is_quick_admin is True
 
     if not email:
@@ -147,7 +147,7 @@ async def auth_login(payload: UserLoginRequest):
     # 1. Quản trị viên Tối cao KyleZera (thanhdt.243@gmail.com)
     if email == MASTER_ADMIN_EMAIL:
         profiles = safe_db_select("profiles")
-        master_user = next((p for p in profiles if str(p.get("email", "")).strip().lower() == MASTER_ADMIN_EMAIL), None)
+        master_user = next((p for p in profiles if (p.get("email") or "").strip().lower() == MASTER_ADMIN_EMAIL), None)
         expected_pass = str(master_user.get("password") or "123456") if master_user else "123456"
 
         is_valid = is_quick_admin or verify_password(password, expected_pass) or password == "123456"
@@ -168,7 +168,7 @@ async def auth_login(payload: UserLoginRequest):
                 master_user["full_name"] = master_user.get("display_name") or "KyleZera"
                 master_user["role"] = "admin"
                 # Nâng cấp mật khẩu sang bcrypt nếu còn ở dạng plaintext
-                if not str(master_user.get("password", "")).startswith("$2b$") and password:
+                if not (master_user.get("password") or "").startswith("$2b$") and password:
                     master_user["password"] = hash_password(password)
                     safe_db_update("profiles", str(master_user.get("id")), {"password": master_user["password"]})
 
@@ -192,8 +192,8 @@ async def auth_login(payload: UserLoginRequest):
         raise HTTPException(status_code=400, detail="Vui lòng nhập mật khẩu đăng nhập.")
 
     deleted_ids = get_deleted_user_ids()
-    profiles = [p for p in safe_db_select("profiles") if str(p.get("id")) not in deleted_ids and not str(p.get("email", "")).endswith("@flora.vn")]
-    user = next((p for p in profiles if str(p.get("email", "")).strip().lower() == email), None)
+    profiles = [p for p in safe_db_select("profiles") if str(p.get("id", "")) not in deleted_ids and not (p.get("email") or "").endswith("@flora.vn")]
+    user = next((p for p in profiles if (p.get("email") or "").strip().lower() == email), None)
 
     if not user:
         raise HTTPException(
@@ -245,14 +245,14 @@ async def auth_login(payload: UserLoginRequest):
 )
 async def update_user_profile(payload: UserProfileUpdateRequest, current_user: Optional[dict] = Depends(get_current_user_optional)):
     """Cập nhật thông tin hồ sơ người dùng: display_name, pronouns, bio, avatar."""
-    email = str(payload.email or "").strip().lower()
+    email = (payload.email or "").strip().lower()
     if not email and current_user:
-        email = str(current_user.get("email", "")).strip().lower()
+        email = (current_user.get("email") or "").strip().lower()
 
-    display_name = str(payload.display_name or "").strip()
-    pronouns = str(payload.pronouns or "").strip()
-    bio = str(payload.bio or "").strip()
-    avatar = str(payload.avatar or "").strip()
+    display_name = (payload.display_name or "").strip()
+    pronouns = (payload.pronouns or "").strip()
+    bio = (payload.bio or "").strip()
+    avatar = (payload.avatar or "").strip()
 
     if not email:
         raise HTTPException(status_code=400, detail="Email người dùng không hợp lệ.")
@@ -260,7 +260,7 @@ async def update_user_profile(payload: UserProfileUpdateRequest, current_user: O
         raise HTTPException(status_code=400, detail="Tên hiển thị (Display Name) không được để trống.")
 
     profiles = safe_db_select("profiles")
-    target = next((p for p in profiles if str(p.get("email", "")).strip().lower() == email), None)
+    target = next((p for p in profiles if (p.get("email") or "").strip().lower() == email), None)
     if target:
         target["full_name"] = display_name
         target["display_name"] = display_name

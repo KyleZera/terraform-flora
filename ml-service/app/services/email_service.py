@@ -78,7 +78,7 @@ def send_registration_welcome_email(recipient_email: str, recipient_name: str) -
           
           <div class="feature-card">
             <div style="font-weight: 700; color: #1fd675; margin-bottom: 8px;">CÁC CÔNG CỤ SẴN SÀNG PHỤC VỤ BẠN:</div>
-            <div class="feature-item">🔬 <strong>Chẩn Đoán Bệnh AI:</strong> Chụp ảnh hoặc tải video lá cây để phân tích với YOLO26 + OpenCV.</div>
+            <div class="feature-item">🔬 <strong>Chẩn Đoán Bệnh AI:</strong> Chụp ảnh hoặc tải video lá cây để phân tích với YOLO11 + OpenCV.</div>
             <div class="feature-item">💬 <strong>Cố Vấn AI Nông Nghiệp:</strong> Tra cứu phác đồ điều trị 4 đúng, kỹ thuật bón phân & tưới tiêu với Gemini AI.</div>
             <div class="feature-item">🧪 <strong>Thư Viện BVTV:</strong> Tra cứu hơn 26 loại bệnh thực vật chuẩn hóa và danh mục hoạt chất an toàn.</div>
           </div>

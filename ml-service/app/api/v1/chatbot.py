@@ -1,3 +1,4 @@
+from typing import Dict, Any
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from app.services.gemini_service import CHATBOT_KB, generate_gemini_chat_reply  # pyrefly: ignore[missing-import] # type: ignore
@@ -47,7 +48,13 @@ async def ai_chat(payload: ChatMessageRequest):
         lang=lang,
         history=history
     )
-    if "source" not in result:
-        result["source"] = result.get("provider", "AgriTech AI Advisor")
-    return JSONResponse(result)
+    reply_dict: Dict[str, Any] = result if isinstance(result, dict) else {
+        "status": "ok",
+        "reply": "Chào bạn! Tôi là Cố vấn Nông nghiệp AgriTech AI Advisor. Hệ thống đã sẵn sàng hỗ trợ kỹ thuật canh tác cho bạn.",
+        "source": "AgriTech AI Advisor",
+        "provider": "AgriTech AI Advisor"
+    }
+    if "source" not in reply_dict:
+        reply_dict["source"] = reply_dict.get("provider", "AgriTech AI Advisor")
+    return JSONResponse(reply_dict)
 

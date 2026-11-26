@@ -91,8 +91,8 @@ IN_MEMORY_STORES: Dict[str, List[Dict[str, Any]]] = {
             "id": "log-2",
             "admin_name": "Admin Hệ Thống",
             "action": "MODEL_LOAD",
-            "target_resource": "yolo26",
-            "details": {"model": "OpenCV Lesion Detector / YOLO26", "status": "ready"},
+            "target_resource": "yolo11",
+            "details": {"model": "OpenCV Lesion Detector / YOLO11", "status": "ready"},
             "status": "success",
             "created_at": utc_now_iso()
         }
@@ -286,6 +286,15 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
     return combined[:limit]
 
 
+DIAGNOSES_SUPABASE_COLUMNS = {
+    "id", "user_id", "crop_name", "raw_label", "disease_name", "confidence",
+    "box_count", "bounding_boxes", "image_url", "annotated_image", "severity",
+    "pathogen", "risk_level", "spread_speed", "symptoms", "treatment",
+    "recommendation", "prevention", "pesticide_type", "treatment_checklist",
+    "confidence_breakdown", "top_predictions", "provider", "model", "created_at",
+}
+
+
 def safe_db_insert(table_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
     inserted_record = dict(record)
     if "id" not in inserted_record or not inserted_record["id"]:
@@ -295,9 +304,24 @@ def safe_db_insert(table_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
 
     if is_supabase_connected and supabase_client:
         try:
-            res = supabase_client.table(table_name).insert(inserted_record).execute()
+            supa_payload = dict(inserted_record)
+            if table_name == "diagnoses":
+                supa_payload = {
+                    k: v for k, v in inserted_record.items()
+                    if k in DIAGNOSES_SUPABASE_COLUMNS
+                }
+                raw_uid = supa_payload.get("user_id")
+                if raw_uid:
+                    try:
+                        supa_payload["user_id"] = str(uuid.UUID(str(raw_uid)))
+                    except ValueError:
+                        supa_payload["user_id"] = None
+
+            res = supabase_client.table(table_name).insert(supa_payload).execute()
             if res and res.data:
-                return res.data[0]
+                merged_saved = {**inserted_record, **res.data[0]}
+                IN_MEMORY_STORES.setdefault(table_name, []).insert(0, merged_saved)
+                return merged_saved
         except Exception as e:
             log.warning(f"[Supabase Insert Warning] Failed to insert into '{table_name}': {e}. Stored in-memory.")
 

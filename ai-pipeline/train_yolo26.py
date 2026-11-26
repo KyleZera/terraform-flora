@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-AgriTech — YOLO26 PlantDoc Training Pipeline
+AgriTech — YOLO11 PlantDoc Training Pipeline
 Bản quyền thuộc về TLA Group © 2026
 
-Script huấn luyện mô hình YOLO26 trên tập dữ liệu 26 bệnh cây trồng PlantDoc.
+Script huấn luyện mô hình YOLO11 trên tập dữ liệu 26 bệnh cây trồng PlantDoc.
 Sau khi hoàn tất quá trình huấn luyện, script sẽ tự động copy file 'best.pt'
 vào thư mục 'ml-service/best.pt' để backend tự động nạp mà không cần can thiệp thủ công.
 """
@@ -15,7 +15,7 @@ import argparse
 from pathlib import Path
 
 def main():
-    parser = argparse.ArgumentParser(description="AgriTech — YOLO26 PlantDoc Training Pipeline")
+    parser = argparse.ArgumentParser(description="AgriTech — YOLO11 PlantDoc Training Pipeline")
     parser.add_argument("--data", type=str, default="ai-pipeline/plantdoc_yolo26.yaml", help="Đường dẫn file cấu hình YAML của dataset")
     parser.add_argument("--epochs", type=int, default=100, help="Số epoch huấn luyện (mặc định: 100)")
     parser.add_argument("--imgsz", type=int, default=640, help="Kích thước ảnh đầu vào (mặc định: 640)")
@@ -31,7 +31,7 @@ def main():
     weights_path = project_root / args.weights if not Path(args.weights).is_absolute() else Path(args.weights)
 
     print("=" * 70)
-    print("🌿 AGRITECH — TIẾN TRÌNH HUẤN LUYỆN YOLO26 (PLANTDOC 26 CLASSES)")
+    print("🌿 AGRITECH — TIẾN TRÌNH HUẤN LUYỆN YOLO11 (PLANTDOC 26 CLASSES)")
     print(f"Bản quyền thuộc về TLA Group © 2026")
     print("=" * 70)
     print(f"📁 Dataset YAML:     {data_yaml_path}")
@@ -52,7 +52,7 @@ def main():
         print("❌ Chưa cài đặt thư viện 'ultralytics'. Hãy chạy: pip install ultralytics")
         sys.exit(1)
 
-    # 1. Khởi tạo mô hình YOLO26
+    # 1. Khởi tạo mô hình YOLO11
     model_src = str(weights_path) if weights_path.exists() else "yolo26n.pt"
     print(f"🚀 Nạp mô hình nền từ: {model_src}")
     model = YOLO(model_src)

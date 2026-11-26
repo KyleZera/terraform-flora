@@ -40,9 +40,13 @@ Thumbs.db
 !.vscode/launch.json
 !.vscode/tasks.json
 
-# AI Datasets & Training Artifacts (Do not commit large image folders)
+# AI Datasets & Training Artifacts (Do not commit large image folders or trained weights)
 datasets/
 dataset/
 runs/
 *.onnx
 *.engine
+weights/*.pt
+ml-service/weights/*.pt
+ml-service/weights/backbone_cache/
+

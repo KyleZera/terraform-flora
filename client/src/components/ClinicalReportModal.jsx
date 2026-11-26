@@ -38,7 +38,7 @@ export default function ClinicalReportModal({
   const confidence = data.confidence !== undefined ? data.confidence : 94.5;
   const psnrValue = data.psnr_db ? `${Number(data.psnr_db).toFixed(1)} dB` : "34.8 dB";
   const latency = data.processing_time_ms ? `${data.processing_time_ms} ms` : "175 ms";
-  const pipeline = data.pipeline_mode || "YOLO26 Foundation v3 (26 classes)";
+  const pipeline = data.pipeline_mode || "YOLO11 Foundation v3 (26 classes)";
 
   const treatments = data.disease_info?.treatment?.length > 0
     ? data.disease_info.treatment
@@ -269,7 +269,7 @@ export default function ClinicalReportModal({
               <span className="sec-num">II.</span> BẰNG CHỨNG QUANG HỌC & CHỈ SỐ AI (OPTICAL INSPECTION & METRICS)
             </div>
 
-            <div className="evidence-grid">
+            <div className="evidence-grid" style={data.attention_image ? { gridTemplateColumns: 'repeat(3, 1fr)' } : undefined}>
               {/* Ảnh 1: Mẫu lá ban đầu */}
               <div className="evidence-card">
                 <div className="evidence-header">ẢNH MẪU THỰC ĐỊA (ORIGINAL SPECIMEN)</div>
@@ -283,9 +283,9 @@ export default function ClinicalReportModal({
                 <div className="evidence-footer">Phương thức: Thu nhận quang học cảm biến RGB</div>
               </div>
 
-              {/* Ảnh 2: Định vị đốm bệnh YOLO26 */}
+              {/* Ảnh 2: Định vị đốm bệnh YOLO11 */}
               <div className="evidence-card">
-                <div className="evidence-header">ĐỊNH VỊ ĐỐM BỆNH AI (YOLO26 DETECTION BOXES)</div>
+                <div className="evidence-header">ĐỊNH VỊ ĐỐM BỆNH AI (YOLO11 DETECTION BOXES)</div>
                 <div className="evidence-img-box">
                   {data.annotated_image ? (
                     <img
@@ -297,8 +297,23 @@ export default function ClinicalReportModal({
                     <div className="img-placeholder">Vùng tổn thương được AI khoanh vùng tự động</div>
                   )}
                 </div>
-                <div className="evidence-footer">Thuật toán: YOLO26 Model + OpenCV CLAHE Contrast</div>
+                <div className="evidence-footer">Thuật toán: YOLOv11 Custom + OpenCV CLAHE</div>
               </div>
+
+              {/* Ảnh 3: Bản đồ nhiệt giải thích AI (ViT Self-Attention Heatmap) */}
+              {data.attention_image && (
+                <div className="evidence-card">
+                  <div className="evidence-header">BẢN ĐỒ NHIỆT XAI (ViT ATTENTION HEATMAP)</div>
+                  <div className="evidence-img-box">
+                    <img
+                      src={data.attention_image?.startsWith('data:') ? data.attention_image : `data:image/jpeg;base64,${data.attention_image}`}
+                      alt="ViT Attention Heatmap"
+                      className="evidence-img"
+                    />
+                  </div>
+                  <div className="evidence-footer">Giải thích mô hình: Vision Transformer (ViT-B/16)</div>
+                </div>
+              )}
             </div>
 
             {/* Bảng chỉ số đo lường khoa học */}

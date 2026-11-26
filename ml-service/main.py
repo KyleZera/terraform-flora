@@ -1,6 +1,6 @@
 """
 AgriTech — ML Service Backend (Modular Architecture v3.0)
-FastAPI + OpenCV + YOLO26 + Bcrypt + JWT + Supabase PostgreSQL
+FastAPI + OpenCV + YOLO11 + Bcrypt + JWT + Supabase PostgreSQL
 Copyright (c) TLA Group. All rights reserved.
 """
 
@@ -29,6 +29,10 @@ from app.services.yolo_service import (  # pyrefly: ignore[missing-import] # typ
     LAST_LOADED_MODEL_PATH,
     get_active_yolo_model,
 )
+from app.services.vit_service import (  # pyrefly: ignore[missing-import] # type: ignore
+    VIT_STATUS,
+    get_active_vit_engine,
+)
 from app.schemas.common import HealthCheckResponse
 from app.api.v1 import api_router  # pyrefly: ignore[missing-import] # type: ignore
 from app.api.v1.admin import ensure_master_admin_seeded  # pyrefly: ignore[missing-import] # type: ignore
@@ -50,8 +54,9 @@ async def lifespan(app: FastAPI):
     # 2. Đảm bảo Master Admin và người dùng mẫu được khởi tạo
     ensure_master_admin_seeded()
 
-    # 3. Nạp sẵn mô hình AI YOLO26
+    # 3. Nạp sẵn mô hình AI YOLO11 + Vision Transformer (ViT-Base/16)
     get_active_yolo_model()
+    get_active_vit_engine()
     log.info(f"✅ Hệ thống đã sẵn sàng phục vụ tại http://{HOST}:{PORT}")
 
     yield
@@ -69,7 +74,7 @@ OPENAPI_TAGS = [
     },
     {
         "name": "2. AI Vision Scanner & Computer Vision",
-        "description": "Phân hệ Thị giác máy tính nhận diện sâu bệnh trên lá: Tiền xử lý nâng cao bằng **OpenCV CLAHE**, lọc nhiễu **Bilateral Filter**, đo định lượng độ sắc nét **PSNR**, mô hình nhận diện **YOLO26**, thuật toán đo tỷ lệ tổn thương lá **Lesion Severity Staging** và hàng đợi tác vụ bất đồng bộ **Async Task Queue**.",
+        "description": "Phân hệ Thị giác máy tính nhận diện sâu bệnh trên lá: Tiền xử lý nâng cao bằng **OpenCV CLAHE**, lọc nhiễu **Bilateral Filter**, đo định lượng độ sắc nét **PSNR**, mô hình nhận diện **YOLO11**, thuật toán đo tỷ lệ tổn thương lá **Lesion Severity Staging** và hàng đợi tác vụ bất đồng bộ **Async Task Queue**.",
     },
     {
         "name": "3. AgriTech AI Advisor (Gemini LLM)",
@@ -85,7 +90,7 @@ OPENAPI_TAGS = [
     },
     {
         "name": "6. System Health & Infrastructure Diagnostics",
-        "description": "Kiểm tra tình trạng toàn diện máy chủ: Trạng thái nạp mô hình AI YOLO26, kết nối cơ sở dữ liệu Supabase PostgreSQL Cloud, tài nguyên và thời gian hoạt động (Health Check).",
+        "description": "Kiểm tra tình trạng toàn diện máy chủ: Trạng thái nạp mô hình AI YOLO11, kết nối cơ sở dữ liệu Supabase PostgreSQL Cloud, tài nguyên và thời gian hoạt động (Health Check).",
     },
 ]
 
@@ -96,7 +101,7 @@ THESIS_DESCRIPTION = """
 ---
 
 ### 🎓 Thông Tin Học Thuật & Đề Tài (Academic Profile)
-* **Đề tài tốt nghiệp**: *Nghiên cứu & Ứng dụng Học sâu (YOLO26 & Google Gemini LLM) trong Nhận diện Sâu bệnh Cây trồng và Cố vấn Nông nghiệp Thông minh*
+* **Đề tài tốt nghiệp**: *Nghiên cứu & Ứng dụng Học sâu (YOLO11 & Google Gemini LLM) trong Nhận diện Sâu bệnh Cây trồng và Cố vấn Nông nghiệp Thông minh*
 * **Chuyên ngành**: Công nghệ Thông tin / Kỹ thuật Phần mềm & Trí tuệ Nhân tạo
 * **Kiến trúc hệ thống**: Microservices & Clean Architecture (FastAPI RESTful API OpenAPI v3 + Supabase PostgreSQL)
 * **Kho lưu trữ mã nguồn**: [GitHub Repository: KyleZera/terraform-flora](https://github.com/KyleZera/terraform-flora)
@@ -108,7 +113,7 @@ THESIS_DESCRIPTION = """
    * Kết hợp bộ lọc cân bằng tương phản thích ứng **CLAHE (Contrast Limited Adaptive Histogram Equalization)** và bộ lọc song phương **Bilateral Filter** giúp nổi bật viền tổn thương của mô bệnh trong điều kiện ánh sáng đồng ruộng chói lóa hoặc bóng râm.
    * Đo lường chỉ số nhiễu ảnh định lượng bằng **PSNR (Peak Signal-to-Noise Ratio)** nhằm đánh giá chất lượng ảnh trước khi suy luận.
 2. **Mô hình Nhận diện Vật thể (Object Detection Engine)**:
-   * Ứng dụng kiến trúc **YOLO26 / YOLOv8** tối ưu hóa trên tập dữ liệu PlantDoc đa lớp bệnh cây trồng nông nghiệp nhiệt đới.
+   * Ứng dụng kiến trúc **YOLO11 / YOLOv8** tối ưu hóa trên tập dữ liệu PlantDoc đa lớp bệnh cây trồng nông nghiệp nhiệt đới.
    * Thuật toán **Phân cấp mức độ bệnh (Lesion Severity Staging)**: Tự động đo diện tích tổn thương mô lá (%) để xếp cấp độ dịch hại (*Nhẹ < 15%, Trung bình 15-40%, Nặng > 40%*).
 3. **Mô hình Ngôn ngữ Lớn Cố vấn Kỹ thuật (Generative AI Reasoning Engine)**:
    * Tích hợp **Google Gemini API** (`gemini-flash-lite-latest`) với bộ quy tắc 4 Đúng theo chuẩn Cục Bảo Vệ Thực Vật (Bộ NN&PTNT).
@@ -178,7 +183,7 @@ app.include_router(api_router)
     tags=["6. System Health & Infrastructure Diagnostics"],
     response_model=HealthCheckResponse,
     summary="Kiểm tra trạng thái hệ thống toàn diện (System Health Check)",
-    description="Trả về thông tin phiên bản, trạng thái nạp mô hình AI YOLO26, kết nối cơ sở dữ liệu Supabase và thời gian hoạt động của máy chủ."
+    description="Trả về thông tin phiên bản, trạng thái nạp mô hình AI YOLO11, kết nối cơ sở dữ liệu Supabase và thời gian hoạt động của máy chủ."
 )
 @app.get(
     "/",
@@ -189,17 +194,24 @@ app.include_router(api_router)
 async def health_check():
     """Kiểm tra tình trạng hoạt động toàn diện của hệ thống Backend."""
     from app.services import yolo_service  # pyrefly: ignore[missing-import] # type: ignore
+    from app.services import vit_service  # pyrefly: ignore[missing-import] # type: ignore
     from app.core import database  # pyrefly: ignore[missing-import] # type: ignore
+
+    combined_model_status = (
+        f"{yolo_service.MODEL_STATUS} + {vit_service.VIT_STATUS}"
+        if vit_service.VIT_ENGINE is not None
+        else yolo_service.MODEL_STATUS
+    )
 
     return {
         "status": "healthy",
         "service": "AgriTech ML Service Backend",
         "version": "3.0.0",
-        "architecture": "Modular Clean Architecture (Routers & Services)",
+        "architecture": "Modular Clean Architecture (Two-Stage YOLOv11 + ViT)",
         "security": "Bcrypt Hashing + JWT Access Token",
-        "active_model": yolo_service.MODEL_STATUS,
+        "active_model": combined_model_status,
         "active_model_path": yolo_service.LAST_LOADED_MODEL_PATH,
-        "has_custom_model": "Custom Trained" in yolo_service.MODEL_STATUS,
+        "has_custom_model": "Custom Trained" in yolo_service.MODEL_STATUS or vit_service.VIT_ENGINE is not None,
         "supabase_status": "Connected" if database.is_supabase_connected else "Offline Fallback",
         "supabase_connected": database.is_supabase_connected,
         "server_timestamp": utc_now_iso(),

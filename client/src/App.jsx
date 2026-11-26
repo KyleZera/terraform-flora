@@ -167,7 +167,7 @@ const I18N = {
     roleMasterAdminDesc: "Toàn quyền điều hành AgriTech",
     roleStandardDesc: "Quyền thành viên tiêu chuẩn",
     shortcutsHeading: "Truy cập nhanh các phân hệ làm việc",
-    shortcutsAdminDesc: "Quản lý toàn diện người dùng, cấu hình mô hình YOLO26 và hệ thống",
+    shortcutsAdminDesc: "Quản lý toàn diện người dùng, cấu hình mô hình YOLO11 và hệ thống",
     shortcutsUserDesc: "Chẩn đoán AI PlantDoc, phác đồ điều trị và cố vấn nông nghiệp",
 
     // Edit Profile Modal
@@ -261,7 +261,7 @@ const I18N = {
     roleMasterAdminDesc: "Full management access to AgriTech OS",
     roleStandardDesc: "Standard member permissions",
     shortcutsHeading: "Quick Module Shortcuts",
-    shortcutsAdminDesc: "Comprehensive user management, YOLO26 model configuration, and audit logs",
+    shortcutsAdminDesc: "Comprehensive user management, YOLO11 model configuration, and audit logs",
     shortcutsUserDesc: "AI PlantDoc diagnostics, agronomic advisor, and treatment protocols",
 
     // Edit Profile Modal
@@ -623,17 +623,6 @@ export default function App() {
       return 0;
     }
   };
-
-  const CROP_HINT_OPTIONS = [
-    { id: 'auto', label: '✨ AI Tự Động', en: '✨ AI Auto' },
-    { id: 'Cà chua', label: '🍅 Cà chua', en: '🍅 Tomato' },
-    { id: 'Táo', label: '🍎 Táo', en: '🍎 Apple' },
-    { id: 'Lúa', label: '🌾 Lúa', en: '🌾 Rice' },
-    { id: 'Ngô', label: '🌽 Ngô', en: '🌽 Corn' },
-    { id: 'Khoai tây', label: '🥔 Khoai tây', en: '🥔 Potato' },
-    { id: 'Nho', label: '🍇 Nho', en: '🍇 Grape' },
-    { id: 'Cà phê', label: '☕ Cà phê', en: '☕ Coffee' },
-  ];
 
   // Chế độ quét: 'single' | 'batch'
   const [scanMode, setScanMode] = useState('single');
@@ -1005,7 +994,7 @@ export default function App() {
   // ── Module 8: Admin States ────────────────────────────────────────────────
   const [adminTab, setAdminTab] = useState('overview');
   const [activeModelInfo, setActiveModelInfo] = useState({
-    active_model: "Ultralytics YOLO26n",
+    active_model: "Ultralytics YOLO11n",
     has_custom_model: false,
     active_model_path: ""
   });
@@ -1399,6 +1388,7 @@ export default function App() {
       box_count: item.box_count || (item.bounding_boxes ? item.bounding_boxes.length : 1),
       bounding_boxes: item.bounding_boxes || [],
       annotated_image: item.annotated_image || '',
+      attention_image: item.attention_image || '',
       lesion_percentage: item.lesion_percentage,
       lesion_staging: item.lesion_staging,
       stage_code: item.stage_code,
@@ -2625,7 +2615,7 @@ export default function App() {
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 14 }}>
                       <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)' }}>{Object.keys(diseases).length}</div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                        {lang === 'en' ? 'AI Disease Classes Recognized' : 'Chứng bệnh nhận diện AI (YOLO26)'}
+                        {lang === 'en' ? 'AI Disease Classes Recognized' : 'Chứng bệnh nhận diện AI (YOLO11)'}
                       </div>
                     </div>
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 14 }}>
@@ -2730,7 +2720,7 @@ export default function App() {
                 <div style={{ fontSize: 13, color: 'var(--text-light)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span>🤖 <strong>{lang === 'en' ? 'AI Engine:' : 'Động cơ AI:'}</strong></span>
                   <span style={{ fontSize: 11.5, padding: '3px 9px', borderRadius: 999, background: activeModelInfo.has_custom_model ? 'rgba(31, 214, 117, 0.15)' : 'rgba(255, 255, 255, 0.05)', border: `1px solid ${activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--border-dark)'}`, color: activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--text-muted)' }}>
-                    {activeModelInfo.has_custom_model ? (lang === 'en' ? '🎯 Custom Model (best.pt)' : '🎯 Model riêng (best.pt)') : (lang === 'en' ? '📦 Base Model (YOLO26n)' : '📦 Model nền (YOLO26n)')}: {activeModelInfo.active_model}
+                    {activeModelInfo.has_custom_model ? (lang === 'en' ? '🎯 Custom Model (best.pt)' : '🎯 Model riêng (best.pt)') : (lang === 'en' ? '📦 Base Model (YOLO11n)' : '📦 Model nền (YOLO11n)')}: {activeModelInfo.active_model}
                   </span>
                 </div>
                 <button
@@ -2864,57 +2854,7 @@ export default function App() {
                 </button>
               </div>
 
-              {/* ── THANH CHỈ ĐỊNH LOÀI CÂY TRỒNG (CROP SPECIFICATION BAR) ── */}
-              <div style={{
-                marginBottom: 16,
-                background: 'rgba(0,0,0,0.25)',
-                padding: '12px 16px',
-                borderRadius: 14,
-                border: '1px solid var(--border-dark)',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-light)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                    🌱 {lang === 'en' ? 'Target Crop Specification (AI Guidance):' : 'Chỉ định loài cây trồng cần chẩn đoán (Gợi ý cho AI):'}
-                  </div>
-                  {scanCropHint !== 'auto' && (
-                    <button
-                      type="button"
-                      onClick={() => setScanCropHint('auto')}
-                      style={{ background: 'none', border: 'none', color: '#93c5fd', fontSize: 11, cursor: 'pointer', textDecoration: 'underline' }}
-                    >
-                      {lang === 'en' ? '↺ Reset to AI Auto-Detect' : '↺ Đặt lại AI Tự Động'}
-                    </button>
-                  )}
-                </div>
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {CROP_HINT_OPTIONS.map(opt => {
-                    const isAct = scanCropHint === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        onClick={() => setScanCropHint(opt.id)}
-                        style={{
-                          fontSize: 12,
-                          padding: '6px 12px',
-                          borderRadius: 8,
-                          border: isAct ? '1.5px solid var(--neon)' : '1px solid rgba(255,255,255,0.1)',
-                          background: isAct ? 'rgba(31, 214, 117, 0.18)' : 'rgba(255,255,255,0.03)',
-                          color: isAct ? 'var(--neon)' : 'var(--text-muted)',
-                          fontWeight: isAct ? 800 : 500,
-                          cursor: 'pointer',
-                          transition: 'all 0.2s ease'
-                        }}
-                      >
-                        {lang === 'en' ? opt.en : opt.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+
 
               {scanMode === 'batch' ? (
                 <div>
@@ -2983,7 +2923,7 @@ export default function App() {
                               {lang === 'en' ? 'Batch Multi-Scan Mode (Pro Expert)' : 'Chế Độ Quét Hàng Loạt (Batch Multi-Scan Pro)'}
                             </div>
                             <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 16, maxWidth: 360, margin: '0 auto 16px' }}>
-                              {lang === 'en' ? 'Select 2 to 5 leaf images from different sections of your farm for holistic orchard disease staging.' : 'Chọn từ 2 đến 5 ảnh mẫu lá ở các góc vườn khác nhau để YOLO26 tổng hợp tình trạng sức khỏe toàn vườn.'}
+                              {lang === 'en' ? 'Select 2 to 5 leaf images from different sections of your farm for holistic orchard disease staging.' : 'Chọn từ 2 đến 5 ảnh mẫu lá ở các góc vườn khác nhau để YOLO11 tổng hợp tình trạng sức khỏe toàn vườn.'}
                             </div>
                             <button
                               type="button"
@@ -3022,7 +2962,7 @@ export default function App() {
                         onClick={triggerBatchAnalyze}
                       >
                         {isBatchAnalyzing
-                          ? (lang === 'en' ? `⚡ Scanning sample ${batchProgress.current} / ${batchProgress.total} via YOLO26...` : `⚡ Đang quét mẫu ${batchProgress.current} / ${batchProgress.total} qua YOLO26...`)
+                          ? (lang === 'en' ? `⚡ Scanning sample ${batchProgress.current} / ${batchProgress.total} via YOLO11...` : `⚡ Đang quét mẫu ${batchProgress.current} / ${batchProgress.total} qua YOLO11...`)
                           : (lang === 'en' ? `🚀 Start Batch Diagnosis (${batchFiles.length} Samples) →` : `🚀 Bắt Đầu Phân Tích Hàng Loạt (${batchFiles.length} Mẫu) →`)}
                       </button>
                     </div>
@@ -3036,7 +2976,7 @@ export default function App() {
                               🌿 {lang === 'en' ? 'HOLISTIC ORCHARD HEALTH REPORT' : 'BÁO CÁO DỊCH TỄ TỔNG HỢP CẢ VƯỜN (EXPERT DOSSIER)'}
                             </div>
                             <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 999, background: 'rgba(59, 130, 246, 0.2)', color: '#93c5fd', fontWeight: 800, border: '1px solid rgba(59, 130, 246, 0.4)' }}>
-                              YOLO26 MULTI-SAMPLE
+                              YOLO11 MULTI-SAMPLE
                             </span>
                           </div>
 
@@ -3105,7 +3045,7 @@ export default function App() {
                                               {isHealthy ? (lang === 'en' ? '🌿 Healthy Leaf' : '🌿 Lá khỏe mạnh') : `🩺 ${d.disease_info?.disease_name || d.disease_name || d.class_name}`}
                                             </div>
                                             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                                              {d.crop_name || 'Cây trồng'} · YOLO26: <strong>{confVal}%</strong> {d.box_count ? `· ${d.box_count} ${lang === 'en' ? 'lesions' : 'ổ bệnh'}` : ''}
+                                              {d.crop_name || 'Cây trồng'} · YOLO11: <strong>{confVal}%</strong> {d.box_count ? `· ${d.box_count} ${lang === 'en' ? 'lesions' : 'ổ bệnh'}` : ''}
                                             </div>
                                             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
                                               <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'Crop:' : 'Đổi cây:'}</span>
@@ -3328,17 +3268,41 @@ export default function App() {
                         </div>
                       )}
 
-                      {/* 2. Ảnh khoanh vùng tổn thương (Annotated Image) */}
-                      {scanResult.annotated_image && (
-                        <div style={{ marginBottom: 16 }}>
-                          <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
-                            {scanResult.is_video ? (lang === 'en' ? 'REPRESENTATIVE KEYFRAME WITH DETECTED LESIONS:' : 'KHUNG HÌNH TIÊU BIỂU KHOANH VÙNG BỆNH:') : (lang === 'en' ? 'AI DETECTED LESIONS:' : 'KHOANH VÙNG BỆNH TỔN THƯƠNG:')}
-                          </div>
-                          <img
-                            src={scanResult.annotated_image?.startsWith('data:') ? scanResult.annotated_image : `data:image/jpeg;base64,${scanResult.annotated_image}`}
-                            alt="AI Detection"
-                            style={{ width: '100%', maxHeight: 240, objectFit: 'contain', borderRadius: 12, border: '1px solid rgba(52, 211, 153, 0.4)', background: '#000' }}
-                          />
+                      {/* 2. Ảnh khoanh vùng tổn thương YOLO11 & Bản đồ nhiệt chú ý Vision Transformer (ViT Heatmap) */}
+                      {(scanResult.annotated_image || scanResult.attention_image) && (
+                        <div style={{
+                          display: 'grid',
+                          gridTemplateColumns: (scanResult.annotated_image && scanResult.attention_image) ? 'repeat(auto-fit, minmax(210px, 1fr))' : '1fr',
+                          gap: 12,
+                          marginBottom: 16
+                        }}>
+                          {scanResult.annotated_image && (
+                            <div>
+                              <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
+                                {scanResult.is_video
+                                  ? (lang === 'en' ? '🎯 YOLO11 KEYFRAME LESIONS:' : '🎯 KHOANH VÙNG BỆNH (YOLO11):')
+                                  : (lang === 'en' ? '🎯 YOLO11 DETECTED LESIONS:' : '🎯 KHOANH VÙNG ĐỐM BỆNH (YOLO11):')}
+                              </div>
+                              <img
+                                src={scanResult.annotated_image?.startsWith('data:') ? scanResult.annotated_image : `data:image/jpeg;base64,${scanResult.annotated_image}`}
+                                alt="AI Detection"
+                                style={{ width: '100%', height: 220, objectFit: 'contain', borderRadius: 12, border: '1px solid rgba(52, 211, 153, 0.4)', background: '#000' }}
+                              />
+                            </div>
+                          )}
+
+                          {scanResult.attention_image && (
+                            <div>
+                              <div style={{ fontSize: 11, color: '#93c5fd', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
+                                {lang === 'en' ? '🔬 ViT SELF-ATTENTION HEATMAP:' : '🔬 BẢN ĐỒ NHIỆT CHÚ Ý (ViT XAI):'}
+                              </div>
+                              <img
+                                src={scanResult.attention_image?.startsWith('data:') ? scanResult.attention_image : `data:image/jpeg;base64,${scanResult.attention_image}`}
+                                alt="ViT Attention Heatmap"
+                                style={{ width: '100%', height: 220, objectFit: 'contain', borderRadius: 12, border: '1px solid rgba(96, 165, 250, 0.45)', background: '#000' }}
+                              />
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -3660,7 +3624,7 @@ export default function App() {
                         <div style={{ textAlign: 'center', opacity: (activeTask?.progress || 0) >= 70 ? 1 : 0.35 }}>
                           <div style={{ fontSize: 16 }}>🔬</div>
                           <div style={{ marginTop: 2, fontWeight: (activeTask?.progress || 0) >= 70 ? 700 : 400, color: (activeTask?.progress || 0) >= 70 ? '#34d399' : 'var(--text-muted)' }}>
-                            {lang === 'en' ? '3. YOLO26' : '3. YOLO26 AI'}
+                            {lang === 'en' ? '3. YOLO11' : '3. YOLO11 AI'}
                           </div>
                         </div>
                         <div style={{ textAlign: 'center', opacity: (activeTask?.progress || 0) >= 90 ? 1 : 0.35 }}>
@@ -5223,7 +5187,7 @@ export default function App() {
               <div>
                 <div style={{ fontSize: 14, fontWeight: 800, color: '#fff' }}>{t.shortcutsHeading || "Truy cập nhanh các phân hệ làm việc"}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                  {isMaster ? (t.shortcutsAdminDesc || 'Quản lý toàn diện người dùng, cấu hình mô hình YOLO26 và hệ thống') : (t.shortcutsUserDesc || 'Chẩn đoán AI PlantDoc, phác đồ điều trị và cố vấn nông nghiệp')}
+                  {isMaster ? (t.shortcutsAdminDesc || 'Quản lý toàn diện người dùng, cấu hình mô hình YOLO11 và hệ thống') : (t.shortcutsUserDesc || 'Chẩn đoán AI PlantDoc, phác đồ điều trị và cố vấn nông nghiệp')}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -5496,7 +5460,7 @@ export default function App() {
                       {lang === 'en' ? '🩺 Diagnosis: Rice Blast (Pyricularia oryzae)' : '🩺 Chẩn đoán bệnh: Đạo ôn lá (Pyricularia oryzae)'}
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>
-                      {lang === 'en' ? 'Sample: Rice leaf · AI YOLO26 Confidence: 94.2% · Regimen: Tricyclazole' : 'Mẫu chụp: Lá lúa · Độ tin cậy AI YOLO26: 94.2% · Phác đồ: Tricyclazole'}
+                      {lang === 'en' ? 'Sample: Rice leaf · AI YOLO11 Confidence: 94.2% · Regimen: Tricyclazole' : 'Mẫu chụp: Lá lúa · Độ tin cậy AI YOLO11: 94.2% · Phác đồ: Tricyclazole'}
                     </div>
                   </div>
                   <span className="pill-badge" style={{ fontSize: 11 }}>
@@ -5509,7 +5473,7 @@ export default function App() {
                       {lang === 'en' ? '🩺 Diagnosis: Tomato Septoria Leaf Spot' : '🩺 Chẩn đoán bệnh: Đốm mắt cua cà chua (Septoria)'}
                     </div>
                     <div style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>
-                      {lang === 'en' ? 'Sample: Tomato leaf · AI YOLO26 Confidence: 88.7% · Regimen: Difenoconazole' : 'Mẫu chụp: Lá cà chua · Độ tin cậy AI YOLO26: 88.7% · Phác đồ: Difenoconazole'}
+                      {lang === 'en' ? 'Sample: Tomato leaf · AI YOLO11 Confidence: 88.7% · Regimen: Difenoconazole' : 'Mẫu chụp: Lá cà chua · Độ tin cậy AI YOLO11: 88.7% · Phác đồ: Difenoconazole'}
                     </div>
                   </div>
                   <span className="pill-badge warn" style={{ fontSize: 11 }}>
@@ -5663,7 +5627,7 @@ export default function App() {
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'AI VISION ENGINE' : 'MÔ HÌNH NHẬN DIỆN AI'}</div>
                     <div style={{ fontSize: 16, fontWeight: 800, marginTop: 6, color: 'var(--neon)' }}>{activeModelInfo.active_model}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'YOLO26 Core Engine' : 'Động cơ YOLO26 Core'}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'YOLO11 Core Engine' : 'Động cơ YOLO11 Core'}</div>
                   </div>
                 </div>
               </div>
@@ -5766,7 +5730,7 @@ export default function App() {
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'AI MODEL ORCHESTRATION' : 'ĐIỀU HÀNH MÔ HÌNH AI'}</div>
-                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#6ee7b7' }}>YOLO26 & Gemini AI</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#6ee7b7' }}>YOLO11 & Gemini AI</div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'Analyzes 26 crop disease classes' : 'Phân tích 26 chứng bệnh cây'}</div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
@@ -5895,7 +5859,7 @@ export default function App() {
                         {lang === 'en' ? '🧠 AI Model Orchestration' : '🧠 Điều hành Mô hình Trí tuệ Nhân tạo'}
                       </div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                        {lang === 'en' ? 'Scan and reload weights (best.pt / yolo26n.pt) and inspect YOLO26 Vision Engine status.' : 'Quét và nạp lại trọng số best.pt / yolo26n.pt và kiểm tra trạng thái YOLO26 Vision Engine.'}
+                        {lang === 'en' ? 'Scan and reload weights (best.pt / yolo11n.pt) and inspect YOLO11 Vision Engine status.' : 'Quét và nạp lại trọng số best.pt / yolo11n.pt và kiểm tra trạng thái YOLO11 Vision Engine.'}
                       </div>
                     </div>
                     <div style={{ background: 'rgba(0,0,0,0.25)', padding: 12, borderRadius: 10, border: '1px solid var(--border-dark)' }}>

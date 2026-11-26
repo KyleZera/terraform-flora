@@ -303,15 +303,23 @@ async def admin_change_password(payload: AdminPasswordChangeRequest):
     description="Kích hoạt quét lại thư mục lưu trữ trọng số, tự động nạp file best.pt mới nhất vào bộ nhớ GPU/CPU mà không cần khởi động lại server."
 )
 async def reload_model():
-    """Kích hoạt quét và nạp lại mô hình AI ngay lập tức khi người dùng thêm file best.pt mới."""
+    """Kích hoạt quét và nạp lại mô hình AI (YOLO11 + ViT) ngay lập tức khi người dùng cập nhật trọng số mới."""
     from app.services import yolo_service  # pyrefly: ignore[missing-import] # type: ignore
+    from app.services import vit_service  # pyrefly: ignore[missing-import] # type: ignore
     yolo_service.LAST_LOADED_MODEL_MTIME = 0.0
+    vit_service.LAST_LOADED_VIT_MTIME = 0.0
     get_active_yolo_model()
+    vit_engine = vit_service.get_active_vit_engine()
+    combined_status = (
+        f"{yolo_service.MODEL_STATUS} + {vit_service.VIT_STATUS}"
+        if vit_engine is not None
+        else yolo_service.MODEL_STATUS
+    )
     return JSONResponse({
         "status": "ok",
-        "active_model": yolo_service.MODEL_STATUS,
+        "active_model": combined_status,
         "model_path": yolo_service.LAST_LOADED_MODEL_PATH,
-        "has_custom_model": "Custom Trained" in yolo_service.MODEL_STATUS
+        "has_custom_model": "Custom Trained" in yolo_service.MODEL_STATUS or vit_engine is not None
     })
 
 

@@ -19,7 +19,7 @@ SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
 
 # AI Models & Weights
-MODEL_PATH = os.getenv("MODEL_PATH", "yolo26n.pt")
+MODEL_PATH = os.getenv("MODEL_PATH", "yolo11n.pt")
 GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest").strip()
 

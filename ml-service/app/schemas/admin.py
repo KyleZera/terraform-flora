@@ -15,7 +15,7 @@ class AdminOverviewStats(BaseModel):
     total_pesticides: int = Field(..., description="Tổng số hoạt chất BVTV", examples=[35])
     total_articles: int = Field(..., description="Tổng số bài viết cẩm nang", examples=[18])
     system_status: str = Field("Online Healthy", examples=["Online Healthy"])
-    active_model: str = Field(..., examples=["YOLO26 Foundation v3 (26 classes)"])
+    active_model: str = Field(..., examples=["YOLO11 Foundation v3 (26 classes)"])
     supabase_status: str = Field(..., examples=["Connected"])
 
 
@@ -72,9 +72,9 @@ class AdminPasswordChangeRequest(BaseModel):
 
 
 class ModelReloadResponse(BaseModel):
-    """Phản hồi sau khi nạp lại trọng số AI YOLO26."""
+    """Phản hồi sau khi nạp lại trọng số AI YOLO11."""
     status: str = Field("ok", examples=["ok"])
-    active_model: str = Field(..., examples=["Custom Trained YOLO26 (best.pt)"])
+    active_model: str = Field(..., examples=["Custom Trained YOLO11 (best.pt)"])
     model_path: str = Field(..., examples=["ml-service/best.pt"])
     has_custom_model: bool = Field(..., examples=[True])
 

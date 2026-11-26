@@ -59,7 +59,7 @@
         "chức năng của bạn",
         "công dụng của bot"
       ],
-      "response": "🤖 **Tôi là AgroPro AI — Trợ lý Nông nghiệp Thông minh của nền tảng AgriTech.**\n\nTôi được xây dựng với sứ mệnh số hóa tri thức nông nghiệp và hỗ trợ nhà nông:\n1. **Phân tích bệnh hại**: Tích hợp thị giác máy tính YOLO26 và cơ sở tri thức 26 loại bệnh cây trồng chuẩn PlantDoc.\n2. **Cung cấp phác đồ kỹ thuật**: Đưa ra liều lượng thuốc, lịch trình theo dõi 4 giai đoạn (Ngày 1-3-7-14) và cảnh báo các sai lầm cần tránh.\n3. **Hỗ trợ 4 chế độ chuyên sâu**: Tóm tắt (`summary`), Danh sách kiểm tra (`checklist`), Từng bước (`step_by_step`), và Lỗi cần tránh (`mistakes`).",
+      "response": "🤖 **Tôi là AgroPro AI — Trợ lý Nông nghiệp Thông minh của nền tảng AgriTech.**\n\nTôi được xây dựng với sứ mệnh số hóa tri thức nông nghiệp và hỗ trợ nhà nông:\n1. **Phân tích bệnh hại**: Tích hợp thị giác máy tính YOLO11 và cơ sở tri thức 26 loại bệnh cây trồng chuẩn PlantDoc.\n2. **Cung cấp phác đồ kỹ thuật**: Đưa ra liều lượng thuốc, lịch trình theo dõi 4 giai đoạn (Ngày 1-3-7-14) và cảnh báo các sai lầm cần tránh.\n3. **Hỗ trợ 4 chế độ chuyên sâu**: Tóm tắt (`summary`), Danh sách kiểm tra (`checklist`), Từng bước (`step_by_step`), và Lỗi cần tránh (`mistakes`).",
       "quick_replies": [
         "Xem danh sách 26 bệnh cây trồng",
         "Bảng tra cứu thuốc BVTV",
