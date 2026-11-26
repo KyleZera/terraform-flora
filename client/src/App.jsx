@@ -2277,110 +2277,6 @@ export default function App() {
     } catch { }
   };
 
-  // ── Chuyển đổi linh hoạt loại cây trồng trực tiếp trên kết quả chẩn đoán ──
-  const handleSwitchBatchCrop = (resultIndex, newCrop) => {
-    setBatchResults(prev => {
-      const copy = [...prev];
-      const item = copy[resultIndex];
-      if (!item || !item.data) return prev;
-
-      const cropLower = newCrop.toLowerCase();
-      const defaultDiseaseKeys = {
-        'cà chua': 'Tomato___Bacterial_spot',
-        'táo': 'Apple___Apple_scab',
-        'lúa': 'Rice___Brownspot',
-        'ngô': 'Corn___Cercospora_leaf_spot Gray_leaf_spot',
-        'khoai tây': 'Potato___Early_blight',
-        'nho': 'Grape___Black_rot',
-        'cà phê': 'Coffee___Leaf_Rust'
-      };
-
-      const preferredKey = defaultDiseaseKeys[cropLower];
-      let matchedDiseaseKey = preferredKey;
-      let matchedDiseaseInfo = preferredKey && diseases[preferredKey] ? diseases[preferredKey] : null;
-
-      if (!matchedDiseaseInfo) {
-        const found = Object.keys(diseases).find(k => k.toLowerCase().includes(cropLower));
-        if (found) {
-          matchedDiseaseKey = found;
-          matchedDiseaseInfo = diseases[found];
-        }
-      }
-
-      if (!matchedDiseaseInfo) {
-        matchedDiseaseInfo = {
-          disease_name: `${newCrop} - Đốm lá / Bệnh hại thực vật`,
-          pathogen: "Nấm / Vi khuẩn gây hại mô lá",
-          severity: "Trung bình",
-          spread_speed: "Trung bình",
-          treatment: ["Amistar Top 325SC: 0.5ml/L", "Antracol 70WP: 2g/L"],
-          prevention: "Vệ sinh đồng ruộng, tỉa cành thông thoáng."
-        };
-      }
-
-      item.data = {
-        ...item.data,
-        crop_name: newCrop,
-        class_name: matchedDiseaseKey || `${newCrop}___Lesion`,
-        disease_name: matchedDiseaseInfo.disease_name,
-        disease_info: matchedDiseaseInfo,
-        raw_label: matchedDiseaseKey || `${newCrop}___Lesion`
-      };
-
-      return copy;
-    });
-
-    showToast(lang === 'en' ? `Switched sample #${resultIndex + 1} to ${newCrop}!` : `Đã chuyển mẫu #${resultIndex + 1} sang cây: ${newCrop}!`);
-  };
-
-  const handleSwitchSingleCrop = (newCrop) => {
-    if (!scanResult) return;
-    const cropLower = newCrop.toLowerCase();
-    const defaultDiseaseKeys = {
-      'cà chua': 'Tomato___Bacterial_spot',
-      'táo': 'Apple___Apple_scab',
-      'lúa': 'Rice___Brownspot',
-      'ngô': 'Corn___Cercospora_leaf_spot Gray_leaf_spot',
-      'khoai tây': 'Potato___Early_blight',
-      'nho': 'Grape___Black_rot',
-      'cà phê': 'Coffee___Leaf_Rust'
-    };
-
-    const preferredKey = defaultDiseaseKeys[cropLower];
-    let matchedDiseaseKey = preferredKey;
-    let matchedDiseaseInfo = preferredKey && diseases[preferredKey] ? diseases[preferredKey] : null;
-
-    if (!matchedDiseaseInfo) {
-      const found = Object.keys(diseases).find(k => k.toLowerCase().includes(cropLower));
-      if (found) {
-        matchedDiseaseKey = found;
-        matchedDiseaseInfo = diseases[found];
-      }
-    }
-
-    if (!matchedDiseaseInfo) {
-      matchedDiseaseInfo = {
-        disease_name: `${newCrop} - Đốm lá / Bệnh hại thực vật`,
-        pathogen: "Nấm / Vi khuẩn gây hại mô lá",
-        severity: "Trung bình",
-        spread_speed: "Trung bình",
-        treatment: ["Amistar Top 325SC: 0.5ml/L", "Antracol 70WP: 2g/L"],
-        prevention: "Vệ sinh đồng ruộng, tỉa cành thông thoáng."
-      };
-    }
-
-    setScanResult({
-      ...scanResult,
-      crop_name: newCrop,
-      class_name: matchedDiseaseKey || `${newCrop}___Lesion`,
-      disease_name: matchedDiseaseInfo.disease_name,
-      disease_info: matchedDiseaseInfo,
-      raw_label: matchedDiseaseKey || `${newCrop}___Lesion`
-    });
-
-    showToast(lang === 'en' ? `Switched diagnostic profile to ${newCrop}!` : `Đã chuyển bệnh án sang cây: ${newCrop}!`);
-  };
-
   // ── Chatbot Send Message (Multi-turn Gemini & Agronomy KB) ────────────────
   const handleSendChatMessage = async (customText = null, customContext = null) => {
     const userText = (customText !== null ? customText : chatInput).trim();
@@ -3047,32 +2943,6 @@ export default function App() {
                                             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                                               {d.crop_name || 'Cây trồng'} · YOLO11: <strong>{confVal}%</strong> {d.box_count ? `· ${d.box_count} ${lang === 'en' ? 'lesions' : 'ổ bệnh'}` : ''}
                                             </div>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
-                                              <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'Crop:' : 'Đổi cây:'}</span>
-                                              <select
-                                                value={d.crop_name || 'Cà chua'}
-                                                onChange={(e) => handleSwitchBatchCrop(idx, e.target.value)}
-                                                className="input-field"
-                                                style={{
-                                                  fontSize: 10.5,
-                                                  padding: '2px 8px',
-                                                  borderRadius: 6,
-                                                  background: 'rgba(255,255,255,0.08)',
-                                                  color: '#93c5fd',
-                                                  border: '1px solid rgba(59, 130, 246, 0.4)',
-                                                  cursor: 'pointer',
-                                                  fontWeight: 700
-                                                }}
-                                              >
-                                                <option value="Cà chua">🍅 Cà chua</option>
-                                                <option value="Táo">🍎 Táo</option>
-                                                <option value="Lúa">🌾 Lúa</option>
-                                                <option value="Ngô">🌽 Ngô</option>
-                                                <option value="Khoai tây">🥔 Khoai tây</option>
-                                                <option value="Nho">🍇 Nho</option>
-                                                <option value="Cà phê">☕ Cà phê</option>
-                                              </select>
-                                            </div>
                                           </div>
                                         </div>
 
@@ -3216,32 +3086,6 @@ export default function App() {
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
                           <div style={{ fontSize: 13, color: 'var(--neon)', fontWeight: 700, textTransform: 'uppercase' }}>
                             🌿 {lang === 'en' ? 'Plant Species:' : 'Thực vật:'} {scanResult.crop_name || scanResult.class_name?.split('___')[0] || (lang === 'en' ? "Tomato" : "Cà chua")}
-                          </div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{lang === 'en' ? 'Change crop:' : 'Đổi loại cây:'}</span>
-                            <select
-                              value={scanResult.crop_name || 'Cà chua'}
-                              onChange={(e) => handleSwitchSingleCrop(e.target.value)}
-                              className="input-field"
-                              style={{
-                                fontSize: 11,
-                                padding: '2px 8px',
-                                borderRadius: 6,
-                                background: 'rgba(255,255,255,0.08)',
-                                color: 'var(--neon)',
-                                border: '1px solid rgba(31, 214, 117, 0.4)',
-                                cursor: 'pointer',
-                                fontWeight: 700
-                              }}
-                            >
-                              <option value="Cà chua">🍅 Cà chua</option>
-                              <option value="Táo">🍎 Táo</option>
-                              <option value="Lúa">🌾 Lúa</option>
-                              <option value="Ngô">🌽 Ngô</option>
-                              <option value="Khoai tây">🥔 Khoai tây</option>
-                              <option value="Nho">🍇 Nho</option>
-                              <option value="Cà phê">☕ Cà phê</option>
-                            </select>
                           </div>
                         </div>
                         <h3 style={{ fontSize: 24, fontWeight: 800, color: '#ffffff', marginBottom: 4 }}>
