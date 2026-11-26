@@ -338,7 +338,7 @@ def find_dataset_yaml_path() -> Optional[Path]:
     1. ml-service/weights/*.yaml (e.g. data.yaml, dataset.yaml)
     2. ml-service/*.yaml
     3. weights/*.yaml (thư mục gốc)
-    4. ai-pipeline/*.yaml (e.g. plantdoc_yolo26.yaml)
+    4. ai-pipeline/*.yaml (e.g. plantdoc_yolo11.yaml)
     5. *.yaml (thư mục gốc)
     """
     root_dir = BASE_DIR.parent
@@ -351,7 +351,7 @@ def find_dataset_yaml_path() -> Optional[Path]:
         root_dir
     ]
 
-    priority_names = ["data.yaml", "dataset.yaml", "plantdoc_yolo11.yaml", "plantdoc_yolo26.yaml", "plant_doc_data.yaml"]
+    priority_names = ["data.yaml", "dataset.yaml", "plantdoc_yolo11.yaml", "plant_doc_data.yaml"]
 
     for s_dir in search_dirs:
         if s_dir.exists() and s_dir.is_dir():
@@ -415,7 +415,7 @@ def find_best_available_model_path() -> Optional[Path]:
     3. Bất kỳ file *.pt tùy chỉnh nào đặt trong thư mục ml-service/weights/
     4. runs/detect/**/weights/best.pt hoặc runs/train/**/weights/best.pt (kết quả train Ultralytics)
     5. Đường dẫn cấu hình trong MODEL_PATH (nếu có)
-    6. ml-service/yolo26n.pt (mô hình nền dự phòng)
+    6. ml-service/yolo11n.pt (mô hình nền dự phòng)
     """
     root_dir = BASE_DIR.parent
 
@@ -433,14 +433,14 @@ def find_best_available_model_path() -> Optional[Path]:
         if p and p.exists() and p.is_file():
             return p
 
-    # 2. Quét mọi file *.pt trong thư mục weights/ (ngoại trừ yolo11n.pt / yolo26n.pt foundation và vit*.pt)
+    # 2. Quét mọi file *.pt trong thư mục weights/ (ngoại trừ yolo11n.pt foundation và vit*.pt)
     weights_dirs = [BASE_DIR / "weights", root_dir / "weights"]
     for w_dir in weights_dirs:
         if w_dir.exists() and w_dir.is_dir():
             candidates = [
                 p for p in w_dir.glob("*.pt")
                 if p.is_file()
-                and p.name not in ("yolo11n.pt", "yolo26n.pt")
+                and p.name != "yolo11n.pt"
                 and "vit" not in p.name.lower()
             ]
             if candidates:
@@ -460,7 +460,7 @@ def find_best_available_model_path() -> Optional[Path]:
                     return p
 
     # 4. Kiểm tra cấu hình MODEL_PATH trong biến môi trường
-    if MODEL_PATH and MODEL_PATH not in ("yolo11n.pt", "yolo26n.pt"):
+    if MODEL_PATH and MODEL_PATH != "yolo11n.pt":
         for cand in [BASE_DIR / MODEL_PATH, root_dir / MODEL_PATH, Path(MODEL_PATH)]:
             if cand.exists() and cand.is_file():
                 return cand
@@ -470,9 +470,6 @@ def find_best_available_model_path() -> Optional[Path]:
         BASE_DIR / "yolo11n.pt",
         root_dir / "yolo11n.pt",
         BASE_DIR / "weights" / "yolo11n.pt",
-        BASE_DIR / "yolo26n.pt",
-        root_dir / "yolo26n.pt",
-        BASE_DIR / "weights" / "yolo26n.pt",
     ]
     for cand in foundation_candidates:
         if cand and cand.exists() and cand.is_file():
