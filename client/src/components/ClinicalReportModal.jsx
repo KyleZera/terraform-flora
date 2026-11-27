@@ -38,7 +38,7 @@ export default function ClinicalReportModal({
   const confidence = data.confidence !== undefined ? data.confidence : 94.5;
   const psnrValue = data.psnr_db ? `${Number(data.psnr_db).toFixed(1)} dB` : "34.8 dB";
   const latency = data.processing_time_ms ? `${data.processing_time_ms} ms` : "175 ms";
-  const pipeline = data.pipeline_mode || "YOLO11 Foundation v3 (26 classes)";
+  const pipeline = data.pipeline_mode || "Two-Stage YOLOv11 + ViT-Base/16 (30 classes)";
 
   const treatments = data.disease_info?.treatment?.length > 0
     ? data.disease_info.treatment

@@ -887,11 +887,11 @@ async def delete_diagnosis_record(diagnosis_id: str):
 
 @router.get(
     "/api/diseases",
-    summary="Tra cứu từ điển 26 bệnh hại chuẩn PlantDoc",
-    description="Danh mục 26 lớp bệnh cây trồng được chuẩn hóa nhãn tiếng Anh và tiếng Việt."
+    summary="Tra cứu từ điển 30 lớp bệnh hại & lá khỏe chuẩn PlantDoc",
+    description="Danh mục 30 lớp bệnh học và lá khỏe cây trồng (13 loài cây) được chuẩn hóa nhãn tiếng Anh và tiếng Việt."
 )
 async def get_diseases():
-    """Từ điển 26 bệnh PlantDoc (tương thích ngược)."""
+    """Từ điển 30 lớp PlantDoc (tương thích ngược)."""
     return JSONResponse(DISEASES)
 
 

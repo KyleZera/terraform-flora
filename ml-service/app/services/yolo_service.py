@@ -43,7 +43,7 @@ PLANTDOC_30_TO_DISEASE_KEY: Dict[str, str] = {
     "apple scab leaf": "Apple___Apple_scab",
     "apple rust leaf": "Apple___Cedar_apple_rust",
     "apple leaf": "Apple___healthy",
-    "bell_pepper leaf spot": "Pepper___Bacterial_spot",
+    "bell_pepper leaf spot": "Bell_pepper___Bacterial_spot",
     "bell_pepper leaf": "Bell_pepper___healthy",
     "blueberry leaf": "Blueberry___healthy",
     "cherry leaf": "Cherry___healthy",
@@ -55,7 +55,7 @@ PLANTDOC_30_TO_DISEASE_KEY: Dict[str, str] = {
     "potato leaf late blight": "Potato___Late_blight",
     "potato leaf": "Potato___healthy",
     "raspberry leaf": "Raspberry___healthy",
-    "soyabean leaf": "Soybean___healthy",
+    "soyabean leaf": "Soyabean___healthy",
     "soybean leaf": "Soybean___healthy",
     "squash powdery mildew leaf": "Squash___Powdery_mildew",
     "strawberry leaf": "Strawberry___healthy",
@@ -88,29 +88,29 @@ EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
     },
     "Tomato___Tomato_mosaic_virus": {
         "crop_name": "Cà chua",
-        "disease_name": "Khảm lá virus cà chua (Tomato Mosaic Virus - ToMV)",
-        "pathogen": "Virus Tomato mosaic virus (Lây truyền cơ học qua tiếp xúc & hạt giống)",
+        "disease_name": "Khảm lá virus cà chua (Tomato Mosaic Virus)",
+        "pathogen": "Virus Tomato mosaic virus (ToMV — Lây truyền cơ học & hạt giống)",
         "severity": "Cao",
         "spread_speed": "Nhanh",
-        "symptoms": "Phiến lá loang lổ mảng xanh đậm xen xanh nhạt/vàng (dạng khảm), lá non biến dạng nhăn nheo, cây còi cọc.",
+        "symptoms": "Phiến lá loang lổ mảng xanh đậm xen xanh vàng dạng khảm, lá non nhăn nheo biến dạng dạng dương xỉ.",
         "treatment": [
-            "Bệnh do virus không có thuốc hóa học đặc trị trực tiếp; cần nhổ bỏ cây nhiễm nặng tiêu hủy xa vườn.",
-            "Phun phân bón lá trung vi lượng (Kẽm, Silic, Amino Acid) và chế phẩm kích kháng tăng sức đề kháng cho cây khỏe xung quanh."
+            "Nhổ bỏ và tiêu hủy sớm các cây bị khảm nặng để cắt đứt nguồn lây cơ học trong ruộng.",
+            "Phun phân bón lá trung vi lượng (Kẽm, Silic, Amino Acid) tăng sức đề kháng cho các cây xung quanh."
         ],
-        "prevention": "Khử trùng kéo cắt tỉa và rửa tay bằng xà phòng trước khi bấm ngọn tỉa chồi, xử lý hạt giống sạch bệnh."
+        "prevention": "Khử trùng kéo cắt tỉa bằng cồn 70 độ hoặc dung dịch Javel, rửa tay xà phòng trước khi bấm ngọn tỉa chồi."
     },
     "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
         "crop_name": "Cà chua",
-        "disease_name": "Xoăn vàng lá virus cà chua (Tomato Yellow Leaf Curl Virus - TYLCV)",
+        "disease_name": "Xoăn vàng lá virus cà chua (Tomato Yellow Leaf Curl Virus)",
         "pathogen": "Virus Begomovirus TYLCV (Bọ phấn trắng Bemisia tabaci truyền bệnh)",
         "severity": "Nghiêm trọng",
         "spread_speed": "Rất nhanh",
-        "symptoms": "Lá ngọn nhỏ lại, mép lá cong cuộn lên trên hình thìa, rìa lá chuyển vàng sáng, hoa dễ rụng không đậu quả.",
+        "symptoms": "Lá ngọn thu nhỏ, mép lá cong cuộn ngược lên trên, viền lá vàng sáng, cây chùn ngọn không đậu quả.",
         "treatment": [
-            "Phun trừ triệt để bọ phấn trắng môi giới bằng Movento 150OD (1ml/L), Oshin 20WP hoặc Confidor 200SL (0.5ml/L).",
-            "Treo bẫy dính màu vàng thu bắt bọ phấn trưởng thành, nhổ bỏ sớm cây chớm xoăn ngọn trong giai đoạn cây con."
+            "Phun trừ triệt để bọ phấn trắng môi giới truyền bệnh bằng Movento 150OD (1ml/L), Oshin 20WP hoặc Confidor 200SL.",
+            "Treo bẫy dính màu vàng thu bắt bọ phấn trưởng thành và nhổ bỏ cây nhiễm bệnh sớm."
         ],
-        "prevention": "Ươm cây con trong nhà lưới chắn côn trùng (mắt lưới >= 50 mesh), vệ sinh cỏ dại ký chủ quanh bờ ruộng."
+        "prevention": "Ươm cây con trong nhà lưới chắn côn trùng (50 mesh), tiêu diệt cỏ dại ký chủ quanh bờ ruộng."
     },
 }
 
@@ -168,17 +168,17 @@ def get_disease_profile_info(raw_label: str) -> dict:
     norm_space = " ".join(raw_label.strip().lower().split())
     mapped_key = PLANTDOC_30_TO_DISEASE_KEY.get(norm_space, raw_label)
 
-    # 0. Kiểm tra bảng ánh xạ chuyên biệt cho 3 bệnh bổ sung của bộ 30 lớp PlantDoc
-    if mapped_key in EXTRA_CURATED_DISEASES:
-        return dict(EXTRA_CURATED_DISEASES[mapped_key])
-
-    # 1. Tra cứu trực tiếp trong từ điển diseases.json
+    # 1. Tra cứu trực tiếp trong từ điển diseases.json (30 lớp chuẩn PlantDoc)
     if mapped_key in DISEASES:
         res = dict(DISEASES[mapped_key])
         if not res.get("crop_name"):
             c_tag = mapped_key.split("___")[0] if "___" in mapped_key else mapped_key.split()[0].split("_")[0]
             res["crop_name"] = crop_translate.get(c_tag.lower(), c_tag)
         return res
+
+    # 1B. Dự phòng bảng ánh xạ nội bộ nếu diseases.json bị thiếu khóa
+    if mapped_key in EXTRA_CURATED_DISEASES:
+        return dict(EXTRA_CURATED_DISEASES[mapped_key])
 
     # 2. Xử lý chính xác các lớp lá khỏe mạnh trước khi so khớp chuỗi con (tránh nhầm sang lá bệnh cùng cây)
     if is_healthy_plant_label(mapped_key) or is_healthy_plant_label(raw_label):

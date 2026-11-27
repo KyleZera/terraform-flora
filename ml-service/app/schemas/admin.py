@@ -15,7 +15,7 @@ class AdminOverviewStats(BaseModel):
     total_pesticides: int = Field(..., description="Tổng số hoạt chất BVTV", examples=[35])
     total_articles: int = Field(..., description="Tổng số bài viết cẩm nang", examples=[18])
     system_status: str = Field("Online Healthy", examples=["Online Healthy"])
-    active_model: str = Field(..., examples=["YOLO11 Foundation v3 (26 classes)"])
+    active_model: str = Field(..., examples=["Two-Stage YOLOv11 + ViT-Base/16 (30 classes)"])
     supabase_status: str = Field(..., examples=["Connected"])
 
 

@@ -1078,6 +1078,566 @@
       "common_mistakes": [
         "Chỉ chăm chăm xịt thuốc hóa học mà không cải tạo độ phèn chua và độ nghèo dinh dưỡng của đất ruộng."
       ]
+    },
+    "Apple___healthy": {
+      "crop_name": "Táo",
+      "disease_name": "Lá táo khỏe mạnh (Healthy Apple)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Phiến lá táo xanh bóng, gân lá rõ nét, mô tế bào nguyên vẹn không có đốm bệnh."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần dùng thuốc bảo vệ thực vật đặc trị.",
+          "Bón bổ sung phân bón lá trung vi lượng (Canxi - Bo) để củng cố vách tế bào lá."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Duy trì chế độ tưới tiêu hợp lý, bón phân hữu cơ hoai mục định kỳ và kiểm tra đồng ruộng hàng tuần."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Bell_pepper___Bacterial_spot": {
+      "crop_name": "Ớt chuông",
+      "disease_name": "Đốm vi khuẩn ớt chuông (Bell Pepper Leaf Spot)",
+      "pathogen_type": "Vi khuẩn",
+      "pathogen": "Vi khuẩn Xanthomonas campestris pv. vesicatoria",
+      "severity": "Cao",
+      "favorable_conditions": "Độ ẩm không khí cao, mưa ẩm kéo dài hoặc mật độ trồng dày thiếu thông thoáng.",
+      "symptoms": [
+        "Đốm nhỏ sũng nước chuyển nâu sẫm có quầng vàng quanh vết bệnh, lá dễ rụng sớm."
+      ],
+      "treatment": {
+        "chemical": [
+          "Phun luân phiên Kasumin 2SL (2ml/L) hoặc Starner 20WP (1g/L) kết hợp thuốc gốc đồng hữu cơ.",
+          "Ngưng tưới nước lên tán lá, chỉ tưới nhỏ giọt quanh gốc để tránh vi khuẩn bắn toé lây lan."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "7 - 14 ngày trước thu hoạch."
+      },
+      "prevention": [
+        "Xử lý ngâm hạt giống trong nước ấm 50°C trong 25 phút trước khi ươm, luân canh với cây khác họ cà."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Bell_pepper___healthy": {
+      "crop_name": "Ớt chuông",
+      "disease_name": "Lá ớt chuông khỏe mạnh (Healthy Bell Pepper)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Phiến lá ớt chuông xanh đậm, phẳng mượt, không có vết sũng nước hay biến dạng."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần phun thuốc hóa học.",
+          "Duy trì tưới nhỏ giọt đều ẩm và bổ sung Canxi-Bo giai đoạn ra hoa đậu quả."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Thăm vườn định kỳ kiểm soát bọ trĩ và rệp muội, giữ luống thoát nước tốt."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Blueberry___healthy": {
+      "crop_name": "Việt quất",
+      "disease_name": "Lá việt quất khỏe mạnh (Healthy Blueberry)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Lá việt quất xanh tươi đồng đều, mép lá nguyên vẹn, quang hợp tốt."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần can thiệp thuốc bảo vệ thực vật.",
+          "Duy trì độ pH đất chua nhẹ (4.5 - 5.5) phù hợp cho hệ rễ việt quất."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Phủ gốc bằng vỏ thông hoặc mùn cưa giữ ẩm, tỉa cành tăm tạo độ thông thoáng."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Cherry___healthy": {
+      "crop_name": "Anh đào",
+      "disease_name": "Lá anh đào khỏe mạnh (Healthy Cherry)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Phiến lá anh đào xanh sáng, mép răng cưa sắc nét, không có đốm nấm hay phấn trắng."
+      ],
+      "treatment": {
+        "chemical": [
+          "Cây sinh trưởng tốt, không cần sử dụng thuốc đặc trị.",
+          "Bón phân hữu cơ vi sinh và trung vi lượng sau thu hoạch."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Tỉa tán thông thoáng đón nắng sớm, vệ sinh cỏ dại quanh gốc."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Peach___healthy": {
+      "crop_name": "Đào",
+      "disease_name": "Lá đào khỏe mạnh (Healthy Peach)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Lá đào thuôn dài xanh mượt, không bị phồng rộp hay thủng lỗ vi khuẩn."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần sử dụng thuốc bảo vệ thực vật.",
+          "Duy trì tưới ẩm vừa phải và bón phân NPK cân đối."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Tỉa cành thông thoáng sau vụ thu hoạch, quét vôi gốc phòng nấm bệnh mùa đông."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Potato___healthy": {
+      "crop_name": "Khoai tây",
+      "disease_name": "Lá khoai tây khỏe mạnh (Healthy Potato)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Phiến lá khoai tây xanh đậm, dày khỏe, không có đốm vòng hay vết sũng nước."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần phun thuốc hóa học.",
+          "Vun gốc định kỳ và bổ sung Kali giai đoạn hình thành củ."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Thăm đồng thường xuyên khi trời có sương mù ẩm độ cao, giữ rãnh luống thoát nước tốt."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Raspberry___healthy": {
+      "crop_name": "Mâm xôi",
+      "disease_name": "Lá mâm xôi khỏe mạnh (Healthy Raspberry)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Lá mâm xôi xanh tươi, gân lá và mép răng cưa khỏe mạnh, không có ổ rỉ sắt hay đốm nấm."
+      ],
+      "treatment": {
+        "chemical": [
+          "Cây khỏe mạnh, không cần dùng thuốc bảo vệ thực vật.",
+          "Duy trì tưới nhỏ giọt ở gốc và bón phân hữu cơ hoai mục."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Cắt bỏ cành già đã cho quả sau vụ thu hoạch, làm giàn thông thoáng."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Soyabean___healthy": {
+      "crop_name": "Đậu nành",
+      "disease_name": "Lá đậu nành khỏe mạnh — Phân nhóm A (Healthy Soyabean)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Lá chét đậu nành xanh mướt, bề mặt lá sạch, không có mụn gỉ sắt hay vết cháy vi khuẩn."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần phun thuốc bảo vệ thực vật.",
+          "Bổ sung phân lân và vi lượng Molypden hỗ trợ nốt sần cố định đạm."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Làm cỏ kết hợp xới xáo thông thoáng giai đoạn trước khi đậu khép tán."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Soybean___healthy": {
+      "crop_name": "Đậu nành",
+      "disease_name": "Lá đậu nành khỏe mạnh — Phân nhóm B (Healthy Soybean)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Bộ lá đậu nành xanh tốt đồng đều, khả năng quang hợp tối ưu giai đoạn nuôi quả."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần sử dụng thuốc hóa học.",
+          "Tưới đủ ẩm giai đoạn ra hoa - làm hạt và phun bổ sung Kali-Bo."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Theo dõi sâu ăn tạp và bọ xít hút quả định kỳ hàng tuần."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Squash___Powdery_mildew": {
+      "crop_name": "Bí ngô",
+      "disease_name": "Phấn trắng hại bí (Squash Powdery Mildew)",
+      "pathogen_type": "Nấm / Côn trùng",
+      "pathogen": "Nấm Podosphaera xanthii (Erysiphe cichoracearum)",
+      "severity": "Trung bình",
+      "favorable_conditions": "Độ ẩm không khí cao, mưa ẩm kéo dài hoặc mật độ trồng dày thiếu thông thoáng.",
+      "symptoms": [
+        "Đốm bột phấn trắng mịn như bột mì phủ dày trên hai mặt lá và cuống lá, làm lá vàng khô."
+      ],
+      "treatment": {
+        "chemical": [
+          "Phun Anvil 5SC (1ml/L) hoặc Kumulus 80DF (2.5g/L) ngay khi thấy đốm phấn trắng đầu tiên.",
+          "Luân phiên Amistar Top 325SC (0.5ml/L) phun đều hai mặt lá vào sáng mát."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "7 - 14 ngày trước thu hoạch."
+      },
+      "prevention": [
+        "Tỉa bỏ lá già tầng gốc tạo độ thông thoáng, tránh trồng quá dày và hạn chế bón thừa phân đạm."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Strawberry___healthy": {
+      "crop_name": "Dâu tây",
+      "disease_name": "Lá dâu tây khỏe mạnh (Healthy Strawberry)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Ba lá chét dâu tây xanh bóng, mép răng cưa đều đặn, không có đốm tím cháy lá."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần dùng thuốc bảo vệ thực vật.",
+          "Duy trì tưới nhỏ giọt dinh dưỡng cân đối Canxi - Kali giúp quả ngọt và chắc."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Trồng trên luống phủ màng PE sạch sẽ, tỉa bỏ lá già sát gốc định kỳ."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Tomato___Tomato_mosaic_virus": {
+      "crop_name": "Cà chua",
+      "disease_name": "Khảm lá virus cà chua (Tomato Mosaic Virus)",
+      "pathogen_type": "Virus",
+      "pathogen": "Virus Tomato mosaic virus (ToMV — Lây truyền cơ học & hạt giống)",
+      "severity": "Cao",
+      "favorable_conditions": "Độ ẩm không khí cao, mưa ẩm kéo dài hoặc mật độ trồng dày thiếu thông thoáng.",
+      "symptoms": [
+        "Phiến lá loang lổ mảng xanh đậm xen xanh vàng dạng khảm, lá non nhăn nheo biến dạng dạng dương xỉ."
+      ],
+      "treatment": {
+        "chemical": [
+          "Nhổ bỏ và tiêu hủy sớm các cây bị khảm nặng để cắt đứt nguồn lây cơ học trong ruộng.",
+          "Phun phân bón lá trung vi lượng (Kẽm, Silic, Amino Acid) tăng sức đề kháng cho các cây xung quanh."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "7 - 14 ngày trước thu hoạch."
+      },
+      "prevention": [
+        "Khử trùng kéo cắt tỉa bằng cồn 70 độ hoặc dung dịch Javel, rửa tay xà phòng trước khi bấm ngọn tỉa chồi."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
+      "crop_name": "Cà chua",
+      "disease_name": "Xoăn vàng lá virus cà chua (Tomato Yellow Leaf Curl Virus)",
+      "pathogen_type": "Virus",
+      "pathogen": "Virus Begomovirus TYLCV (Bọ phấn trắng Bemisia tabaci truyền bệnh)",
+      "severity": "Nghiêm trọng",
+      "favorable_conditions": "Độ ẩm không khí cao, mưa ẩm kéo dài hoặc mật độ trồng dày thiếu thông thoáng.",
+      "symptoms": [
+        "Lá ngọn thu nhỏ, mép lá cong cuộn ngược lên trên, viền lá vàng sáng, cây chùn ngọn không đậu quả."
+      ],
+      "treatment": {
+        "chemical": [
+          "Phun trừ triệt để bọ phấn trắng môi giới truyền bệnh bằng Movento 150OD (1ml/L), Oshin 20WP hoặc Confidor 200SL.",
+          "Treo bẫy dính màu vàng thu bắt bọ phấn trưởng thành và nhổ bỏ cây nhiễm bệnh sớm."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "7 - 14 ngày trước thu hoạch."
+      },
+      "prevention": [
+        "Ươm cây con trong nhà lưới chắn côn trùng (50 mesh), tiêu diệt cỏ dại ký chủ quanh bờ ruộng."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Tomato___healthy": {
+      "crop_name": "Cà chua",
+      "disease_name": "Lá cà chua khỏe mạnh (Healthy Tomato)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Lá kép cà chua xanh tươi, lông tơ khỏe mạnh, không có đốm hoại tử hay dấu hiệu xoăn vàng."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần sử dụng thuốc bảo vệ thực vật.",
+          "Duy trì tỉa chồi nách, buộc giàn và bón thúc NPK giàu Kali-Canxi khi nuôi quả."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Giữ thông thoáng tầng lá gốc và kiểm tra bẫy dính côn trùng định kỳ."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
+    },
+    "Grape___healthy": {
+      "crop_name": "Nho",
+      "disease_name": "Lá nho khỏe mạnh (Healthy Grape)",
+      "pathogen_type": "Sinh lý / Khỏe mạnh",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Điều kiện canh tác thông thoáng, đủ nắng và dinh dưỡng cân đối.",
+      "symptoms": [
+        "Phiến lá nho hình chân vịt xanh bóng, gân lá khỏe, không có đốm thối đen hay sương mai."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần dùng thuốc đặc trị.",
+          "Duy trì cắt tỉa chồi nách phụ để tập trung dinh dưỡng nuôi cành quả chính."
+        ],
+        "biological": [
+          "Sử dụng chế phẩm vi sinh Trichoderma hoặc Bacillus subtilis định kỳ bảo vệ vùng rễ và tán lá."
+        ],
+        "dosage": "Theo liều khuyến cáo trên nhãn bao bì (nguyên tắc 4 Đúng).",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Theo dõi bọ trĩ và nấm phấn trắng đầu mùa vụ, che chắn gió và thoát nước tốt rãnh luống."
+      ],
+      "stage_monitoring": {
+        "day_1": "Kiểm tra thực địa và phân loại mức độ tổn thương trên tán lá.",
+        "day_3": "Thực hiện biện pháp chăm sóc hoặc phun xử lý theo phác đồ.",
+        "day_7": "Đánh giá tốc độ phục hồi của đọt non và phiến lá.",
+        "day_14": "Duy trì bón phân cân đối và vệ sinh đồng ruộng."
+      },
+      "common_mistakes": [
+        "Bón thừa phân đạm đơn làm mô lá mỏng yếu.",
+        "Tưới phun mưa lên tán lá vào chiều tối tạo ẩm độ cho mầm bệnh."
+      ]
     }
   },
   "pesticides_reference_table": [

@@ -221,9 +221,188 @@ def save_profiles_cache(cache: Dict[str, Dict[str, Any]]) -> None:
         log.warning(f"Failed to save user profiles cache: {e}")
 
 
+def _ensure_uuid(raw_id: Any) -> str:
+    """Chuyển đổi bất kỳ ID chuỗi nào (ví dụ 'adm-master-thanhdt', 'pest_library-1') sang UUID chuẩn định danh."""
+    if not raw_id:
+        return str(uuid.uuid4())
+    s = str(raw_id).strip()
+    try:
+        return str(uuid.UUID(s))
+    except ValueError:
+        return str(uuid.uuid5(uuid.NAMESPACE_OID, s))
+
+
+def _normalize_supabase_row(table_name: str, row: Dict[str, Any]) -> Dict[str, Any]:
+    """Bổ sung các trường tương thích ngược khi đọc dữ liệu từ Supabase về ứng dụng."""
+    item = dict(row)
+    if table_name == "pesticide_library":
+        if "type" not in item and item.get("category"):
+            item["type"] = item["category"]
+        if "pesticide_type" not in item and item.get("category"):
+            item["pesticide_type"] = item["category"]
+        if "isolation_period" not in item and item.get("quarantine_period"):
+            item["isolation_period"] = item["quarantine_period"]
+        if "safety_guidelines" not in item and item.get("safety_instructions"):
+            item["safety_guidelines"] = item["safety_instructions"]
+    elif table_name == "disease_assistant_profiles":
+        if "disease_name" not in item and item.get("name"):
+            item["disease_name"] = item["name"]
+        if "disease_code" not in item and item.get("raw_label"):
+            item["disease_code"] = item["raw_label"]
+    elif table_name == "admin_audit_logs":
+        meta = item.get("metadata") if isinstance(item.get("metadata"), dict) else {}
+        if "admin_name" not in item:
+            item["admin_name"] = meta.get("admin_name", "Admin Hệ Thống")
+        if "target_resource" not in item:
+            item["target_resource"] = item.get("target_table", "system")
+        if "details" not in item:
+            item["details"] = meta.get("details", meta)
+        if "status" not in item:
+            item["status"] = meta.get("status", "success")
+    elif table_name == "profiles":
+        if "display_name" not in item and item.get("full_name"):
+            item["display_name"] = item["full_name"]
+    return item
+
+
+def _build_supabase_insert_payload(table_name: str, record: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Ánh xạ payload ứng dụng sang đúng các cột thực tế đang tồn tại trên Supabase PostgreSQL."""
+    if table_name == "pest_map_zones":
+        # Bảng pest_map_zones chạy trực tiếp từ bộ nhớ/JSON (không tạo bảng riêng trong 11 bảng Supabase)
+        return None
+
+    rec_id = _ensure_uuid(record.get("id"))
+    created_at = record.get("created_at") or utc_now_iso()
+
+    if table_name == "diagnoses":
+        cols = {
+            "id", "user_id", "crop_name", "raw_label", "disease_name", "confidence",
+            "box_count", "bounding_boxes", "image_url", "annotated_image", "severity",
+            "pathogen", "risk_level", "spread_speed", "symptoms", "treatment",
+            "recommendation", "prevention", "pesticide_type", "treatment_checklist",
+            "confidence_breakdown", "top_predictions", "provider", "model", "created_at",
+        }
+        payload = {k: v for k, v in record.items() if k in cols}
+        payload["id"] = rec_id
+        raw_uid = payload.get("user_id")
+        if raw_uid:
+            try:
+                payload["user_id"] = str(uuid.UUID(str(raw_uid)))
+            except ValueError:
+                payload["user_id"] = None
+        return payload
+
+    if table_name == "profiles":
+        return {
+            "id": rec_id,
+            "email": str(record.get("email", "")).strip().lower(),
+            "full_name": record.get("full_name") or record.get("display_name") or "Người dùng AgriTech",
+            "avatar_url": record.get("avatar_url") or record.get("avatar") or None,
+            "role": record.get("role") if record.get("role") in ("user", "expert", "admin") else "user",
+            "status": record.get("status", "active"),
+            "preferred_language": record.get("preferred_language", "vi"),
+            "created_at": created_at,
+        }
+
+    if table_name == "admin_user_over":
+        raw_uid = record.get("user_id")
+        return {
+            "id": rec_id,
+            "user_id": _ensure_uuid(raw_uid) if raw_uid else None,
+            "is_locked": bool(record.get("is_locked", False)),
+            "override_role": record.get("override_role") or record.get("role", "user"),
+            "reason": record.get("reason") or record.get("username") or record.get("display_name") or "Active profile",
+            "updated_at": utc_now_iso(),
+        }
+
+    if table_name == "admin_audit_logs":
+        return {
+            "id": rec_id,
+            "action": str(record.get("action") or "SYSTEM_EVENT"),
+            "target_table": str(record.get("target_table") or record.get("target_resource") or "profiles"),
+            "target_id": str(record.get("target_id") or ""),
+            "metadata": {
+                "admin_name": record.get("admin_name", "Admin Hệ Thống"),
+                "status": record.get("status", "success"),
+                "details": record.get("details", {}),
+            },
+            "created_at": created_at,
+        }
+
+    if table_name == "crops":
+        name_val = str(record.get("name") or "Cây trồng").strip()
+        code_val = str(record.get("crop_code") or record.get("english_name") or name_val).lower().replace(" ", "_")
+        return {
+            "id": rec_id,
+            "crop_code": code_val,
+            "name": name_val,
+            "scientific_name": record.get("scientific_name") or "",
+            "description": record.get("description") or "",
+            "standard_duration_days": int(record.get("standard_duration_days") or 90),
+            "image_url": record.get("image_url") or record.get("icon_url") or None,
+            "created_at": created_at,
+        }
+
+    if table_name == "pesticide_library":
+        iso_days = record.get("isolation_period_days")
+        iso_str = record.get("quarantine_period") or record.get("isolation_period") or (f"{iso_days} ngày" if iso_days is not None else "7 ngày")
+        return {
+            "id": rec_id,
+            "name": str(record.get("name") or "Thuốc BVTV"),
+            "active_ingredient": str(record.get("active_ingredient") or "Hoạt chất BVTV"),
+            "category": str(record.get("category") or record.get("pesticide_type") or record.get("type") or "THUỐC TRỪ NẤM"),
+            "description": record.get("description") or "",
+            "target_crops": record.get("target_crops") or "",
+            "target_diseases": record.get("target_diseases") or "",
+            "dosage": record.get("dosage") or "",
+            "quarantine_period": str(iso_str),
+            "safety_instructions": record.get("safety_instructions") or record.get("safety_guidelines") or "Tuân thủ nguyên tắc 4 đúng và thời gian cách ly PHI.",
+            "image_url": record.get("image_url") or None,
+            "created_at": created_at,
+        }
+
+    if table_name == "disease_assistant_profiles":
+        raw_sym = record.get("symptoms")
+        sym_list = [raw_sym] if isinstance(raw_sym, str) and raw_sym else (raw_sym if isinstance(raw_sym, list) else [])
+        raw_prot = record.get("protocols") or record.get("treatment_guidelines") or record.get("treatment") or []
+        prot_list = [raw_prot] if isinstance(raw_prot, str) else (raw_prot if isinstance(raw_prot, list) else [])
+        return {
+            "id": rec_id,
+            "raw_label": record.get("raw_label") or record.get("disease_code") or "",
+            "name": record.get("name") or record.get("disease_name") or "Bệnh cây trồng",
+            "crop_name": record.get("crop_name") or "Cây trồng",
+            "type": record.get("type") or record.get("pathogen") or "Nấm / Vi khuẩn",
+            "severity": record.get("severity") or "Trung bình",
+            "description": record.get("description") or record.get("favorable_conditions") or "",
+            "symptoms": sym_list,
+            "quick_action": record.get("quick_action") or record.get("preventive_measures") or record.get("prevention") or "",
+            "protocols": prot_list,
+            "immediate_actions": record.get("immediate_actions") if isinstance(record.get("immediate_actions"), list) else [],
+            "stage_plans": record.get("stage_plans") if isinstance(record.get("stage_plans"), list) else [],
+            "recommended_pesticide": str(record.get("recommended_pesticide") or (prot_list[0] if prot_list else "Amistar Top 325SC")),
+            "created_at": created_at,
+        }
+
+    if table_name == "library_articles":
+        return {
+            "id": rec_id,
+            "title": str(record.get("title") or "Bài viết kỹ thuật"),
+            "category": str(record.get("category") or "Kỹ thuật canh tác"),
+            "summary": record.get("summary") or "",
+            "content": str(record.get("content") or ""),
+            "crop_tag": record.get("crop_tag") or None,
+            "disease_tag": record.get("disease_tag") or None,
+            "read_time_minutes": int(record.get("read_time_minutes") or 5),
+            "source_name": record.get("source_name") or record.get("author") or "Ban Cố Vấn Nông Nghiệp",
+            "created_at": created_at,
+        }
+
+    return {**record, "id": rec_id}
+
+
 def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = None, limit: int = 100) -> List[Dict[str, Any]]:
     remote_data = []
-    if is_supabase_connected and supabase_client:
+    if is_supabase_connected and supabase_client and table_name != "pest_map_zones":
         try:
             query = supabase_client.table(table_name).select("*")
             if query_filter:
@@ -231,7 +410,7 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
                     query = query.eq(k, v)
             result = query.limit(limit).execute()
             if result and result.data:
-                remote_data = result.data
+                remote_data = [_normalize_supabase_row(table_name, r) for r in result.data]
         except Exception as e:
             log.warning(f"[Supabase Select Warning] Query failed on '{table_name}': {e}. Falling back to in-memory.")
 
@@ -245,26 +424,29 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
 
     # Hợp nhất dữ liệu Supabase và in-memory, bảo tồn avatar và profile data
     seen_ids = set()
+    seen_emails = set()
     combined = []
     for item in remote_data:
         iid = str(item.get("id")) if item.get("id") else None
         iemail = str(item.get("email", "")).lower()
         if iid:
-            if iid in seen_ids:
+            if iid in seen_ids or (iemail and iemail in seen_emails):
                 continue
             seen_ids.add(iid)
+            if iemail:
+                seen_emails.add(iemail)
 
             merged = dict(item)
             if iid in mem_by_id:
                 merged.update({k: v for k, v in mem_by_id[iid].items() if v is not None and v != ""})
             elif iemail and iemail in mem_by_email:
-                merged.update({k: v for k, v in mem_by_email[iemail].items() if v is not None and v != ""})
+                merged.update({k: v for k, v in mem_by_email[iemail].items() if v is not None and v != "" and k != "id"})
 
             # Nạp avatar & profile fields từ disk cache nếu Supabase thiếu
             if iemail and iemail in prof_cache:
-                merged.update({k: v for k, v in prof_cache[iemail].items() if v is not None and v != ""})
+                merged.update({k: v for k, v in prof_cache[iemail].items() if v is not None and v != "" and k != "id"})
             elif iid and iid in prof_cache:
-                merged.update({k: v for k, v in prof_cache[iid].items() if v is not None and v != ""})
+                merged.update({k: v for k, v in prof_cache[iid].items() if v is not None and v != "" and k != "id"})
 
             combined.append(merged)
         else:
@@ -274,8 +456,10 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
         iid = str(item.get("id")) if item.get("id") else None
         iemail = str(item.get("email", "")).lower()
         if iid:
-            if iid not in seen_ids:
+            if iid not in seen_ids and not (iemail and iemail in seen_emails):
                 seen_ids.add(iid)
+                if iemail:
+                    seen_emails.add(iemail)
                 merged = dict(item)
                 if iemail and iemail in prof_cache:
                     merged.update({k: v for k, v in prof_cache[iemail].items() if v is not None and v != ""})
@@ -286,44 +470,27 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
     return combined[:limit]
 
 
-DIAGNOSES_SUPABASE_COLUMNS = {
-    "id", "user_id", "crop_name", "raw_label", "disease_name", "confidence",
-    "box_count", "bounding_boxes", "image_url", "annotated_image", "severity",
-    "pathogen", "risk_level", "spread_speed", "symptoms", "treatment",
-    "recommendation", "prevention", "pesticide_type", "treatment_checklist",
-    "confidence_breakdown", "top_predictions", "provider", "model", "created_at",
-}
-
-
 def safe_db_insert(table_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
     inserted_record = dict(record)
     if "id" not in inserted_record or not inserted_record["id"]:
         inserted_record["id"] = str(uuid.uuid4())
+    else:
+        inserted_record["id"] = _ensure_uuid(inserted_record["id"])
     if "created_at" not in inserted_record:
         inserted_record["created_at"] = utc_now_iso()
 
     if is_supabase_connected and supabase_client:
-        try:
-            supa_payload = dict(inserted_record)
-            if table_name == "diagnoses":
-                supa_payload = {
-                    k: v for k, v in inserted_record.items()
-                    if k in DIAGNOSES_SUPABASE_COLUMNS
-                }
-                raw_uid = supa_payload.get("user_id")
-                if raw_uid:
-                    try:
-                        supa_payload["user_id"] = str(uuid.UUID(str(raw_uid)))
-                    except ValueError:
-                        supa_payload["user_id"] = None
-
-            res = supabase_client.table(table_name).insert(supa_payload).execute()
-            if res and res.data:
-                merged_saved = {**inserted_record, **res.data[0]}
-                IN_MEMORY_STORES.setdefault(table_name, []).insert(0, merged_saved)
-                return merged_saved
-        except Exception as e:
-            log.warning(f"[Supabase Insert Warning] Failed to insert into '{table_name}': {e}. Stored in-memory.")
+        supa_payload = _build_supabase_insert_payload(table_name, inserted_record)
+        if supa_payload is not None:
+            try:
+                res = supabase_client.table(table_name).insert(supa_payload).execute()
+                if res and res.data:
+                    normalized = _normalize_supabase_row(table_name, res.data[0])
+                    merged_saved = {**inserted_record, **normalized}
+                    IN_MEMORY_STORES.setdefault(table_name, []).insert(0, merged_saved)
+                    return merged_saved
+            except Exception as e:
+                log.warning(f"[Supabase Insert Warning] Failed to insert into '{table_name}': {e}. Stored in-memory.")
 
     store = IN_MEMORY_STORES.setdefault(table_name, [])
     store.insert(0, inserted_record)
@@ -331,41 +498,57 @@ def safe_db_insert(table_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def safe_db_delete(table_name: str, record_id: str) -> bool:
-    if is_supabase_connected and supabase_client:
+    uuid_id = _ensure_uuid(record_id)
+    if is_supabase_connected and supabase_client and table_name != "pest_map_zones":
         try:
             if table_name == "admin_user_over":
                 try:
-                    supabase_client.table(table_name).delete().or_(f"id.eq.{record_id},user_id.eq.{record_id}").execute()
+                    supabase_client.table(table_name).delete().or_(f"id.eq.{uuid_id},user_id.eq.{uuid_id}").execute()
                 except Exception:
-                    supabase_client.table(table_name).delete().eq("user_id", record_id).execute()
+                    supabase_client.table(table_name).delete().eq("user_id", uuid_id).execute()
             else:
-                supabase_client.table(table_name).delete().eq("id", record_id).execute()
+                supabase_client.table(table_name).delete().eq("id", uuid_id).execute()
         except Exception as e:
             log.warning(f"[Supabase Delete Warning] Failed to delete from '{table_name}' id={record_id}: {e}")
 
     store = IN_MEMORY_STORES.get(table_name, [])
     if table_name == "admin_user_over":
-        IN_MEMORY_STORES[table_name] = [r for r in store if str(r.get("id")) != record_id and str(r.get("user_id")) != record_id]
+        IN_MEMORY_STORES[table_name] = [
+            r for r in store
+            if str(r.get("id")) not in (record_id, uuid_id) and str(r.get("user_id")) not in (record_id, uuid_id)
+        ]
     else:
-        IN_MEMORY_STORES[table_name] = [r for r in store if str(r.get("id")) != record_id]
+        IN_MEMORY_STORES[table_name] = [r for r in store if str(r.get("id")) not in (record_id, uuid_id)]
     return True
 
 
 def safe_db_update(table_name: str, record_id: str, updates: Dict[str, Any]) -> bool:
-    if is_supabase_connected and supabase_client and record_id:
+    uuid_id = _ensure_uuid(record_id)
+    if is_supabase_connected and supabase_client and record_id and table_name != "pest_map_zones":
         try:
             if table_name == "profiles":
                 # Supabase schema chỉ chấp nhận các cột tồn tại trong database
                 clean_supa_updates = {}
                 for k, v in updates.items():
-                    if k in ("full_name", "role", "status", "preferred_language", "password"):
+                    if k in ("full_name", "role", "status", "preferred_language"):
                         clean_supa_updates[k] = v
+                    elif k == "display_name" and v and "full_name" not in updates:
+                        clean_supa_updates["full_name"] = v
                     elif k in ("avatar", "avatar_url") and v:
                         clean_supa_updates["avatar_url"] = v
                 if clean_supa_updates:
-                    supabase_client.table(table_name).update(clean_supa_updates).eq("id", record_id).execute()
+                    supabase_client.table(table_name).update(clean_supa_updates).eq("id", uuid_id).execute()
+            elif table_name == "admin_user_over":
+                clean_over = {}
+                if "is_locked" in updates:
+                    clean_over["is_locked"] = bool(updates["is_locked"])
+                if "role" in updates or "override_role" in updates:
+                    clean_over["override_role"] = updates.get("override_role") or updates.get("role")
+                if clean_over:
+                    clean_over["updated_at"] = utc_now_iso()
+                    supabase_client.table(table_name).update(clean_over).eq("id", uuid_id).execute()
             else:
-                supabase_client.table(table_name).update(updates).eq("id", record_id).execute()
+                supabase_client.table(table_name).update(updates).eq("id", uuid_id).execute()
         except Exception as e:
             log.warning(f"[Supabase Update Warning] Failed to update '{table_name}' id={record_id}: {e}")
 

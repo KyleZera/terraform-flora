@@ -306,6 +306,9 @@ const I18N = {
 
 const CROP_NAME_MAP = {
   Apple: ["táo", "apple", "cây ăn quả", "cây ăn trái"],
+  Bell_pepper: ["ớt", "ớt chuông", "tiêu", "pepper", "rau màu"],
+  Blueberry: ["việt quất", "blueberry", "cây ăn quả"],
+  Cherry: ["anh đào", "cherry", "cây ăn quả"],
   Coffee: ["cà phê", "coffee", "cây công nghiệp"],
   Corn: ["ngô", "bắp", "corn"],
   Grape: ["nho", "grape", "cây ăn quả", "cây ăn trái"],
@@ -313,7 +316,11 @@ const CROP_NAME_MAP = {
   Pepper: ["ớt", "tiêu", "pepper", "rau màu"],
   Pepper__bell: ["ớt", "rau màu", "pepper"],
   Potato: ["khoai tây", "potato", "rau màu"],
+  Raspberry: ["mâm xôi", "raspberry", "cây ăn quả"],
   Rice: ["lúa", "rice"],
+  Soyabean: ["đậu nành", "đậu tương", "soybean", "rau màu"],
+  Soybean: ["đậu nành", "đậu tương", "soybean", "rau màu"],
+  Squash: ["bí", "bí ngô", "bầu bí", "squash", "rau màu"],
   Strawberry: ["dâu tây", "strawberry", "cây ăn quả"],
   Tomato: ["cà chua", "tomato", "rau màu"],
   Orange: ["cam", "quýt", "bưởi", "cây có múi", "citrus"]
@@ -626,7 +633,7 @@ export default function App() {
 
   // Chế độ quét: 'single' | 'batch'
   const [scanMode, setScanMode] = useState('single');
-  const [scanCropHint, setScanCropHint] = useState('auto');
+  const [scanCropHint] = useState('auto');
   const [batchFiles, setBatchFiles] = useState([]);
   const [batchResults, setBatchResults] = useState([]);
   const [isBatchAnalyzing, setIsBatchAnalyzing] = useState(false);
@@ -2502,7 +2509,7 @@ export default function App() {
                   <div className="grid-2" style={{ gap: 12 }}>
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 14 }}>
                       <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)' }}>
-                        {new Set(Object.keys(diseases).map(k => k.split('___')[0])).size}
+                        {new Set(Object.values(diseases).map(d => d.crop_name || '').filter(Boolean)).size || 13}
                       </div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                         {lang === 'en' ? 'Key Crop Varieties Supported' : 'Loài cây trồng chủ lực hỗ trợ'}
@@ -3338,13 +3345,19 @@ export default function App() {
                           className="btn-neon"
                           style={{ fontSize: 12, padding: '10px 18px', fontWeight: 800 }}
                           onClick={() => {
+                            const rawLbl = (scanResult.raw_label || '').trim().toLowerCase();
                             if (scanResult.raw_label && diseases[scanResult.raw_label]) {
                               setActiveDiseaseKey(scanResult.raw_label);
                             } else {
-                              const foundKey = Object.keys(diseases).find(k =>
-                                k.toLowerCase().includes((scanResult.raw_label || '').toLowerCase()) ||
-                                (scanResult.disease_info?.disease_name && diseases[k].disease_name.includes(scanResult.disease_info.disease_name))
-                              );
+                              const foundKey = Object.keys(diseases).find(k => {
+                                const entry = diseases[k] || {};
+                                const pLabel = (entry.plantdoc_label || '').toLowerCase();
+                                return (
+                                  (rawLbl && pLabel === rawLbl) ||
+                                  (rawLbl && k.toLowerCase().includes(rawLbl)) ||
+                                  (scanResult.disease_info?.disease_name && entry.disease_name?.includes(scanResult.disease_info.disease_name))
+                                );
+                              });
                               if (foundKey) setActiveDiseaseKey(foundKey);
                             }
                             navigate('recommend');
@@ -4261,10 +4274,10 @@ export default function App() {
               {lang === 'en' ? 'Crop Disease Management Protocols' : 'Phác đồ xử lý bệnh cây trồng'}
             </h2>
 
-            {/* Disease Selector Dropdown / Pills if diseases exist */}
+            {/* Disease Selector Dropdown / Pills if diseases exist (All 30 PlantDoc classes) */}
             {Object.keys(diseases).length > 0 && (
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
-                {Object.keys(diseases).slice(0, 8).map(k => (
+                {Object.keys(diseases).map(k => (
                   <button
                     key={k}
                     onClick={() => setActiveDiseaseKey(k)}

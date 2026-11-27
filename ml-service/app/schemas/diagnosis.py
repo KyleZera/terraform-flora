@@ -44,7 +44,7 @@ class DiagnosticPipelineResponse(BaseModel):
     confidence: float = Field(..., description="Độ tin cậy tổng thể (%)", examples=[94.5])
     psnr_db: float = Field(..., description="Chỉ số chất lượng ảnh sau lọc CLAHE (dB)", examples=[34.2])
     processing_time_ms: int = Field(..., description="Thời gian suy luận toàn trình (ms)", examples=[185])
-    pipeline_mode: str = Field(..., description="Chế độ pipeline thực thi", examples=["YOLO11 Foundation v3 (26 classes)"])
+    pipeline_mode: str = Field(..., description="Chế độ pipeline thực thi", examples=["Two-Stage Deep Learning (YOLOv11 + ViT-Base/16 — 30 classes)"])
     bounding_boxes: List[BoundingBoxModel] = Field(default_factory=list)
     annotated_image: Optional[str] = Field(None, description="Ảnh trực quan hóa hộp bounding box (Base64 Data URL)")
     attention_image: Optional[str] = Field(None, description="Ảnh bản đồ nhiệt vùng chú ý Vision Transformer (ViT Self-Attention Heatmap Base64 Data URL)")

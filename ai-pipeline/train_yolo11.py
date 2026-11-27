@@ -3,7 +3,7 @@
 AgriTech — YOLO11 PlantDoc Training Pipeline
 Bản quyền thuộc về TLA Group © 2026
 
-Script huấn luyện mô hình YOLO11 trên tập dữ liệu 26 bệnh cây trồng PlantDoc.
+Script huấn luyện mô hình YOLO11 trên tập dữ liệu 30 lớp bệnh cây trồng PlantDoc.
 Sau khi hoàn tất quá trình huấn luyện, script sẽ tự động copy file 'best.pt'
 vào thư mục 'ml-service/best.pt' để backend tự động nạp mà không cần can thiệp thủ công.
 """
@@ -31,7 +31,7 @@ def main():
     weights_path = project_root / args.weights if not Path(args.weights).is_absolute() else Path(args.weights)
 
     print("=" * 70)
-    print("🌿 AGRITECH — TIẾN TRÌNH HUẤN LUYỆN YOLO11 (PLANTDOC 26 CLASSES)")
+    print("🌿 AGRITECH — TIẾN TRÌNH HUẤN LUYỆN YOLO11 (PLANTDOC 30 CLASSES)")
     print(f"Bản quyền thuộc về TLA Group © 2026")
     print("=" * 70)
     print(f"📁 Dataset YAML:     {data_yaml_path}")
