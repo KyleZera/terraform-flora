@@ -2765,8 +2765,13 @@ export default function App() {
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18, background: 'rgba(255,255,255,0.03)', padding: '10px 14px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)' }}>
                 <div style={{ fontSize: 13, color: 'var(--text-light)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <span>🤖 <strong>{lang === 'en' ? 'AI Engine:' : 'Động cơ AI:'}</strong></span>
-                  <span style={{ fontSize: 11.5, padding: '3px 9px', borderRadius: 999, background: activeModelInfo.has_custom_model ? 'rgba(31, 214, 117, 0.15)' : 'rgba(255, 255, 255, 0.05)', border: `1px solid ${activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--border-dark)'}`, color: activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--text-muted)' }}>
-                    {activeModelInfo.has_custom_model ? (lang === 'en' ? '🎯 Custom Model (best.pt)' : '🎯 Model riêng (best.pt)') : (lang === 'en' ? '📦 Base Model (YOLO11n)' : '📦 Model nền (YOLO11n)')}: {activeModelInfo.active_model}
+                  <span
+                    title={activeModelInfo.active_model}
+                    style={{ fontSize: 11.5, padding: '3px 10px', borderRadius: 999, background: activeModelInfo.has_custom_model ? 'rgba(31, 214, 117, 0.15)' : 'rgba(255, 255, 255, 0.05)', border: `1px solid ${activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--border-dark)'}`, color: activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--text-muted)' }}
+                  >
+                    {activeModelInfo.has_custom_model
+                      ? '🎯 Yolo+ ViT'
+                      : '📦 YOLO11n'}
                   </span>
                 </div>
                 <button
@@ -2778,83 +2783,6 @@ export default function App() {
                 >
                   {lang === 'en' ? '🔄 Rescan Model' : '🔄 Quét lại Model'}
                 </button>
-              </div>
-
-              {/* ── BANNER PHÂN HẠNG HẠN MỨC & QUOTA SỬ DỤNG ── */}
-              <div style={{
-                background: isUserExpertOrAdmin
-                  ? 'linear-gradient(135deg, rgba(31, 214, 117, 0.12), rgba(59, 130, 246, 0.08))'
-                  : 'linear-gradient(135deg, rgba(255, 255, 255, 0.04), rgba(0, 0, 0, 0.25))',
-                border: `1.5px solid ${isUserExpertOrAdmin ? 'rgba(31, 214, 117, 0.45)' : 'rgba(255, 255, 255, 0.1)'}`,
-                borderRadius: 14,
-                padding: '14px 18px',
-                marginBottom: 16,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                flexWrap: 'wrap',
-                gap: 12
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <div style={{
-                    width: 40,
-                    height: 40,
-                    borderRadius: 10,
-                    background: isUserExpertOrAdmin ? 'rgba(31, 214, 117, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-                    border: `1px solid ${isUserExpertOrAdmin ? 'var(--neon)' : 'rgba(255, 255, 255, 0.2)'}`,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 20
-                  }}>
-                    {isMasterUser ? '👑' : (isExpertUser ? '🌿' : '👤')}
-                  </div>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 13, fontWeight: 800, color: isUserExpertOrAdmin ? 'var(--neon)' : 'var(--text-main)' }}>
-                        {isMasterUser
-                          ? (lang === 'en' ? '👑 ADMIN ACCOUNT: UNLIMITED ACCESS' : '👑 TÀI KHOẢN ADMIN: KHÔNG GIỚI HẠN')
-                          : (isExpertUser
-                            ? (lang === 'en' ? '🌿 EXPERT PRO ACCOUNT: UNLIMITED ACCESS' : '🌿 TÀI KHOẢN EXPERT: QUÉT KHÔNG GIỚI HẠN (PRO TIER)')
-                            : (lang === 'en' ? `👤 FARMER ACCOUNT: ${dailyScanCount} / ${USER_DAILY_SCAN_LIMIT} SCANS TODAY` : `👤 TÀI KHOẢN NÔNG DÂN: ${dailyScanCount} / ${USER_DAILY_SCAN_LIMIT} LƯỢT QUÉT HÔM NAY`))}
-                      </span>
-                      {isUserExpertOrAdmin ? (
-                        <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 999, background: 'rgba(31, 214, 117, 0.2)', color: 'var(--neon)', fontWeight: 800, border: '1px solid var(--neon)' }}>
-                          UNLIMITED ∞
-                        </span>
-                      ) : (
-                        <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 999, background: dailyScanCount >= USER_DAILY_SCAN_LIMIT ? 'rgba(239, 68, 68, 0.2)' : 'rgba(52, 211, 153, 0.15)', color: dailyScanCount >= USER_DAILY_SCAN_LIMIT ? '#f87171' : '#34d399', fontWeight: 700 }}>
-                          {dailyScanCount >= USER_DAILY_SCAN_LIMIT ? (lang === 'en' ? 'LIMIT REACHED' : 'HẾT LƯỢT HÔM NAY') : (lang === 'en' ? `${USER_DAILY_SCAN_LIMIT - dailyScanCount} REMAINING` : `CÒN ${USER_DAILY_SCAN_LIMIT - dailyScanCount} LƯỢT`)}
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                      {isUserExpertOrAdmin
-                        ? (lang === 'en' ? 'Expert Privileges: Unlimited diagnoses, unlocked Batch Multi-Scan Pro mode.' : 'Đặc quyền Chuyên gia: Quét chẩn đoán không hạn chế, mở khóa chế độ Quét Hàng Loạt Đa Mẫu (Batch Pro Scan).')
-                        : (lang === 'en' ? 'Farmer Tier: 10 AI scans/day. Upgrade to Expert for unlimited scans and Batch Multi-Scan.' : 'Mỗi tài khoản Nông dân được cấp 10 lượt quét AI/ngày. Nâng cấp tài khoản Expert để quét vô hạn và mở khóa Quét Hàng Loạt.')}
-                    </div>
-                  </div>
-                </div>
-
-                {!isUserExpertOrAdmin && (
-                  <div style={{ minWidth: 160 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 4 }}>
-                      <span style={{ color: 'var(--text-muted)' }}>{lang === 'en' ? 'Daily Progress:' : 'Tiến trình ngày:'}</span>
-                      <strong style={{ color: dailyScanCount >= USER_DAILY_SCAN_LIMIT ? '#f87171' : 'var(--neon)' }}>
-                        {Math.min(100, Math.round((dailyScanCount / USER_DAILY_SCAN_LIMIT) * 100))}%
-                      </strong>
-                    </div>
-                    <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.1)', borderRadius: 999, overflow: 'hidden' }}>
-                      <div style={{
-                        width: `${Math.min(100, (dailyScanCount / USER_DAILY_SCAN_LIMIT) * 100)}%`,
-                        height: '100%',
-                        background: dailyScanCount >= USER_DAILY_SCAN_LIMIT ? '#ef4444' : 'var(--neon)',
-                        borderRadius: 999,
-                        transition: 'width 0.4s ease'
-                      }} />
-                    </div>
-                  </div>
-                )}
               </div>
 
               {/* ── BỘ CHUYỂN CHẾ ĐỘ QUÉT: ĐƠN LẺ VS HÀNG LOẠT PRO ── */}
