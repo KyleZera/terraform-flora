@@ -7,19 +7,48 @@ from typing import Dict, Any, Optional
 
 log = logging.getLogger("agritech.tasks")
 
-# Thread-safe in-memory task registry
+# Thread-safe in-memory task registry with TTL & max capacity eviction
 _TASK_LOCK = threading.Lock()
 TASK_REGISTRY: Dict[str, Dict[str, Any]] = {}
+TASK_TTL_SECONDS = 900  # Tự động giải phóng kết quả Base64 sau 15 phút
+MAX_RETAINED_TASKS = 50  # Giới hạn tối đa 50 task trong RAM để chống Memory Leak
 
 # ThreadPoolExecutor dedicated to CPU-bound AI / Video processing tasks
 # Keeps FastAPI event loop completely unblocked
 AI_TASK_EXECUTOR = ThreadPoolExecutor(max_workers=4, thread_name_prefix="ai_worker")
 
 
+def _prune_expired_tasks_unlocked(now: Optional[float] = None) -> None:
+    """Dọn dẹp các task cũ đã hoàn thành/thất bại quá hạn TTL hoặc vượt ngưỡng MAX_RETAINED_TASKS."""
+    current_ts = now or time.time()
+    expired_ids = [
+        tid for tid, t in TASK_REGISTRY.items()
+        if t.get("status") in ("completed", "failed")
+        and (current_ts - float(t.get("updated_at", current_ts))) > TASK_TTL_SECONDS
+    ]
+    for tid in expired_ids:
+        TASK_REGISTRY.pop(tid, None)
+
+    if len(TASK_REGISTRY) >= MAX_RETAINED_TASKS:
+        finished = sorted(
+            (
+                (float(t.get("updated_at", 0.0)), tid)
+                for tid, t in TASK_REGISTRY.items()
+                if t.get("status") in ("completed", "failed")
+            ),
+            key=lambda x: x[0],
+        )
+        overflow = len(TASK_REGISTRY) - MAX_RETAINED_TASKS + 1
+        for _, tid in finished[: max(0, overflow)]:
+            TASK_REGISTRY.pop(tid, None)
+
+
 def create_task(task_type: str = "ai_diagnosis", filename: str = "") -> str:
-    """Tạo một nhiệm vụ xử lý AI mới trong hàng đợi ngầm."""
+    """Tạo một nhiệm vụ xử lý AI mới trong hàng đợi ngầm (kèm dọn dẹp task cũ)."""
+    now = time.time()
     task_id = f"tsk_{uuid.uuid4().hex[:10]}"
     with _TASK_LOCK:
+        _prune_expired_tasks_unlocked(now)
         TASK_REGISTRY[task_id] = {
             "task_id": task_id,
             "type": task_type,
@@ -28,8 +57,8 @@ def create_task(task_type: str = "ai_diagnosis", filename: str = "") -> str:
             "progress": 5,
             "step": "queued",
             "message": "Nhiệm vụ đã được xếp vào hàng đợi xử lý ngầm...",
-            "created_at": time.time(),
-            "updated_at": time.time(),
+            "created_at": now,
+            "updated_at": now,
             "result": None,
             "error": None
         }

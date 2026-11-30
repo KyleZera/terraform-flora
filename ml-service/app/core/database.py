@@ -32,9 +32,18 @@ CLEAN_TABLES = [
 ]
 
 # ── In-Memory Fallback Stores (Đảm bảo chạy offline không bao giờ bị sập) ─────────
+PEST_MAP_ZONES_CACHE_FILE = USER_PROFILES_CACHE_FILE.parent / "pest_map_zones_cache.json"
+
+
 def _load_initial_json(filename: str) -> List[Dict[str, Any]]:
     try:
         from pathlib import Path
+        if filename == "vietnam_pest_map_zones.json" and PEST_MAP_ZONES_CACHE_FILE.exists():
+            with open(PEST_MAP_ZONES_CACHE_FILE, "r", encoding="utf-8") as cf:
+                cached_zones = json.load(cf)
+                if isinstance(cached_zones, list) and len(cached_zones) > 0:
+                    return cached_zones
+
         data_file = Path(__file__).resolve().parent.parent / "data" / filename
         if data_file.exists():
             with open(data_file, "r", encoding="utf-8") as f:
@@ -48,6 +57,16 @@ def _load_initial_json(filename: str) -> List[Dict[str, Any]]:
     except Exception as e:
         log.warning(f"Could not load initial data from {filename}: {e}")
     return []
+
+
+def _persist_pest_map_zones_cache() -> None:
+    """Lưu bền vững danh sách trạm dịch tễ (bao gồm cả các ổ dịch mới do AI báo cáo) xuống đĩa."""
+    try:
+        zones = IN_MEMORY_STORES.get("pest_map_zones", [])
+        with open(PEST_MAP_ZONES_CACHE_FILE, "w", encoding="utf-8") as f:
+            json.dump(zones, f, ensure_ascii=False, indent=2)
+    except Exception as e:
+        log.warning(f"Failed to persist pest_map_zones cache: {e}")
 
 
 IN_MEMORY_STORES: Dict[str, List[Dict[str, Any]]] = {
@@ -203,20 +222,34 @@ def init_supabase():
 init_supabase()
 
 
+# ── RAM Cache cho user_profiles_cache.json theo st_mtime (Tránh đọc ổ cứng liên tục) ──
+_PROFILES_CACHE_MEM: Dict[str, Dict[str, Any]] = {}
+_PROFILES_CACHE_MTIME: float = -1.0
+
+
 def load_profiles_cache() -> Dict[str, Dict[str, Any]]:
+    global _PROFILES_CACHE_MEM, _PROFILES_CACHE_MTIME
     if USER_PROFILES_CACHE_FILE.exists():
         try:
-            with open(USER_PROFILES_CACHE_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
+            mtime = USER_PROFILES_CACHE_FILE.stat().st_mtime
+            if mtime != _PROFILES_CACHE_MTIME:
+                with open(USER_PROFILES_CACHE_FILE, "r", encoding="utf-8") as f:
+                    _PROFILES_CACHE_MEM = json.load(f)
+                _PROFILES_CACHE_MTIME = mtime
+            return dict(_PROFILES_CACHE_MEM)
         except Exception as e:
             log.warning(f"Failed to load user profiles cache: {e}")
     return {}
 
 
 def save_profiles_cache(cache: Dict[str, Dict[str, Any]]) -> None:
+    global _PROFILES_CACHE_MEM, _PROFILES_CACHE_MTIME
     try:
         with open(USER_PROFILES_CACHE_FILE, "w", encoding="utf-8") as f:
             json.dump(cache, f, ensure_ascii=False, indent=2)
+        _PROFILES_CACHE_MEM = dict(cache)
+        if USER_PROFILES_CACHE_FILE.exists():
+            _PROFILES_CACHE_MTIME = USER_PROFILES_CACHE_FILE.stat().st_mtime
     except Exception as e:
         log.warning(f"Failed to save user profiles cache: {e}")
 
@@ -494,6 +527,8 @@ def safe_db_insert(table_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
 
     store = IN_MEMORY_STORES.setdefault(table_name, [])
     store.insert(0, inserted_record)
+    if table_name == "pest_map_zones":
+        _persist_pest_map_zones_cache()
     return inserted_record
 
 
@@ -519,6 +554,8 @@ def safe_db_delete(table_name: str, record_id: str) -> bool:
         ]
     else:
         IN_MEMORY_STORES[table_name] = [r for r in store if str(r.get("id")) not in (record_id, uuid_id)]
+    if table_name == "pest_map_zones":
+        _persist_pest_map_zones_cache()
     return True
 
 
@@ -562,6 +599,9 @@ def safe_db_update(table_name: str, record_id: str, updates: Dict[str, Any]) -> 
     if not found:
         store.append({"id": record_id, **updates})
 
+    if table_name == "pest_map_zones":
+        _persist_pest_map_zones_cache()
+
     # Lưu vào disk cache bền vững để avatar và profile không bao giờ mất
     if table_name == "profiles":
         try:
@@ -581,14 +621,33 @@ def safe_db_update(table_name: str, record_id: str, updates: Dict[str, Any]) -> 
     return True
 
 
-# ── Quản lý ID người dùng đã bị xóa ──────────────────────────────────────────
+def safe_db_count(table_name: str) -> int:
+    """Đếm nhanh số lượng bản ghi của bảng mà không cần tải toàn bộ payload (VD: ảnh Base64 trong diagnoses)."""
+    if is_supabase_connected and supabase_client and table_name != "pest_map_zones":
+        try:
+            res = supabase_client.table(table_name).select("id", count="exact").limit(1).execute()
+            if res and getattr(res, "count", None) is not None:
+                return max(int(res.count), len(IN_MEMORY_STORES.get(table_name, [])))
+        except Exception:
+            pass
+    return len(IN_MEMORY_STORES.get(table_name, []))
+
+
+# ── Quản lý ID người dùng đã bị xóa (RAM Cache theo st_mtime) ─────────────────
+_DELETED_USERS_MEM: Optional[set] = None
+_DELETED_USERS_MTIME: float = -1.0
 
 
 def get_deleted_user_ids() -> set:
+    global _DELETED_USERS_MEM, _DELETED_USERS_MTIME
     if DELETED_USERS_FILE.exists():
         try:
-            with open(DELETED_USERS_FILE, "r", encoding="utf-8") as f:
-                return set(json.load(f))
+            mtime = DELETED_USERS_FILE.stat().st_mtime
+            if _DELETED_USERS_MEM is None or mtime != _DELETED_USERS_MTIME:
+                with open(DELETED_USERS_FILE, "r", encoding="utf-8") as f:
+                    _DELETED_USERS_MEM = set(json.load(f))
+                _DELETED_USERS_MTIME = mtime
+            return set(_DELETED_USERS_MEM)
         except Exception:
             pass
     default_deleted = {
@@ -599,13 +658,17 @@ def get_deleted_user_ids() -> set:
         "35557870-a72c-405c-89ad-be57aec19c03",
     }
     save_deleted_user_ids(default_deleted)
-    return default_deleted
+    return set(default_deleted)
 
 
 def save_deleted_user_ids(ids: set):
+    global _DELETED_USERS_MEM, _DELETED_USERS_MTIME
     try:
         with open(DELETED_USERS_FILE, "w", encoding="utf-8") as f:
             json.dump(list(ids), f, indent=2)
+        _DELETED_USERS_MEM = set(ids)
+        if DELETED_USERS_FILE.exists():
+            _DELETED_USERS_MTIME = DELETED_USERS_FILE.stat().st_mtime
     except Exception as e:
         log.warning(f"Failed to save deleted users: {e}")
 

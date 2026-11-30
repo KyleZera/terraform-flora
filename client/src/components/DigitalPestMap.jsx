@@ -16,6 +16,7 @@ function calculateDistanceKm(lat1, lon1, lat2, lon2) {
 export default function DigitalPestMap({
   zones = [],
   selectedRegion = 'Toàn quốc',
+  focusedZone = null,
   onSelectZone,
   onLookupPesticide,
   lang = 'vi',
@@ -23,6 +24,8 @@ export default function DigitalPestMap({
 }) {
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
+  const markersGroupRef = useRef(null);
+  const markerMapRef = useRef(new Map());
   const userMarkerRef = useRef(null);
   const userAccuracyCircleRef = useRef(null);
 
@@ -40,11 +43,24 @@ export default function DigitalPestMap({
   // Set default active zone when zones load
   useEffect(() => {
     if (zones && zones.length > 0 && !activeZone) {
-      // Pick first alert zone or first zone
       const alertZone = zones.find(z => (z.severity || '').toLowerCase().includes('cảnh báo')) || zones[0];
       setActiveZone(alertZone);
     }
   }, [zones, activeZone]);
+
+  // Khi có một ổ dịch vừa được báo cáo từ Chẩn đoán AI (focusedZone), tự động chọn và bay tới điểm đó
+  useEffect(() => {
+    if (!focusedZone) return;
+    setActiveZone(focusedZone);
+    if (mapInstanceRef.current && focusedZone.lat && focusedZone.lng) {
+      mapInstanceRef.current.flyTo([focusedZone.lat, focusedZone.lng], 10, { duration: 1.2 });
+      const key = focusedZone.id || `${focusedZone.province}-${focusedZone.lat}-${focusedZone.lng}`;
+      const targetMarker = markerMapRef.current.get(key) || markerMapRef.current.get(focusedZone.province);
+      if (targetMarker && targetMarker.openPopup) {
+        setTimeout(() => targetMarker.openPopup(), 400);
+      }
+    }
+  }, [focusedZone]);
 
   // Check if Leaflet is loaded
   useEffect(() => {
@@ -58,19 +74,12 @@ export default function DigitalPestMap({
     return () => clearInterval(interval);
   }, []);
 
-  // Initialize and update Leaflet Map
+  // 1. Khởi tạo bản đồ Leaflet CHỈ 1 LẦN DUY NHẤT khi mount (Tránh hủy/tải lại tile khi lọc vùng)
   useEffect(() => {
-    if (!leafletReady || !mapContainerRef.current) return;
-
-    // Remove existing map instance if any
-    if (mapInstanceRef.current) {
-      mapInstanceRef.current.remove();
-      mapInstanceRef.current = null;
-    }
+    if (!leafletReady || !mapContainerRef.current || mapInstanceRef.current) return;
 
     try {
       const L = window.L;
-      // Center on Vietnam (Da Nang center)
       const map = L.map(mapContainerRef.current, {
         center: [15.8, 107.5],
         zoom: 6,
@@ -99,10 +108,8 @@ export default function DigitalPestMap({
         attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, METI, TomTom'
       });
 
-      // Set OpenStreetMap as primary layer
       osmLayer.addTo(map);
 
-      // Add Layer Switcher Control in top-right corner
       const baseMaps = {
         "🗺️ Bản Đồ Địa Lý (OpenStreetMap)": osmLayer,
         "🛰️ Vệ Tinh Nông Nghiệp (Esri Satellite)": satelliteLayer,
@@ -110,9 +117,32 @@ export default function DigitalPestMap({
       };
       L.control.layers(baseMaps, null, { position: 'topright' }).addTo(map);
 
-      const markersGroup = L.featureGroup().addTo(map);
+      markersGroupRef.current = L.featureGroup().addTo(map);
+    } catch (err) {
+      console.warn("Leaflet map init warning:", err);
+    }
 
-      // Filter zones by selected region
+    return () => {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+        markersGroupRef.current = null;
+      }
+    };
+  }, [leafletReady]);
+
+  // 2. Chỉ cập nhật lớp Markers (clearLayers & vẽ lại) khi danh sách zones hoặc vùng lọc thay đổi
+  useEffect(() => {
+    if (!leafletReady || !mapInstanceRef.current || !markersGroupRef.current) return;
+
+    try {
+      const L = window.L;
+      const map = mapInstanceRef.current;
+      const markersGroup = markersGroupRef.current;
+
+      markersGroup.clearLayers();
+      markerMapRef.current.clear();
+
       const displayZones = zones.filter(z => {
         if (!selectedRegion || selectedRegion === 'Toàn quốc') return true;
         return (z.region || '').toLowerCase().includes(selectedRegion.toLowerCase()) ||
@@ -123,6 +153,7 @@ export default function DigitalPestMap({
         if (!zone.lat || !zone.lng) return;
 
         const sevLower = (zone.severity || '').toLowerCase();
+        const isAiReported = (zone.status || '').toLowerCase().includes('ai scanner');
         let color = '#10b981'; // green low
         let pulseClass = 'low';
         let radius = Math.max((zone.affected_area_ha || 100) * 80, 18000);
@@ -159,12 +190,22 @@ export default function DigitalPestMap({
         });
 
         const marker = L.marker([zone.lat, zone.lng], { icon: pulseIcon }).addTo(markersGroup);
+        const key = zone.id || `${zone.province}-${zone.lat}-${zone.lng}`;
+        markerMapRef.current.set(key, marker);
+        if (zone.province) {
+          markerMapRef.current.set(zone.province, marker);
+        }
+
+        const aiBadgeHtml = isAiReported
+          ? `<div style="margin-bottom: 5px; display: inline-block; background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px;">🤖 ${zone.status}</div>`
+          : '';
 
         // Popup Content
         const popupContent = `
           <div style="font-family: Inter, sans-serif; min-width: 220px; padding: 2px;">
             <div style="font-size: 10px; font-weight: 700; color: #556b5f; text-transform: uppercase;">${zone.region || 'Việt Nam'}</div>
             <div style="font-size: 16px; font-weight: 800; color: #10241a; margin-bottom: 4px;">📍 ${zone.province}</div>
+            ${aiBadgeHtml}
             <div style="margin-bottom: 3px; font-size: 12px; color: #333;"><strong>🌾 Cây trồng:</strong> ${zone.crop}</div>
             <div style="margin-bottom: 3px; font-size: 12px; color: #b91c1c;"><strong>🐛 Dịch hại:</strong> ${zone.disease}</div>
             <div style="margin-bottom: 6px; font-size: 12px; color: #333;"><strong>📐 Diện tích nhiễm:</strong> ${zone.affected_area_ha} ha</div>
@@ -177,33 +218,28 @@ export default function DigitalPestMap({
         marker.bindPopup(popupContent);
         circle.bindPopup(popupContent);
 
-        // Click handler to select and trigger Open-Meteo AI weather fetch
         const handleClick = () => {
           setActiveZone(zone);
           if (onSelectZone) onSelectZone(zone);
-          map.flyTo([zone.lat, zone.lng], 9, { duration: 1.2 });
+          map.flyTo([zone.lat, zone.lng], 9, { duration: 1.0 });
         };
 
         marker.on('click', handleClick);
         circle.on('click', handleClick);
       });
 
-      // Fit bounds if displayZones exist and region is specific
-      if (displayZones.length > 0 && selectedRegion !== 'Toàn quốc') {
+      // Điều chỉnh khung nhìn mượt mà mà không cần tạo lại bản đồ
+      if (focusedZone && focusedZone.lat && focusedZone.lng) {
+        map.flyTo([focusedZone.lat, focusedZone.lng], 10, { duration: 1.2 });
+      } else if (displayZones.length > 0 && selectedRegion !== 'Toàn quốc') {
         map.fitBounds(markersGroup.getBounds(), { padding: [50, 50], maxZoom: 10 });
+      } else if (selectedRegion === 'Toàn quốc' && !userMarkerRef.current) {
+        map.flyTo([15.8, 107.5], 6, { duration: 0.8 });
       }
-
     } catch (err) {
-      console.warn("Leaflet map init warning:", err);
+      console.warn("Leaflet marker update warning:", err);
     }
-
-    return () => {
-      if (mapInstanceRef.current) {
-        mapInstanceRef.current.remove();
-        mapInstanceRef.current = null;
-      }
-    };
-  }, [leafletReady, zones, selectedRegion]);
+  }, [leafletReady, zones, selectedRegion, focusedZone]);
 
   // Fetch Open-Meteo real-time Agro Weather whenever activeZone changes
   useEffect(() => {

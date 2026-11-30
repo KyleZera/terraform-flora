@@ -6,7 +6,7 @@ import httpx
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
 from app.core.config import GEMINI_API_KEY, GEMINI_MODEL  # pyrefly: ignore[missing-import] # type: ignore
-from app.core.database import safe_db_select, safe_db_insert, safe_db_delete, IN_MEMORY_STORES  # pyrefly: ignore[missing-import] # type: ignore
+from app.core.database import safe_db_select, safe_db_insert, safe_db_update, safe_db_delete, IN_MEMORY_STORES  # pyrefly: ignore[missing-import] # type: ignore
 from app.schemas.agronomy import (
     CropCreateRequest,
     CropListResponse,
@@ -15,6 +15,7 @@ from app.schemas.agronomy import (
     PesticideListResponse,
     PesticideBulkImportRequest,
     PestMapZoneCreateRequest,
+    PestMapDiagnosisReportRequest,
     PestMapZoneBulkImportRequest,
     PestMapZoneListResponse,
     LibraryArticleCreateRequest,
@@ -224,6 +225,175 @@ async def get_map_zones(
 async def create_map_zone(zone: PestMapZoneCreateRequest):
     saved = safe_db_insert("pest_map_zones", zone.model_dump())
     return JSONResponse({"status": "ok", "zone": saved})
+
+
+# Danh mục tọa độ chuẩn & vùng sinh thái cho các tỉnh nông nghiệp Việt Nam
+VIETNAM_PROVINCE_COORDS = {
+    "đồng tháp": (10.4578, 105.6322, "Đồng bằng sông Cửu Long"),
+    "an giang": (10.3831, 105.4357, "Đồng bằng sông Cửu Long"),
+    "tiền giang": (10.3667, 106.0333, "Đồng bằng sông Cửu Long"),
+    "kiên giang": (10.0125, 105.0809, "Đồng bằng sông Cửu Long"),
+    "cần thơ": (10.0452, 105.7469, "Đồng bằng sông Cửu Long"),
+    "sóc trăng": (9.6033, 105.9722, "Đồng bằng sông Cửu Long"),
+    "bến tre": (10.2433, 106.3756, "Đồng bằng sông Cửu Long"),
+    "vĩnh long": (10.2537, 105.9722, "Đồng bằng sông Cửu Long"),
+    "long an": (10.5333, 106.4167, "Đồng bằng sông Cửu Long"),
+    "hậu giang": (9.7845, 105.4701, "Đồng bằng sông Cửu Long"),
+    "bạc liêu": (9.2941, 105.7278, "Đồng bằng sông Cửu Long"),
+    "cà mau": (9.1769, 105.1524, "Đồng bằng sông Cửu Long"),
+    "trà vinh": (9.9347, 106.3453, "Đồng bằng sông Cửu Long"),
+    "lâm đồng": (11.9404, 108.4583, "Tây Nguyên"),
+    "đắk lắk": (12.6675, 108.0383, "Tây Nguyên"),
+    "gia lai": (13.9833, 108.0000, "Tây Nguyên"),
+    "đắk nông": (12.0042, 107.6875, "Tây Nguyên"),
+    "kon tum": (14.3545, 108.0076, "Tây Nguyên"),
+    "bình phước": (11.7511, 106.9044, "Đông Nam Bộ"),
+    "đồng nai": (11.0667, 107.0000, "Đông Nam Bộ"),
+    "tây ninh": (11.3100, 106.0983, "Đông Nam Bộ"),
+    "bình dương": (11.1667, 106.6667, "Đông Nam Bộ"),
+    "tp. hồ chí minh": (10.8231, 106.6297, "Đông Nam Bộ"),
+    "bình thuận": (10.9333, 108.1000, "Duyên hải Nam Trung Bộ"),
+    "ninh thuận": (11.5667, 108.9833, "Duyên hải Nam Trung Bộ"),
+    "khánh hòa": (12.2388, 109.1967, "Duyên hải Nam Trung Bộ"),
+    "phú yên": (13.0882, 109.0929, "Duyên hải Nam Trung Bộ"),
+    "bình định": (13.7820, 109.2197, "Duyên hải Nam Trung Bộ"),
+    "quảng nam": (15.5394, 108.0191, "Duyên hải Nam Trung Bộ"),
+    "đà nẵng": (16.0544, 108.2022, "Duyên hải Nam Trung Bộ"),
+    "thanh hóa": (19.8075, 105.7764, "Bắc Trung Bộ"),
+    "nghệ an": (19.3333, 105.0000, "Bắc Trung Bộ"),
+    "hà tĩnh": (18.3428, 105.9057, "Bắc Trung Bộ"),
+    "quảng bình": (17.4689, 106.6223, "Bắc Trung Bộ"),
+    "quảng trị": (16.7403, 107.1855, "Bắc Trung Bộ"),
+    "thừa thiên huế": (16.4637, 107.5909, "Bắc Trung Bộ"),
+    "hải dương": (20.9372, 106.3145, "Đồng bằng Bắc Bộ"),
+    "thái bình": (20.4500, 106.3333, "Đồng bằng Bắc Bộ"),
+    "hà nội": (21.0285, 105.8542, "Đồng bằng Bắc Bộ"),
+    "hưng yên": (20.6464, 106.0511, "Đồng bằng Bắc Bộ"),
+    "nam định": (20.4388, 106.1621, "Đồng bằng Bắc Bộ"),
+    "ninh bình": (20.2506, 105.9745, "Đồng bằng Bắc Bộ"),
+    "hà nam": (20.5453, 105.9122, "Đồng bằng Bắc Bộ"),
+    "vĩnh phúc": (21.3089, 105.6049, "Đồng bằng Bắc Bộ"),
+    "bắc ninh": (21.1861, 106.0763, "Đồng bằng Bắc Bộ"),
+    "hải phòng": (20.8449, 106.6881, "Đồng bằng Bắc Bộ"),
+    "sơn la": (20.8524, 104.6465, "Trung du & Miền núi phía Bắc"),
+    "bắc giang": (21.2731, 106.1946, "Trung du & Miền núi phía Bắc"),
+    "phú thọ": (21.3227, 105.2059, "Trung du & Miền núi phía Bắc"),
+    "thái nguyên": (21.5942, 105.8482, "Trung du & Miền núi phía Bắc"),
+    "lào cai": (22.4856, 103.9707, "Trung du & Miền núi phía Bắc"),
+    "yên bái": (21.7051, 104.8706, "Trung du & Miền núi phía Bắc"),
+    "tuyên quang": (21.8236, 105.2142, "Trung du & Miền núi phía Bắc"),
+    "lạng sơn": (21.8537, 106.7615, "Trung du & Miền núi phía Bắc"),
+    "hòa bình": (20.8133, 105.3383, "Trung du & Miền núi phía Bắc"),
+}
+
+
+@router.post(
+    "/api/map/zones/report-from-diagnosis",
+    summary="Đồng bộ & Báo cáo ca bệnh từ Chẩn đoán AI lên Bản đồ dịch tễ số",
+    description="Liên kết trực tiếp kết quả quét AI (/api/predict) với Bản đồ dịch tễ: Tự động cộng dồn diện tích / nâng mức cảnh báo tại trạm tỉnh thành tương ứng hoặc khởi tạo điểm cảnh báo ổ dịch mới."
+)
+async def report_diagnosis_to_map(payload: PestMapDiagnosisReportRequest):
+    prov_clean = (payload.province or "Đồng Tháp").strip()
+    prov_key = prov_clean.lower()
+
+    # Tra cứu tọa độ & vùng sinh thái chuẩn nếu người dùng không gửi GPS trực tiếp
+    default_lat, default_lng, default_region = VIETNAM_PROVINCE_COORDS.get(
+        prov_key, (10.4578, 105.6322, "Đồng bằng sông Cửu Long")
+    )
+    lat = payload.lat if payload.lat is not None else default_lat
+    lng = payload.lng if payload.lng is not None else default_lng
+    region = payload.region or default_region
+
+    # Quy đổi mức độ nghiêm trọng từ kết quả AI / tỷ lệ tổn thương lá
+    raw_sev = (payload.severity or "Cao").strip()
+    lesion_pct = payload.lesion_percentage or 0.0
+    if lesion_pct >= 35 or "nặng" in raw_sev.lower() or "cảnh báo" in raw_sev.lower() or "critical" in raw_sev.lower():
+        mapped_severity = "Cảnh báo"
+    elif lesion_pct >= 15 or "cao" in raw_sev.lower() or "high" in raw_sev.lower():
+        mapped_severity = "Cao"
+    elif "thấp" in raw_sev.lower() or "nhẹ" in raw_sev.lower() or "low" in raw_sev.lower():
+        mapped_severity = "Thấp"
+    else:
+        mapped_severity = "Trung bình"
+
+    severity_rank = {"Thấp": 1, "Trung bình": 2, "Cao": 3, "Cảnh báo": 4}
+    added_area = max(float(payload.affected_area_ha or 5.0), 0.5)
+
+    zones = safe_db_select("pest_map_zones")
+    existing_match = None
+    if payload.merge_existing:
+        for z in zones:
+            z_prov = str(z.get("province", "")).strip().lower()
+            if z_prov == prov_key:
+                existing_match = z
+                break
+
+    status_badge = f"AI Scanner cập nhật ({round(payload.confidence or 95.0, 1)}%)"
+
+    if existing_match and existing_match.get("id") is not None:
+        old_area = float(existing_match.get("affected_area_ha") or 0.0)
+        new_area = round(old_area + added_area, 1)
+
+        old_sev = str(existing_match.get("severity") or "Trung bình")
+        final_sev = (
+            mapped_severity
+            if severity_rank.get(mapped_severity, 2) >= severity_rank.get(old_sev, 2)
+            else old_sev
+        )
+
+        # Nếu ca bệnh mới khác bệnh đang theo dõi, ghép thông tin để cảnh báo đa dịch hại
+        old_disease = str(existing_match.get("disease") or "")
+        if payload.disease and payload.disease.lower() not in old_disease.lower():
+            updated_disease = f"{payload.disease} & {old_disease}" if old_disease else payload.disease
+        else:
+            updated_disease = old_disease or payload.disease
+
+        old_crop = str(existing_match.get("crop") or "")
+        if payload.crop and payload.crop.lower() not in old_crop.lower():
+            updated_crop = f"{payload.crop}, {old_crop}" if old_crop else payload.crop
+        else:
+            updated_crop = old_crop or payload.crop
+
+        updates = {
+            "crop": updated_crop,
+            "disease": updated_disease,
+            "severity": final_sev,
+            "affected_area_ha": new_area,
+            "recommended_pesticide": payload.recommended_pesticide or existing_match.get("recommended_pesticide") or "Amistar Top 325SC",
+            "status": status_badge,
+        }
+        if payload.lat is not None and payload.lng is not None:
+            updates["lat"] = lat
+            updates["lng"] = lng
+
+        safe_db_update("pest_map_zones", str(existing_match["id"]), updates)
+        updated_zone = {**existing_match, **updates}
+        return JSONResponse({
+            "status": "ok",
+            "action": "merged",
+            "message": f"Đã cập nhật ca bệnh '{payload.disease}' vào trạm dịch tễ {prov_clean} (+{added_area} ha).",
+            "zone": updated_zone
+        })
+
+    new_zone_data = {
+        "province": prov_clean,
+        "region": region,
+        "crop": payload.crop,
+        "disease": payload.disease,
+        "severity": mapped_severity,
+        "lat": lat,
+        "lng": lng,
+        "affected_area_ha": round(added_area, 1),
+        "recommended_pesticide": payload.recommended_pesticide or "Amistar Top 325SC",
+        "status": status_badge,
+    }
+    saved = safe_db_insert("pest_map_zones", new_zone_data)
+    return JSONResponse({
+        "status": "ok",
+        "action": "created",
+        "message": f"Đã tạo điểm cảnh báo ổ dịch mới '{payload.disease}' tại {prov_clean} trên Bản đồ dịch tễ.",
+        "zone": saved
+    })
 
 
 @router.post(

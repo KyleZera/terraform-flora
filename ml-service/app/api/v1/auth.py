@@ -51,13 +51,15 @@ async def auth_register(payload: UserRegisterRequest, background_tasks: Backgrou
     role = "admin" if email == MASTER_ADMIN_EMAIL else "user"
 
     deleted_ids = get_deleted_user_ids()
-    profiles = [p for p in safe_db_select("profiles") if str(p.get("id", "")) not in deleted_ids and not (p.get("email") or "").endswith("@flora.vn")]
-    for p in profiles:
-        if (p.get("email") or "").strip().lower() == email:
-            raise HTTPException(
-                status_code=400,
-                detail="Email này đã được đăng ký trên hệ thống. Vui lòng chuyển sang tab Đăng Nhập hoặc dùng email khác!"
-            )
+    existing_profiles = [
+        p for p in safe_db_select("profiles", query_filter={"email": email}, limit=5)
+        if str(p.get("id", "")) not in deleted_ids and not (p.get("email") or "").endswith("@flora.vn")
+    ]
+    if any((p.get("email") or "").strip().lower() == email for p in existing_profiles):
+        raise HTTPException(
+            status_code=400,
+            detail="Email này đã được đăng ký trên hệ thống. Vui lòng chuyển sang tab Đăng Nhập hoặc dùng email khác!"
+        )
 
     # Băm mật khẩu bằng bcrypt chuẩn
     hashed_pwd = hash_password(password)
@@ -146,11 +148,13 @@ async def auth_login(payload: UserLoginRequest):
 
     # 1. Quản trị viên Tối cao KyleZera (thanhdt.243@gmail.com)
     if email == MASTER_ADMIN_EMAIL:
-        profiles = safe_db_select("profiles")
+        profiles = safe_db_select("profiles", query_filter={"email": MASTER_ADMIN_EMAIL}, limit=5)
         master_user = next((p for p in profiles if (p.get("email") or "").strip().lower() == MASTER_ADMIN_EMAIL), None)
         expected_pass = str(master_user.get("password") or "123456") if master_user else "123456"
 
-        is_valid = is_quick_admin or verify_password(password, expected_pass) or password == "123456"
+        # Nếu đã có mật khẩu băm Bcrypt trong DB, xác thực chặt chẽ bằng verify_password
+        # (chỉ cho phép is_quick_admin khi bấm nút Quick Demo không kèm mật khẩu sai)
+        is_valid = verify_password(password, expected_pass) or (is_quick_admin and not password)
 
         if is_valid:
             if not master_user:
@@ -192,7 +196,10 @@ async def auth_login(payload: UserLoginRequest):
         raise HTTPException(status_code=400, detail="Vui lòng nhập mật khẩu đăng nhập.")
 
     deleted_ids = get_deleted_user_ids()
-    profiles = [p for p in safe_db_select("profiles") if str(p.get("id", "")) not in deleted_ids and not (p.get("email") or "").endswith("@flora.vn")]
+    matched_profiles = safe_db_select("profiles", query_filter={"email": email}, limit=5)
+    if not matched_profiles:
+        matched_profiles = safe_db_select("profiles")
+    profiles = [p for p in matched_profiles if str(p.get("id", "")) not in deleted_ids and not (p.get("email") or "").endswith("@flora.vn")]
     user = next((p for p in profiles if (p.get("email") or "").strip().lower() == email), None)
 
     if not user:
@@ -259,7 +266,7 @@ async def update_user_profile(payload: UserProfileUpdateRequest, current_user: O
     if not display_name:
         raise HTTPException(status_code=400, detail="Tên hiển thị (Display Name) không được để trống.")
 
-    profiles = safe_db_select("profiles")
+    profiles = safe_db_select("profiles", query_filter={"email": email}, limit=5) or safe_db_select("profiles")
     target = next((p for p in profiles if (p.get("email") or "").strip().lower() == email), None)
     if target:
         target["full_name"] = display_name

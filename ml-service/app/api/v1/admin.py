@@ -9,6 +9,7 @@ from app.core.database import (  # pyrefly: ignore[missing-import] # type: ignor
     safe_db_insert,
     safe_db_update,
     safe_db_delete,
+    safe_db_count,
     utc_now_iso,
     get_deleted_user_ids,
     save_deleted_user_ids,
@@ -114,20 +115,25 @@ async def get_admin_overview():
         and str(p.get("email", "")).strip().lower() not in deleted_ids
         and not str(p.get("email", "")).endswith("@flora.vn")
     ]
-    diagnoses = safe_db_select("diagnoses")
-    cycles = safe_db_select("growth_cycles")
-    pesticides = safe_db_select("pesticide_library")
-    articles = safe_db_select("library_articles")
+
+    from app.services import yolo_service  # pyrefly: ignore[missing-import] # type: ignore
+    from app.services import vit_service  # pyrefly: ignore[missing-import] # type: ignore
+
+    combined_model = (
+        f"{yolo_service.MODEL_STATUS} + {vit_service.VIT_STATUS}"
+        if vit_service.VIT_ENGINE is not None
+        else yolo_service.MODEL_STATUS
+    )
 
     return JSONResponse({
         "overview": {
             "total_users": len(users),
-            "total_diagnoses": len(diagnoses),
-            "total_growth_cycles": len(cycles),
-            "total_pesticides": len(pesticides),
-            "total_articles": len(articles),
+            "total_diagnoses": safe_db_count("diagnoses"),
+            "total_growth_cycles": safe_db_count("growth_cycles"),
+            "total_pesticides": safe_db_count("pesticide_library"),
+            "total_articles": safe_db_count("library_articles"),
             "system_status": "Online Healthy",
-            "active_model": MODEL_STATUS,
+            "active_model": combined_model,
             "supabase_status": "Connected" if is_supabase_connected else "Offline Fallback"
         }
     })

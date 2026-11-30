@@ -216,7 +216,7 @@ async def generate_gemini_chat_reply(
                     "topP": 0.95
                 }
             }
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(timeout=60.0) as client:
                 res = await client.post(url, json=body_req)
                 if res.status_code == 200:
                     resp_json = res.json()
@@ -458,11 +458,17 @@ async def generate_gemini_chat_reply(
     }
 
 
-def gemini_multimodal_diagnose(img_bytes: bytes, crop_hint: Optional[str] = None) -> Optional[Dict[str, Any]]:
+def gemini_multimodal_diagnose(
+    img_bytes: bytes,
+    crop_hint: Optional[str] = None,
+    preliminary_disease: Optional[str] = None,
+    preliminary_conf: Optional[float] = None,
+) -> Optional[Dict[str, Any]]:
     """
-    Chẩn đoán thị giác đa phương thức (Multimodal Vision) qua Gemini API:
-    - Nhận diện không giới hạn mọi loại cây trồng nông nghiệp (kể cả ngoài PlantDoc: Sầu riêng, Thanh long, Xoài, Tiêu...).
-    - Định danh chính xác căn bệnh, mầm bệnh nấm/khuẩn, mức độ nguy hại và phác đồ điều trị 4 đúng tại Việt Nam.
+    Chẩn đoán & Thẩm định thị giác đa phương thức (Multimodal Vision) qua Gemini API (Stage 3):
+    - Nhận hình ảnh thực tế cùng kết quả dự đoán sơ bộ từ YOLOv11 + ViT-Base/16.
+    - Thẩm định và xác nhận lại chính xác loại cây trồng, tên bệnh (hoặc lá khỏe mạnh),
+      độ tin cậy, tỷ lệ tổn thương và phác đồ điều trị 4 đúng tại Việt Nam.
     """
     if not GEMINI_API_KEY or "your-" in GEMINI_API_KEY:
         return None
@@ -471,26 +477,37 @@ def gemini_multimodal_diagnose(img_bytes: bytes, crop_hint: Optional[str] = None
         img_b64 = base64.b64encode(img_bytes).decode("utf-8")
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
 
-        hint_clause = f" Gợi ý loại cây trồng có thể là: '{crop_hint}'." if crop_hint and crop_hint not in ("Lúa", "Cây trồng") else ""
+        prelim_clauses = []
+        if crop_hint and crop_hint not in ("auto", "Auto", "Cây trồng"):
+            prelim_clauses.append(f"loài cây gợi ý: '{crop_hint}'")
+        if preliminary_disease:
+            conf_txt = f" (độ tự tin sơ bộ {preliminary_conf:.1f}%)" if preliminary_conf else ""
+            prelim_clauses.append(f"mô hình YOLOv11 + ViT đang dự đoán sơ bộ là: '{preliminary_disease}'{conf_txt}")
+        hint_clause = (
+            f" Thông tin tham khảo từ mô hình thị giác giai đoạn 1-2 ({', '.join(prelim_clauses)})."
+            if prelim_clauses else ""
+        )
 
         prompt = (
             f"Bạn là chuyên gia giám định bệnh học thực vật và bảo vệ thực vật Việt Nam.{hint_clause} "
-            "Hãy quan sát kỹ các đốm bệnh tổn thương trên mô lá hoặc vỏ quả trong hình ảnh đính kèm, "
-            "sau đó trả về duy nhất chuỗi JSON chuẩn mực theo cấu trúc sau:\n"
+            "Hãy trực tiếp quan sát thật kỹ hình ảnh lá cây / quả đính kèm để thẩm định và chẩn đoán lại chính xác "
+            "(nếu dự đoán sơ bộ của YOLOv11 + ViT đã đúng với hình ảnh thì xác nhận và làm rõ; nếu dự đoán sơ bộ bị lệch so với hình ảnh thực tế thì hãy sửa lại cho đúng loại cây và đúng bệnh trong ảnh). "
+            "Trả về duy nhất chuỗi JSON chuẩn mực theo cấu trúc sau:\n"
             "{\n"
-            '  "crop_name": "Tên loại cây trồng (tiếng Việt, ví dụ: Sầu riêng, Thanh long, Táo, Lúa, Cà chua...)",\n'
-            '  "disease_name": "Tên bệnh hại chuẩn xác (tiếng Việt kèm tên tiếng Anh/khoa học nếu có)",\n'
-            '  "pathogen": "Tác nhân gây bệnh (Tên nấm / vi khuẩn / virus / thiếu vi lượng cụ thể)",\n'
-            '  "severity": "Nhẹ | Trung bình | Cao",\n'
+            '  "crop_name": "Tên loại cây trồng chính xác bằng tiếng Việt (ví dụ: Cà chua, Táo, Nho, Khoai tây, Ngô, Ớt chuông, Lúa, Sầu riêng, Cà phê...)",\n'
+            '  "disease_name": "Tên bệnh hại chuẩn xác bằng tiếng Việt kèm tên tiếng Anh trong ngoặc (hoặc ghi \'<Tên cây> khỏe mạnh (Healthy)\' nếu lá hoàn toàn khỏe mạnh)",\n'
+            '  "is_healthy": false,\n'
+            '  "pathogen": "Tác nhân gây bệnh cụ thể (Tên khoa học của nấm / vi khuẩn / virus / côn trùng, hoặc \'Không có mầm bệnh\' nếu lá khỏe)",\n'
+            '  "severity": "An toàn | Nhẹ | Trung bình | Cao | Nghiêm trọng",\n'
             '  "estimated_lesion_percentage": 14.5,\n'
-            '  "spread_speed": "Chậm | Trung bình | Nhanh",\n'
-            '  "confidence": 92.5,\n'
-            '  "symptoms": "Mô tả ngắn gọn về đặc điểm vết bệnh (màu sắc, hình dạng, quầng úa, hoại tử)",\n'
+            '  "spread_speed": "Không | Chậm | Trung bình | Nhanh | Rất nhanh",\n'
+            '  "confidence": 94.5,\n'
+            '  "symptoms": "Mô tả chi tiết đặc điểm vết bệnh quan sát thấy trên hình ảnh (màu sắc, hình dạng, viền, quầng vàng, hoại tử)",\n'
             '  "treatment": [\n'
-            '    "Tên thuốc BVTV 1 (Hoạt chất) - Liều lượng pha cụ thể theo lít nước",\n'
-            '    "Tên thuốc BVTV luân phiên 2 - Liều lượng pha cụ thể"\n'
+            '    "Tên thuốc BVTV đặc trị 1 (Hoạt chất) - Liều lượng pha cụ thể theo lít nước / bình 16L",\n'
+            '    "Tên thuốc BVTV luân phiên 2 (Hoạt chất) - Liều lượng pha cụ thể"\n'
             '  ],\n'
-            '  "prevention": "Biện pháp canh tác, tỉa cành, thu dọn tàn dư và cách ly phòng ngừa"\n'
+            '  "prevention": "Biện pháp canh tác, tỉa cành, vệ sinh đồng ruộng và cách ly phòng ngừa"\n'
             "}\n"
             "Chỉ trả về nội dung JSON hợp lệ, không thêm lời dẫn giải Markdown."
         )
@@ -509,7 +526,7 @@ def gemini_multimodal_diagnose(img_bytes: bytes, crop_hint: Optional[str] = None
             }
         }
 
-        with httpx.Client(timeout=25.0) as client:
+        with httpx.Client(timeout=60.0) as client:
             res = client.post(url, json=payload)
             if res.status_code == 200:
                 resp_json = res.json()
@@ -517,8 +534,11 @@ def gemini_multimodal_diagnose(img_bytes: bytes, crop_hint: Optional[str] = None
                 if candidates and "content" in candidates[0] and "parts" in candidates[0]["content"]:
                     raw_text = candidates[0]["content"]["parts"][0]["text"].strip()
                     diag_data = json.loads(raw_text)
-                    diag_data["provider"] = "AgriTech Multimodal Vision (Gemini + OpenCV)"
-                    return diag_data
+                    if isinstance(diag_data, list):
+                        diag_data = diag_data[0] if (diag_data and isinstance(diag_data[0], dict)) else {}
+                    if isinstance(diag_data, dict) and diag_data:
+                        diag_data["provider"] = "Three-Stage AI (YOLOv11 + ViT-Base/16 + Gemini Multimodal Vision)"
+                        return diag_data
             else:
                 log.warning(f"Gemini Vision API status {res.status_code}: {res.text}")
     except Exception as e:

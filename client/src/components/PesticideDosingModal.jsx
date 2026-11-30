@@ -1348,7 +1348,6 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                 const isFungus = p.type_code === 'fungus';
                 const isPest = p.type_code === 'pest';
                 const isBacteria = p.type_code === 'bacteria';
-                const isCustom = p.type_code === 'custom';
 
                 return (
                   <div

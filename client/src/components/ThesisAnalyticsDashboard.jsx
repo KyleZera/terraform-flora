@@ -7,7 +7,7 @@ import React, { useState, useMemo } from 'react';
 export default function ThesisAnalyticsDashboard({
   diagnosisHistory = [],
   mapZones = [],
-  pesticides = [],
+  pesticides: _pesticides = [],
   lang = 'vi',
   onNavigate
 }) {

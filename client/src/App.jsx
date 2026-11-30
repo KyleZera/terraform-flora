@@ -975,6 +975,7 @@ export default function App() {
 
   // ── Digital Pest Map & API Data States ────────────────────────────────────
   const [mapZones, setMapZones] = useState([]);
+  const [focusedMapZone, setFocusedMapZone] = useState(null);
   const [mapSeverityFilter, setMapSeverityFilter] = useState('ALL');
   const [pesticideSubTab, setPesticideSubTab] = useState('catalog'); // 'catalog' | 'map'
   const [isApiImportOpen, setIsApiImportOpen] = useState(false);
@@ -993,6 +994,22 @@ export default function App() {
     affected_area_ha: '',
     recommended_pesticide: '',
     status: 'Đang theo dõi'
+  });
+  const [mapReportModal, setMapReportModal] = useState({
+    isOpen: false,
+    submitting: false,
+    locatingGps: false,
+    province: 'Đồng Tháp',
+    crop: '',
+    disease: '',
+    severity: 'Cao',
+    affected_area_ha: '5',
+    recommended_pesticide: '',
+    lat: '',
+    lng: '',
+    lesion_percentage: 0,
+    confidence: 95,
+    merge_existing: true
   });
 
   // ── Module 6: Cơ Sở Dữ Liệu Bệnh Học (Dữ liệu từ diseases.json) ───────────
@@ -1628,6 +1645,132 @@ export default function App() {
         }
       }
     });
+  };
+
+  // ── Liên kết Chẩn Đoán AI (/api/predict) trực tiếp lên Bản Đồ Dịch Tễ Số ──
+  const handleOpenMapReportModal = (diagItem) => {
+    if (!diagItem) return;
+    const cropName = diagItem.crop_name || (diagItem.class_name ? diagItem.class_name.split('___')[0] : selectedCrop) || 'Lúa';
+    const diseaseName = diagItem.disease_info?.disease_name || diagItem.disease_name || 'Bệnh lá cây trồng';
+    const lesionPct = Number(diagItem.lesion_percentage || 0);
+    const rawSev = (diagItem.disease_info?.severity || diagItem.severity || '').toLowerCase();
+
+    let defaultSev = 'Cao';
+    if (lesionPct >= 35 || rawSev.includes('nặng') || rawSev.includes('cảnh báo') || rawSev.includes('critical')) {
+      defaultSev = 'Cảnh báo';
+    } else if (lesionPct >= 15 || rawSev.includes('cao') || rawSev.includes('high')) {
+      defaultSev = 'Cao';
+    } else if (rawSev.includes('thấp') || rawSev.includes('nhẹ') || rawSev.includes('low')) {
+      defaultSev = 'Thấp';
+    } else {
+      defaultSev = 'Trung bình';
+    }
+
+    // Tự động gợi ý thuốc đặc trị từ phác đồ
+    const treatmentList = diagItem.disease_info?.treatment || diagItem.treatment || [];
+    let suggestedDrug = diagItem.recommended_pesticide || 'Amistar Top 325SC';
+    if (Array.isArray(treatmentList) && treatmentList.length > 0) {
+      suggestedDrug = treatmentList[0];
+    }
+
+    setMapReportModal({
+      isOpen: true,
+      submitting: false,
+      locatingGps: false,
+      province: 'Đồng Tháp',
+      crop: cropName,
+      disease: diseaseName,
+      severity: defaultSev,
+      affected_area_ha: '5',
+      recommended_pesticide: suggestedDrug,
+      lat: '',
+      lng: '',
+      lesion_percentage: lesionPct,
+      confidence: Number(diagItem.confidence || 95),
+      merge_existing: true
+    });
+  };
+
+  const handleDetectGpsForMapReport = () => {
+    if (typeof window === 'undefined' || !navigator.geolocation) {
+      showToast(lang === 'en' ? 'Browser does not support GPS geolocation' : 'Trình duyệt không hỗ trợ định vị GPS');
+      return;
+    }
+    setMapReportModal(prev => ({ ...prev, locatingGps: true }));
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(4));
+        const lng = Number(pos.coords.longitude.toFixed(4));
+        // Tìm tỉnh gần nhất trong mapZones nếu có
+        let nearestProvince = mapReportModal.province;
+        let minDistance = Infinity;
+        mapZones.forEach(z => {
+          if (z.lat && z.lng && z.province) {
+            const d = Math.hypot(z.lat - lat, z.lng - lng);
+            if (d < minDistance) {
+              minDistance = d;
+              nearestProvince = z.province;
+            }
+          }
+        });
+        setMapReportModal(prev => ({
+          ...prev,
+          locatingGps: false,
+          lat: String(lat),
+          lng: String(lng),
+          province: nearestProvince
+        }));
+        showToast(lang === 'en' ? `GPS acquired: ${lat}, ${lng} (${nearestProvince})` : `Đã lấy tọa độ GPS: ${lat}, ${lng} (Gần ${nearestProvince})`);
+      },
+      () => {
+        setMapReportModal(prev => ({ ...prev, locatingGps: false }));
+        showToast(lang === 'en' ? 'Unable to get GPS location. Please select province manually.' : 'Không thể lấy vị trí GPS. Vui lòng chọn tỉnh/thành thủ công.');
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
+  };
+
+  const handleSubmitDiagnosisToMap = async (e) => {
+    if (e && e.preventDefault) e.preventDefault();
+    setMapReportModal(prev => ({ ...prev, submitting: true }));
+    try {
+      const payload = {
+        province: mapReportModal.province || 'Đồng Tháp',
+        crop: mapReportModal.crop || 'Cây trồng',
+        disease: mapReportModal.disease || 'Bệnh hại lá',
+        severity: mapReportModal.severity || 'Cao',
+        affected_area_ha: parseFloat(mapReportModal.affected_area_ha) || 5.0,
+        recommended_pesticide: mapReportModal.recommended_pesticide || 'Amistar Top 325SC',
+        lat: mapReportModal.lat !== '' ? parseFloat(mapReportModal.lat) : null,
+        lng: mapReportModal.lng !== '' ? parseFloat(mapReportModal.lng) : null,
+        lesion_percentage: mapReportModal.lesion_percentage || 0,
+        confidence: mapReportModal.confidence || 95,
+        merge_existing: Boolean(mapReportModal.merge_existing)
+      };
+
+      const res = await fetch(`${API_BASE_URL}/api/map/zones/report-from-diagnosis`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (res.ok && data.zone) {
+        setMapRegion('Toàn quốc');
+        setMapSeverityFilter('ALL');
+        await fetchBackendMapZones('Toàn quốc');
+        setFocusedMapZone(data.zone);
+        setMapReportModal(prev => ({ ...prev, isOpen: false, submitting: false }));
+        setPesticideSubTab('map');
+        navigate('pesticide');
+        showToast(data.message || (lang === 'en' ? 'Diagnosis reported to Digital Pest Map!' : 'Đã cập nhật ca bệnh lên Bản đồ dịch tễ số!'));
+      } else {
+        setMapReportModal(prev => ({ ...prev, submitting: false }));
+        showToast(lang === 'en' ? 'Failed to report to map' : 'Không thể gửi báo cáo lên bản đồ');
+      }
+    } catch (err) {
+      setMapReportModal(prev => ({ ...prev, submitting: false }));
+      showToast('Lỗi kết nối: ' + err.message);
+    }
   };
 
 
@@ -3408,6 +3551,24 @@ export default function App() {
                         >
                           <span>💬</span> {lang === 'en' ? 'Ask AI Advisor' : 'Hỏi Cố Vấn AI'}
                         </button>
+                        <button
+                          className="btn-dark"
+                          style={{
+                            fontSize: 11,
+                            padding: '9px 14px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: 6,
+                            background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.28) 0%, rgba(29, 78, 216, 0.42) 100%)',
+                            borderColor: 'rgba(96, 165, 250, 0.5)',
+                            color: '#bfdbfe',
+                            fontWeight: 700
+                          }}
+                          onClick={() => handleOpenMapReportModal(scanResult)}
+                          title={lang === 'en' ? 'Pin & report this AI diagnosis to the Digital Pest Outbreak Map' : 'Ghim & báo cáo ca bệnh vừa quét lên Bản đồ dịch tễ số'}
+                        >
+                          <span>🗺️</span> {lang === 'en' ? 'Report to Pest Map' : 'Báo Lên Bản Đồ Dịch Tễ'}
+                        </button>
                       </div>
                     </div>
                   ) : isAnalyzing || activeTask ? (
@@ -3837,6 +3998,25 @@ export default function App() {
                           >
                             <span>💬</span>
                             <span>{lang === 'en' ? 'Ask AI' : 'Hỏi AI'}</span>
+                          </button>
+
+                          <button
+                            className="btn-dark"
+                            style={{
+                              fontSize: 11,
+                              padding: '7px 10px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              background: 'rgba(37, 99, 235, 0.16)',
+                              borderColor: 'rgba(96, 165, 250, 0.35)',
+                              color: '#bfdbfe'
+                            }}
+                            onClick={() => handleOpenMapReportModal(item)}
+                            title={lang === 'en' ? 'Report this historical diagnosis to the Digital Pest Map' : 'Đóng góp ca bệnh này lên Bản đồ dịch tễ số'}
+                          >
+                            <span>🗺️</span>
+                            <span>{lang === 'en' ? 'Map' : 'Bản đồ'}</span>
                           </button>
 
                           <button
@@ -4705,6 +4885,7 @@ export default function App() {
                   <DigitalPestMap
                     zones={mapZones}
                     selectedRegion={mapRegion}
+                    focusedZone={focusedMapZone}
                     lang={lang}
                     onAskAI={handleAskAIFromWeather}
                     onLookupPesticide={(pestName) => {
@@ -6949,6 +7130,193 @@ export default function App() {
           handleOpenDosingCalculator(info);
         }}
       />
+
+      {/* ── Modal Báo Cáo Ca Bệnh Từ Chẩn Đoán AI Lên Bản Đồ Dịch Tễ Số ── */}
+      {mapReportModal.isOpen && (
+        <div
+          className="modal-backdrop"
+          style={{ zIndex: 99995 }}
+          onClick={() => !mapReportModal.submitting && setMapReportModal(prev => ({ ...prev, isOpen: false }))}
+        >
+          <div
+            className="modal-content"
+            style={{ maxWidth: 560, width: '92%' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              className="close-x"
+              onClick={() => setMapReportModal(prev => ({ ...prev, isOpen: false }))}
+              disabled={mapReportModal.submitting}
+            >
+              ✕
+            </button>
+
+            <div className="tag-eyebrow" style={{ color: '#047857' }}>
+              {lang === 'en' ? 'AI SCANNER → GIS EPIDEMIOLOGY SYNC' : 'ĐỒNG BỘ CHẨN ĐOÁN AI → BẢN ĐỒ DỊCH TỄ SỐ'}
+            </div>
+            <h2 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-dark)', marginTop: 4, marginBottom: 6 }}>
+              🗺️ {lang === 'en' ? 'Report Outbreak to Digital Pest Map' : 'Báo Cáo Ổ Dịch Lên Bản Đồ Dịch Tễ'}
+            </h2>
+            <p style={{ fontSize: 12.5, color: 'var(--text-dark-muted)', marginBottom: 14, lineHeight: 1.5 }}>
+              {lang === 'en'
+                ? 'Sync this AI-detected disease case directly onto the national GIS map to warn nearby farmers and track regional outbreak area.'
+                : 'Đóng góp kết quả quét AI này lên Bản đồ giám sát dịch tễ toàn quốc để cập nhật diện tích nhiễm và cảnh báo sớm cho nông dân trong vùng.'}
+            </p>
+
+            {/* AI Summary Banner */}
+            <div style={{
+              background: '#ecfdf5',
+              border: '1px solid #a7f3d0',
+              borderRadius: 10,
+              padding: '10px 14px',
+              marginBottom: 14,
+              fontSize: 12.5,
+              color: '#065f46',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 4
+            }}>
+              <div><strong>🌿 {lang === 'en' ? 'Detected Crop & Disease:' : 'Ca bệnh AI ghi nhận:'}</strong> {mapReportModal.crop} — <span style={{ color: '#b91c1c', fontWeight: 800 }}>{mapReportModal.disease}</span></div>
+              <div>
+                <strong>🎯 {lang === 'en' ? 'AI Confidence:' : 'Độ tin cậy AI:'}</strong> {mapReportModal.confidence}%
+                {mapReportModal.lesion_percentage > 0 && (
+                  <span> · <strong>📐 {lang === 'en' ? 'Lesion Ratio:' : 'Tỷ lệ tổn thương lá:'}</strong> {mapReportModal.lesion_percentage}%</span>
+                )}
+              </div>
+            </div>
+
+            <form onSubmit={handleSubmitDiagnosisToMap} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 8, alignItems: 'end' }}>
+                <div>
+                  <label style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-dark)', display: 'block', marginBottom: 4 }}>
+                    📍 {lang === 'en' ? 'Province / Monitoring Station' : 'Tỉnh / Thành phố ghi nhận ổ dịch'}
+                  </label>
+                  <select
+                    className="input-field"
+                    value={mapReportModal.province}
+                    onChange={(e) => setMapReportModal(prev => ({ ...prev, province: e.target.value, lat: '', lng: '' }))}
+                  >
+                    {[
+                      'Đồng Tháp', 'An Giang', 'Tiền Giang', 'Kiên Giang', 'Cần Thơ', 'Sóc Trăng', 'Bến Tre', 'Vĩnh Long', 'Long An', 'Hậu Giang',
+                      'Lâm Đồng', 'Đắk Lắk', 'Gia Lai', 'Đắk Nông', 'Kon Tum',
+                      'Bình Phước', 'Đồng Nai', 'Tây Ninh', 'Bình Thuận', 'Ninh Thuận',
+                      'Thanh Hóa', 'Nghệ An', 'Hà Tĩnh', 'Hải Dương', 'Thái Bình', 'Hà Nội', 'Hưng Yên', 'Nam Định', 'Sơn La', 'Bắc Giang', 'Phú Thọ'
+                    ].map(p => (
+                      <option key={p} value={p}>{p}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  className="btn-dark"
+                  style={{
+                    padding: '10px 12px',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    background: '#eff6ff',
+                    color: '#1d4ed8',
+                    border: '1px solid #93c5fd',
+                    height: 40,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 5
+                  }}
+                  onClick={handleDetectGpsForMapReport}
+                  disabled={mapReportModal.locatingGps}
+                >
+                  <span>{mapReportModal.locatingGps ? '⏳' : '📡'}</span>
+                  <span>{mapReportModal.locatingGps ? (lang === 'en' ? 'Locating...' : 'Đang lấy GPS...') : (lang === 'en' ? 'Use My GPS' : 'Lấy GPS hiện tại')}</span>
+                </button>
+              </div>
+
+              {mapReportModal.lat && mapReportModal.lng && (
+                <div style={{ fontSize: 11.5, color: '#1d4ed8', background: '#eff6ff', padding: '6px 10px', borderRadius: 8, border: '1px solid #bfdbfe' }}>
+                  📡 {lang === 'en' ? 'Exact GPS Coordinates attached:' : 'Đã đính kèm tọa độ GPS thực tế:'} <strong>{mapReportModal.lat}, {mapReportModal.lng}</strong>
+                </div>
+              )}
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                <div>
+                  <label style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-dark)', display: 'block', marginBottom: 4 }}>
+                    ⚠️ {lang === 'en' ? 'Outbreak Severity' : 'Mức độ cảnh báo dịch'}
+                  </label>
+                  <select
+                    className="input-field"
+                    value={mapReportModal.severity}
+                    onChange={(e) => setMapReportModal(prev => ({ ...prev, severity: e.target.value }))}
+                  >
+                    <option value="Cảnh báo">🔴 Cảnh báo (Báo động đỏ)</option>
+                    <option value="Cao">🟠 Nguy cơ cao</option>
+                    <option value="Trung bình">🟡 Trung bình</option>
+                    <option value="Thấp">🟢 Mức thấp</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-dark)', display: 'block', marginBottom: 4 }}>
+                    📐 {lang === 'en' ? 'Estimated Affected Area (ha)' : 'Diện tích nhiễm ước tính (ha)'}
+                  </label>
+                  <input
+                    className="input-field"
+                    type="number"
+                    min="0.5"
+                    step="0.5"
+                    value={mapReportModal.affected_area_ha}
+                    onChange={(e) => setMapReportModal(prev => ({ ...prev, affected_area_ha: e.target.value }))}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-dark)', display: 'block', marginBottom: 4 }}>
+                  🧪 {lang === 'en' ? 'Recommended Pesticide / Protocol' : 'Thuốc BVTV / Phác đồ khuyến cáo'}
+                </label>
+                <input
+                  className="input-field"
+                  value={mapReportModal.recommended_pesticide}
+                  onChange={(e) => setMapReportModal(prev => ({ ...prev, recommended_pesticide: e.target.value }))}
+                />
+              </div>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'var(--text-dark)', cursor: 'pointer', marginTop: 2 }}>
+                <input
+                  type="checkbox"
+                  checked={mapReportModal.merge_existing}
+                  onChange={(e) => setMapReportModal(prev => ({ ...prev, merge_existing: e.target.checked }))}
+                />
+                <span>
+                  {lang === 'en'
+                    ? 'Merge & accumulate infected area if this province station already exists on the map'
+                    : 'Cộng dồn diện tích nhiễm & cập nhật mức độ cảnh báo nếu tỉnh này đã có trạm trên bản đồ'}
+                </span>
+              </label>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 10, borderTop: '1px solid var(--border-light)', paddingTop: 12 }}>
+                <button
+                  type="button"
+                  className="btn-dark"
+                  onClick={() => setMapReportModal(prev => ({ ...prev, isOpen: false }))}
+                  disabled={mapReportModal.submitting}
+                >
+                  {lang === 'en' ? 'Cancel' : 'Hủy bỏ'}
+                </button>
+                <button
+                  type="submit"
+                  className="btn-neon"
+                  disabled={mapReportModal.submitting}
+                  style={{ padding: '10px 18px', fontWeight: 800 }}
+                >
+                  {mapReportModal.submitting
+                    ? (lang === 'en' ? '⏳ Syncing to GIS Map...' : '⏳ Đang cập nhật bản đồ...')
+                    : (lang === 'en' ? '🗺️ Confirm & View on Pest Map →' : '🗺️ Xác Nhận & Xem Trên Bản Đồ →')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* ── Custom In-App Confirmation Modal (Thay thế triệt để window.confirm / alert) ── */}
       {confirmDialog.isOpen && (

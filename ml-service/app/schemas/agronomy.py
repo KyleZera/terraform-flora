@@ -74,6 +74,23 @@ class PestMapZoneCreateRequest(BaseModel):
     status: Optional[str] = Field("Đang theo dõi", description="Trạng thái kiểm soát", examples=["Đang theo dõi"])
 
 
+class PestMapDiagnosisReportRequest(BaseModel):
+    """Schema báo cáo ca bệnh từ kết quả Chẩn đoán AI lên Bản đồ dịch tễ số."""
+    province: str = Field(..., description="Tỉnh / Thành phố ghi nhận ca bệnh", examples=["Đồng Tháp"])
+    region: Optional[str] = Field(None, description="Vùng sinh thái nông nghiệp", examples=["Đồng bằng sông Cửu Long"])
+    crop: str = Field(..., description="Cây trồng được chẩn đoán", examples=["Lúa"])
+    disease: str = Field(..., description="Tên bệnh do AI nhận diện", examples=["Đốm nâu lúa (Brown Spot)"])
+    severity: Optional[str] = Field("Cao", description="Mức độ nguy cơ: Thấp, Trung bình, Cao, Cảnh báo", examples=["Cao"])
+    lat: Optional[float] = Field(None, description="Vĩ độ GPS (tùy chọn, tự động tra theo tỉnh nếu trống)")
+    lng: Optional[float] = Field(None, description="Kinh độ GPS (tùy chọn, tự động tra theo tỉnh nếu trống)")
+    affected_area_ha: Optional[float] = Field(5.0, description="Diện tích ghi nhận nhiễm (ha)", examples=[5.0])
+    recommended_pesticide: Optional[str] = Field(None, description="Thuốc BVTV khuyến cáo từ AI", examples=["Amistar Top 325SC"])
+    lesion_percentage: Optional[float] = Field(None, description="Tỷ lệ tổn thương lá (%) từ AI", examples=[28.5])
+    confidence: Optional[float] = Field(None, description="Độ tin cậy AI (%)", examples=[96.4])
+    merge_existing: Optional[bool] = Field(True, description="Cộng dồn vào trạm cùng tỉnh nếu trùng bệnh hoặc tạo điểm cảnh báo mới")
+
+
+
 class PestMapZoneBulkImportRequest(BaseModel):
     """Schema import danh sách các vùng bản đồ dịch hại qua API."""
     zones: List[PestMapZoneCreateRequest] = Field(..., description="Danh sách các điểm tọa độ vùng giám sát")

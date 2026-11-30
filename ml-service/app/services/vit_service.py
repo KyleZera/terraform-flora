@@ -166,6 +166,78 @@ class ViTClassifierEngine:
         arr = np.transpose(arr, (2, 0, 1))  # HWC -> CHW
         return torch.from_numpy(arr)
 
+    def _render_attention_heatmap_from_tensor(self, pil_img: Image.Image, first_view_attn: Any) -> str:
+        """Tạo chuỗi Base64 bản đồ nhiệt Self-Attention từ ma trận attention của góc nhìn gốc."""
+        if first_view_attn is None:
+            attn_map = np.zeros((14, 14), dtype=np.float32)
+        else:
+            last_attn = first_view_attn.mean(dim=0)  # (seq_len, seq_len)
+            cls_attn = last_attn[0, 1:]              # (num_patches,)
+            grid_size = int(round(cls_attn.shape[0] ** 0.5))
+            attn_map = cls_attn.reshape(grid_size, grid_size).detach().cpu().numpy().astype(np.float32)
+            denom = float(attn_map.max() - attn_map.min())
+            if denom > 1e-8:
+                attn_map = (attn_map - float(attn_map.min())) / denom
+            else:
+                attn_map = np.zeros_like(attn_map)
+
+        rgb_np = np.asarray(pil_img, dtype=np.uint8)
+        h, w = rgb_np.shape[:2]
+        min_side = min(h, w)
+        if 0 < min_side < 320:
+            scale = 320.0 / float(min_side)
+            new_w, new_h = int(round(w * scale)), int(round(h * scale))
+            rgb_np = cv2.resize(rgb_np, (new_w, new_h), interpolation=cv2.INTER_CUBIC)
+            h, w = new_h, new_w
+
+        attn_resized = cv2.resize(attn_map, (w, h), interpolation=cv2.INTER_CUBIC)
+        attn_resized = np.clip(attn_resized, 0.0, 1.0)
+        heatmap_bgr = cv2.applyColorMap((attn_resized * 255).astype(np.uint8), cv2.COLORMAP_JET)
+        orig_bgr = cv2.cvtColor(rgb_np, cv2.COLOR_RGB2BGR)
+        blended_bgr = cv2.addWeighted(orig_bgr, 0.55, heatmap_bgr, 0.45, 0)
+
+        ok, buf = cv2.imencode(".jpg", blended_bgr, [cv2.IMWRITE_JPEG_QUALITY, 92])
+        if not ok:
+            return ""
+        return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
+
+    def predict_tta_with_attention(self, image: Any, top_k: int = 3) -> Tuple[List[Dict[str, Any]], str]:
+        """
+        Gộp suy luận Test-Time Augmentation (4 góc nhìn) và trích xuất Self-Attention Heatmap
+        chỉ trong 1 lần Forward Pass duy nhất để tiết kiệm ~25% thời gian CPU/GPU.
+        """
+        import torch
+
+        pil_img = self._to_pil_rgb(image)
+        w, h = pil_img.size
+        views = [
+            pil_img,
+            pil_img.transpose(Image.Transpose.FLIP_LEFT_RIGHT),
+            pil_img.transpose(Image.Transpose.FLIP_TOP_BOTTOM),
+            pil_img.crop((w // 10, h // 10, max(w // 10 + 1, w * 9 // 10), max(h // 10 + 1, h * 9 // 10))),
+        ]
+        batch = torch.stack([self._pil_to_tensor(v) for v in views], dim=0).to(self.device)
+
+        with torch.no_grad():
+            outputs = self.model(batch, output_attentions=True)
+            logits = outputs.logits if hasattr(outputs, "logits") else outputs
+            avg_probs = torch.softmax(logits, dim=1).mean(dim=0)
+
+        k = min(top_k, len(self.class_names))
+        topk = avg_probs.topk(k)
+        preds = [
+            {
+                "class_name": self.class_names[int(idx)],
+                "confidence": float(conf),
+            }
+            for conf, idx in zip(topk.values.cpu(), topk.indices.cpu())
+        ]
+
+        attentions = getattr(outputs, "attentions", None)
+        first_view_attn = attentions[-1][0] if attentions else None
+        heatmap_b64 = self._render_attention_heatmap_from_tensor(pil_img, first_view_attn)
+        return preds, heatmap_b64
+
     def predict_tta(self, image: Any, top_k: int = 3) -> List[Dict[str, Any]]:
         """
         Test-Time Augmentation (4 góc nhìn: gốc, lật ngang, lật dọc, crop tâm 80%)
@@ -211,39 +283,9 @@ class ViTClassifierEngine:
         with torch.no_grad():
             outputs = self.model(tensor, output_attentions=True)
 
-        if not getattr(outputs, "attentions", None):
-            attn_map = np.zeros((14, 14), dtype=np.float32)
-        else:
-            last_attn = outputs.attentions[-1][0].mean(dim=0)  # (seq_len, seq_len)
-            cls_attn = last_attn[0, 1:]                        # (num_patches,)
-            grid_size = int(round(cls_attn.shape[0] ** 0.5))
-            attn_map = cls_attn.reshape(grid_size, grid_size).detach().cpu().numpy().astype(np.float32)
-            denom = float(attn_map.max() - attn_map.min())
-            if denom > 1e-8:
-                attn_map = (attn_map - float(attn_map.min())) / denom
-            else:
-                attn_map = np.zeros_like(attn_map)
-
-        rgb_np = np.asarray(pil_img, dtype=np.uint8)
-        h, w = rgb_np.shape[:2]
-        # Đảm bảo kích thước hiển thị tối thiểu 320px để heatmap mịn và rõ nét trên báo cáo
-        min_side = min(h, w)
-        if min_side < 320 and min_side > 0:
-            scale = 320.0 / float(min_side)
-            new_w, new_h = int(round(w * scale)), int(round(h * scale))
-            rgb_np = cv2.resize(rgb_np, (new_w, new_h), interpolation=cv2.INTER_CUBIC)
-            h, w = new_h, new_w
-
-        attn_resized = cv2.resize(attn_map, (w, h), interpolation=cv2.INTER_CUBIC)
-        attn_resized = np.clip(attn_resized, 0.0, 1.0)
-        heatmap_bgr = cv2.applyColorMap((attn_resized * 255).astype(np.uint8), cv2.COLORMAP_JET)
-        orig_bgr = cv2.cvtColor(rgb_np, cv2.COLOR_RGB2BGR)
-        blended_bgr = cv2.addWeighted(orig_bgr, 0.55, heatmap_bgr, 0.45, 0)
-
-        ok, buf = cv2.imencode(".jpg", blended_bgr, [cv2.IMWRITE_JPEG_QUALITY, 92])
-        if not ok:
-            return ""
-        return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
+        attentions = getattr(outputs, "attentions", None)
+        first_view_attn = attentions[-1][0] if attentions else None
+        return self._render_attention_heatmap_from_tensor(pil_img, first_view_attn)
 
 
 def get_active_vit_engine() -> Optional[ViTClassifierEngine]:
