@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 
 /**
  * Danh mục các loại thuốc bảo vệ thực vật phổ biến tại Việt Nam
@@ -230,8 +230,10 @@ export default function PesticideDosingModal({
   const [pickerSearch, setPickerSearch] = useState('');
   const [pickerTab, setPickerTab] = useState('all'); // 'all' | 'fungus' | 'pest' | 'bacteria' | 'custom'
 
-  // Cập nhật khi diagData thay đổi
-  useEffect(() => {
+  // Cập nhật khi diagData thay đổi (render-time sync theo chuẩn React)
+  const [prevDiagData, setPrevDiagData] = useState(diagData);
+  if (diagData !== prevDiagData) {
+    setPrevDiagData(diagData);
     if (diagData && matchedPreset) {
       setSelectedPestName(matchedPreset.name);
       setCustomDosage(matchedPreset.defaultDosagePerLiter);
@@ -239,7 +241,7 @@ export default function PesticideDosingModal({
     } else if (!diagData) {
       setSelectedPestName((prev) => prev || '');
     }
-  }, [diagData, matchedPreset]);
+  }
 
   // Chế độ tính toán: 'single_tank' (Pha theo 1 bình xịt) | 'by_area' (Tính theo diện tích cả vườn)
   const [calcMode, setCalcMode] = useState('single_tank');

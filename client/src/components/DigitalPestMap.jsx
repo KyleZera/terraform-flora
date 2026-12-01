@@ -28,8 +28,25 @@ export default function DigitalPestMap({
   const markerMapRef = useRef(new Map());
   const userMarkerRef = useRef(null);
   const userAccuracyCircleRef = useRef(null);
+  const onSelectZoneRef = useRef(onSelectZone);
+  useEffect(() => {
+    onSelectZoneRef.current = onSelectZone;
+  }, [onSelectZone]);
 
-  const [activeZone, setActiveZone] = useState(null);
+  const [selectedZone, setSelectedZone] = useState(null);
+  const [prevFocusedZone, setPrevFocusedZone] = useState(focusedZone);
+  if (focusedZone !== prevFocusedZone) {
+    setPrevFocusedZone(focusedZone);
+    if (focusedZone) {
+      setSelectedZone(focusedZone);
+    }
+  }
+  const activeZone = selectedZone || (
+    zones && zones.length > 0
+      ? (zones.find(z => (z.severity || '').toLowerCase().includes('cảnh báo')) || zones[0])
+      : null
+  );
+
   const [weatherData, setWeatherData] = useState(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
   const [leafletReady, setLeafletReady] = useState(false);
@@ -40,18 +57,9 @@ export default function DigitalPestMap({
   const [isLocating, setIsLocating] = useState(false);
   const [locationNotice, setLocationNotice] = useState(null);
 
-  // Set default active zone when zones load
-  useEffect(() => {
-    if (zones && zones.length > 0 && !activeZone) {
-      const alertZone = zones.find(z => (z.severity || '').toLowerCase().includes('cảnh báo')) || zones[0];
-      setActiveZone(alertZone);
-    }
-  }, [zones, activeZone]);
-
-  // Khi có một ổ dịch vừa được báo cáo từ Chẩn đoán AI (focusedZone), tự động chọn và bay tới điểm đó
+  // Khi có một ổ dịch vừa được báo cáo từ Chẩn đoán AI (focusedZone), tự động bay tới điểm đó
   useEffect(() => {
     if (!focusedZone) return;
-    setActiveZone(focusedZone);
     if (mapInstanceRef.current && focusedZone.lat && focusedZone.lng) {
       mapInstanceRef.current.flyTo([focusedZone.lat, focusedZone.lng], 10, { duration: 1.2 });
       const key = focusedZone.id || `${focusedZone.province}-${focusedZone.lat}-${focusedZone.lng}`;
@@ -219,8 +227,8 @@ export default function DigitalPestMap({
         circle.bindPopup(popupContent);
 
         const handleClick = () => {
-          setActiveZone(zone);
-          if (onSelectZone) onSelectZone(zone);
+          setSelectedZone(zone);
+          if (onSelectZoneRef.current) onSelectZoneRef.current(zone);
           map.flyTo([zone.lat, zone.lng], 9, { duration: 1.0 });
         };
 
@@ -246,9 +254,11 @@ export default function DigitalPestMap({
     if (!activeZone || !activeZone.lat || !activeZone.lng) return;
 
     let isMounted = true;
-    setWeatherLoading(true);
 
     const fetchAgroWeather = async () => {
+      await Promise.resolve();
+      if (!isMounted) return;
+      setWeatherLoading(true);
       try {
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${activeZone.lat}&longitude=${activeZone.lng}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&timezone=Asia%2FBangkok`;
         const res = await fetch(url);
@@ -448,7 +458,7 @@ export default function DigitalPestMap({
                   ? `📍 Located! Nearest station: ${closest.province} (${closest.distanceKm} km away) — Monitoring: ${closest.disease}`
                   : `📍 Đã định vị thành công! Trạm dịch tễ gần nhất: ${closest.province} (cách ${closest.distanceKm} km) — Đang cảnh báo: ${closest.disease}`
               );
-              setActiveZone(closest);
+              setSelectedZone(closest);
               if (onSelectZone) onSelectZone(closest);
             }
           }

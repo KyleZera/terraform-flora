@@ -19,11 +19,12 @@ export default function ClinicalReportModal({
   // Lấy mã bệnh án từ bản ghi hoặc sinh mã theo dữ liệu ca chẩn đoán
   const caseId = data?.id || data?.record_id || (data ? `AGRI-CASE-${(data.created_at ? data.created_at.slice(0, 10) : '20261113').replace(/-/g, '')}-8899` : 'AGRI-CASE-0000');
 
+  const createdAt = data?.created_at;
   const timestamp = useMemo(() => {
-    return data?.created_at
-      ? new Date(data.created_at).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')
+    return createdAt
+      ? new Date(createdAt).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')
       : (lang === 'en' ? 'Recently' : 'Gần đây');
-  }, [data?.created_at, lang]);
+  }, [createdAt, lang]);
 
   if (!isOpen || !data) return null;
 
