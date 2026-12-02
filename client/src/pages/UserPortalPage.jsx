@@ -191,7 +191,7 @@ export default function UserPortalPage({
                   fontWeight: 800
                 }}>
                   {activeTargetUser.role === 'Expert'
-                    ? (lang === 'en' ? '⚡ EXPERT PRO TIER (UNLIMITED SCANS & BATCH MULTI-SCAN)' : '⚡ GÓI CHUYÊN GIA EXPERT PRO (QUÉT VÔ HẠN & QUÉT HÀNG LOẠT)')
+                    ? (lang === 'en' ? '⚡ EXPERT PRO TIER (UNLIMITED SCANS)' : '⚡ GÓI CHUYÊN GIA EXPERT PRO (QUÉT VÔ HẠN)')
                     : (lang === 'en' ? `📊 FARMER TIER (${dailyScanCount}/10 SCANS TODAY)` : `📊 GÓI NÔNG DÂN TIÊU CHUẨN (${dailyScanCount}/10 LƯỢT QUÉT HÔM NAY)`)}
                 </span>
               </div>

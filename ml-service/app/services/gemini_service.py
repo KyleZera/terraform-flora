@@ -29,6 +29,65 @@ def load_chatbot_kb() -> dict:
 
 CHATBOT_KB: dict = load_chatbot_kb()
 
+_FALLBACK_STATUS_CODES = {400, 404, 429, 500, 502, 503, 504}
+_FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.7-flash", "gemini-3.6-flash")
+
+
+def _candidate_gemini_models() -> List[str]:
+    """Trả về danh sách model Gemini theo thứ tự ưu tiên: model cấu hình -> các model dự phòng."""
+    ordered: List[str] = []
+    for m in (GEMINI_MODEL, *_FALLBACK_GEMINI_MODELS):
+        m_clean = (m or "").strip()
+        if m_clean and m_clean not in ordered:
+            ordered.append(m_clean)
+    return ordered
+
+
+def _gemini_generate_url(model_name: str) -> str:
+    return f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_API_KEY}"
+
+
+async def _post_gemini_async(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Gọi Gemini API bất đồng bộ kèm chuyển model dự phòng nhanh khi gặp 503/429 hoặc timeout."""
+    async with httpx.AsyncClient(timeout=15.0) as client:
+        for model_name in _candidate_gemini_models():
+            url = _gemini_generate_url(model_name)
+            try:
+                res = await client.post(url, json=payload)
+                if res.status_code == 200:
+                    if model_name != GEMINI_MODEL:
+                        log.info(f"Gemini fallback model '{model_name}' succeeded for chat.")
+                    return res.json()
+                log.warning(f"Gemini chat API ({model_name}) status {res.status_code}: {res.text[:250]}")
+                if res.status_code in _FALLBACK_STATUS_CODES:
+                    continue
+                return None
+            except Exception as e:
+                log.warning(f"Gemini chat API ({model_name}) error: {e}")
+                continue
+    return None
+
+
+def _post_gemini_sync(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Gọi Gemini API đồng bộ (Stage 3 Vision) kèm chuyển model dự phòng nhanh khi gặp 503/429 hoặc timeout."""
+    with httpx.Client(timeout=12.0) as client:
+        for model_name in _candidate_gemini_models():
+            url = _gemini_generate_url(model_name)
+            try:
+                res = client.post(url, json=payload)
+                if res.status_code == 200:
+                    if model_name != GEMINI_MODEL:
+                        log.info(f"Gemini Vision fallback model '{model_name}' succeeded.")
+                    return res.json()
+                log.warning(f"Gemini Vision API ({model_name}) status {res.status_code}: {res.text[:250]}")
+                if res.status_code in _FALLBACK_STATUS_CODES:
+                    continue
+                return None
+            except Exception as e:
+                log.warning(f"Gemini Vision API ({model_name}) error: {e}")
+                continue
+    return None
+
 
 def find_matching_disease_in_kb(query: str) -> Optional[Dict[str, Any]]:
     query_lower = query.lower().replace("gỉ sắt", "rỉ sắt")
@@ -201,10 +260,9 @@ async def generate_gemini_chat_reply(
             contents.append({"role": "model", "parts": [{"text": ack_text}]})
         contents.append({"role": "user", "parts": [{"text": message}]})
 
-    # 1. ƯU TIÊN GỌI AI API
+    # 1. ƯU TIÊN GỌI AI API (kèm retry & fallback model khi gặp 503/429)
     if GEMINI_API_KEY and "your-" not in GEMINI_API_KEY:
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
             body_req = {
                 "system_instruction": {
                     "parts": [{"text": system_prompt}]
@@ -216,27 +274,57 @@ async def generate_gemini_chat_reply(
                     "topP": 0.95
                 }
             }
-            async with httpx.AsyncClient(timeout=60.0) as client:
-                res = await client.post(url, json=body_req)
-                if res.status_code == 200:
-                    resp_json = res.json()
-                    candidates = resp_json.get("candidates", [])
-                    if candidates and "content" in candidates[0] and "parts" in candidates[0]["content"]:
-                        ans = candidates[0]["content"]["parts"][0]["text"]
-                        return {
-                            "status": "ok",
-                            "reply": ans,
-                            "source": "AgriTech AI Core",
-                            "provider": "AgriTech AI Advisor",
-                            "crop": matched.get("crop_name") if matched else None,
-                            "quick_replies": quick_replies
-                        }
-                else:
-                    log.warning(f"AI API returned status {res.status_code}: {res.text}")
+            resp_json = await _post_gemini_async(body_req)
+            if resp_json:
+                candidates = resp_json.get("candidates", [])
+                if candidates and "content" in candidates[0] and "parts" in candidates[0]["content"]:
+                    ans = candidates[0]["content"]["parts"][0]["text"]
+                    return {
+                        "status": "ok",
+                        "reply": ans,
+                        "source": "AgriTech AI Core",
+                        "provider": "AgriTech AI Advisor",
+                        "crop": matched.get("crop_name") if matched else None,
+                        "quick_replies": quick_replies
+                    }
         except Exception as e:
             log.warning(f"AI API request failed: {e}")
 
-    # 2. FALLBACK NGOẠI TUYẾN KHI MẤT KẾT NỐI MẠNG
+    # 2. FALLBACK NGOẠI TUYẾN KHI MẤT KẾT NỐI MẠNG HOẶC API QUÁ TẢI
+    msg_l_offline = message.lower()
+    is_low_conf_query = any(w in msg_l_offline for w in [
+        "độ tin cậy", "tin cậy", "không chắc", "chưa chắc", "chụp lại",
+        "confidence", "uncertain", "not sure", "retake"
+    ])
+    if is_low_conf_query:
+        if is_en:
+            prelim_en = f" (current preliminary label: **{matched.get('disease_name')}**)" if matched else ""
+            low_conf_lines = [
+                f"⚠️ **When AI confidence is low (< 65%)**{prelim_en}, the model is uncertain — usually due to blurry focus, glare/low light, or cluttered background leaves.",
+                "",
+                "**Recommended next steps:**",
+                "1. **Retake a sharper close-up:** Frame 1 representative diseased leaf cleanly in natural daylight and scan again.",
+                "2. **Inspect the ViT XAI Heatmap:** Check whether the red/yellow regions actually align with real spots on the leaf rather than background edges.",
+                "3. **Do not spray immediately:** Describe the field symptoms here (spot color, underside mold/powder, upper vs. lower leaves) or consult an agronomist before applying pesticides."
+            ]
+        else:
+            prelim_vi = f" (kết quả sơ bộ hiện tại: **{matched.get('disease_name')}**)" if matched else ""
+            low_conf_lines = [
+                f"⚠️ **Khi độ tin cậy AI đang thấp (< 65%)**{prelim_vi}, mô hình đang phân vân — thường do ảnh hơi mờ, chói/thiếu sáng, hoặc có nhiều lá nền chồng lấn.",
+                "",
+                "**Các bước tiếp theo bạn nên làm:**",
+                "1. **Chụp lại ảnh cận cảnh rõ nét hơn:** Đưa 1 chiếc lá có vết bệnh rõ nhất vào giữa khung hình dưới ánh sáng tự nhiên rồi quét lại.",
+                "2. **Đối chiếu Bản đồ nhiệt ViT XAI:** Kiểm tra xem vùng đỏ/vàng có nằm đúng trên các đốm bệnh thật của lá hay đang lệch sang nền.",
+                "3. **Chưa vội phun thuốc ngay:** Bạn có thể mô tả thêm triệu chứng thực tế tại đây (màu vết bệnh, mặt dưới lá có lớp mốc/phấn không, bệnh ở lá non hay lá già) hoặc tham vấn kỹ sư nông nghiệp."
+            ]
+        return {
+            "status": "ok",
+            "reply": "\n".join(low_conf_lines),
+            "source": "AgriTech Clinical Guidance",
+            "provider": "AgriTech AI Advisor",
+            "quick_replies": quick_replies
+        }
+
     matched_intent = find_matching_intent(message)
     if matched_intent and not matched:
         intent_resp = matched_intent.get("response", "").replace("AgroPro", "AgriTech AI Advisor")
@@ -475,7 +563,6 @@ def gemini_multimodal_diagnose(
 
     try:
         img_b64 = base64.b64encode(img_bytes).decode("utf-8")
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"
 
         prelim_clauses = []
         if crop_hint and crop_hint not in ("auto", "Auto", "Cây trồng"):
@@ -526,21 +613,19 @@ def gemini_multimodal_diagnose(
             }
         }
 
-        with httpx.Client(timeout=60.0) as client:
-            res = client.post(url, json=payload)
-            if res.status_code == 200:
-                resp_json = res.json()
-                candidates = resp_json.get("candidates", [])
-                if candidates and "content" in candidates[0] and "parts" in candidates[0]["content"]:
-                    raw_text = candidates[0]["content"]["parts"][0]["text"].strip()
-                    diag_data = json.loads(raw_text)
-                    if isinstance(diag_data, list):
-                        diag_data = diag_data[0] if (diag_data and isinstance(diag_data[0], dict)) else {}
-                    if isinstance(diag_data, dict) and diag_data:
-                        diag_data["provider"] = "Three-Stage AI (YOLOv11 + ViT-Base/16 + Gemini Multimodal Vision)"
-                        return diag_data
-            else:
-                log.warning(f"Gemini Vision API status {res.status_code}: {res.text}")
+        resp_json = _post_gemini_sync(payload)
+        if resp_json:
+            candidates = resp_json.get("candidates", [])
+            if candidates and "content" in candidates[0] and "parts" in candidates[0]["content"]:
+                raw_text = candidates[0]["content"]["parts"][0]["text"].strip()
+                if raw_text.startswith("```"):
+                    raw_text = raw_text.strip("`").removeprefix("json").strip()
+                diag_data = json.loads(raw_text)
+                if isinstance(diag_data, list):
+                    diag_data = diag_data[0] if (diag_data and isinstance(diag_data[0], dict)) else {}
+                if isinstance(diag_data, dict) and diag_data:
+                    diag_data["provider"] = "Three-Stage AI (YOLOv11 + ViT-Base/16 + Gemini Multimodal Vision)"
+                    return diag_data
     except Exception as e:
         log.warning(f"Gemini Multimodal Vision inference error: {e}")
 

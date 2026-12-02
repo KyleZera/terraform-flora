@@ -284,9 +284,9 @@ export default function ClinicalReportModal({
                 <div className="evidence-footer">Phương thức: Thu nhận quang học cảm biến RGB</div>
               </div>
 
-              {/* Ảnh 2: Định vị đốm bệnh YOLO11 */}
+              {/* Ảnh 2: Định vị vùng lá mục tiêu YOLO11 ROI */}
               <div className="evidence-card">
-                <div className="evidence-header">ĐỊNH VỊ ĐỐM BỆNH AI (YOLO11 DETECTION BOXES)</div>
+                <div className="evidence-header">ĐỊNH VỊ VÙNG LÁ BỆNH AI (YOLO11 ROI)</div>
                 <div className="evidence-img-box">
                   {data.annotated_image ? (
                     <img

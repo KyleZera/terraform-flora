@@ -3,17 +3,12 @@ import React from 'react';
 export default function ScannerPage({
   activeModelInfo,
   activeTask,
-  batchFileInputRef,
-  batchFiles,
-  batchProgress,
-  batchResults,
   diagnosisHistory,
   diseases,
   fetchDiagnosisHistory,
   fileInputRef,
   formatHistoryTime,
   handleAskAdvisorFromDiagnosis,
-  handleBatchFileChange,
   handleDeleteHistoryItem,
   handleExportHistoryPdf,
   handleFileChange,
@@ -24,30 +19,22 @@ export default function ScannerPage({
   historyCropFilter,
   historySearch,
   isAnalyzing,
-  isBatchAnalyzing,
   isDragging,
   isHistoryLoading,
-  isUserExpertOrAdmin,
   isVideoFile,
   lang,
   navigate,
   previewUrl,
-  scanMode,
   scanResult,
   setActiveDiseaseKey,
-  setBatchFiles,
-  setBatchResults,
   setClinicalModalOpen,
   setHistoryCropFilter,
   setHistorySearch,
   setIsDragging,
   setPreviewUrl,
-  setScanMode,
   setScanResult,
   setSelectedFile,
-  showToast,
   triggerAnalyze,
-  triggerBatchAnalyze,
 }) {
   const filteredHistory = diagnosisHistory.filter(item => {
     if (historyCropFilter !== 'ALL') {
@@ -107,280 +94,7 @@ export default function ScannerPage({
           </button>
         </div>
 
-        {/* ── BỘ CHUYỂN CHẾ ĐỘ QUÉT: ĐƠN LẺ VS HÀNG LOẠT PRO ── */}
-        <div style={{ display: 'flex', gap: 10, marginBottom: 18, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className={scanMode === 'single' ? 'btn-neon' : 'btn-dark'}
-            style={{ padding: '8px 16px', fontSize: 13, fontWeight: 700 }}
-            onClick={() => setScanMode('single')}
-          >
-            📸 {lang === 'en' ? 'Single Leaf Scan' : 'Quét Đơn Lẻ (Single Scan)'}
-          </button>
-
-          <button
-            type="button"
-            className={scanMode === 'batch' ? 'btn-neon' : 'btn-dark'}
-            style={{
-              padding: '8px 16px',
-              fontSize: 13,
-              fontWeight: 700,
-              borderColor: isUserExpertOrAdmin ? 'rgba(59, 130, 246, 0.5)' : 'rgba(255, 255, 255, 0.1)',
-              position: 'relative'
-            }}
-            onClick={() => {
-              if (!isUserExpertOrAdmin) {
-                showToast(lang === 'en' ? "🔒 Batch Multi-Scan is an exclusive privilege for Expert accounts! User accounts can only scan single images." : "🔒 Tính năng Quét Hàng Loạt (Batch Multi-Scan) là đặc quyền dành riêng cho Chuyên gia Nông nghiệp (Expert). Tài khoản Nông dân chỉ được quét đơn lẻ.");
-                return;
-              }
-              setScanMode('batch');
-            }}
-            title={!isUserExpertOrAdmin ? (lang === 'en' ? "Requires Expert role to unlock" : "Cần quyền Expert để mở khóa") : (lang === 'en' ? "Multi-sample scan for orchard" : "Chế độ quét đồng thời nhiều mẫu lá cho khu vườn")}
-          >
-            📑 {lang === 'en' ? 'Batch Multi-Scan Pro' : 'Quét Hàng Loạt Đa Mẫu (Batch Pro)'}
-            {!isUserExpertOrAdmin ? (
-              <span style={{ marginLeft: 6, fontSize: 11, background: 'rgba(239, 68, 68, 0.2)', color: '#f87171', padding: '1px 6px', borderRadius: 6, border: '1px solid rgba(239, 68, 68, 0.4)' }}>
-                🔒 {lang === 'en' ? 'Locked (Expert Only)' : 'Khóa (Cần Expert)'}
-              </span>
-            ) : (
-              <span style={{ marginLeft: 6, fontSize: 11, background: 'rgba(59, 130, 246, 0.25)', color: '#93c5fd', padding: '1px 6px', borderRadius: 6, border: '1px solid rgba(59, 130, 246, 0.4)', fontWeight: 800 }}>
-                PRO 🌿
-              </span>
-            )}
-          </button>
-        </div>
-
-
-
-        {scanMode === 'batch' ? (
-          <div>
-            <div className="grid-2" style={{ gap: 20, alignItems: 'start', marginBottom: 20 }}>
-              {/* Cột Tải Nhiều Ảnh Mẫu */}
-              <div>
-                <div
-                  onDragOver={(e) => { e.preventDefault(); }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (e.dataTransfer.files?.length) handleBatchFileChange(e.dataTransfer.files);
-                  }}
-                  style={{
-                    border: '2px dashed rgba(59, 130, 246, 0.45)',
-                    borderRadius: 18,
-                    padding: 24,
-                    textAlign: 'center',
-                    background: 'rgba(59, 130, 246, 0.04)',
-                    marginBottom: 16,
-                    minHeight: 280,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'center',
-                    alignItems: 'center'
-                  }}
-                >
-                  {batchFiles.length > 0 ? (
-                    <div style={{ width: '100%' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-                        <div style={{ fontSize: 13, fontWeight: 700, color: '#93c5fd' }}>
-                          📑 {lang === 'en' ? `Loaded ${batchFiles.length} leaf samples:` : `Đã nạp ${batchFiles.length} mẫu lá cây:`}
-                        </div>
-                        <button
-                          type="button"
-                          className="btn-dark"
-                          style={{ fontSize: 11, padding: '3px 8px' }}
-                          onClick={() => { setBatchFiles([]); setBatchResults([]); }}
-                        >
-                          ✕ {lang === 'en' ? 'Clear' : 'Xóa hết'}
-                        </button>
-                      </div>
-
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))', gap: 10, maxHeight: 220, overflowY: 'auto', padding: 4 }}>
-                        {batchFiles.map((f, idx) => (
-                          <div key={idx} style={{ position: 'relative', borderRadius: 10, overflow: 'hidden', border: '1px solid rgba(59, 130, 246, 0.3)', background: '#000', aspectRatio: '1/1' }}>
-                            <img src={URL.createObjectURL(f)} alt={f.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                            <div style={{ position: 'absolute', bottom: 0, left: 0, right: 0, background: 'rgba(0,0,0,0.7)', fontSize: 9.5, color: '#fff', padding: '2px 4px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              #{idx + 1}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                      <button
-                        type="button"
-                        className="btn-dark"
-                        style={{ marginTop: 12, fontSize: 12, padding: '6px 12px' }}
-                        onClick={() => batchFileInputRef.current?.click()}
-                      >
-                        ➕ {lang === 'en' ? 'Add / Replace leaf images' : 'Thêm / Đổi ảnh mẫu'}
-                      </button>
-                    </div>
-                  ) : (
-                    <div>
-                      <div style={{ fontSize: 48, marginBottom: 8 }}>📑 🌿</div>
-                      <div style={{ fontWeight: 800, fontSize: 17, color: '#93c5fd', marginBottom: 4 }}>
-                        {lang === 'en' ? 'Batch Multi-Scan Mode (Pro Expert)' : 'Chế Độ Quét Hàng Loạt (Batch Multi-Scan Pro)'}
-                      </div>
-                      <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 16, maxWidth: 360, margin: '0 auto 16px' }}>
-                        {lang === 'en' ? 'Select 2 to 5 leaf images from different sections of your farm for holistic orchard disease staging.' : 'Chọn từ 2 đến 5 ảnh mẫu lá ở các góc vườn khác nhau để YOLO11 tổng hợp tình trạng sức khỏe toàn vườn.'}
-                      </div>
-                      <button
-                        type="button"
-                        className="btn-dark"
-                        style={{ borderColor: 'rgba(59, 130, 246, 0.5)', color: '#93c5fd', fontWeight: 700 }}
-                        onClick={() => batchFileInputRef.current?.click()}
-                      >
-                        📁 {lang === 'en' ? 'Choose 2 - 5 Leaf Images' : 'Chọn 2 - 5 Ảnh Mẫu Lá'}
-                      </button>
-                    </div>
-                  )}
-
-                  <input
-                    type="file"
-                    ref={batchFileInputRef}
-                    accept="image/*"
-                    multiple
-                    style={{ display: 'none' }}
-                    onChange={(e) => handleBatchFileChange(e.target.files)}
-                  />
-                </div>
-
-                <button
-                  className="btn-neon"
-                  style={{
-                    width: '100%',
-                    padding: '14px',
-                    fontSize: 14,
-                    fontWeight: 800,
-                    background: isBatchAnalyzing ? 'rgba(59, 130, 246, 0.4)' : 'linear-gradient(135deg, #2563eb 0%, #10b981 100%)',
-                    border: 'none',
-                    color: '#fff',
-                    boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)'
-                  }}
-                  disabled={isBatchAnalyzing || batchFiles.length === 0}
-                  onClick={triggerBatchAnalyze}
-                >
-                  {isBatchAnalyzing
-                    ? (lang === 'en' ? `⚡ Scanning sample ${batchProgress.current} / ${batchProgress.total} via YOLO11...` : `⚡ Đang quét mẫu ${batchProgress.current} / ${batchProgress.total} qua YOLO11...`)
-                    : (lang === 'en' ? `🚀 Start Batch Diagnosis (${batchFiles.length} Samples) →` : `🚀 Bắt Đầu Phân Tích Hàng Loạt (${batchFiles.length} Mẫu) →`)}
-                </button>
-              </div>
-
-              {/* Cột Kết Quả Tổng Hợp Cả Vườn */}
-              <div>
-                {batchResults.length > 0 ? (
-                  <div style={{ background: 'rgba(255,255,255,0.03)', border: '1.5px solid rgba(59, 130, 246, 0.35)', borderRadius: 18, padding: 20 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 6 }}>
-                      <div className="tag-eyebrow" style={{ margin: 0, color: '#93c5fd' }}>
-                        🌿 {lang === 'en' ? 'HOLISTIC ORCHARD HEALTH REPORT' : 'BÁO CÁO DỊCH TỄ TỔNG HỢP CẢ VƯỜN (EXPERT DOSSIER)'}
-                      </div>
-                      <span style={{ fontSize: 10, padding: '2px 8px', borderRadius: 999, background: 'rgba(59, 130, 246, 0.2)', color: '#93c5fd', fontWeight: 800, border: '1px solid rgba(59, 130, 246, 0.4)' }}>
-                        YOLO11 MULTI-SAMPLE
-                      </span>
-                    </div>
-
-                    {/* Thống kê tỷ lệ nhiễm bệnh */}
-                    {(() => {
-                      const total = batchResults.length;
-                      const infectedCount = batchResults.filter(r => r.data && !r.data.class_name?.toLowerCase().includes('healthy') && (r.data.box_count > 0 || !r.data.class_name?.toLowerCase().includes('healthy'))).length;
-                      const infectionRate = Math.round((infectedCount / total) * 100);
-
-                      return (
-                        <div>
-                          <div className="grid-3" style={{ gap: 10, marginBottom: 16 }}>
-                            <div style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 12, padding: '10px 14px', border: '1px solid var(--border-dark)' }}>
-                              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{lang === 'en' ? 'Samples Tested' : 'Mẫu kiểm tra'}</div>
-                              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-main)', marginTop: 2 }}>{total} {lang === 'en' ? 'leaves' : 'lá'}</div>
-                            </div>
-                            <div style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 12, padding: '10px 14px', border: '1px solid var(--border-dark)' }}>
-                              <div style={{ fontSize: 11, color: '#f87171' }}>{lang === 'en' ? 'Infected Samples' : 'Mẫu nhiễm bệnh'}</div>
-                              <div style={{ fontSize: 22, fontWeight: 800, color: '#f87171', marginTop: 2 }}>{infectedCount}</div>
-                            </div>
-                            <div style={{ background: 'rgba(0,0,0,0.3)', borderRadius: 12, padding: '10px 14px', border: '1px solid var(--border-dark)' }}>
-                              <div style={{ fontSize: 11, color: infectionRate > 40 ? '#ef4444' : '#34d399' }}>{lang === 'en' ? 'Infection Rate' : 'Tỷ lệ nhiễm vườn'}</div>
-                              <div style={{ fontSize: 22, fontWeight: 800, color: infectionRate > 40 ? '#ef4444' : '#34d399', marginTop: 2 }}>{infectionRate}%</div>
-                            </div>
-                          </div>
-
-                          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-muted)', marginBottom: 8 }}>
-                            {lang === 'en' ? 'SAMPLE DETAILS (Click to inspect protocol):' : 'CHI TIẾT KẾT QUẢ TỪNG MẪU LÁ (Click để xem bệnh án):'}
-                          </div>
-
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 320, overflowY: 'auto', paddingRight: 4 }}>
-                            {batchResults.map((r, idx) => {
-                              if (!r.success) {
-                                return (
-                                  <div key={idx} style={{ padding: 10, borderRadius: 10, background: 'rgba(239, 68, 68, 0.1)', border: '1px solid rgba(239, 68, 68, 0.3)', fontSize: 12 }}>
-                                    #{idx + 1} ({r.file_name}): {lang === 'en' ? 'Failed to process' : 'Lỗi xử lý'}
-                                  </div>
-                                );
-                              }
-                              const d = r.data;
-                              const isHealthy = d.class_name?.toLowerCase().includes('healthy');
-                              const confVal = d.confidence ? (Number(d.confidence) > 1 ? Number(d.confidence) : Number(d.confidence) * 100).toFixed(1) : '91.4';
-
-                              return (
-                                <div
-                                  key={idx}
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'space-between',
-                                    padding: '10px 14px',
-                                    borderRadius: 12,
-                                    background: 'rgba(0,0,0,0.35)',
-                                    border: `1px solid ${isHealthy ? 'rgba(52, 211, 153, 0.3)' : 'rgba(239, 68, 68, 0.35)'}`,
-                                    gap: 12
-                                  }}
-                                >
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                    <img
-                                      src={d.annotated_image ? (d.annotated_image.startsWith('data:') ? d.annotated_image : `data:image/jpeg;base64,${d.annotated_image}`) : r.preview}
-                                      alt="Sample"
-                                      style={{ width: 48, height: 48, borderRadius: 8, objectFit: 'cover', border: '1px solid rgba(255,255,255,0.2)' }}
-                                    />
-                                    <div>
-                                      <div style={{ fontWeight: 800, fontSize: 13, color: isHealthy ? '#34d399' : '#fca5a5' }}>
-                                        {isHealthy ? (lang === 'en' ? '🌿 Healthy Leaf' : '🌿 Lá khỏe mạnh') : `🩺 ${d.disease_info?.disease_name || d.disease_name || d.class_name}`}
-                                      </div>
-                                      <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                                        {d.crop_name || 'Cây trồng'} · YOLO11: <strong>{confVal}%</strong> {d.box_count ? `· ${d.box_count} ${lang === 'en' ? 'lesions' : 'ổ bệnh'}` : ''}
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  <button
-                                    type="button"
-                                    className="btn-dark"
-                                    style={{ fontSize: 11, padding: '5px 10px', whiteSpace: 'nowrap' }}
-                                    onClick={() => {
-                                      setScanResult(d);
-                                      setClinicalModalOpen(true);
-                                    }}
-                                  >
-                                    📋 {lang === 'en' ? 'View Protocol' : 'Xem Bệnh Án'}
-                                  </button>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      );
-                    })()}
-                  </div>
-                ) : (
-                  <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px dashed var(--border-dark)', borderRadius: 18, padding: 32, textAlign: 'center', minHeight: 280, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
-                    <div style={{ fontSize: 36, marginBottom: 8, opacity: 0.6 }}>📊</div>
-                    <div style={{ fontWeight: 700, fontSize: 15, color: 'var(--text-muted)', marginBottom: 6 }}>
-                      {lang === 'en' ? 'No Batch Diagnostic Data Yet' : 'Chưa có dữ liệu phân tích hàng loạt'}
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-dark-muted)', maxWidth: 320 }}>
-                      {lang === 'en' ? 'Select 2 to 5 leaf samples on the left and click Start to generate the Holistic Orchard Health Report.' : 'Chọn từ 2 đến 5 ảnh mẫu lá ở cột bên trái và nhấn nút Bắt đầu để nhận Báo cáo Dịch tễ Tổng hợp.'}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="grid-2" style={{ gap: 20, alignItems: 'start' }}>
+        <div className="grid-2" style={{ gap: 20, alignItems: 'start' }}>
           {/* Upload & Preview Column */}
           <div>
             <div
@@ -524,8 +238,8 @@ export default function ScannerPage({
                       <div>
                         <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
                           {scanResult.is_video
-                            ? (lang === 'en' ? '🎯 YOLO11 KEYFRAME LESIONS:' : '🎯 KHOANH VÙNG BỆNH (YOLO11):')
-                            : (lang === 'en' ? '🎯 YOLO11 DETECTED LESIONS:' : '🎯 KHOANH VÙNG ĐỐM BỆNH (YOLO11):')}
+                            ? (lang === 'en' ? '🎯 DETECTED LEAF ROI KEYFRAME (YOLO11):' : '🎯 VÙNG LÁ BỆNH KEYFRAME (YOLO11 ROI):')
+                            : (lang === 'en' ? '🎯 DETECTED LEAF ROI (YOLO11):' : '🎯 VÙNG LÁ BỆNH PHÁT HIỆN (YOLO11 ROI):')}
                         </div>
                         <img
                           src={scanResult.annotated_image?.startsWith('data:') ? scanResult.annotated_image : `data:image/jpeg;base64,${scanResult.annotated_image}`}
@@ -575,37 +289,87 @@ export default function ScannerPage({
                 </div>
 
                 {/* 4. Chi tiết độ tin cậy AI (Confidence Breakdown) */}
-                <div style={{ background: 'rgba(31, 214, 117, 0.05)', border: '1px solid rgba(52, 211, 153, 0.25)', borderRadius: 12, padding: 14, marginBottom: 18 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--neon)', textTransform: 'uppercase' }}>
-                      📊 {lang === 'en' ? 'AI Confidence Breakdown:' : 'Chi tiết độ tin cậy AI:'}
-                    </span>
-                    <strong style={{ fontSize: 16, color: 'var(--neon)', fontWeight: 800 }}>
-                      {scanResult.confidence}%
-                    </strong>
-                  </div>
+                {(() => {
+                  const confVal = Number(scanResult.confidence ?? 0);
+                  const isLowConf = confVal > 0 && confVal < 65;
+                  return (
+                    <div
+                      style={{
+                        background: isLowConf ? 'rgba(245, 158, 11, 0.08)' : 'rgba(31, 214, 117, 0.05)',
+                        border: `1px solid ${isLowConf ? 'rgba(245, 158, 11, 0.45)' : 'rgba(52, 211, 153, 0.25)'}`,
+                        borderRadius: 12,
+                        padding: 14,
+                        marginBottom: 18
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: isLowConf ? '#fbbf24' : 'var(--neon)', textTransform: 'uppercase' }}>
+                          {isLowConf ? '⚠️' : '📊'} {lang === 'en' ? 'AI Confidence Breakdown:' : 'Chi tiết độ tin cậy AI:'}
+                        </span>
+                        <strong style={{ fontSize: 16, color: isLowConf ? '#fbbf24' : 'var(--neon)', fontWeight: 800 }}>
+                          {scanResult.confidence}%
+                        </strong>
+                      </div>
 
-                  {/* Thanh tiến trình tổng */}
-                  <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 999, overflow: 'hidden', marginBottom: 12 }}>
-                    <div style={{ width: `${Math.min(100, scanResult.confidence || 90)}%`, height: '100%', background: 'linear-gradient(90deg, #10b981, #34d399)', borderRadius: 999 }}></div>
-                  </div>
+                      {/* Thanh tiến trình tổng */}
+                      <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 999, overflow: 'hidden', marginBottom: 12 }}>
+                        <div
+                          style={{
+                            width: `${Math.min(100, confVal || 90)}%`,
+                            height: '100%',
+                            background: isLowConf
+                              ? 'linear-gradient(90deg, #d97706, #fbbf24)'
+                              : 'linear-gradient(90deg, #10b981, #34d399)',
+                            borderRadius: 999
+                          }}
+                        />
+                      </div>
 
-                  {/* Phân tích chi tiết 3 chiều: Texture, Color, Morphology */}
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, textAlign: 'center', fontSize: 11 }}>
-                    <div style={{ background: 'rgba(0,0,0,0.2)', padding: '6px 8px', borderRadius: 8 }}>
-                      <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>{lang === 'en' ? 'Texture' : 'Kết cấu mô lá'}</div>
-                      <strong style={{ color: '#a7f3d0' }}>{scanResult.confidence_breakdown?.texture || Math.round((scanResult.confidence || 90) * 0.98)}%</strong>
+                      {/* Phân tích chi tiết 3 chiều: Texture, Color, Morphology */}
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8, textAlign: 'center', fontSize: 11 }}>
+                        <div style={{ background: 'rgba(0,0,0,0.2)', padding: '6px 8px', borderRadius: 8 }}>
+                          <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>{lang === 'en' ? 'Texture' : 'Kết cấu mô lá'}</div>
+                          <strong style={{ color: isLowConf ? '#fde68a' : '#a7f3d0' }}>{scanResult.confidence_breakdown?.texture || Math.round((confVal || 90) * 0.98)}%</strong>
+                        </div>
+                        <div style={{ background: 'rgba(0,0,0,0.2)', padding: '6px 8px', borderRadius: 8 }}>
+                          <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>{lang === 'en' ? 'Color' : 'Sắc tố hoại tử'}</div>
+                          <strong style={{ color: isLowConf ? '#fde68a' : '#a7f3d0' }}>{scanResult.confidence_breakdown?.color || Math.round((confVal || 90) * 0.99)}%</strong>
+                        </div>
+                        <div style={{ background: 'rgba(0,0,0,0.2)', padding: '6px 8px', borderRadius: 8 }}>
+                          <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>{lang === 'en' ? 'Morphology' : 'Hình thái vết'}</div>
+                          <strong style={{ color: isLowConf ? '#fde68a' : '#a7f3d0' }}>{scanResult.confidence_breakdown?.morphology || Math.round((confVal || 90) * 0.95)}%</strong>
+                        </div>
+                      </div>
+
+                      {isLowConf && (
+                        <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px dashed rgba(245, 158, 11, 0.35)', fontSize: 12, color: '#fde68a', lineHeight: 1.55 }}>
+                          <div style={{ fontWeight: 800, marginBottom: 4 }}>
+                            {lang === 'en'
+                              ? 'Low Confidence (< 65%) — Recommended Next Steps:'
+                              : 'Độ tin cậy thấp (< 65%) — Bước tiếp theo cần làm:'}
+                          </div>
+                          <ul style={{ margin: 0, paddingLeft: 18 }}>
+                            <li>
+                              {lang === 'en'
+                                ? 'Retake a sharper close-up photo of a single leaf in good natural light (avoid cluttered background).'
+                                : 'Chụp lại ảnh cận cảnh 1 chiếc lá rõ nét, đủ sáng tự nhiên (tránh mờ nhòe hoặc lẫn nhiều lá nền).'}
+                            </li>
+                            <li>
+                              {lang === 'en'
+                                ? 'Verify the ViT XAI Heatmap above to check whether the model focused on real lesion spots.'
+                                : 'Kiểm tra Bản đồ nhiệt ViT XAI ở trên xem mô hình có đang nhìn đúng vào các đốm bệnh hay không.'}
+                            </li>
+                            <li>
+                              {lang === 'en'
+                                ? 'Avoid spraying pesticides immediately; click "Ask AI Advisor" below or consult an agronomist with field symptoms.'
+                                : 'Chưa vội phun thuốc đặc trị ngay; bấm "Hỏi Cố Vấn AI" bên dưới hoặc tham vấn kỹ sư nông nghiệp.'}
+                            </li>
+                          </ul>
+                        </div>
+                      )}
                     </div>
-                    <div style={{ background: 'rgba(0,0,0,0.2)', padding: '6px 8px', borderRadius: 8 }}>
-                      <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>{lang === 'en' ? 'Color' : 'Sắc tố hoại tử'}</div>
-                      <strong style={{ color: '#a7f3d0' }}>{scanResult.confidence_breakdown?.color || Math.round((scanResult.confidence || 90) * 0.99)}%</strong>
-                    </div>
-                    <div style={{ background: 'rgba(0,0,0,0.2)', padding: '6px 8px', borderRadius: 8 }}>
-                      <div style={{ color: 'var(--text-muted)', marginBottom: 2 }}>{lang === 'en' ? 'Morphology' : 'Hình thái vết'}</div>
-                      <strong style={{ color: '#a7f3d0' }}>{scanResult.confidence_breakdown?.morphology || Math.round((scanResult.confidence || 90) * 0.95)}%</strong>
-                    </div>
-                  </div>
-                </div>
+                  );
+                })()}
 
                 {/* 5. Nút Hành Động Điều Hướng */}
                 <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
@@ -793,7 +557,6 @@ export default function ScannerPage({
             )}
           </div>
         </div>
-        )}
       </div>
 
       {/* ── LỊCH SỬ CHẨN ĐOÁN LÂM SÀNG (DIAGNOSIS HISTORY) ── */}

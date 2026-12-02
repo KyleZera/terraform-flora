@@ -7,6 +7,7 @@ Two-Stage Pipeline Stage 2: Fine-grained leaf disease classification + Self-Atte
 import base64
 import json
 import logging
+import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -109,6 +110,7 @@ class ViTClassifierEngine:
         self.checkpoint_path = checkpoint_path
         self.class_names = class_names
         self.imgsz = imgsz
+        self._grad_lock = threading.Lock()
 
         if torch.cuda.is_available():
             self.device = torch.device("cuda")
@@ -166,21 +168,169 @@ class ViTClassifierEngine:
         arr = np.transpose(arr, (2, 0, 1))  # HWC -> CHW
         return torch.from_numpy(arr)
 
-    def _render_attention_heatmap_from_tensor(self, pil_img: Image.Image, first_view_attn: Any) -> str:
-        """Tạo chuỗi Base64 bản đồ nhiệt Self-Attention từ ma trận attention của góc nhìn gốc."""
-        if first_view_attn is None:
-            attn_map = np.zeros((14, 14), dtype=np.float32)
-        else:
-            last_attn = first_view_attn.mean(dim=0)  # (seq_len, seq_len)
-            cls_attn = last_attn[0, 1:]              # (num_patches,)
-            grid_size = int(round(cls_attn.shape[0] ** 0.5))
-            attn_map = cls_attn.reshape(grid_size, grid_size).detach().cpu().numpy().astype(np.float32)
-            denom = float(attn_map.max() - attn_map.min())
-            if denom > 1e-8:
-                attn_map = (attn_map - float(attn_map.min())) / denom
-            else:
-                attn_map = np.zeros_like(attn_map)
+    def resolve_class_index(self, label_or_key: str) -> Optional[int]:
+        """Ánh xạ tên lớp hoặc khóa diseases.json về chỉ số lớp (0..29) của ViT, trả None nếu ngoài 30 lớp."""
+        if not label_or_key or not self.class_names:
+            return None
 
+        norm_target = " ".join(str(label_or_key).strip().lower().replace("_", " ").split())
+        exact_norm_target = " ".join(str(label_or_key).strip().lower().split())
+
+        for idx, cname in enumerate(self.class_names):
+            cname_str = str(cname).strip().lower()
+            if cname_str == exact_norm_target or " ".join(cname_str.replace("_", " ").split()) == norm_target:
+                return idx
+
+        try:
+            from app.services.yolo_service import PLANTDOC_30_TO_DISEASE_KEY  # pyrefly: ignore[missing-import] # type: ignore
+        except ImportError:
+            try:
+                from .yolo_service import PLANTDOC_30_TO_DISEASE_KEY  # pyrefly: ignore[missing-import] # type: ignore
+            except ImportError:
+                PLANTDOC_30_TO_DISEASE_KEY = {}
+
+        for plantdoc_lbl, disease_key in PLANTDOC_30_TO_DISEASE_KEY.items():
+            dk_norm = " ".join(disease_key.strip().lower().replace("_", " ").split())
+            if disease_key.strip().lower() == exact_norm_target or dk_norm == norm_target:
+                pd_norm = " ".join(plantdoc_lbl.strip().lower().replace("_", " ").split())
+                for idx, cname in enumerate(self.class_names):
+                    if " ".join(str(cname).strip().lower().replace("_", " ").split()) == pd_norm:
+                        return idx
+
+        return None
+
+    @staticmethod
+    def _normalize_map_percentile(raw_map: np.ndarray) -> np.ndarray:
+        """Chuẩn hóa bản đồ 2D về [0, 1] bằng Percentile Clipping (2%–98.5%) để triệt tiêu sink ngoại lai."""
+        lo = float(np.percentile(raw_map, 2.0))
+        hi = float(np.percentile(raw_map, 98.5))
+        if hi > lo + 1e-8:
+            return np.clip((raw_map - lo) / (hi - lo), 0.0, 1.0).astype(np.float32)
+        denom = float(raw_map.max() - raw_map.min())
+        if denom > 1e-8:
+            return ((raw_map - float(raw_map.min())) / denom).astype(np.float32)
+        return np.zeros_like(raw_map, dtype=np.float32)
+
+    @staticmethod
+    def _build_border_damping_mask(grid_size: int) -> np.ndarray:
+        """Khởi tạo mặt nạ suy giảm biên theo thứ tự từ rộng vào hẹp: toàn mảng -> 4 cạnh -> 4 góc 3x3 -> 4 góc 2x2 -> 4 đỉnh góc."""
+        mask = np.ones((grid_size, grid_size), dtype=np.float32)
+        if grid_size >= 4:
+            mask[0, :] = 0.40
+            mask[-1, :] = 0.40
+            mask[:, 0] = 0.40
+            mask[:, -1] = 0.40
+
+            if grid_size >= 6:
+                mask[:3, :3] = 0.35
+                mask[:3, -3:] = 0.35
+                mask[-3:, :3] = 0.35
+                mask[-3:, -3:] = 0.35
+
+            mask[:2, :2] = 0.15
+            mask[:2, -2:] = 0.15
+            mask[-2:, :2] = 0.15
+            mask[-2:, -2:] = 0.15
+
+            mask[0, 0] = 0.0
+            mask[0, -1] = 0.0
+            mask[-1, 0] = 0.0
+            mask[-1, -1] = 0.0
+        return mask
+
+    @staticmethod
+    def _build_soft_leaf_mask(orig_bgr: np.ndarray) -> np.ndarray:
+        """
+        Tạo mặt nạ vùng lá chính (HSV mô lá + vết khô xám sáng -> MORPH_CLOSE 7x7 -> MORPH_OPEN 7x7 cắt cầu lá nền -> giữ thành phần liên thông lớn nhất)
+        và làm mượt về [0.15, 1.0] để loại bỏ lá nền phụ và mây trắng ở rìa khung YOLO.
+        """
+        h, w = orig_bgr.shape[:2]
+        hsv = cv2.cvtColor(orig_bgr, cv2.COLOR_BGR2HSV)
+
+        # Mô thực vật (xanh diệp lục / vàng / nâu bệnh)
+        plant_mask = cv2.inRange(hsv, np.array([10, 18, 25]), np.array([95, 255, 255]))
+        # Vùng khô xám sáng của vết cháy nặng (loại trừ nền tối V < 30 và bầu trời xanh dương H: 96..135)
+        dry_lesion_mask = cv2.inRange(hsv, np.array([0, 0, 85]), np.array([180, 44, 255]))
+        sky_mask = cv2.inRange(hsv, np.array([96, 35, 30]), np.array([135, 255, 255]))
+        raw_mask = cv2.bitwise_and(cv2.bitwise_or(plant_mask, dry_lesion_mask), cv2.bitwise_not(sky_mask))
+
+        k_morph = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+        closed_mask = cv2.morphologyEx(raw_mask, cv2.MORPH_CLOSE, k_morph, iterations=1)
+        clean_mask = cv2.morphologyEx(closed_mask, cv2.MORPH_OPEN, k_morph, iterations=1)
+
+        num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(clean_mask, connectivity=8)
+        if num_labels > 1:
+            areas = stats[1:, cv2.CC_STAT_AREA]
+            best_idx = int(np.argmax(areas)) + 1
+            main_leaf = (labels == best_idx).astype(np.float32)
+        else:
+            main_leaf = (clean_mask > 0).astype(np.float32)
+
+        if float(main_leaf.sum()) < 0.05 * float(h * w):
+            return np.ones((h, w), dtype=np.float32)
+
+        blurred = cv2.GaussianBlur(main_leaf, (15, 15), 0)
+        return np.clip(0.15 + 0.85 * blurred, 0.15, 1.0).astype(np.float32)
+
+    def _compute_rollout_map(
+        self,
+        attn_layers: List[Any],
+        grad_layers: Optional[List[Any]] = None,
+    ) -> np.ndarray:
+        """
+        Tính bản đồ chú ý 14x14 bằng Attention Rollout qua toàn bộ các tầng Transformer:
+        - Nếu có grad_layers (2B): dùng ReLU(grad * attn) để lọc đóng góp dương theo đúng lớp bệnh.
+        - Nếu không có grad_layers (2A): dùng trung bình các head trên từng tầng.
+        """
+        import torch
+
+        if not attn_layers:
+            return np.zeros((14, 14), dtype=np.float32)
+
+        rollout = None
+        for idx, layer_attn in enumerate(attn_layers):
+            if grad_layers is not None and idx < len(grad_layers) and grad_layers[idx] is not None:
+                weighted = torch.relu(grad_layers[idx] * layer_attn)
+                a_mat = weighted.mean(dim=0)
+            else:
+                a_mat = layer_attn.mean(dim=0)
+
+            eye = torch.eye(a_mat.shape[0], device=a_mat.device, dtype=a_mat.dtype)
+            a_tilde = 0.5 * a_mat + 0.5 * eye
+            row_sums = a_tilde.sum(dim=-1, keepdim=True).clamp(min=1e-6)
+            a_tilde = a_tilde / row_sums
+            rollout = a_tilde if rollout is None else torch.matmul(a_tilde, rollout)
+
+        cls_attn = rollout[0, 1:]
+        grid_size = int(round(cls_attn.shape[0] ** 0.5))
+        attn_map = cls_attn.reshape(grid_size, grid_size).detach().cpu().numpy().astype(np.float32)
+        attn_map = self._normalize_map_percentile(attn_map)
+        attn_map = attn_map * self._build_border_damping_mask(grid_size)
+        return self._normalize_map_percentile(attn_map)
+
+    def _compute_layercam_map(self, target_hidden: Any) -> Optional[np.ndarray]:
+        """Tính bản đồ LayerCAM 14x14 trên hidden_states[-2] để ôm trọn mảng cháy khô lớn đồng màu."""
+        import torch
+
+        if target_hidden is None or target_hidden.grad is None:
+            return None
+
+        patch_act = target_hidden[0, 1:, :].detach()
+        patch_grad = target_hidden.grad[0, 1:, :].detach()
+        cam_tokens = torch.relu(patch_grad * patch_act).sum(dim=-1)
+        grid_size = int(round(cam_tokens.shape[0] ** 0.5))
+        if grid_size * grid_size != cam_tokens.shape[0]:
+            return None
+
+        cam_map = cam_tokens.reshape(grid_size, grid_size).cpu().numpy().astype(np.float32)
+        if float(cam_map.max()) <= 1e-8:
+            return None
+        cam_map = self._normalize_map_percentile(cam_map)
+        cam_map = cam_map * self._build_border_damping_mask(grid_size)
+        return self._normalize_map_percentile(cam_map)
+
+    def _render_attention_heatmap_from_map(self, pil_img: Image.Image, attn_map: np.ndarray) -> str:
+        """Phủ bản đồ nhiệt JET với làm mượt Gaussian, lọc lá chính và Soft-Alpha Blending."""
         rgb_np = np.asarray(pil_img, dtype=np.uint8)
         h, w = rgb_np.shape[:2]
         min_side = min(h, w)
@@ -190,21 +340,107 @@ class ViTClassifierEngine:
             rgb_np = cv2.resize(rgb_np, (new_w, new_h), interpolation=cv2.INTER_CUBIC)
             h, w = new_h, new_w
 
+        orig_bgr = cv2.cvtColor(rgb_np, cv2.COLOR_RGB2BGR)
         attn_resized = cv2.resize(attn_map, (w, h), interpolation=cv2.INTER_CUBIC)
         attn_resized = np.clip(attn_resized, 0.0, 1.0)
+        blur_k = max(11, (min(h, w) // 18) | 1)
+        attn_resized = cv2.GaussianBlur(attn_resized, (blur_k, blur_k), 0)
+        max_val = float(attn_resized.max())
+        if max_val > 1e-8:
+            attn_resized = np.clip(attn_resized / max_val, 0.0, 1.0)
+
+        leaf_mask = self._build_soft_leaf_mask(orig_bgr)
+        attn_resized = np.clip(attn_resized * leaf_mask, 0.0, 1.0)
+        masked_max = float(attn_resized.max())
+        if masked_max > 1e-8:
+            attn_resized = np.clip(attn_resized / masked_max, 0.0, 1.0)
+
         heatmap_bgr = cv2.applyColorMap((attn_resized * 255).astype(np.uint8), cv2.COLORMAP_JET)
-        orig_bgr = cv2.cvtColor(rgb_np, cv2.COLOR_RGB2BGR)
-        blended_bgr = cv2.addWeighted(orig_bgr, 0.55, heatmap_bgr, 0.45, 0)
+
+        threshold = 0.25
+        max_alpha = 0.58
+        alpha = np.clip((attn_resized - threshold) / (1.0 - threshold), 0.0, 1.0) * max_alpha
+        alpha_3 = alpha[..., None]
+        blended = orig_bgr.astype(np.float32) * (1.0 - alpha_3) + heatmap_bgr.astype(np.float32) * alpha_3
+        blended_bgr = np.clip(blended, 0, 255).astype(np.uint8)
 
         ok, buf = cv2.imencode(".jpg", blended_bgr, [cv2.IMWRITE_JPEG_QUALITY, 92])
         if not ok:
             return ""
         return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
 
-    def predict_tta_with_attention(self, image: Any, top_k: int = 3) -> Tuple[List[Dict[str, Any]], str]:
+    def _render_attention_heatmap_from_tensor(self, pil_img: Image.Image, first_view_attn: Any) -> str:
+        """Tương thích ngược: tạo bản đồ nhiệt từ ma trận attention (ưu tiên dùng Attention Rollout)."""
+        if first_view_attn is None:
+            attn_map = np.zeros((14, 14), dtype=np.float32)
+        elif isinstance(first_view_attn, (list, tuple)):
+            attn_map = self._compute_rollout_map(list(first_view_attn))
+        else:
+            attn_map = self._compute_rollout_map([first_view_attn])
+        return self._render_attention_heatmap_from_map(pil_img, attn_map)
+
+    def grad_attention_heatmap_base64(
+        self,
+        image: Any,
+        target_class_idx: Optional[int] = None,
+    ) -> str:
         """
-        Gộp suy luận Test-Time Augmentation (4 góc nhìn) và trích xuất Self-Attention Heatmap
-        chỉ trong 1 lần Forward Pass duy nhất để tiết kiệm ~25% thời gian CPU/GPU.
+        Tạo bản đồ nhiệt XAI kết hợp LayerCAM (hidden_states[-2]) + Grad-Rollout (2B) cho target_class_idx;
+        tự động fallback về 2A (Attention Rollout không gradient) nếu target_class_idx là None.
+        """
+        import torch
+
+        pil_img = self._to_pil_rgb(image)
+        if target_class_idx is not None and 0 <= target_class_idx < len(self.class_names):
+            tensor = self._pil_to_tensor(pil_img).unsqueeze(0).to(self.device)
+            with self._grad_lock:
+                with torch.enable_grad():
+                    self.model.zero_grad(set_to_none=True)
+                    outputs = self.model(tensor, output_attentions=True, output_hidden_states=True)
+                    attentions = getattr(outputs, "attentions", None) or ()
+                    hidden_states = getattr(outputs, "hidden_states", None) or ()
+                    target_hidden = hidden_states[-2] if len(hidden_states) >= 2 else None
+
+                    for attn in attentions:
+                        attn.retain_grad()
+                    if target_hidden is not None:
+                        target_hidden.retain_grad()
+
+                    logits = outputs.logits if hasattr(outputs, "logits") else outputs
+                    logits[0, int(target_class_idx)].backward()
+
+                    attn_layers = [a[0].detach() for a in attentions]
+                    grad_layers = [
+                        a.grad[0].detach() if a.grad is not None else torch.zeros_like(a[0].detach())
+                        for a in attentions
+                    ]
+                    layercam_map = self._compute_layercam_map(target_hidden)
+                    self.model.zero_grad(set_to_none=True)
+
+            rollout_map = self._compute_rollout_map(attn_layers, grad_layers)
+            if layercam_map is not None and layercam_map.shape == rollout_map.shape:
+                fused_map = self._normalize_map_percentile(0.60 * layercam_map + 0.40 * rollout_map)
+            else:
+                fused_map = rollout_map
+            return self._render_attention_heatmap_from_map(pil_img, fused_map)
+
+        tensor = self._pil_to_tensor(pil_img).unsqueeze(0).to(self.device)
+        with torch.no_grad():
+            outputs = self.model(tensor, output_attentions=True)
+        attentions = getattr(outputs, "attentions", None) or ()
+        attn_layers = [a[0] for a in attentions]
+        attn_map = self._compute_rollout_map(attn_layers)
+        return self._render_attention_heatmap_from_map(pil_img, attn_map)
+
+    def predict_tta_with_attention(
+        self,
+        image: Any,
+        top_k: int = 3,
+        target_class_idx: Optional[int] = None,
+    ) -> Tuple[List[Dict[str, Any]], str]:
+        """
+        Gộp suy luận Test-Time Augmentation (4 góc nhìn) và trích xuất Self-Attention Heatmap.
+        Mặc định dùng Attention Rollout (2A); nếu truyền target_class_idx sẽ dùng Grad-Rollout (2B).
         """
         import torch
 
@@ -233,9 +469,13 @@ class ViTClassifierEngine:
             for conf, idx in zip(topk.values.cpu(), topk.indices.cpu())
         ]
 
-        attentions = getattr(outputs, "attentions", None)
-        first_view_attn = attentions[-1][0] if attentions else None
-        heatmap_b64 = self._render_attention_heatmap_from_tensor(pil_img, first_view_attn)
+        if target_class_idx is not None and 0 <= target_class_idx < len(self.class_names):
+            heatmap_b64 = self.grad_attention_heatmap_base64(pil_img, target_class_idx=target_class_idx)
+        else:
+            attentions = getattr(outputs, "attentions", None) or ()
+            attn_layers = [a[0] for a in attentions]
+            attn_map = self._compute_rollout_map(attn_layers)
+            heatmap_b64 = self._render_attention_heatmap_from_map(pil_img, attn_map)
         return preds, heatmap_b64
 
     def predict_tta(self, image: Any, top_k: int = 3) -> List[Dict[str, Any]]:
@@ -283,9 +523,10 @@ class ViTClassifierEngine:
         with torch.no_grad():
             outputs = self.model(tensor, output_attentions=True)
 
-        attentions = getattr(outputs, "attentions", None)
-        first_view_attn = attentions[-1][0] if attentions else None
-        return self._render_attention_heatmap_from_tensor(pil_img, first_view_attn)
+        attentions = getattr(outputs, "attentions", None) or ()
+        attn_layers = [a[0] for a in attentions]
+        attn_map = self._compute_rollout_map(attn_layers)
+        return self._render_attention_heatmap_from_map(pil_img, attn_map)
 
 
 def get_active_vit_engine() -> Optional[ViTClassifierEngine]:

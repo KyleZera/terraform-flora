@@ -277,14 +277,7 @@ export default function App() {
     }
   };
 
-  // Chế độ quét: 'single' | 'batch'
-  const [scanMode, setScanMode] = useState('single');
   const [scanCropHint] = useState('auto');
-  const [batchFiles, setBatchFiles] = useState([]);
-  const [batchResults, setBatchResults] = useState([]);
-  const [isBatchAnalyzing, setIsBatchAnalyzing] = useState(false);
-  const [batchProgress, setBatchProgress] = useState({ current: 0, total: 0 });
-  const batchFileInputRef = useRef(null);
 
   // ── Diagnosis History States ───────────────────────────────────────────────
   const [diagnosisHistory, setDiagnosisHistory] = useState([]);
@@ -2010,84 +2003,6 @@ export default function App() {
     }
   };
 
-  // ── Batch Multi-Scan Pro (Đặc quyền dành riêng cho Chuyên gia Nông nghiệp Expert & Admin) ──
-  const handleBatchFileChange = (fileList) => {
-    if (!fileList || fileList.length === 0) return;
-    const filesArray = Array.from(fileList).filter(f => f.type.startsWith('image/')).slice(0, 5);
-    if (filesArray.length === 0) {
-      showToast(lang === 'en' ? "Please select valid image files (JPG, PNG, WEBP)!" : "Vui lòng chọn các tệp hình ảnh lá hợp lệ!");
-      return;
-    }
-    setBatchFiles(filesArray);
-    setBatchResults([]);
-    showToast(lang === 'en' ? `Loaded ${filesArray.length} leaf images for Batch Pro scan` : `Đã chọn ${filesArray.length} ảnh mẫu lá để chuẩn bị quét hàng loạt`);
-  };
-
-  const triggerBatchAnalyze = async () => {
-    if (!batchFiles || batchFiles.length === 0) {
-      showToast(lang === 'en' ? "Please select at least 1-5 leaf images!" : "Vui lòng chọn ít nhất 1-5 ảnh lá để quét hàng loạt!");
-      return;
-    }
-    setIsBatchAnalyzing(true);
-    setBatchProgress({ current: 0, total: batchFiles.length });
-    const results = [];
-
-    for (let i = 0; i < batchFiles.length; i++) {
-      setBatchProgress({ current: i + 1, total: batchFiles.length });
-      const f = batchFiles[i];
-      try {
-        const formData = new FormData();
-        formData.append("file", f);
-        if (scanCropHint && scanCropHint !== 'auto') {
-          formData.append("crop_name", scanCropHint);
-        }
-        if (user?.id) formData.append("user_id", user.id);
-
-        const res = await fetch(`${API_BASE_URL}/api/predict`, {
-          method: "POST",
-          body: formData,
-        });
-
-        if (res.ok) {
-          const data = await res.json();
-          results.push({
-            id: `batch-${Date.now()}-${i}`,
-            file_name: f.name,
-            preview: URL.createObjectURL(f),
-            success: true,
-            data
-          });
-        } else {
-          results.push({
-            id: `batch-${Date.now()}-${i}`,
-            file_name: f.name,
-            preview: URL.createObjectURL(f),
-            success: false,
-            error: "Không thể phân tích ảnh này"
-          });
-        }
-      } catch (err) {
-        results.push({
-          id: `batch-${Date.now()}-${i}`,
-          file_name: f.name,
-          preview: URL.createObjectURL(f),
-          success: false,
-          error: err.message
-        });
-      }
-    }
-
-    setBatchResults(results);
-    setIsBatchAnalyzing(false);
-    fetchDiagnosisHistory();
-    showToast(lang === 'en' ? `Batch scan completed for ${results.length} leaf samples!` : `Quét hàng loạt hoàn tất cho ${results.length} mẫu lá cây trồng!`);
-    try {
-      if (window.confetti) {
-        window.confetti({ particleCount: 70, spread: 80, origin: { y: 0.6 } });
-      }
-    } catch { }
-  };
-
   // ── Chatbot Send Message (Multi-turn Gemini & Agronomy KB) ────────────────
   const handleSendChatMessage = async (customText = null, customContext = null) => {
     const userText = (customText !== null ? customText : chatInput).trim();
@@ -2287,17 +2202,12 @@ export default function App() {
           <ScannerPage
             activeModelInfo={activeModelInfo}
             activeTask={activeTask}
-            batchFileInputRef={batchFileInputRef}
-            batchFiles={batchFiles}
-            batchProgress={batchProgress}
-            batchResults={batchResults}
             diagnosisHistory={diagnosisHistory}
             diseases={diseases}
             fetchDiagnosisHistory={fetchDiagnosisHistory}
             fileInputRef={fileInputRef}
             formatHistoryTime={formatHistoryTime}
             handleAskAdvisorFromDiagnosis={handleAskAdvisorFromDiagnosis}
-            handleBatchFileChange={handleBatchFileChange}
             handleDeleteHistoryItem={handleDeleteHistoryItem}
             handleExportHistoryPdf={handleExportHistoryPdf}
             handleFileChange={handleFileChange}
@@ -2308,30 +2218,22 @@ export default function App() {
             historyCropFilter={historyCropFilter}
             historySearch={historySearch}
             isAnalyzing={isAnalyzing}
-            isBatchAnalyzing={isBatchAnalyzing}
             isDragging={isDragging}
             isHistoryLoading={isHistoryLoading}
-            isUserExpertOrAdmin={isUserExpertOrAdmin}
             isVideoFile={isVideoFile}
             lang={lang}
             navigate={navigate}
             previewUrl={previewUrl}
-            scanMode={scanMode}
             scanResult={scanResult}
             setActiveDiseaseKey={setActiveDiseaseKey}
-            setBatchFiles={setBatchFiles}
-            setBatchResults={setBatchResults}
             setClinicalModalOpen={setClinicalModalOpen}
             setHistoryCropFilter={setHistoryCropFilter}
             setHistorySearch={setHistorySearch}
             setIsDragging={setIsDragging}
             setPreviewUrl={setPreviewUrl}
-            setScanMode={setScanMode}
             setScanResult={setScanResult}
             setSelectedFile={setSelectedFile}
-            showToast={showToast}
             triggerAnalyze={triggerAnalyze}
-            triggerBatchAnalyze={triggerBatchAnalyze}
           />
         );
       case 'chatbot':

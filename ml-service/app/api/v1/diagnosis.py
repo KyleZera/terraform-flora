@@ -1,8 +1,10 @@
 import os
+import re
 import time
 import base64
 import logging
 import tempfile
+import unicodedata
 from pathlib import Path
 from typing import Optional, Dict, Any
 import cv2  # pyrefly: ignore[missing-import] # type: ignore
@@ -48,6 +50,111 @@ from app.schemas.diagnosis import (
 
 log = logging.getLogger("agritech.diagnosis")
 router = APIRouter(tags=["2. AI Vision Scanner & Computer Vision"])
+
+_CROP_VI_TO_EN: Dict[str, str] = {
+    "táo": "Apple",
+    "ớt chuông": "Bell Pepper",
+    "việt quất": "Blueberry",
+    "anh đào": "Cherry",
+    "ngô": "Corn",
+    "bắp": "Corn",
+    "nho": "Grape",
+    "đào": "Peach",
+    "khoai tây": "Potato",
+    "mâm xôi": "Raspberry",
+    "đậu nành": "Soybean",
+    "bí ngô": "Squash",
+    "dâu tây": "Strawberry",
+    "cà chua": "Tomato",
+    "lúa": "Rice",
+    "cà phê": "Coffee",
+    "cam": "Orange",
+    "chuối": "Banana",
+    "xoài": "Mango",
+    "sầu riêng": "Durian",
+}
+
+
+def _to_ascii_label(text: str) -> str:
+    """Chuẩn hóa chuỗi sang ASCII sạch để OpenCV/Ultralytics vẽ không lỗi dấu."""
+    if not text:
+        return ""
+    cleaned = text.replace("đ", "d").replace("Đ", "D")
+    normalized = unicodedata.normalize("NFKD", cleaned)
+    ascii_only = "".join(ch for ch in normalized if not unicodedata.combining(ch) and ord(ch) < 128)
+    return " ".join(ascii_only.split()).strip()
+
+
+def _extract_english_box_label(disease_name: str, raw_label: str, crop_name: str = "") -> str:
+    """Trích xuất tên bệnh tiếng Anh ngắn gọn để hiển thị trên bounding box."""
+    paren_matches = re.findall(r"\(([^()]+)\)", disease_name or "")
+    for cand in reversed(paren_matches):
+        ascii_cand = _to_ascii_label(cand)
+        if ascii_cand and any(ch.isalpha() for ch in ascii_cand):
+            if ascii_cand.lower() == "healthy" and crop_name:
+                crop_en = _CROP_VI_TO_EN.get(crop_name.strip().lower(), _to_ascii_label(crop_name))
+                if crop_en:
+                    return f"Healthy {crop_en}"
+            return ascii_cand
+
+    if raw_label and raw_label.lower() != "unknown":
+        cleaned_raw = _to_ascii_label(raw_label.replace("___", " ").replace("_", " "))
+        if cleaned_raw:
+            return cleaned_raw.title() if cleaned_raw.islower() else cleaned_raw
+
+    fallback_ascii = _to_ascii_label(disease_name)
+    return fallback_ascii if fallback_ascii else "Leaf ROI"
+
+
+def _render_final_box_annotations(
+    base_img_bgr: np.ndarray,
+    bounding_boxes: list,
+    eng_label: str,
+    confidence_pct: float,
+    box_cls_ids: list,
+    fallback_cls_id: int = 0,
+) -> str:
+    """Vẽ khung YOLO kèm nhãn tiếng Anh và độ tin cậy đã chốt từ Stage 2/3."""
+    canvas = base_img_bgr.copy()
+    conf_ratio = min(0.99, max(0.01, float(confidence_pct) / 100.0))
+
+    try:
+        from ultralytics.utils.plotting import Annotator, colors  # pyrefly: ignore[missing-import] # type: ignore
+
+        line_width = max(round(sum(canvas.shape[:2]) / 2 * 0.003), 2)
+        annotator = Annotator(canvas, line_width=line_width)
+        for idx, bbox in enumerate(bounding_boxes):
+            cid = int(box_cls_ids[idx]) if idx < len(box_cls_ids) else fallback_cls_id
+            box_color = colors(cid, True)
+            if idx == 0:
+                box_conf = conf_ratio
+            else:
+                raw_box_conf = float(bbox.get("confidence", confidence_pct)) / 100.0
+                box_conf = min(conf_ratio, max(0.01, raw_box_conf))
+            label_text = f"{eng_label} {box_conf:.2f}"
+            annotator.box_label(
+                [bbox["x1"], bbox["y1"], bbox["x2"], bbox["y2"]],
+                label=label_text,
+                color=box_color,
+            )
+        rendered = annotator.result()
+    except Exception:
+        rendered = canvas
+        for idx, bbox in enumerate(bounding_boxes):
+            x1, y1, x2, y2 = int(bbox["x1"]), int(bbox["y1"]), int(bbox["x2"]), int(bbox["y2"])
+            box_color = (56, 204, 56)
+            box_conf = conf_ratio if idx == 0 else min(conf_ratio, max(0.01, float(bbox.get("confidence", confidence_pct)) / 100.0))
+            label_text = f"{eng_label} {box_conf:.2f}"
+            cv2.rectangle(rendered, (x1, y1), (x2, y2), box_color, 2)
+            (tw, th), _ = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 2)
+            by1 = max(0, y1 - th - 8)
+            cv2.rectangle(rendered, (x1, by1), (x1 + tw + 8, y1), box_color, -1)
+            cv2.putText(rendered, label_text, (x1 + 4, max(th + 2, y1 - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2, cv2.LINE_AA)
+
+    ok, buf = cv2.imencode(".jpg", rendered, [cv2.IMWRITE_JPEG_QUALITY, 92])
+    if ok:
+        return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
+    return ""
 
 
 def execute_diagnostic_pipeline(
@@ -187,6 +294,9 @@ def execute_diagnostic_pipeline(
         active_yolo = get_active_yolo_model()
         detection_result: Dict[str, Any] = {}
         detected_crop_from_yolo: str = crop_name_str
+        yolo_base_frame: Optional[np.ndarray] = None
+        yolo_kept_cls_ids: list = []
+        yolo_primary_cls_id: int = 0
 
         # Kiểm tra xem mô hình YOLO đang dùng là mô hình chuyên sâu bệnh cây (26 lớp PlantDoc)
         # hay là mô hình nền COCO (80 lớp vật thể chung: apple, person, car...)
@@ -229,6 +339,7 @@ def execute_diagnostic_pipeline(
 
                         raw_boxes_data.append({
                             "idx": idx,
+                            "cls_id": cls_id,
                             "box": box,
                             "conf": conf,
                             "name": name,
@@ -256,17 +367,26 @@ def execute_diagnostic_pipeline(
 
                     best_cls_name = primary_item["name"]
                     best_conf = primary_item["conf"]
+                    if best_conf >= 0.50:
+                        kept_boxes = [b for b in kept_boxes if b["conf"] >= 0.35] or [primary_item]
+                    else:
+                        kept_boxes = [primary_item]
+                    yolo_primary_cls_id = int(primary_item.get("cls_id", 0))
+                    yolo_kept_cls_ids = [int(b.get("cls_id", 0)) for b in kept_boxes]
 
-                    # Lọc box vẽ lên ảnh để không xung đột thị giác
+                    # Lọc box vẽ khung không nhãn ở Stage 1; nhãn tiếng Anh cuối cùng sẽ được vẽ lại sau khi Stage 2/3 chốt bệnh
                     keep_indices = [b["idx"] for b in kept_boxes]
                     annotated_frame = None
                     if res is not None:
+                        orig_plot_src = getattr(res, "orig_img", None)
+                        yolo_base_frame = orig_plot_src.copy() if orig_plot_src is not None else img_bgr.copy()
                         try:
                             filtered_res = res[keep_indices]
-                            annotated_frame = filtered_res.plot()
+                            annotated_frame = filtered_res.plot(labels=False, conf=False)
                         except Exception:
-                            annotated_frame = res.plot()
+                            annotated_frame = res.plot(labels=False, conf=False)
                     if annotated_frame is None:
+                        yolo_base_frame = img_bgr.copy()
                         annotated_frame = img_bgr.copy()
 
                     annotated_base64 = ""
@@ -379,13 +499,20 @@ def execute_diagnostic_pipeline(
         vit_authoritative = False
         vit_chosen_label = ""
         vit_chosen_conf = 0.0
+        vit_crop_bgr: Optional[np.ndarray] = None
 
         if active_vit is not None:
             if task_id:
                 update_task_progress(task_id, 85, "vit_classification", "Đang phân loại chuyên sâu bằng Vision Transformer (ViT TTA) & trích xuất Attention Heatmap...")
             try:
                 best_xyxy = detection_result.get("best_xyxy")
-                vit_crop_bgr = crop_bgr_region(img_bgr, best_xyxy, margin=0.06) if best_xyxy else img_bgr
+                use_crop_for_vit = False
+                if best_xyxy and len(best_xyxy) >= 4:
+                    ih, iw = img_bgr.shape[:2]
+                    box_area = max(0.0, float(best_xyxy[2]) - float(best_xyxy[0])) * max(0.0, float(best_xyxy[3]) - float(best_xyxy[1]))
+                    if ih > 0 and iw > 0 and (box_area / float(ih * iw)) >= 0.25:
+                        use_crop_for_vit = True
+                vit_crop_bgr = crop_bgr_region(img_bgr, best_xyxy, margin=0.06) if use_crop_for_vit else img_bgr
                 if hasattr(active_vit, "predict_tta_with_attention"):
                     vit_preds, attention_img_full = active_vit.predict_tta_with_attention(vit_crop_bgr, top_k=3)
                 else:
@@ -423,6 +550,21 @@ def execute_diagnostic_pipeline(
                             vit_chosen_conf = round(yolo_conf, 2)
                             vit_authoritative = True
                         elif top1_conf >= 55.0:
+                            vit_chosen_label = top1_cls
+                            vit_chosen_conf = top1_conf
+                            vit_authoritative = True
+                    elif is_healthy_plant_label(top1_cls) and top1_conf < 72.0:
+                        alt_disease = next(
+                            (vp for vp in vit_preds[1:] if not is_healthy_plant_label(vp["class_name"]) and vp["confidence"] >= 0.22),
+                            None,
+                        )
+                        if alt_disease:
+                            cv_spot_check = opencv_detect_lesions(vit_crop_bgr, crop_name=detected_crop_from_yolo)
+                            if int(cv_spot_check.get("box_count", 0)) >= 2 or float(cv_spot_check.get("lesion_percentage", 0.0)) >= 2.0:
+                                vit_chosen_label = alt_disease["class_name"]
+                                vit_chosen_conf = round(max(alt_disease["confidence"] * 100.0, 55.0), 2)
+                                vit_authoritative = True
+                        if not vit_authoritative and top1_conf >= 45.0:
                             vit_chosen_label = top1_cls
                             vit_chosen_conf = top1_conf
                             vit_authoritative = True
@@ -613,6 +755,63 @@ def execute_diagnostic_pipeline(
         }
 
         latency_ms = round((time.time() - start_time) * 1000, 1)
+
+        # Nâng cấp bản đồ nhiệt ViT XAI sang phương án 2B (Class-specific Grad-Rollout) nếu thuộc 30 lớp PlantDoc;
+        # giữ nguyên bản đồ nhiệt 2A (Attention Rollout) từ Stage 2 cho các cây trồng ngoài 30 lớp.
+        if (
+            active_vit is not None
+            and vit_crop_bgr is not None
+            and not explicit_non_plantdoc
+            and hasattr(active_vit, "resolve_class_index")
+            and hasattr(active_vit, "grad_attention_heatmap_base64")
+        ):
+            try:
+                target_vit_idx = active_vit.resolve_class_index(raw_label_str)
+                if target_vit_idx is not None:
+                    grad_heatmap = active_vit.grad_attention_heatmap_base64(
+                        vit_crop_bgr,
+                        target_class_idx=target_vit_idx,
+                    )
+                    if grad_heatmap:
+                        attention_img_full = grad_heatmap
+            except Exception as e:
+                log.warning(f"ViT 2B Grad-Rollout fallback to 2A Attention Rollout: {e}")
+
+        # Đồng bộ lại chữ tiếng Anh trên bounding box YOLO theo kết luận cuối cùng của ViT + Gemini (Cách 1)
+        final_disease_display = disease_info.get("disease_name", raw_label_str)
+        final_bboxes = detection_result.get("bounding_boxes", [])
+        if yolo_base_frame is not None and final_bboxes:
+            eng_box_label = _extract_english_box_label(final_disease_display, raw_label_str, crop_name_str)
+            resolved_cls_id = yolo_primary_cls_id
+            if active_yolo is not None and isinstance(getattr(active_yolo, "names", None), dict):
+                norm_raw = " ".join(str(raw_label_str).strip().lower().split())
+                norm_eng = eng_box_label.strip().lower()
+                for cid, cname in active_yolo.names.items():
+                    cname_norm = " ".join(str(cname).strip().lower().split())
+                    if cname_norm == norm_raw or cname_norm == norm_eng:
+                        resolved_cls_id = int(cid)
+                        break
+
+            synced_cls_ids = [resolved_cls_id] + [
+                cid if cid != yolo_primary_cls_id else resolved_cls_id
+                for cid in yolo_kept_cls_ids[1:]
+            ]
+            resynced_img = _render_final_box_annotations(
+                yolo_base_frame,
+                final_bboxes,
+                eng_box_label,
+                confidence_val,
+                synced_cls_ids,
+                fallback_cls_id=resolved_cls_id,
+            )
+            if resynced_img:
+                detection_result["annotated_image"] = resynced_img
+            for idx, bbox in enumerate(final_bboxes):
+                bbox["label"] = final_disease_display
+                bbox["class_name"] = raw_label_str
+                if idx == 0:
+                    bbox["confidence"] = round(confidence_val, 1)
+
         annotated_img_full: str = str(detection_result.get("annotated_image", ""))
         annotated_preview = annotated_img_full[:200] + "...[base64]" if len(annotated_img_full) > 200 else annotated_img_full
 
