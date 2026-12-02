@@ -3,7 +3,7 @@
 AgriTech — YOLO11 PlantDoc Training Pipeline
 Bản quyền thuộc về TLA Group © 2026
 
-Script huấn luyện mô hình YOLO11 trên tập dữ liệu 30 lớp bệnh cây trồng PlantDoc.
+Script huấn luyện mô hình YOLO11 trên tập dữ liệu 30 lớp bệnh cây trồng.
 Sau khi hoàn tất quá trình huấn luyện, script sẽ tự động copy file 'best.pt'
 vào thư mục 'ml-service/best.pt' để backend tự động nạp mà không cần can thiệp thủ công.
 """
