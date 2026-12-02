@@ -21,7 +21,6 @@ export default function ScannerPage({
   isAnalyzing,
   isDragging,
   isHistoryLoading,
-  isVideoFile,
   lang,
   navigate,
   previewUrl,
@@ -121,19 +120,7 @@ export default function ScannerPage({
             >
               {previewUrl ? (
                 <div style={{ position: 'relative', width: '100%' }}>
-                  {isVideoFile ? (
-                    <video
-                      src={previewUrl}
-                      controls
-                      autoPlay
-                      muted
-                      loop
-                      playsInline
-                      style={{ width: '100%', maxHeight: 280, borderRadius: 12, background: '#000' }}
-                    />
-                  ) : (
-                    <img src={previewUrl} style={{ width: '100%', maxHeight: 280, objectFit: 'contain', borderRadius: 12 }} alt="Uploaded Leaf" />
-                  )}
+                  <img src={previewUrl} style={{ width: '100%', maxHeight: 280, objectFit: 'contain', borderRadius: 12 }} alt="Uploaded Leaf" />
                   <button
                     onClick={() => { setPreviewUrl(null); setSelectedFile(null); setScanResult(null); }}
                     style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.7)', color: '#fff', border: 'none', borderRadius: '50%', width: 28, height: 28, cursor: 'pointer', zIndex: 5 }}
@@ -143,20 +130,20 @@ export default function ScannerPage({
                 </div>
               ) : (
                 <div>
-                  <div style={{ fontSize: 42, marginBottom: 8 }}>🍃 🎥</div>
+                  <div style={{ fontSize: 42, marginBottom: 8 }}>🍃 📸</div>
                   <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>
-                    {lang === 'en' ? 'Select or Drag & Drop Leaf Image / Video' : 'Chọn hoặc Kéo Thả Ảnh / Video Lá'}
+                    {lang === 'en' ? 'Select or Drag & Drop Leaf Image' : 'Chọn hoặc Kéo Thả Ảnh Lá Cây'}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>
-                    {lang === 'en' ? 'Supports JPG, PNG, WEBP, MP4, MOV, WEBM (Max 50MB)' : 'Hỗ trợ JPG, PNG, WEBP, MP4, MOV, WEBM (Tối đa 50MB)'}
+                    {lang === 'en' ? 'Supports JPG, PNG, WEBP (Max 50MB)' : 'Hỗ trợ JPG, PNG, WEBP (Tối đa 50MB)'}
                   </div>
                   <button className="btn-dark" onClick={() => fileInputRef.current?.click()}>
-                    {lang === 'en' ? '📁 Choose File From Computer' : '📁 Chọn Tệp Từ Máy Tính'}
+                    {lang === 'en' ? '📁 Choose Image From Computer' : '📁 Chọn Ảnh Từ Máy Tính'}
                   </button>
                   <input
                     type="file"
                     ref={fileInputRef}
-                    accept="image/*,video/*"
+                    accept="image/*"
                     style={{ display: 'none' }}
                     onChange={(e) => e.target.files?.[0] && handleFileChange(e.target.files[0])}
                   />
@@ -171,12 +158,8 @@ export default function ScannerPage({
               onClick={triggerAnalyze}
             >
               {isAnalyzing
-                ? (isVideoFile
-                  ? (lang === 'en' ? "Analyzing video keyframes..." : "Đang phân tích khung hình video...")
-                  : (lang === 'en' ? "Analyzing & segmenting lesions..." : "Đang phân tích & khoanh vùng..."))
-                : (isVideoFile
-                  ? (lang === 'en' ? "Start AI Video Diagnosis →" : "Bắt Đầu Chẩn Đoán Video AI →")
-                  : (lang === 'en' ? "Start AI Diagnosis →" : "Bắt Đầu Chẩn Đoán AI →"))}
+                ? (lang === 'en' ? "Analyzing & segmenting lesions..." : "Đang phân tích & khoanh vùng...")
+                : (lang === 'en' ? "Start AI Diagnosis →" : "Bắt Đầu Chẩn Đoán AI →")}
             </button>
           </div>
 
@@ -207,25 +190,6 @@ export default function ScannerPage({
                   </h3>
                 </div>
 
-                {scanResult.is_video && scanResult.video_summary && (
-                  <div style={{ background: 'rgba(31, 214, 117, 0.08)', border: '1px solid rgba(31, 214, 117, 0.3)', borderRadius: 12, padding: '10px 14px', marginBottom: 14 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, color: 'var(--neon)' }}>
-                      <span>🎥</span>
-                      <span>{lang === 'en' ? "Video Analysis Mode Completed" : "Chế Độ Phân Tích Video Hoàn Tất"}</span>
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, display: 'flex', gap: 14, flexWrap: 'wrap' }}>
-                      <span>⏱️ {lang === 'en' ? 'Duration:' : 'Thời lượng:'} <strong>{scanResult.video_summary.duration_seconds}s</strong></span>
-                      <span>🎞️ {lang === 'en' ? 'Keyframes analyzed:' : 'Khung hình quét:'} <strong>{scanResult.video_summary.sampled_frames_count}</strong></span>
-                      <span>🎯 {lang === 'en' ? 'Keyframe timestamp:' : 'Triệu chứng rõ nhất lúc:'} <strong>{scanResult.video_summary.key_frame_timestamp}</strong></span>
-                    </div>
-                    {scanResult.video_summary.detected_in_video?.length > 0 && (
-                      <div style={{ fontSize: 11, color: 'var(--text-light)', marginTop: 6 }}>
-                        {lang === 'en' ? 'Detections across video:' : 'Mầm bệnh ghi nhận trong video:'} <strong style={{ color: '#fca5a5' }}>{scanResult.video_summary.detected_in_video.join(', ')}</strong>
-                      </div>
-                    )}
-                  </div>
-                )}
-
                 {/* 2. Ảnh khoanh vùng tổn thương YOLO11 & Bản đồ nhiệt chú ý Vision Transformer (ViT Heatmap) */}
                 {(scanResult.annotated_image || scanResult.attention_image) && (
                   <div style={{
@@ -237,9 +201,7 @@ export default function ScannerPage({
                     {scanResult.annotated_image && (
                       <div>
                         <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
-                          {scanResult.is_video
-                            ? (lang === 'en' ? '🎯 DETECTED LEAF ROI KEYFRAME (YOLO11):' : '🎯 VÙNG LÁ BỆNH KEYFRAME (YOLO11 ROI):')
-                            : (lang === 'en' ? '🎯 DETECTED LEAF ROI (YOLO11):' : '🎯 VÙNG LÁ BỆNH PHÁT HIỆN (YOLO11 ROI):')}
+                          {lang === 'en' ? '🎯 DETECTED LEAF ROI (YOLO11):' : '🎯 VÙNG LÁ BỆNH PHÁT HIỆN (YOLO11 ROI):'}
                         </div>
                         <img
                           src={scanResult.annotated_image?.startsWith('data:') ? scanResult.annotated_image : `data:image/jpeg;base64,${scanResult.annotated_image}`}
@@ -523,9 +485,9 @@ export default function ScannerPage({
                     </div>
                   </div>
                   <div style={{ textAlign: 'center', opacity: (activeTask?.progress || 0) >= 35 ? 1 : 0.35 }}>
-                    <div style={{ fontSize: 16 }}>🎬</div>
+                    <div style={{ fontSize: 16 }}>🖼️</div>
                     <div style={{ marginTop: 2, fontWeight: (activeTask?.progress || 0) >= 35 ? 700 : 400, color: (activeTask?.progress || 0) >= 35 ? '#34d399' : 'var(--text-muted)' }}>
-                      {lang === 'en' ? '2. Frames' : '2. Khung hình'}
+                      {lang === 'en' ? '2. Preprocess' : '2. Tiền xử lý'}
                     </div>
                   </div>
                   <div style={{ textAlign: 'center', opacity: (activeTask?.progress || 0) >= 70 ? 1 : 0.35 }}>
@@ -550,8 +512,8 @@ export default function ScannerPage({
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {lang === 'en'
-                    ? 'Please upload a plant leaf image or video from the panel on the left and click "Start AI Diagnosis".'
-                    : 'Vui lòng tải ảnh hoặc video lá cây lên từ khung bên trái và bấm nút "Bắt Đầu Chẩn Đoán AI".'}
+                    ? 'Please upload a plant leaf image from the panel on the left and click "Start AI Diagnosis".'
+                    : 'Vui lòng tải ảnh lá cây lên từ khung bên trái và bấm nút "Bắt Đầu Chẩn Đoán AI".'}
                 </div>
               </div>
             )}

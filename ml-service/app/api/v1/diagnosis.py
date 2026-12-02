@@ -23,7 +23,6 @@ from app.services.yolo_service import (  # pyrefly: ignore[missing-import] # typ
     compute_clinical_lesion_staging,
     get_disease_profile_info,
     is_healthy_plant_label,
-    extract_video_frames,
     DISEASES,
 )
 from app.services.vit_service import (  # pyrefly: ignore[missing-import] # type: ignore
@@ -172,78 +171,20 @@ def execute_diagnostic_pipeline(
     start_time = time.time()
     try:
         if task_id:
-            update_task_progress(task_id, 15, "uploading", "Đã nhận tệp dữ liệu, đang kiểm tra định dạng ảnh/video...")
+            update_task_progress(task_id, 15, "uploading", "Đã nhận tệp ảnh, đang kiểm tra định dạng...")
 
         file_ext = os.path.splitext(filename)[1].lower()
-        video_exts = {".mp4", ".mov", ".avi", ".webm", ".mkv"}
-        is_video = file_ext in video_exts
-        video_summary = None
-        img_bgr = None
+        if file_ext in {".mp4", ".mov", ".avi", ".webm", ".mkv"}:
+            raise ValueError("Hệ thống chỉ hỗ trợ chẩn đoán trực tiếp từ ảnh lá cây (JPG, PNG, WEBP).")
 
-        if is_video:
-            if task_id:
-                update_task_progress(task_id, 35, "extracting_frames", "Đang trích xuất khung hình độ nét cao bằng FFmpeg...")
+        if task_id:
+            update_task_progress(task_id, 35, "decoding", "Đang giải mã và đọc ma trận màu ảnh lá cây...")
 
-            with tempfile.NamedTemporaryFile(suffix=file_ext or ".mp4", delete=False) as tmp_f:
-                tmp_f.write(raw_bytes)
-                tmp_path = tmp_f.name
-
-            try:
-                sampled_frames, duration, total_frames = extract_video_frames(tmp_path, max_frames=10)
-
-                if not sampled_frames:
-                    raise ValueError("Video không chứa khung hình hợp lệ hoặc định dạng chưa được hỗ trợ.")
-
-                if task_id:
-                    update_task_progress(task_id, 55, "scanning_keyframes", f"Đã trích xuất {len(sampled_frames)} khung hình, đang chọn khung hình có dấu hiệu bệnh...")
-
-                active_yolo = get_active_yolo_model()
-                best_frame = sampled_frames[0][1]
-                best_timestamp = sampled_frames[0][0]
-                max_conf = -1.0
-                detected_set = set()
-
-                for t_stamp, frm in sampled_frames:
-                    frm_conf = 0.0
-                    if active_yolo is not None:
-                        try:
-                            preds = active_yolo(frm, verbose=False)
-                            if preds and len(preds) > 0 and preds[0].boxes:
-                                for box in preds[0].boxes:
-                                    c = float(box.conf[0])
-                                    cls_id = int(box.cls[0])
-                                    model_names = getattr(active_yolo, "names", {}) if hasattr(active_yolo, "names") else {}
-                                    lbl = model_names.get(cls_id, f"Class {cls_id}") if isinstance(model_names, dict) else f"Class {cls_id}"
-                                    detected_set.add(lbl)
-                                    if c > frm_conf:
-                                        frm_conf = c
-                        except Exception:
-                            pass
-                    if frm_conf > max_conf:
-                        max_conf = frm_conf
-                        best_frame = frm
-                        best_timestamp = t_stamp
-
-                img_bgr = best_frame
-                video_summary = {
-                    "duration_seconds": round(duration, 1),
-                    "total_frames": total_frames,
-                    "sampled_frames_count": len(sampled_frames),
-                    "key_frame_timestamp": f"{best_timestamp}s",
-                    "detected_in_video": list(detected_set)
-                }
-            finally:
-                if os.path.exists(tmp_path):
-                    os.remove(tmp_path)
-        else:
-            if task_id:
-                update_task_progress(task_id, 35, "decoding", "Đang giải mã và đọc ma trận màu ảnh lá cây...")
-
-            nparr = np.frombuffer(raw_bytes, np.uint8)
-            img_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
+        nparr = np.frombuffer(raw_bytes, np.uint8)
+        img_bgr = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
 
         if img_bgr is None:
-            raise ValueError("Không thể giải mã dữ liệu hình ảnh hoặc video. Vui lòng kiểm tra lại định dạng tệp.")
+            raise ValueError("Không thể giải mã dữ liệu hình ảnh. Vui lòng kiểm tra lại định dạng tệp.")
 
         # Chuẩn hóa kích thước ảnh đầu vào (cạnh dài tối đa 1280px) để tăng tốc Bilateral Filter + CLAHE 3-5 lần
         MAX_INFERENCE_DIM = 1280
@@ -586,12 +527,8 @@ def execute_diagnostic_pipeline(
         if task_id:
             update_task_progress(task_id, 89, "multimodal_ai", "Đang thẩm định & chẩn đoán lại bằng Gemini Multimodal Vision...")
         try:
-            target_img_bytes = raw_bytes
-            if is_video and img_bgr is not None:
-                _, buf = cv2.imencode(".jpg", img_bgr)
-                target_img_bytes = buf.tobytes()
             gemini_vision_res = gemini_multimodal_diagnose(
-                target_img_bytes,
+                raw_bytes,
                 crop_hint=prelim_crop_hint,
                 preliminary_disease=prelim_disease_hint,
                 preliminary_conf=prelim_conf_hint,
@@ -878,8 +815,8 @@ def execute_diagnostic_pipeline(
             "metrics": confidence_breakdown,
             "treatment": disease_info.get("treatment", []),
             "prevention": disease_info.get("prevention", ""),
-            "is_video": is_video,
-            "video_summary": video_summary,
+            "is_video": False,
+            "video_summary": None,
             "timestamp": utc_now_iso()
         }
 

@@ -1878,44 +1878,36 @@ export default function App() {
     showToast(lang === 'en' ? "Sign in successful! Welcome Administrator KyleZera" : "Đăng nhập thành công! Xin chào Quản trị viên KyleZera");
   };
 
-  // ── File Upload & Image / Video Analysis ───────────────────────────────────
-  const isVideoFile = selectedFile && (selectedFile.type?.startsWith('video/') || /\.(mp4|mov|avi|webm|mkv)$/i.test(selectedFile.name));
-
+  // ── File Upload & Leaf Image Analysis ──────────────────────────────────────
   const handleFileChange = (file) => {
     if (!file) return;
     setSelectedFile(file);
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
     setScanResult(null);
-    const isVid = file.type?.startsWith('video/') || /\.(mp4|mov|avi|webm|mkv)$/i.test(file.name);
-    showToast(isVid
-      ? (lang === 'en' ? `Video loaded: ${file.name}` : `Đã tải video: ${file.name}`)
-      : (lang === 'en' ? `Image loaded: ${file.name}` : `Đã tải ảnh: ${file.name}`));
+    showToast(lang === 'en' ? `Image loaded: ${file.name}` : `Đã tải ảnh: ${file.name}`);
   };
 
   const triggerAnalyze = async () => {
     // Kiểm tra Quota chẩn đoán với tài khoản Nông dân (User)
     if (!isUserExpertOrAdmin && dailyScanCount >= USER_DAILY_SCAN_LIMIT) {
       showToast(lang === 'en'
-        ? "⚠️ You have reached your limit of 10 free scans today! Upgrade to Expert for unlimited scans & Batch Pro."
-        : "⚠️ Bạn đã dùng hết 10 lượt chẩn đoán miễn phí hôm nay! Hãy nâng cấp tài khoản Expert để quét không giới hạn & mở khóa Quét Hàng Loạt.");
+        ? "⚠️ You have reached your limit of 10 free scans today! Upgrade to Expert for unlimited scans."
+        : "⚠️ Bạn đã dùng hết 10 lượt chẩn đoán miễn phí hôm nay! Hãy nâng cấp tài khoản Expert để quét không giới hạn.");
       return;
     }
 
     if (!selectedFile) {
-      showToast(lang === 'en' ? "Please select or upload a crop leaf image or video before analyzing!" : "Vui lòng chọn hoặc tải lên tệp ảnh/video lá cây từ thiết bị trước khi phân tích!");
+      showToast(lang === 'en' ? "Please select or upload a crop leaf image before analyzing!" : "Vui lòng chọn hoặc tải lên tệp ảnh lá cây từ thiết bị trước khi phân tích!");
       return;
     }
-    const isVid = selectedFile.type?.startsWith('video/') || /\.(mp4|mov|avi|webm|mkv)$/i.test(selectedFile.name);
     setIsAnalyzing(true);
     setScanResult(null);
     setActiveTask({
       task_id: "init",
       progress: 10,
       step: "queued",
-      message: isVid
-        ? (lang === 'en' ? "Queuing video diagnostic task..." : "Đang đưa video vào hàng đợi xử lý ngầm...")
-        : (lang === 'en' ? "Queuing leaf image diagnostic task..." : "Đang đưa ảnh lá vào hàng đợi xử lý ngầm...")
+      message: lang === 'en' ? "Queuing leaf image diagnostic task..." : "Đang đưa ảnh lá vào hàng đợi xử lý ngầm..."
     });
 
     try {
@@ -2220,7 +2212,6 @@ export default function App() {
             isAnalyzing={isAnalyzing}
             isDragging={isDragging}
             isHistoryLoading={isHistoryLoading}
-            isVideoFile={isVideoFile}
             lang={lang}
             navigate={navigate}
             previewUrl={previewUrl}
