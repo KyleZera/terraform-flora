@@ -22,12 +22,12 @@ export default function ChatbotPage({
 }) {
   const samplePrompts = lang === 'en' ? [
     "Rice leaves have brown spots and yellow tips, what is the cause and treatment?",
-    "Tomato leaves are curling and young shoots are burning, what pesticide should I use?",
+    "My rice field has leaf blast and bacterial leaf blight, how should I spray?",
     "What are the 4 Rights principles for spraying crop protection chemicals?",
     "Fertilizer guide for rice plants during active tillering stage?"
   ] : [
     "Lá lúa bị đốm nâu và vàng đầu lá, nguyên nhân và cách xử lý?",
-    "Cà chua bị xoăn lá và cháy đọt non thì dùng thuốc gì?",
+    "Ruộng lúa bị đạo ôn lá và bạc lá vi khuẩn thì phun thuốc gì?",
     "Nguyên tắc 4 đúng khi phun thuốc bảo vệ thực vật là gì?",
     "Hướng dẫn bón phân cho lúa giai đoạn đẻ nhánh rộ?"
   ];

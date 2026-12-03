@@ -21,10 +21,10 @@ export default function RecommendPage({
         {lang === 'en' ? 'TREATMENT PROTOCOL CENTER' : 'TRUNG TÂM PHÁC ĐỒ ĐIỀU TRỊ'}
       </div>
       <h2 style={{ fontSize: 28, fontWeight: 800, marginBottom: 16 }}>
-        {lang === 'en' ? 'Crop Disease Management Protocols' : 'Phác đồ xử lý bệnh cây trồng'}
+        {lang === 'en' ? 'Rice Leaf Disease Management Protocols' : 'Phác đồ xử lý bệnh lá lúa'}
       </h2>
 
-      {/* Disease Selector Dropdown / Pills if diseases exist (All 30 PlantDoc classes) */}
+      {/* Disease Selector Dropdown / Pills (9 Rice Leaf Disease classes) */}
       {Object.keys(diseases).length > 0 && (
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 20 }}>
           {Object.keys(diseases).map(k => (
@@ -56,8 +56,8 @@ export default function RecommendPage({
           </div>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 460, margin: '0 auto 20px' }}>
             {lang === 'en'
-              ? 'No pathology dataset loaded. You can use AI Diagnosis to scan field images or load the PlantDoc database.'
-              : 'Hệ thống chưa nạp dữ liệu bệnh học hoặc phác đồ xử lý. Bạn có thể sử dụng tính năng Chẩn Đoán AI để quét ảnh hiện trường hoặc nạp tệp dữ liệu bệnh học.'}
+              ? 'No rice pathology dataset loaded. You can use AI Diagnosis to scan rice field images.'
+              : 'Hệ thống chưa nạp dữ liệu bệnh học lúa. Bạn có thể sử dụng tính năng Chẩn Đoán AI để quét ảnh lá lúa hiện trường.'}
           </p>
           <button className="btn-neon" onClick={() => navigate('scanner')}>
             {lang === 'en' ? 'Go to AI Diagnosis →' : 'Đi đến Chẩn Đoán AI →'}

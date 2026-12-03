@@ -227,8 +227,16 @@ async def auth_login(payload: UserLoginRequest):
     if over and over.get("is_locked"):
         raise HTTPException(status_code=403, detail="Tài khoản này đã bị khóa bởi Quản trị viên.")
 
-    user["role"] = "user"
-    token = create_access_token({"sub": user.get("id"), "email": email, "role": "user", "name": user.get("full_name") or user.get("display_name")})
+    user_role = str(
+        (over.get("override_role") if over else None)
+        or user.get("role")
+        or "user"
+    ).strip().lower()
+    if user_role not in ("user", "expert"):
+        user_role = "user"
+
+    user["role"] = user_role
+    token = create_access_token({"sub": user.get("id"), "email": email, "role": user_role, "name": user.get("full_name") or user.get("display_name")})
 
     safe_user = dict(user)
     safe_user.pop("password", None)
@@ -239,7 +247,7 @@ async def auth_login(payload: UserLoginRequest):
         "access_token": token,
         "token": token,
         "token_type": "bearer",
-        "role": "user"
+        "role": user_role
     })
 
 

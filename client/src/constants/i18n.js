@@ -54,7 +54,7 @@ export const I18N = {
     roleStandardDesc: "Quyền thành viên tiêu chuẩn",
     shortcutsHeading: "Truy cập nhanh các phân hệ làm việc",
     shortcutsAdminDesc: "Quản lý toàn diện người dùng, cấu hình mô hình YOLO11 và hệ thống",
-    shortcutsUserDesc: "Chẩn đoán AI PlantDoc, phác đồ điều trị và cố vấn nông nghiệp",
+    shortcutsUserDesc: "Chẩn đoán bệnh lá lúa AI, phác đồ điều trị và cố vấn nông nghiệp",
 
     // Edit Profile Modal
     editProfileModalTag: "CẬP NHẬT HỒ SƠ THÀNH VIÊN",
@@ -148,7 +148,7 @@ export const I18N = {
     roleStandardDesc: "Standard member permissions",
     shortcutsHeading: "Quick Module Shortcuts",
     shortcutsAdminDesc: "Comprehensive user management, YOLO11 model configuration, and audit logs",
-    shortcutsUserDesc: "AI PlantDoc diagnostics, agronomic advisor, and treatment protocols",
+    shortcutsUserDesc: "AI Rice Leaf diagnostics, agronomic advisor, and treatment protocols",
 
     // Edit Profile Modal
     editProfileModalTag: "UPDATE MEMBER PROFILE",

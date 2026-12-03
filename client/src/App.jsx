@@ -573,33 +573,33 @@ export default function App() {
     return [
       {
         id: 1,
-        name: "Beam 75WP",
-        ingredient: "Tricyclazole 750g/kg",
+        name: "Beam 75 WP",
+        ingredient: "Tricyclazole (min 95%)",
         type: "THUỐC TRỪ NẤM",
         crops: "Lúa (Rice)",
         isolation: "14 ngày (14 days)",
-        target: "Đặc trị đạo ôn lá, đạo ôn cổ bông (Rice Blast)",
-        desc: "Thuốc trừ nấm nội hấp cực mạnh, phòng trừ triệt để bệnh đạo ôn."
+        target: "Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa (VAAS)",
+        desc: "Thuốc trừ nấm nội hấp đặc hiệu theo danh mục VAAS, phòng trừ triệt để bệnh đạo ôn."
       },
       {
         id: 2,
-        name: "Score 250EC",
-        ingredient: "Difenoconazole 250g/l",
+        name: "Vectra 200 EC",
+        ingredient: "Bromuconazole (min 96%)",
         type: "THUỐC TRỪ NẤM",
-        crops: "Cà chua, Lúa, Cây ăn trái (Tomato, Fruit crops)",
-        isolation: "7 ngày (7 days)",
-        target: "Đốm lá, thán thư, mốc sương (Anthracnose, Leaf spot)",
-        desc: "Thuốc trừ nấm phổ rộng, thấm sâu và lưu dẫn mạnh mẽ."
+        crops: "Lúa (Rice)",
+        isolation: "14 ngày (14 days)",
+        target: "Đốm nâu, đạo ôn, khô vằn hại lúa (VAAS)",
+        desc: "Thuốc đăng ký chính thức trong danh mục VAAS đặc trị đốm nâu và đạo ôn hại lúa."
       },
       {
         id: 3,
-        name: "Radiant 60SC",
-        ingredient: "Spinetoram 60g/l",
-        type: "THUỐC TRỪ SÂU",
-        crops: "Rau màu, Cây ăn quả (Vegetables, Orchards)",
-        isolation: "3 ngày (3 days)",
-        target: "Bọ trĩ, sâu xanh da láng, sâu tơ (Thrips, Armyworms)",
-        desc: "Nguồn gốc sinh học thế hệ mới, hiệu lực diệt sâu nhanh và an toàn."
+        name: "Starner 20 WP",
+        ingredient: "Oxolinic acid (min 93%)",
+        type: "THUỐC TRỪ VI KHUẨN",
+        crops: "Lúa (Rice)",
+        isolation: "7 ngày (7 days)",
+        target: "Đặc trị bạc lá, cháy bìa lá vi khuẩn hại lúa (VAAS)",
+        desc: "Thuốc đặc trị vi khuẩn Xanthomonas oryzae gây bạc lá lúa theo danh mục VAAS."
       }
     ];
   });
@@ -779,7 +779,7 @@ export default function App() {
               displayName: 'KyleZera',
               pronouns: 'He',
               avatar: masterAvatar,
-              bio: 'Quản trị viên tối cao hệ thống AgriTech OS. Giám sát dữ liệu nông nghiệp thông minh và điều phối mô hình chẩn đoán AI PlantDoc.',
+              bio: 'Quản trị viên tối cao hệ thống AgriTech OS. Giám sát dữ liệu nông nghiệp thông minh và điều phối mô hình chẩn đoán AI bệnh lá lúa.',
               email: MASTER_ADMIN_EMAIL,
               role: 'Admin',
               status: 'Hoạt động',
@@ -1052,10 +1052,15 @@ export default function App() {
   };
 
   const handleLoadHistoryItem = (item) => {
+    const normalizedTreatment = Array.isArray(item.treatment)
+      ? item.treatment
+      : (typeof item.treatment === 'string' && item.treatment.trim()
+          ? item.treatment.split('\n').map(s => s.trim()).filter(Boolean)
+          : []);
     const restored = {
       ...item,
-      crop_name: item.crop_name || (item.class_name ? item.class_name.split('___')[0] : 'Cây trồng'),
-      disease_name: item.disease_name || 'Bệnh lá cây trồng',
+      crop_name: item.crop_name || (item.class_name ? item.class_name.split(/_{2,3}/)[0] : 'Lúa'),
+      disease_name: item.disease_name || 'Bệnh lá lúa',
       raw_label: item.raw_label || '',
       confidence: item.confidence || 85.0,
       box_count: item.box_count || (item.bounding_boxes ? item.bounding_boxes.length : 1),
@@ -1067,12 +1072,13 @@ export default function App() {
       stage_code: item.stage_code,
       severity_stage: item.severity_stage,
       action_guidance: item.action_guidance,
+      treatment: normalizedTreatment,
       disease_info: {
-        disease_name: item.disease_name || 'Bệnh lá cây trồng',
+        disease_name: item.disease_name || 'Bệnh lá lúa',
         severity: item.severity || 'Trung bình',
         pathogen: item.pathogen || 'Nấm / Vi khuẩn mô lá',
         spread_speed: item.spread_speed || 'Trung bình',
-        treatment: item.treatment || [],
+        treatment: normalizedTreatment,
         prevention: item.prevention || '',
         treatment_checklist: item.treatment_checklist || []
       },
@@ -1102,7 +1108,7 @@ export default function App() {
     const item = typeof itemOrId === 'object' && itemOrId ? itemOrId : diagnosisHistory.find(x => x.id === itemOrId);
     const itemId = item ? item.id : itemOrId;
     const diseaseTitle = item?.disease_name || (lang === 'en' ? 'this diagnostic scan' : 'ca chẩn đoán này');
-    const cropTitle = item?.crop_name || (item?.class_name ? item.class_name.split('___')[0] : '');
+    const cropTitle = item?.crop_name || (item?.class_name ? item.class_name.split(/_{2,3}/)[0] : '');
 
     openConfirmDialog({
       type: 'danger',
@@ -1299,8 +1305,8 @@ export default function App() {
   // ── Liên kết Chẩn Đoán AI (/api/predict) trực tiếp lên Bản Đồ Dịch Tễ Số ──
   const handleOpenMapReportModal = (diagItem) => {
     if (!diagItem) return;
-    const cropName = diagItem.crop_name || (diagItem.class_name ? diagItem.class_name.split('___')[0] : selectedCrop) || 'Lúa';
-    const diseaseName = diagItem.disease_info?.disease_name || diagItem.disease_name || 'Bệnh lá cây trồng';
+    const cropName = diagItem.crop_name || (diagItem.class_name ? diagItem.class_name.split(/_{2,3}/)[0] : selectedCrop) || 'Lúa';
+    const diseaseName = diagItem.disease_info?.disease_name || diagItem.disease_name || 'Bệnh lá lúa';
     const lesionPct = Number(diagItem.lesion_percentage || 0);
     const rawSev = (diagItem.disease_info?.severity || diagItem.severity || '').toLowerCase();
 
@@ -1316,9 +1322,14 @@ export default function App() {
     }
 
     // Tự động gợi ý thuốc đặc trị từ phác đồ
-    const treatmentList = diagItem.disease_info?.treatment || diagItem.treatment || [];
-    let suggestedDrug = diagItem.recommended_pesticide || 'Amistar Top 325SC';
-    if (Array.isArray(treatmentList) && treatmentList.length > 0) {
+    const rawTreatmentList = diagItem.disease_info?.treatment ?? diagItem.treatment;
+    const treatmentList = Array.isArray(rawTreatmentList)
+      ? rawTreatmentList
+      : (typeof rawTreatmentList === 'string' && rawTreatmentList.trim()
+          ? rawTreatmentList.split('\n').map(s => s.trim()).filter(Boolean)
+          : []);
+    let suggestedDrug = diagItem.recommended_pesticide || 'Amistar Top 325 SC';
+    if (treatmentList.length > 0) {
       suggestedDrug = treatmentList[0];
     }
 
@@ -1385,11 +1396,11 @@ export default function App() {
     try {
       const payload = {
         province: mapReportModal.province || 'Đồng Tháp',
-        crop: mapReportModal.crop || 'Cây trồng',
-        disease: mapReportModal.disease || 'Bệnh hại lá',
+        crop: mapReportModal.crop || 'Lúa',
+        disease: mapReportModal.disease || 'Bệnh lá lúa',
         severity: mapReportModal.severity || 'Cao',
         affected_area_ha: parseFloat(mapReportModal.affected_area_ha) || 5.0,
-        recommended_pesticide: mapReportModal.recommended_pesticide || 'Amistar Top 325SC',
+        recommended_pesticide: mapReportModal.recommended_pesticide || 'Amistar Top 325 SC',
         lat: mapReportModal.lat !== '' ? parseFloat(mapReportModal.lat) : null,
         lng: mapReportModal.lng !== '' ? parseFloat(mapReportModal.lng) : null,
         lesion_percentage: mapReportModal.lesion_percentage || 0,
@@ -1944,9 +1955,7 @@ export default function App() {
                 setActiveTask(null);
                 fetchDiagnosisHistory();
                 if (!isUserExpertOrAdmin) incrementDailyScanCount();
-                showToast(isVid
-                  ? (lang === 'en' ? "Video AI diagnostic completed successfully!" : "Chẩn đoán video AI hoàn tất thành công!")
-                  : (lang === 'en' ? "AI analysis completed successfully!" : "Phân tích AI hoàn tất thành công!"));
+                showToast(lang === 'en' ? "AI analysis completed successfully!" : "Phân tích AI hoàn tất thành công!");
                 try {
                   if (window.confetti) {
                     window.confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 } });
@@ -1980,9 +1989,7 @@ export default function App() {
         setActiveTask(null);
         fetchDiagnosisHistory();
         if (!isUserExpertOrAdmin) incrementDailyScanCount();
-        showToast(isVid
-          ? (lang === 'en' ? "Video AI diagnostic completed successfully!" : "Chẩn đoán video AI hoàn tất thành công!")
-          : (lang === 'en' ? "AI analysis completed successfully!" : "Phân tích AI hoàn tất thành công!"));
+        showToast(lang === 'en' ? "AI analysis completed successfully!" : "Phân tích AI hoàn tất thành công!");
         return;
       } else {
         const errData = await syncRes.json().catch(() => ({}));
@@ -2033,7 +2040,7 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: userText,
-            context: customContext || currentChatContext || (lang === 'en' ? "Tropical & High-tech Agriculture" : "Cây trồng nông nghiệp Việt Nam"),
+            context: customContext || currentChatContext || (lang === 'en' ? "Rice Cultivation & Pathology in Vietnam" : "Canh tác và Bảo vệ Thực vật Cây Lúa Việt Nam"),
             mode: "summary",
             lang: lang || 'vi',
             history: historyPayload
@@ -2058,30 +2065,26 @@ export default function App() {
     let reply = "";
     const lower = userText.toLowerCase();
     if (lang === 'en') {
-      reply = "Based on agronomic pathology and cultivation protocols:\n";
-      if (lower.includes("apple") || lower.includes("scab") || lower.includes("ghẻ") || lower.includes("táo")) {
-        reply += "1. Apple Scab (Venturia inaequalis) protocol:\n• Sanitation: Rake and destroy fallen leaves and infected fruit to eliminate the overwintering fungal ascospore reservoir.\n• Chemical control: Alternate systemic Difenoconazole (Score 250EC at 0.3-0.5 ml/L) or Azoxystrobin (Amistar Top 325SC at 0.5 ml/L) with contact protectant Mancozeb (Dithane M-45 80WP at 2g/L) or Chlorothalonil (Daconil 75WP).\n• Spray timing: Apply at initial symptom detection, early morning or late afternoon, repeating every 7-10 days in humid conditions.";
-      } else if (lower.includes("rice") || lower.includes("blast") || lower.includes("brown spot") || lower.includes("lúa") || lower.includes("đốm nâu")) {
+      reply = "Based on rice pathology and agronomic protocols:\n";
+      if (lower.includes("bacterial") || lower.includes("blight") || lower.includes("bạc lá") || lower.includes("cháy bìa")) {
+        reply += "1. Rice Bacterial Leaf Blight (Xanthomonas oryzae) protocol:\n• Immediate care: Stop nitrogen (Urea) fertilization immediately and avoid deep flooding.\n• Chemical control: Spray Bronopol (Totan 200WP), Kasugamycin (Kasumin 2SL), or Oxolinic acid (Starner 20WP) early morning.";
+      } else if (lower.includes("rice") || lower.includes("blast") || lower.includes("brown spot") || lower.includes("hispa") || lower.includes("lúa") || lower.includes("đốm nâu") || lower.includes("đạo ôn")) {
         reply += "1. Rice blast or brown spot symptoms: Immediately stop nitrogen (Urea) fertilization and maintain paddy water depth at 3-5cm.\n2. Alternate systemic fungicides such as Tricyclazole (Beam 75WP) or Azoxystrobin (Amistar Top 325SC).\n3. Supplement Potassium and Silicon-rich foliar fertilizers to reinforce leaf epidermal cell walls.";
-      } else if (lower.includes("tomato") || lower.includes("curl") || lower.includes("leaf") || lower.includes("cà chua") || lower.includes("xoăn")) {
-        reply += "1. Early/late blight on tomato: Spray copper-based fungicides or Mancozeb (Antracol 70WP, Ridomil Gold).\n2. If leaf curl is caused by whiteflies transmitting virus: Apply Thiamethoxam (Actara 25WG) to eliminate vector insects and rogue heavily infected plants.";
       } else if (lower.includes("pesticide") || lower.includes("spray") || lower.includes("dosage") || lower.includes("rights") || lower.includes("thuốc")) {
         reply += "The 4 Rights principles for pesticide application:\n• Right product: Match active ingredient to specific fungal, bacterial, or insect pest.\n• Right dosage: Strictly follow manufacturer dilution tables; do not overdose.\n• Right time: Spray at initial symptom onset, during cool early mornings or late afternoons.\n• Right method: Thoroughly mist both upper and lower foliage, adhering to pre-harvest intervals.";
       } else {
-        reply += "1. Inspect both upper and lower leaf surfaces for necrotic lesions, chlorotic halos, or fungal spores.\n2. You can upload an image of the leaf to 'AI Vision Scanner' for automatic recognition and comprehensive treatment prescriptions.";
+        reply += "1. Inspect rice leaf surfaces for diamond-shaped blast lesions, brown spots, or marginal blight streaks.\n2. Upload a rice leaf photo to 'AI Vision Scanner' for automatic 9-class diagnosis and treatment prescriptions.";
       }
     } else {
-      reply = "Dựa trên cơ sở dữ liệu bệnh học và quy trình canh tác lâm sàng:\n";
-      if (lower.includes("táo") || lower.includes("ghẻ") || lower.includes("scab") || lower.includes("apple")) {
-        reply += "1. Phác đồ đặc trị bệnh Ghẻ táo (Apple Scab - do nấm Venturia inaequalis):\n• Vệ sinh vườn: Thu gom toàn bộ lá rụng và quả bệnh đem tiêu hủy hoặc chôn sâu để cắt đứt nguồn bào tử nấm lây lan qua vụ sau.\n• Biện pháp hóa học: Phun luân phiên thuốc trừ nấm nội hấp Score 250EC (liều 0.3 - 0.5 ml/L nước) hoặc Amistar Top 325SC luân phiên với Mancozeb 80WP (2g/L) hoặc Daconil 75WP (1.5g/L) để phòng ngừa nấm kháng thuốc.\n• Thời điểm phun: Phun khi phát hiện đốm ghẻ đầu tiên, lúc sáng sớm hoặc chiều mát, định kỳ 7-10 ngày/lần trong mùa mưa ẩm.";
-      } else if (lower.includes("lúa") || lower.includes("đốm nâu") || lower.includes("đạo ôn")) {
-        reply += "1. Triệu chứng đốm nâu hoặc đạo ôn lá: Ngưng ngay phân đạm đơn (Urê), giữ mực nước ruộng 3-5cm.\n2. Phun luân phiên thuốc nấm nội hấp như Amistar Top 325SC hoặc Beam 75WP.\n3. Bổ sung Kali và phân bón lá giàu Silic để cứng tế bào biểu bì lá.";
-      } else if (lower.includes("cà chua") || lower.includes("cháy lá") || lower.includes("xoăn")) {
-        reply += "1. Bệnh cháy lá sớm/sương mai: Phun thuốc gốc đồng hoặc hoạt chất Mancozeb (Antracol 70WP, Ridomil Gold).\n2. Nếu xoăn lá do bọ phấn trắng chích hút truyền virus: Sử dụng Actara 25WG diệt môi giới và nhổ bỏ cây bệnh nặng.";
+      reply = "Dựa trên cơ sở dữ liệu bệnh học cây lúa và quy trình canh tác lâm sàng:\n";
+      if (lower.includes("bạc lá") || lower.includes("cháy bìa") || lower.includes("bacterial")) {
+        reply += "1. Phác đồ đặc trị bệnh Bạc lá lúa (Xanthomonas oryzae):\n• Biện pháp canh tác: Ngưng ngay bón phân đạm (Urê), tránh để ruộng ngập sâu và giữ mực nước ổn định.\n• Biện pháp hóa học: Phun sớm thuốc đặc trị vi khuẩn chứa Bronopol (Totan 200WP), Kasugamycin (Kasumin 2SL) hoặc Oxolinic acid (Starner 20WP) vào sáng sớm khi hết sương.";
+      } else if (lower.includes("lúa") || lower.includes("đốm nâu") || lower.includes("đạo ôn") || lower.includes("cổ bông") || lower.includes("sâu gai")) {
+        reply += "1. Triệu chứng đốm nâu hoặc đạo ôn lá lúa: Ngưng ngay phân đạm đơn (Urê), giữ mực nước ruộng 3-5cm.\n2. Phun luân phiên thuốc nấm nội hấp như Beam 75WP (Tricyclazole) hoặc Amistar Top 325SC.\n3. Bổ sung Kali và phân bón lá giàu Silic để cứng tế bào biểu bì lá.";
       } else if (lower.includes("thuốc") || lower.includes("phun") || lower.includes("liều")) {
-        reply += "Nguyên tắc 4 đúng khi dùng thuốc BVTV:\n• Đúng thuốc: Chọn đúng đối tượng nấm khuẩn hay sâu hại.\n• Đúng liều lượng: Đọc kỹ hướng dẫn trên bao bì, không tự ý tăng liều.\n• Đúng lúc: Phun khi vết bệnh chớm xuất hiện, lúc sáng sớm hoặc chiều mát.\n• Đúng cách: Phun ướt đều 2 mặt lá và tán cây, tuân thủ thời gian cách ly.";
+        reply += "Nguyên tắc 4 đúng khi dùng thuốc BVTV:\n• Đúng thuốc: Chọn đúng đối tượng nấm, vi khuẩn hay sâu hại trên lúa.\n• Đúng liều lượng: Đọc kỹ hướng dẫn trên bao bì, không tự ý tăng liều.\n• Đúng lúc: Phun khi vết bệnh chớm xuất hiện, lúc sáng sớm hoặc chiều mát.\n• Đúng cách: Phun ướt đều 2 mặt lá, tuân thủ thời gian cách ly PHI.";
       } else {
-        reply += "1. Bạn hãy kiểm tra vết bệnh ở mặt trên và mặt dưới lá để xem có quầng vàng hay ổ bào tử không.\n2. Có thể tải ảnh lá cây vào chức năng 'Chẩn Đoán AI' để hệ thống nhận diện tự động và trích xuất phác đồ điều trị chính xác.";
+        reply += "1. Bạn hãy kiểm tra vết bệnh trên lá lúa xem có hình thoi (đạo ôn), đốm tròn màu nâu (đốm nâu) hay cháy dọc mép lá (bạc lá).\n2. Có thể tải ảnh lá lúa vào chức năng 'Chẩn Đoán AI' để hệ thống nhận diện tự động 9 nhóm bệnh và đề xuất phác đồ xử lý.";
       }
     }
 
@@ -2101,8 +2104,8 @@ export default function App() {
       return;
     }
 
-    const crop = diagData.crop_name || diagData.crop || (lang === 'en' ? 'Crop' : 'Cây trồng');
-    const disease = diagData.disease_name_vi || diagData.disease_info?.disease_name || diagData.disease_name || (lang === 'en' ? 'Disease' : 'Bệnh hại');
+    const crop = diagData.crop_name || diagData.crop || (lang === 'en' ? 'Rice' : 'Lúa');
+    const disease = diagData.disease_name_vi || diagData.disease_info?.disease_name || diagData.disease_name || (lang === 'en' ? 'Rice Leaf Disease' : 'Bệnh lá lúa');
     const conf = diagData.confidence ? `${diagData.confidence}%` : '';
     const boxCount = diagData.box_count || diagData.bounding_boxes?.length || 0;
     const severity = diagData.severity || diagData.disease_info?.severity || (lang === 'en' ? 'Moderate' : 'Trung bình');
@@ -2117,10 +2120,10 @@ export default function App() {
     let promptText = '';
     let contextText = '';
     if (lang === 'en') {
-      promptText = `I just diagnosed ${crop} with "${disease}"${conf ? ` (AI Confidence: ${conf})` : ''} and detected ${boxCount} lesion spot(s)${lesionStr}${stageStr} (Severity: ${severity}${pathogen ? `, Pathogen: ${pathogen}` : ''}). Please advise on specific treatment steps according to this disease stage, optimal fungicide rotation, and recovery practices.`;
+      promptText = `I just diagnosed ${crop} with "${disease}"${conf ? ` (AI Confidence: ${conf})` : ''} and detected ${boxCount} lesion spot(s)${lesionStr}${stageStr} (Severity: ${severity}${pathogen ? `, Pathogen: ${pathogen}` : ''}). Please advise on specific VAAS-registered treatment steps according to this disease stage, pesticide rotation, and paddy recovery practices.`;
       contextText = `Clinical diagnosis of ${crop} with ${disease} (${boxCount} lesion spots detected, damage: ${lesionPct || 'N/A'}${stageName ? `, ${stageName}` : ''}).`;
     } else {
-      promptText = `Tôi vừa chẩn đoán cây ${crop} bị "${disease}"${conf ? ` (Độ tin cậy AI: ${conf})` : ''} với ${boxCount} đốm tổn thương phát hiện${lesionStr}${stageStr} (Mức độ: ${severity}${pathogen ? `, Tác nhân: ${pathogen}` : ''}). Xin chuyên gia nông học hướng dẫn phác đồ điều trị chi tiết theo cấp độ bệnh này, thuốc bảo vệ thực vật cần dùng và các biện pháp phục hồi vườn cây.`;
+      promptText = `Tôi vừa chẩn đoán cây ${crop} bị "${disease}"${conf ? ` (Độ tin cậy AI: ${conf})` : ''} với ${boxCount} vết tổn thương phát hiện${lesionStr}${stageStr} (Mức độ: ${severity}${pathogen ? `, Tác nhân: ${pathogen}` : ''}). Xin chuyên gia nông học hướng dẫn phác đồ điều trị chi tiết theo cấp độ bệnh này, thuốc BVTV chuẩn VAAS cần dùng và các biện pháp chăm sóc đồng ruộng phục hồi.`;
       contextText = `Hồ sơ chẩn đoán lâm sàng cây ${crop} bị bệnh ${disease} (phát hiện ${boxCount} vết bệnh, tổn thương: ${lesionPct || 'chưa rõ'}${stageName ? `, ${stageName}` : ''}).`;
     }
 
@@ -2441,7 +2444,7 @@ export default function App() {
                 ? (lang === 'en' ? 'Starting AgriTech Supervisory & Agricultural OS...' : 'Đang khởi động Hệ thống Giám sát & Quản trị Nông nghiệp AgriTech...')
                 : (loginAnim.isRegister
                   ? (lang === 'en' ? 'Account created! Initializing your personal smart farming workspace...' : 'Tài khoản đã tạo thành công! Đang thiết lập Workspace nông nghiệp cá nhân...')
-                  : (lang === 'en' ? 'Connecting AI PlantDoc diagnostic engine & advisor...' : 'Đang kết nối hệ thống chẩn đoán AI PlantDoc & cố vấn nông nghiệp...'))}
+                  : (lang === 'en' ? 'Connecting Rice Leaf AI diagnostic engine & advisor...' : 'Đang kết nối hệ thống chẩn đoán bệnh lá lúa AI & cố vấn nông nghiệp...'))}
             </p>
             <div className="login-progress-track">
               <div className="login-progress-bar" />

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-AgriTech — YOLO11 PlantDoc Training Pipeline
+AgriTech — YOLO11n Rice Leaf Disease Training Pipeline
 Bản quyền thuộc về TLA Group © 2026
 
-Script huấn luyện mô hình YOLO11 trên tập dữ liệu 30 lớp bệnh cây trồng.
+Script huấn luyện mô hình YOLO11n trên tập dữ liệu 9 lớp bệnh lá lúa.
 Sau khi hoàn tất quá trình huấn luyện, script sẽ tự động copy file 'best.pt'
-vào thư mục 'ml-service/best.pt' để backend tự động nạp mà không cần can thiệp thủ công.
+vào thư mục 'ml-service/weights/best.pt' để backend tự động nạp mà không cần can thiệp thủ công.
 """
 
 import os
@@ -15,15 +15,15 @@ import argparse
 from pathlib import Path
 
 def main():
-    parser = argparse.ArgumentParser(description="AgriTech — YOLO11 PlantDoc Training Pipeline")
-    parser.add_argument("--data", type=str, default="ai-pipeline/plantdoc_yolo11.yaml", help="Đường dẫn file cấu hình YAML của dataset")
+    parser = argparse.ArgumentParser(description="AgriTech — YOLO11n Rice Leaf Disease Training Pipeline")
+    parser.add_argument("--data", type=str, default="ai-pipeline/rice_leaf_yolo11.yaml", help="Đường dẫn file cấu hình YAML của dataset lá lúa")
     parser.add_argument("--epochs", type=int, default=100, help="Số epoch huấn luyện (mặc định: 100)")
     parser.add_argument("--imgsz", type=int, default=640, help="Kích thước ảnh đầu vào (mặc định: 640)")
     parser.add_argument("--batch", type=int, default=16, help="Kích thước batch (mặc định: 16)")
     parser.add_argument("--weights", type=str, default="ml-service/yolo11n.pt", help="Trọng số khởi tạo nền (mặc định: ml-service/yolo11n.pt)")
     parser.add_argument("--device", type=str, default="", help="Thiết bị chạy (e.g. '0', 'cpu', 'mps')")
     parser.add_argument("--project", type=str, default="runs/train", help="Thư mục lưu kết quả train")
-    parser.add_argument("--name", type=str, default="agritech_yolo11_plantdoc", help="Tên phiên train")
+    parser.add_argument("--name", type=str, default="agritech_yolo11n_rice", help="Tên phiên train")
     args = parser.parse_args()
 
     project_root = Path(__file__).resolve().parent.parent
@@ -31,7 +31,7 @@ def main():
     weights_path = project_root / args.weights if not Path(args.weights).is_absolute() else Path(args.weights)
 
     print("=" * 70)
-    print("🌿 AGRITECH — TIẾN TRÌNH HUẤN LUYỆN YOLO11 (PLANTDOC 30 CLASSES)")
+    print("🌿 AGRITECH — TIẾN TRÌNH HUẤN LUYỆN YOLO11n (RICE LEAF DISEASE 9 CLASSES)")
     print(f"Bản quyền thuộc về TLA Group © 2026")
     print("=" * 70)
     print(f"📁 Dataset YAML:     {data_yaml_path}")
@@ -43,7 +43,7 @@ def main():
 
     if not data_yaml_path.exists():
         print(f"❌ Không tìm thấy file cấu hình dataset: {data_yaml_path}")
-        print("💡 Gợi ý: Hãy chỉnh sửa đường dẫn 'path' trong 'ai-pipeline/plantdoc_yolo11.yaml' trỏ đến thư mục ảnh của bạn.")
+        print("💡 Gợi ý: Hãy chỉnh sửa đường dẫn 'path' trong 'ai-pipeline/rice_leaf_yolo11.yaml' trỏ đến thư mục ảnh lá lúa của bạn.")
         sys.exit(1)
 
     try:

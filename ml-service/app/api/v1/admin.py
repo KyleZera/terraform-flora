@@ -163,7 +163,10 @@ async def get_admin_users_list():
         p_email = str(p.get("email", "")).strip().lower()
         over = admin_overs.get(uid, {})
         is_master = (p_email == MASTER_ADMIN_EMAIL)
-        actual_role = "admin" if is_master else ("expert" if p.get("role") == "expert" else "user")
+        raw_role = str(over.get("override_role") or p.get("role") or "user").strip().lower()
+        actual_role = "admin" if is_master else ("expert" if raw_role == "expert" else "user")
+        is_locked = False if is_master else bool(over.get("is_locked", False) or p.get("status") == "locked")
+        user_status = "locked" if is_locked else (over.get("status") or p.get("status") or "active")
 
         user_list.append({
             "id": uid,
@@ -171,12 +174,12 @@ async def get_admin_users_list():
             "display_name": p.get("display_name") or p.get("full_name") or p_email,
             "email": p.get("email"),
             "role": actual_role,
-            "status": over.get("status", "active"),
+            "status": user_status,
             "pronouns": p.get("pronouns") or over.get("pronouns", ""),
             "bio": p.get("bio") or over.get("bio", ""),
             "avatar": p.get("avatar") or p.get("avatar_url") or over.get("avatar", ""),
             "avatar_url": p.get("avatar_url") or p.get("avatar") or over.get("avatar", ""),
-            "is_locked": False if is_master else over.get("is_locked", False),
+            "is_locked": is_locked,
             "is_master_admin": is_master,
             "total_diagnoses": over.get("total_diagnoses", 0),
             "active_crops": over.get("active_crops", 0),
@@ -210,16 +213,46 @@ async def update_admin_user(user_id: str, payload: AdminUserUpdateRequest):
         raise HTTPException(status_code=403, detail="Chỉ có thanhdt.243@gmail.com mới là Admin duy nhất của hệ thống.")
 
     payload_dict = {k: v for k, v in payload.model_dump().items() if v is not None}
+
+    actual_uid = str(target.get("id")) if target and target.get("id") else user_id
+    profile_updates: dict = {}
+    over_updates: dict = {}
+    if new_role:
+        norm_role = new_role.strip().lower()
+        if norm_role not in ("user", "expert", "admin"):
+            norm_role = "user"
+        profile_updates["role"] = norm_role
+        over_updates["override_role"] = norm_role
+        if target is not None:
+            target["role"] = norm_role
+    if payload.is_locked is not None:
+        over_updates["is_locked"] = bool(payload.is_locked)
+        over_updates["status"] = "locked" if payload.is_locked else "active"
+        profile_updates["status"] = over_updates["status"]
+        if target is not None:
+            target["status"] = over_updates["status"]
+
+    if profile_updates:
+        safe_db_update("profiles", actual_uid, profile_updates)
+    if over_updates:
+        overs = safe_db_select("admin_user_over")
+        over_rec = next((o for o in overs if str(o.get("user_id")) == actual_uid or str(o.get("id")) == actual_uid), None)
+        if over_rec and over_rec.get("id"):
+            over_rec.update(over_updates)
+            safe_db_update("admin_user_over", str(over_rec["id"]), over_updates)
+        else:
+            safe_db_insert("admin_user_over", {"user_id": actual_uid, **over_updates, "reason": action})
+
     safe_db_insert("admin_audit_logs", {
         "admin_name": "Admin Quản Trị",
-        "action": f"{action}: User ID {user_id}",
+        "action": f"{action}: User ID {actual_uid}",
         "target_resource": "profiles",
         "details": payload_dict,
         "status": "success",
         "created_at": utc_now_iso()
     })
 
-    return JSONResponse({"status": "ok", "user_id": user_id, "updated": payload_dict})
+    return JSONResponse({"status": "ok", "user_id": actual_uid, "updated": payload_dict})
 
 
 @router.delete(
@@ -309,7 +342,7 @@ async def admin_change_password(payload: AdminPasswordChangeRequest):
     description="Kích hoạt quét lại thư mục lưu trữ trọng số, tự động nạp file best.pt mới nhất vào bộ nhớ GPU/CPU mà không cần khởi động lại server."
 )
 async def reload_model():
-    """Kích hoạt quét và nạp lại mô hình AI (YOLO11 + ViT) ngay lập tức khi người dùng cập nhật trọng số mới."""
+    """Kích hoạt quét và nạp lại mô hình AI (YOLOv11n + YAML) ngay lập tức khi người dùng cập nhật trọng số mới."""
     from app.services import yolo_service  # pyrefly: ignore[missing-import] # type: ignore
     from app.services import vit_service  # pyrefly: ignore[missing-import] # type: ignore
     yolo_service.LAST_LOADED_MODEL_MTIME = 0.0

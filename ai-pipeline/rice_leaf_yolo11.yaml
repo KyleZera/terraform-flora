@@ -1,0 +1,23 @@
+# ==============================================================================
+# AgriTech — Rice Leaf Disease 9-Class Dataset Configuration for YOLOv11n
+# Bản quyền thuộc về TLA Group © 2026
+# ==============================================================================
+
+# Đường dẫn tới thư mục dataset bệnh lá lúa (thay đổi theo máy của bạn)
+path: ../datasets/rice_leaf_disease
+train: train/images
+val: valid/images
+test: test/images
+
+# 9 Lớp trạng thái & bệnh hại trên lá lúa (Rice Leaf Disease Dataset)
+nc: 9
+names:
+  0: Rice__BacterialLeafBlight
+  1: Rice__BrownSpot
+  2: Rice__Healthy
+  3: Rice__Hispa
+  4: Rice__LeafBlast
+  5: Rice__LeafScald
+  6: Rice__LeafSmut
+  7: Rice__NarrowBrownLeafSpot
+  8: Rice__NeckBlast

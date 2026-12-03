@@ -2,26 +2,7 @@
 -- Terraform Flora AI Native — Supabase PostgreSQL Schema
 -- ai-pipeline/supabase_schema.sql
 --
--- 10 BẢNG SẠCH (ĐÃ LOẠI BỎ SHOP_* VÀ COMMUNITY_*)
---
--- Nhóm 1 (Người dùng & Quản trị):
---   1. profiles
---   2. admin_user_over (kèm view admin_user_overview)
---   3. admin_audit_logs
---
--- Nhóm 2 (Chẩn đoán AI & Khuyến nghị):
---   4. crops
---   5. diagnoses
---   6. disease_assistant_profiles
---
--- Nhóm 3 (Chu kỳ Sinh trưởng):
---   7. growth_cycles
---   8. growth_tasks
---   9. growth_photos
---
--- Nhóm 4 (Thuốc BVTV & Thư viện):
---   10. pesticide_library
---   11. library_articles
+-- 11 BẢNG HỆ THỐNG SẠCH (CHUYÊN BIỆT 9 LỚP BỆNH LÁ LÚA & VAAS)
 -- ============================================================
 
 -- 0. Tiện ích mở rộng UUID
@@ -44,17 +25,16 @@ $$ LANGUAGE plpgsql;
 
 -- 1. TABLE: profiles
 CREATE TABLE IF NOT EXISTS public.profiles (
-  id              UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-  email           TEXT          UNIQUE NOT NULL,
-  full_name       TEXT          NOT NULL,
-  avatar_url      TEXT,
-  role            TEXT          NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'expert', 'admin')),
-  phone           TEXT,
-  farm_name       TEXT,
-  location        TEXT,
-  bio             TEXT,
-  created_at      TIMESTAMPTZ   NOT NULL DEFAULT now(),
-  updated_at      TIMESTAMPTZ   NOT NULL DEFAULT now()
+  id                 UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+  auth_user_id       UUID,
+  email              TEXT          UNIQUE NOT NULL,
+  full_name          TEXT          NOT NULL,
+  avatar_url         TEXT,
+  role               TEXT          NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'expert', 'admin')),
+  status             TEXT          NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'locked', 'inactive', 'banned', 'pending')),
+  preferred_language TEXT          NOT NULL DEFAULT 'vi',
+  created_at         TIMESTAMPTZ   NOT NULL DEFAULT now(),
+  updated_at         TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS profiles_email_idx ON public.profiles (email);
@@ -68,19 +48,14 @@ CREATE TRIGGER trg_profiles_updated_at
 CREATE TABLE IF NOT EXISTS public.admin_user_over (
   id              UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id         UUID          REFERENCES public.profiles(id) ON DELETE CASCADE,
-  username        TEXT          NOT NULL,
-  role            TEXT          NOT NULL DEFAULT 'user',
-  status          TEXT          NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'inactive', 'banned', 'pending')),
-  total_diagnoses INTEGER       NOT NULL DEFAULT 0,
-  active_crops    INTEGER       NOT NULL DEFAULT 0,
-  risk_level      TEXT          DEFAULT 'low' CHECK (risk_level IN ('low', 'medium', 'high')),
-  last_active_at  TIMESTAMPTZ   NOT NULL DEFAULT now(),
-  created_at      TIMESTAMPTZ   NOT NULL DEFAULT now(),
+  admin_id        UUID          REFERENCES public.profiles(id) ON DELETE SET NULL,
+  is_locked       BOOLEAN       NOT NULL DEFAULT FALSE,
+  override_role   TEXT          NOT NULL DEFAULT 'user',
+  reason          TEXT,
   updated_at      TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS admin_user_over_user_id_idx ON public.admin_user_over (user_id);
-CREATE INDEX IF NOT EXISTS admin_user_over_status_idx ON public.admin_user_over (status);
 
 CREATE TRIGGER trg_admin_user_over_updated_at
   BEFORE UPDATE ON public.admin_user_over
@@ -88,30 +63,25 @@ CREATE TRIGGER trg_admin_user_over_updated_at
 
 -- VIEW: admin_user_overview
 CREATE OR REPLACE VIEW public.admin_user_overview AS
-SELECT 
+SELECT
   p.id AS user_id,
-  COALESCE(p.full_name, a.username, 'Nông dân') AS name,
+  p.full_name AS name,
   p.email,
-  p.role,
-  COALESCE(a.status, 'active') AS status,
-  COALESCE(a.total_diagnoses, 0) AS total_diagnoses,
-  COALESCE(a.active_crops, 0) AS active_crops,
-  COALESCE(a.risk_level, 'low') AS risk_level,
-  COALESCE(a.last_active_at, p.updated_at, p.created_at) AS last_active_at,
-  p.created_at
+  COALESCE(a.override_role, p.role) AS role,
+  CASE WHEN COALESCE(a.is_locked, FALSE) THEN 'locked' ELSE p.status END AS status,
+  p.created_at,
+  COALESCE(a.updated_at, p.updated_at, p.created_at) AS updated_at
 FROM public.profiles p
 LEFT JOIN public.admin_user_over a ON p.id = a.user_id;
 
 -- 3. TABLE: admin_audit_logs
 CREATE TABLE IF NOT EXISTS public.admin_audit_logs (
   id              UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-  admin_id        UUID          REFERENCES public.profiles(id) ON DELETE SET NULL,
-  admin_name      TEXT          DEFAULT 'Admin Hệ Thống',
+  actor_id        UUID          REFERENCES public.profiles(id) ON DELETE SET NULL,
   action          TEXT          NOT NULL,
-  target_resource TEXT          NOT NULL,
-  details         JSONB         NOT NULL DEFAULT '{}'::jsonb,
-  ip_address      TEXT,
-  status          TEXT          DEFAULT 'success' CHECK (status IN ('success', 'warning', 'failed')),
+  target_table    TEXT          NOT NULL DEFAULT 'profiles',
+  target_id       TEXT,
+  metadata        JSONB         NOT NULL DEFAULT '{}'::jsonb,
   created_at      TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
@@ -125,40 +95,45 @@ CREATE INDEX IF NOT EXISTS admin_audit_logs_action_idx ON public.admin_audit_log
 
 -- 4. TABLE: crops
 CREATE TABLE IF NOT EXISTS public.crops (
-  id              UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-  name            TEXT          NOT NULL UNIQUE,
-  english_name    TEXT,
-  scientific_name TEXT,
-  category        TEXT          NOT NULL DEFAULT 'Lương thực',
-  optimal_temp_c  TEXT,
-  optimal_humidity TEXT,
-  icon_url        TEXT,
-  description     TEXT,
-  created_at      TIMESTAMPTZ   NOT NULL DEFAULT now()
+  id                     UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+  crop_code              TEXT          UNIQUE NOT NULL,
+  name                   TEXT          NOT NULL UNIQUE,
+  scientific_name        TEXT,
+  description            TEXT,
+  standard_duration_days INTEGER       DEFAULT 100,
+  image_url              TEXT,
+  created_at             TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS crops_name_idx ON public.crops (name);
 
 -- 5. TABLE: diagnoses
 CREATE TABLE IF NOT EXISTS public.diagnoses (
-  id              UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id         UUID          REFERENCES public.profiles(id) ON DELETE SET NULL,
-  crop_id         UUID          REFERENCES public.crops(id) ON DELETE SET NULL,
-  disease_name    TEXT          NOT NULL,
-  raw_label       TEXT          NOT NULL,
-  confidence      FLOAT         NOT NULL CHECK (confidence >= 0 AND confidence <= 100),
-  severity        TEXT          DEFAULT 'Trung bình',
-  pathogen        TEXT,
-  spread_speed    TEXT,
-  treatment       JSONB         NOT NULL DEFAULT '[]'::jsonb,
-  prevention      TEXT,
-  top_k           JSONB         NOT NULL DEFAULT '[]'::jsonb,
-  metrics         JSONB         NOT NULL DEFAULT '{}'::jsonb,
-  box_count       INTEGER       DEFAULT 0,
-  image_url       TEXT,
-  filename        TEXT,
-  status          TEXT          NOT NULL DEFAULT 'completed',
-  created_at      TIMESTAMPTZ   NOT NULL DEFAULT now()
+  id                   UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id              UUID          REFERENCES public.profiles(id) ON DELETE SET NULL,
+  crop_name            TEXT          NOT NULL DEFAULT 'Lúa',
+  raw_label            TEXT          NOT NULL,
+  disease_name         TEXT          NOT NULL,
+  confidence           FLOAT         NOT NULL CHECK (confidence >= 0 AND confidence <= 100),
+  box_count            INTEGER       DEFAULT 0,
+  bounding_boxes       JSONB         NOT NULL DEFAULT '[]'::jsonb,
+  image_url            TEXT,
+  annotated_image      TEXT,
+  severity             TEXT          DEFAULT 'Trung bình',
+  pathogen             TEXT,
+  risk_level           TEXT          DEFAULT 'warn',
+  spread_speed         TEXT,
+  symptoms             TEXT,
+  treatment            TEXT,
+  recommendation       TEXT,
+  prevention           TEXT,
+  pesticide_type       TEXT          DEFAULT 'THUỐC TRỪ NẤM',
+  treatment_checklist  JSONB         NOT NULL DEFAULT '[]'::jsonb,
+  confidence_breakdown JSONB         NOT NULL DEFAULT '{}'::jsonb,
+  top_predictions      JSONB         NOT NULL DEFAULT '[]'::jsonb,
+  provider             TEXT          DEFAULT 'YOLOv11n Rice Leaf Detector',
+  model                TEXT          DEFAULT 'best.pt',
+  created_at           TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS diagnoses_created_at_idx ON public.diagnoses (created_at DESC);
@@ -169,20 +144,31 @@ CREATE INDEX IF NOT EXISTS diagnoses_user_id_idx ON public.diagnoses (user_id);
 -- 6. TABLE: disease_assistant_profiles
 CREATE TABLE IF NOT EXISTS public.disease_assistant_profiles (
   id                    UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-  disease_code          TEXT          UNIQUE NOT NULL,
-  disease_name          TEXT          NOT NULL,
-  crop_name             TEXT          NOT NULL,
-  symptoms              TEXT,
-  favorable_conditions  TEXT,
-  treatment_guidelines  JSONB         NOT NULL DEFAULT '[]'::jsonb,
-  preventive_measures   TEXT,
-  recommended_pesticides JSONB        NOT NULL DEFAULT '[]'::jsonb,
-  source_reference      TEXT,
+  crop_id               UUID          REFERENCES public.crops(id) ON DELETE SET NULL,
+  raw_label             TEXT          UNIQUE NOT NULL,
+  name                  TEXT          NOT NULL,
+  crop_name             TEXT          NOT NULL DEFAULT 'Lúa',
+  type                  TEXT,
+  severity              TEXT          DEFAULT 'Trung bình',
+  description           TEXT,
+  symptoms              JSONB         NOT NULL DEFAULT '[]'::jsonb,
+  impact                TEXT,
+  causes                TEXT,
+  quick_action          TEXT,
+  protocols             JSONB         NOT NULL DEFAULT '[]'::jsonb,
+  immediate_actions     JSONB         NOT NULL DEFAULT '[]'::jsonb,
+  stage_plans           JSONB         NOT NULL DEFAULT '[]'::jsonb,
+  symptom_options       JSONB         NOT NULL DEFAULT '[]'::jsonb,
+  alternatives          JSONB,
+  recommended_pesticide TEXT,
+  usage_notes           TEXT,
+  reference_sources     TEXT,
+  confidence_base       INTEGER       DEFAULT 90,
   created_at            TIMESTAMPTZ   NOT NULL DEFAULT now(),
   updated_at            TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS disease_assist_code_idx ON public.disease_assistant_profiles (disease_code);
+CREATE INDEX IF NOT EXISTS disease_assist_code_idx ON public.disease_assistant_profiles (raw_label);
 CREATE INDEX IF NOT EXISTS disease_assist_crop_idx ON public.disease_assistant_profiles (crop_name);
 
 CREATE TRIGGER trg_disease_assistant_profiles_updated_at
@@ -258,23 +244,23 @@ CREATE INDEX IF NOT EXISTS growth_photos_cycle_idx ON public.growth_photos (cycl
 
 -- 10. TABLE: pesticide_library
 CREATE TABLE IF NOT EXISTS public.pesticide_library (
-  id                UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-  name              TEXT          NOT NULL,
-  trade_name        TEXT,
-  pesticide_type    TEXT          NOT NULL CHECK (pesticide_type IN ('THUỐC TRỪ NẤM', 'THUỐC TRỪ SÂU', 'THUỐC TRỪ CỎ', 'DIỆT KHUẨN', 'SINH HỌC')),
-  active_ingredient TEXT          NOT NULL,
-  target_diseases   TEXT,
-  target_crops      TEXT,
-  dosage            TEXT,
-  isolation_period  TEXT          DEFAULT '7 ngày',
-  safety_guidelines TEXT,
-  manufacturer      TEXT,
-  description       TEXT,
-  created_at        TIMESTAMPTZ   NOT NULL DEFAULT now()
+  id                  UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
+  name                TEXT          NOT NULL,
+  active_ingredient   TEXT          NOT NULL,
+  category            TEXT          NOT NULL DEFAULT 'THUỐC TRỪ NẤM',
+  description         TEXT,
+  target_crops        TEXT          DEFAULT 'Lúa (Rice)',
+  target_diseases     TEXT,
+  dosage              TEXT,
+  quarantine_period   TEXT          DEFAULT '14 ngày',
+  safety_instructions TEXT,
+  image_url           TEXT,
+  created_at          TIMESTAMPTZ   NOT NULL DEFAULT now(),
+  updated_at          TIMESTAMPTZ   NOT NULL DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS pesticide_name_idx ON public.pesticide_library (name);
-CREATE INDEX IF NOT EXISTS pesticide_type_idx ON public.pesticide_library (pesticide_type);
+CREATE INDEX IF NOT EXISTS pesticide_category_idx ON public.pesticide_library (category);
 
 -- 11. TABLE: library_articles
 CREATE TABLE IF NOT EXISTS public.library_articles (
@@ -345,140 +331,106 @@ END $$;
 
 
 -- ============================================================
--- DỮ LIỆU MẪU KHỞI TẠO (SEED DATA)
+-- DỮ LIỆU MẪU KHỞI TẠO (SEED DATA — CHUYÊN BIỆT CÂY LÚA & VAAS)
 -- ============================================================
 
--- Seed 1: profiles
-INSERT INTO public.profiles (id, email, full_name, role, phone, farm_name, location)
-VALUES 
-  ('11111111-1111-1111-1111-111111111111', 'admin@flora.vn', 'Quản Trị Viên Hệ Thống', 'admin', '0901234567', 'Khu Vườn Thử Nghiệm Flora', 'Trung Tâm Điều Hành'),
-  ('22222222-2222-2222-2222-222222222222', 'user@flora.vn', 'Nông Dân Mẫu', 'user', '0912345678', 'Khu Canh Tác Mẫu A', 'Khu Vực Nam Bộ'),
-  ('33333333-3333-3333-3333-333333333333', 'expert@flora.vn', 'Chuyên Gia Nông Nghiệp', 'expert', '0987654321', 'Trạm Khảo Nghiệm BVTV', 'Khu Vực Nam Bộ')
-ON CONFLICT (email) DO UPDATE 
+-- Seed 1: profiles (Master Admin)
+INSERT INTO public.profiles (id, email, full_name, role, status, preferred_language)
+VALUES
+  ('1623f4af-fcfc-52c8-abaa-fc965293ce76', 'thanhdt.243@gmail.com', 'KyleZera', 'admin', 'active', 'vi')
+ON CONFLICT (email) DO UPDATE
 SET full_name = EXCLUDED.full_name;
 
 -- Seed 2: admin_user_over
-INSERT INTO public.admin_user_over (user_id, username, role, status, total_diagnoses, active_crops, risk_level)
+INSERT INTO public.admin_user_over (user_id, is_locked, override_role, reason)
 VALUES
-  ('11111111-1111-1111-1111-111111111111', 'admin', 'admin', 'active', 45, 12, 'low'),
-  ('22222222-2222-2222-2222-222222222222', 'user_farmer', 'user', 'active', 18, 4, 'low'),
-  ('33333333-3333-3333-3333-333333333333', 'agri_expert', 'expert', 'active', 82, 8, 'medium')
+  ('1623f4af-fcfc-52c8-abaa-fc965293ce76', false, 'admin', 'Master Administrator KyleZera')
 ON CONFLICT DO NOTHING;
 
 -- Seed 3: admin_audit_logs
-INSERT INTO public.admin_audit_logs (admin_name, action, target_resource, details, status)
+INSERT INTO public.admin_audit_logs (action, target_table, metadata)
 VALUES
-  ('Admin Hệ Thống', 'SYSTEM_INIT', 'schema', '{"message": "Khởi tạo hệ thống 10 bảng sạch Terraform Flora"}', 'success'),
-  ('Admin Hệ Thống', 'MODEL_LOAD', 'yolo11', '{"model": "yolo11n.pt", "status": "loaded"}', 'success')
+  ('SYSTEM_INIT', 'schema', '{"message": "Khởi tạo hệ thống 11 bảng sạch AgriTech Lúa + VAAS"}'),
+  ('MODEL_LOAD', 'yolo11', '{"model": "best.pt (YOLOv11n 9 Rice classes)", "status": "loaded"}')
 ON CONFLICT DO NOTHING;
 
 -- Seed 4: crops
-INSERT INTO public.crops (name, english_name, scientific_name, category, optimal_temp_c, optimal_humidity, description)
+INSERT INTO public.crops (crop_code, name, scientific_name, description, standard_duration_days)
 VALUES
-  ('Lúa', 'Rice', 'Oryza sativa', 'Lương thực', '25-33°C', '80-90%', 'Cây lương thực chủ đạo vùng Đồng bằng sông Cửu Long.'),
-  ('Táo', 'Apple', 'Malus domestica', 'Cây ăn quả', '18-24°C', '65-75%', 'Cây ăn trái ôn đới và cận nhiệt đới vùng cao.'),
-  ('Cà chua', 'Tomato', 'Solanum lycopersicum', 'Rau củ', '20-28°C', '60-70%', 'Rau ăn quả phổ biến, nhạy cảm với sương mai và thán thư.'),
-  ('Ngô', 'Corn / Maize', 'Zea mays', 'Lương thực', '22-30°C', '70-80%', 'Cây trồng cạn quan trọng, thường gặp đốm xám và rỉ sắt.'),
-  ('Cà phê', 'Coffee', 'Coffea canephora', 'Cây công nghiệp', '22-26°C', '75-85%', 'Cây công nghiệp chủ lực Tây Nguyên, thường gặp gỉ sắt.')
-ON CONFLICT (name) DO UPDATE SET english_name = EXCLUDED.english_name;
+  ('rice', 'Lúa', 'Oryza sativa', 'Cây lương thực chủ đạo — Mô hình AI YOLOv11n chẩn đoán 9 lớp bệnh lá lúa và danh mục thuốc VAAS.', 105)
+ON CONFLICT (name) DO UPDATE SET crop_code = EXCLUDED.crop_code;
 
--- Seed 5: disease_assistant_profiles
+-- Seed 5: disease_assistant_profiles (Bệnh học cây lúa)
 INSERT INTO public.disease_assistant_profiles (
-  disease_code, disease_name, crop_name, symptoms, favorable_conditions,
-  treatment_guidelines, preventive_measures, recommended_pesticides, source_reference
+  raw_label, name, crop_name, type, severity, description, symptoms,
+  quick_action, protocols, recommended_pesticide, reference_sources
 ) VALUES
 (
-  'Apple___Cedar_apple_rust',
-  'Rỉ sắt táo (Cedar Apple Rust)',
-  'Táo',
-  'Đốm màu vàng cam sáng trên mặt trên của lá, sau chuyển sang màu nâu đỏ có u nhú.',
-  'Thời tiết ẩm ướt vào mùa xuân, nhiệt độ 12-24°C, có cây bách tùng gần vườn.',
-  '["Amistar Top 325SC: Pha 0.5ml/L nước, phun ướt đều mặt lá.", "Myclobutanil 40WSP: Pha 1g/4L nước, luân phiên để tránh kháng thuốc."]',
-  'Loại bỏ cây tùng bách trong bán kính 1km xung quanh vườn táo. Cắt tỉa cành thông thoáng.',
-  '["Amistar Top 325SC", "Score 250EC", "Myclobutanil 40WSP"]',
-  'PlantDoc Research & FAO Compendium'
-),
-(
-  'Rice___Brownspot',
-  'Bệnh đốm nâu lúa (Rice Brownspot)',
+  'Rice__LeafBlast',
+  'Bệnh đạo ôn lá lúa (Rice Leaf Blast)',
   'Lúa',
-  'Vết bệnh hình tròn hoặc bầu dục màu nâu, viền xẫm, tâm xám tro trông như mắt én.',
-  'Đất chua, phèn, nghèo dinh dưỡng, thiếu đạm hoặc thừa phân bón lá không cân đối.',
-  '["Phun Antracol 70WP liều 2.5kg/ha để bọc giáp kẽm.", "Kết hợp Amistar Top 325SC vào giai đoạn đẻ nhánh và ôm đòng."]',
-  'Bón vôi cải tạo đất phèn, bón phân cân đối N-P-K, bổ sung phân chuồng hoai mục.',
-  '["Antracol 70WP", "Amistar Top 325SC", "Tilt Super 300EC"]',
-  'Viện Lúa Đồng bằng Sông Cửu Long (CLRRI)'
+  'Nấm Pyricularia oryzae (Magnaporthe oryzae)',
+  'Nghiêm trọng',
+  'Bệnh hại nguy hiểm nhất trên lúa ở giai đoạn đẻ nhánh đến làm đòng.',
+  '["Vết bệnh hình thoi (hình mắt én), tâm xám tro, viền nâu đỏ, hai đầu nhọn."]',
+  'Ngưng bón phân đạm Urê, giữ mực nước ruộng 3-5cm và phun Beam 75 WP hoặc Filia 525 SE.',
+  '["Beam 75 WP (Tricyclazole): Pha 15-20g/bình 16L.", "Filia 525 SE: Pha 15-20ml/bình 16L."]',
+  'Beam 75 WP',
+  'VAAS & Viện Lúa ĐBSCL (CLRRI)'
 ),
 (
-  'Tomato___Late_blight',
-  'Mốc sương cà chua (Late Blight)',
-  'Cà chua',
-  'Vết đốm úng nước màu xanh tái, lan nhanh thành màu nâu đen có lớp mốc trắng dưới lá.',
-  'Nhiệt độ 15-22°C, sương mù dày, ẩm độ không khí trên 90%.',
-  '["Phun Ridomil Gold 68WG pha 50g/16L nước ngay khi phát hiện vết bệnh đầu tiên.", "Luân phiên với Daconil 75WP."]',
-  'Lên luống cao thoát nước, phủ bạt nilon nông nghiệp, ngắt tỉa lá già sát gốc.',
-  '["Ridomil Gold 68WG", "Daconil 75WP", "Antracol 70WP"]',
-  'Cục Bảo vệ Thực vật Việt Nam'
+  'Rice__BrownSpot',
+  'Bệnh đốm nâu lúa (Rice Brown Spot)',
+  'Lúa',
+  'Nấm Bipolaris oryzae',
+  'Trung bình',
+  'Thường phát sinh trên đất phèn, thiếu dinh dưỡng hoặc thiếu Kali-Silic.',
+  '["Vết bệnh hình bầu dục màu nâu hạt mè, viền nâu sẫm có quầng vàng."]',
+  'Bón cân đối NPK bổ sung Kali và Silic, giữ ẩm ruộng ổn định.',
+  '["Amistar Top 325 SC: Pha 15-20ml/bình 16L.", "Tilt Super 300 EC: Pha 10-15ml/bình 16L."]',
+  'Amistar Top 325 SC',
+  'VAAS & Viện Lúa ĐBSCL (CLRRI)'
 )
-ON CONFLICT (disease_code) DO UPDATE
-SET disease_name = EXCLUDED.disease_name, treatment_guidelines = EXCLUDED.treatment_guidelines;
+ON CONFLICT (raw_label) DO UPDATE
+SET name = EXCLUDED.name, protocols = EXCLUDED.protocols;
 
--- Seed 6: pesticide_library
+-- Seed 6: pesticide_library (Danh mục thuốc VAAS tiêu biểu)
 INSERT INTO public.pesticide_library (
-  name, trade_name, pesticide_type, active_ingredient, target_diseases, target_crops,
-  dosage, isolation_period, safety_guidelines, manufacturer, description
+  name, category, active_ingredient, target_diseases, target_crops,
+  dosage, quarantine_period, safety_instructions, description
 ) VALUES
 (
-  'Amistar Top 325SC',
-  'Amistar Top',
+  'Beam 75 WP',
   'THUỐC TRỪ NẤM',
-  'Azoxystrobin 200g/L + Difenoconazole 125g/L',
-  'Đạo ôn, Đốm nâu, Rỉ sắt, Thán thư',
-  'Lúa, Táo, Xoài, Cà chua',
-  '0.5 - 0.6 ml/Lít nước (250-350ml/ha)',
-  '7 ngày',
-  'Phun sáng sớm hoặc chiều mát, mang đồ bảo hộ đầy đủ. Cách ly nguồn nước sinh hoạt.',
-  'Syngenta',
-  'Thuốc trừ nấm nội hấp phổ rộng, thấm sâu và lưu dẫn mạnh bảo vệ đọt non và trái non.'
-),
-(
-  'Antracol 70WP',
-  'Antracol Kẽm',
-  'THUỐC TRỪ NẤM',
-  'Propineb 700g/kg + Kẽm vi lượng (Zn++)',
-  'Sương mai, Đốm lá, Thán thư, Rỉ sắt',
-  'Cà chua, Táo, Khoai tây, Lúa',
-  '2.5 - 3.0 g/Lít nước (1.5-2.0 kg/ha)',
-  '7 ngày',
-  'Áo giáp kẽm bám dính tốt, không phun khi trời sắp mưa to.',
-  'Bayer CropScience',
-  'Thuốc trừ nấm tiếp xúc tạo lớp áo giáp kẽm xanh bảo vệ bề mặt lá, bổ sung vi lượng giúp cây cứng cáp.'
-),
-(
-  'Actara 25WG',
-  'Actara',
-  'THUỐC TRỪ SÂU',
-  'Thiamethoxam 25% w/w',
-  'Rầy nâu, Rầy chổng cánh, Bọ trĩ, Bọ phấn',
-  'Lúa, Cam, Bưởi, Sắn, Cà chua',
-  '1g / 16-20 Lít nước (40-60g/ha)',
+  'Tricyclazole (min 95%)',
+  'Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa',
+  'Lúa (Rice)',
+  '15-20g / bình 16L nước (250-300g/ha)',
   '14 ngày',
-  'Độc với ong, không phun lúc cây đang nở hoa rộ.',
-  'Syngenta',
-  'Thuốc trừ sâu lưu dẫn cực mạnh, hiệu lực kéo dài 2-3 tuần diệt cả trứng non và rầy trưởng thành.'
+  'Tuân thủ nguyên tắc 4 đúng và thời gian cách ly PHI.',
+  'Thuốc trừ nấm nội hấp đặc hiệu theo danh mục VAAS.'
 ),
 (
-  'Score 250EC',
-  'Score',
+  'Filia 525 SE',
   'THUỐC TRỪ NẤM',
-  'Difenoconazole 250g/L',
-  'Phấn trắng, Đốm đen, Ghẻ sẹo, Thán thư',
-  'Xoài, Nho, Táo, Cà chua, Dưa leo',
-  '0.3 - 0.5 ml/Lít nước',
+  'Tricyclazole 400g/l + Propiconazole 125g/l',
+  'Đạo ôn lá, đạo ôn cổ bông hại lúa',
+  'Lúa (Rice)',
+  '15-20ml / bình 16L nước (0.3-0.4 L/ha)',
+  '14 ngày',
+  'Tuân thủ nguyên tắc 4 đúng và thời gian cách ly PHI.',
+  'Thuốc hỗn hợp tác động kép theo danh mục VAAS.'
+),
+(
+  'Starner 20 WP',
+  'THUỐC TRỪ VI KHUẨN',
+  'Oxolinic acid (min 93%)',
+  'Bệnh bạc lá (cháy bìa lá), lem lép hạt vi khuẩn hại lúa',
+  'Lúa (Rice)',
+  '15-20g / bình 16L nước (0.4-0.5 kg/ha)',
   '7 ngày',
-  'Tránh tiếp xúc với da, tuân thủ nguyên tắc 4 đúng.',
-  'Syngenta',
-  'Thuốc trừ nấm đặc trị nấm phấn trắng và đốm mắt chim, ngăn chặn cản trở sinh tổng hợp ergosterol.'
+  'Tuân thủ nguyên tắc 4 đúng và thời gian cách ly PHI.',
+  'Thuốc đặc trị vi khuẩn Xanthomonas oryzae theo danh mục VAAS.'
 )
 ON CONFLICT DO NOTHING;
 
@@ -490,18 +442,18 @@ VALUES
   'ky-thuat-quan-ly-nuoc-va-dao-on-st25',
   'Kỹ thuật trồng trọt',
   'Hướng dẫn bà con cách điều tiết mực nước 3-5cm ở giai đoạn đẻ nhánh và cách phòng trừ bệnh đạo ôn lá.',
-  'Giai đoạn 20-35 ngày sau sạ là thời kỳ vàng quyết định số dảnh hữu hiệu của cây lúa ST25. Bà con cần duy trì mực nước nông 3-5cm, tránh để ngập sâu làm rễ nghẹt oxy. Khi phát hiện vết chấm kim đạo ôn, ngưng bón đạm đơn ngay lập tức và phun Amistar Top 325SC vào chiều mát.',
+  'Giai đoạn 20-35 ngày sau sạ là thời kỳ vàng quyết định số dảnh hữu hiệu của cây lúa ST25. Bà con cần duy trì mực nước nông 3-5cm, tránh để ngập sâu làm rễ nghẹt oxy. Khi phát hiện vết chấm kim đạo ôn, ngưng bón đạm đơn ngay lập tức và phun Beam 75 WP hoặc Filia 525 SE theo danh mục VAAS.',
   'Ban Cố Vấn BVTV',
-  '["lúa", "st25", "đạo ôn", "kỹ thuật"]'::jsonb
+  '["lúa", "st25", "đạo ôn", "vaas"]'::jsonb
 ),
 (
   'Nguyên tắc 4 Đúng khi sử dụng Thuốc Bảo vệ Thực vật',
   'nguyen-tac-4-dung-khi-su-dung-thuoc-bvtv',
   'Phòng trừ sâu bệnh',
   'Đúng thuốc - Đúng lúc - Đúng nồng độ liều lượng - Đúng cách để đạt hiệu quả cao nhất và bảo vệ môi trường.',
-  '1. Đúng thuốc: Xác định chính xác tác nhân gây bệnh trước khi mua thuốc.\n2. Đúng lúc: Phun khi sâu ở tuổi 1-2, khi vết bệnh chớm xuất hiện.\n3. Đúng nồng độ liều lượng: Đọc kỹ nhãn, không tự ý tăng liều gây kháng thuốc.\n4. Đúng cách: Phun đều tán lá, phun xuôi gió, đảm bảo thời gian cách ly.',
+  '1. Đúng thuốc: Xác định chính xác tác nhân gây bệnh trước khi mua thuốc.\n2. Đúng lúc: Phun khi sâu/bệnh mới chớm xuất hiện.\n3. Đúng nồng độ liều lượng: Đọc kỹ nhãn, không tự ý tăng liều gây kháng thuốc.\n4. Đúng cách: Phun đều tán lá, phun xuôi gió, đảm bảo thời gian cách ly.',
   'Ban Cố Vấn Nông Nghiệp',
-  '["thuốc bvtv", "nguyên tắc 4 đúng", "an toàn"]'::jsonb
+  '["thuốc bvtv", "nguyên tắc 4 đúng", "vaas"]'::jsonb
 )
 ON CONFLICT (slug) DO NOTHING;
 
@@ -511,27 +463,15 @@ INSERT INTO public.growth_cycles (
 ) VALUES
 (
   'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-  '22222222-2222-2222-2222-222222222222',
+  '1623f4af-fcfc-52c8-abaa-fc965293ce76',
   'Lúa',
   'ST25',
   'Ruộng số 1 (Vùng gieo sạ mẫu)',
   CURRENT_DATE - INTERVAL '25 days',
-  CURRENT_DATE + INTERVAL '75 days',
+  CURRENT_DATE + INTERVAL '80 days',
   'Đẻ nhánh rộ',
   'Khỏe mạnh',
   'Lá xanh đậm, phát triển đều, đã bón thúc đợt 1.'
-),
-(
-  'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
-  '22222222-2222-2222-2222-222222222222',
-  'Cà chua',
-  'Cà chua Nova cherry',
-  'Vườn ươm công nghệ cao',
-  CURRENT_DATE - INTERVAL '15 days',
-  CURRENT_DATE + INTERVAL '60 days',
-  'Cây con ra lá thật',
-  'Khỏe mạnh',
-  'Đã tỉa chồi nách, thân mập, không có dấu hiệu bệnh.'
 )
 ON CONFLICT (id) DO NOTHING;
 
@@ -539,45 +479,44 @@ ON CONFLICT (id) DO NOTHING;
 INSERT INTO public.growth_tasks (cycle_id, task_name, task_type, due_date, is_completed, priority, notes)
 VALUES
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Bón thúc Kali đợt 2 & rút nước phơi ruộng nứt chân chim', 'fertilizing', CURRENT_DATE + INTERVAL '5 days', false, 'high', 'Hạn chế chồi vô hiệu và kích thích rễ ăn sâu.'),
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Phun phòng ngừa đạo ôn cổ bông', 'pesticide', CURRENT_DATE + INTERVAL '12 days', false, 'medium', 'Sử dụng Amistar Top 325SC liều 0.5ml/L.'),
-  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Tưới ẩm gốc và bổ sung trichoderma đối kháng', 'watering', CURRENT_DATE + INTERVAL '1 days', false, 'medium', 'Phòng ngừa nấm lở cổ rễ cây con.')
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Phun phòng ngừa đạo ôn cổ bông theo VAAS', 'pesticide', CURRENT_DATE + INTERVAL '12 days', false, 'medium', 'Sử dụng Beam 75 WP liều 15-20g/bình 16L hoặc Filia 525 SE.')
 ON CONFLICT DO NOTHING;
 
 -- Seed 10: sample diagnoses
 INSERT INTO public.diagnoses (
-  user_id, disease_name, raw_label, confidence, severity, pathogen, spread_speed,
-  treatment, prevention, top_k, metrics, filename
+  user_id, crop_name, raw_label, disease_name, confidence, severity, pathogen, spread_speed,
+  treatment, prevention, top_predictions, confidence_breakdown
 ) VALUES
 (
-  '22222222-2222-2222-2222-222222222222',
-  'Rỉ sắt táo (Cedar Apple Rust)',
-  'Apple___Cedar_apple_rust',
-  98.69,
-  'Trung bình',
-  'Nấm gỉ sắt Gymnosporangium juniperi-virginianae',
-  'Trung bình',
-  '["Amistar Top 325SC: 0.5ml/L", "Myclobutanil 40WSP: 1g/4L"]'::jsonb,
-  'Loại bỏ cây tùng bách gần vườn táo',
-  '[{"prob": 98.69, "label": "Apple___Cedar_apple_rust"}, {"prob": 0.93, "label": "Apple___healthy"}]'::jsonb,
-  '{"color": 97, "texture": 95, "morphology": 92}'::jsonb,
-  'sample_apple_rust.jpg'
+  '1623f4af-fcfc-52c8-abaa-fc965293ce76',
+  'Lúa',
+  'Rice__LeafBlast',
+  'Bệnh đạo ôn lá lúa (Rice Leaf Blast)',
+  93.50,
+  'Nghiêm trọng',
+  'Nấm Pyricularia oryzae',
+  'Rất nhanh',
+  'Beam 75 WP (15-20g/bình 16L) hoặc Filia 525 SE (15-20ml/bình 16L)',
+  'Gieo sạ mật độ hợp lý, ngưng bón đạm Urê và giữ nước ruộng 3-5cm',
+  '[{"label": "Rice__LeafBlast", "confidence": 93.5}, {"label": "Rice__BrownSpot", "confidence": 4.2}]'::jsonb,
+  '{"color": 91, "texture": 93, "morphology": 90}'::jsonb
 ),
 (
-  '22222222-2222-2222-2222-222222222222',
-  'Bệnh đốm nâu lúa (Rice Brownspot)',
-  'Rice___Brownspot',
-  82.40,
-  'Nặng',
+  '1623f4af-fcfc-52c8-abaa-fc965293ce76',
+  'Lúa',
+  'Rice__BrownSpot',
+  'Bệnh đốm nâu lúa (Rice Brown Spot)',
+  88.40,
+  'Cao',
   'Nấm Bipolaris oryzae',
-  'Nhanh',
-  '["Antracol 70WP: 2.5kg/ha", "Amistar Top 325SC: 0.5ml/L"]'::jsonb,
-  'Cải tạo đất phèn, bón vôi và phân hữu cơ vi sinh',
-  '[{"prob": 82.40, "label": "Rice___Brownspot"}, {"prob": 12.10, "label": "Rice___Blight"}]'::jsonb,
-  '{"color": 81, "texture": 80, "morphology": 78}'::jsonb,
-  'sample_rice_brownspot.jpg'
+  'Trung bình',
+  'Amistar Top 325 SC (15-20ml/bình 16L) hoặc Tilt Super 300 EC (10-15ml/bình 16L)',
+  'Cải tạo đất phèn, bổ sung Kali và Silic',
+  '[{"label": "Rice__BrownSpot", "confidence": 88.4}, {"label": "Rice__NarrowBrownLeafSpot", "confidence": 6.8}]'::jsonb,
+  '{"color": 87, "texture": 85, "morphology": 84}'::jsonb
 )
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- HOÀN TẤT: 10 BẢNG SẠCH ĐÃ SẴN SÀNG TRÊN SUPABASE POSTGRESQL!
+-- HOÀN TẤT: 11 BẢNG SẠCH SẴN SÀNG TRÊN SUPABASE POSTGRESQL!
 -- ============================================================

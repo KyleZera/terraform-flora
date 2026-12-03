@@ -35,8 +35,8 @@ export default function AdminPage({
   setAuthModalOpen,
   setAuthTab,
   setInspectingUser,
-  setShowAdminPass,
-  showAdminPass,
+  setShowAdminPass: _setShowAdminPass,
+  showAdminPass: _showAdminPass,
   t,
   user,
   usersList,
@@ -168,7 +168,7 @@ export default function AdminPage({
 
                 <div className="grid-3" style={{ gap: 14, marginBottom: 20 }}>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
-                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'PLANTDOC DISEASES' : 'CHỨNG BỆNH PLANTDOC'}</div>
+                    <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'RICE LEAF CLASSES' : 'LỚP BỆNH LÁ LÚA'}</div>
                     <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>{Object.keys(diseases).length}</div>
                     <div style={{ fontSize: 11, color: 'var(--neon)', marginTop: 4 }}>{lang === 'en' ? 'Ready in catalog' : 'Đã nạp sẵn sàng'}</div>
                   </div>
@@ -180,7 +180,7 @@ export default function AdminPage({
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'AI VISION ENGINE' : 'MÔ HÌNH NHẬN DIỆN AI'}</div>
                     <div style={{ fontSize: 16, fontWeight: 800, marginTop: 6, color: 'var(--neon)' }}>{activeModelInfo.active_model}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'YOLO11 Core Engine' : 'Động cơ YOLO11 Core'}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'YOLOv11n Rice Engine' : 'Động cơ YOLOv11n Lá Lúa'}</div>
                   </div>
                 </div>
               </div>
@@ -283,18 +283,18 @@ export default function AdminPage({
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'AI MODEL ORCHESTRATION' : 'ĐIỀU HÀNH MÔ HÌNH AI'}</div>
-                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#6ee7b7' }}>YOLO11 & Gemini AI</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'Analyzes 26 crop disease classes' : 'Phân tích 26 chứng bệnh cây'}</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#6ee7b7' }}>YOLOv11n & Gemini AI</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'Analyzes 9 rice leaf disease classes' : 'Phân tích 9 lớp bệnh lá lúa'}</div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'SMTP GMAIL GATEWAY' : 'HÒM THƯ SMTP GMAIL'}</div>
-                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#93c5fd' }}>{lang === 'en' ? 'Verified App Pass' : 'Đã xác thực App Pass'}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'Automated welcome & advisory dispatch' : 'Tự động gửi email kích hoạt'}</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#93c5fd' }}>{lang === 'en' ? 'Active (VAAS + Supabase)' : 'Hoạt động (VAAS + Supabase)'}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? '28 rice pesticides & 21 zones' : '28 thuốc lúa & 21 trạm dịch tễ'}</div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'DATABASE ENGINE' : 'CƠ SỞ DỮ LIỆU'}</div>
-                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#fbbf24' }}>{lang === 'en' ? '10 Clean Data Tables' : '10 Bảng dữ liệu sạch'}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>Profiles, Crops, Audits, etc.</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#fbbf24' }}>{lang === 'en' ? 'Supabase PostgreSQL' : 'Supabase PostgreSQL'}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'With Offline JSON Fallback' : 'Kèm dự phòng Offline JSON'}</div>
                   </div>
                 </div>
 
@@ -305,47 +305,17 @@ export default function AdminPage({
                   borderRadius: 16,
                   padding: 20
                 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'gap 10' }}>
-                    <div>
-                      <h4 style={{ fontSize: 16, fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span>🔐</span>
-                        <span>{lang === 'en' ? 'Change Administrator Password (KyleZera)' : 'Đổi Mật Khẩu Quản Trị Viên (KyleZera)'}</span>
-                      </h4>
-                      <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 0 0' }}>
-                        {lang === 'en'
-                          ? 'Update secure sign-in credentials for Master Admin. Current default password is 123456.'
-                          : 'Cập nhật mật khẩu đăng nhập an toàn cho tài khoản Quản trị viên tối cao. Mật khẩu mặc định hiện tại là 123456.'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      className="btn-dark"
-                      style={{ fontSize: 12, padding: '6px 12px' }}
-                      onClick={() => setShowAdminPass(!showAdminPass)}
-                    >
-                      {showAdminPass
-                        ? (lang === 'en' ? '🙈 Hide Info' : '🙈 Ẩn thông tin')
-                        : (lang === 'en' ? '👁️ View Password Info' : '👁️ Xem thông tin mật khẩu')}
-                    </button>
+                  <div style={{ marginBottom: 14 }}>
+                    <h4 style={{ fontSize: 16, fontWeight: 800, margin: 0, display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span>🔐</span>
+                      <span>{lang === 'en' ? 'Change Administrator Password (KyleZera)' : 'Đổi Mật Khẩu Quản Trị Viên (KyleZera)'}</span>
+                    </h4>
+                    <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '4px 0 0 0' }}>
+                      {lang === 'en'
+                        ? 'Update secure sign-in credentials for Master Admin (Bcrypt hashed).'
+                        : 'Cập nhật mật khẩu đăng nhập an toàn (mã hóa Bcrypt) cho Quản trị viên tối cao.'}
+                    </p>
                   </div>
-
-                  {showAdminPass && (
-                    <div style={{
-                      background: 'rgba(31, 214, 117, 0.08)',
-                      border: '1px solid rgba(31, 214, 117, 0.3)',
-                      borderRadius: 10,
-                      padding: '10px 14px',
-                      fontSize: 12,
-                      color: 'var(--text-light)',
-                      marginBottom: 16
-                    }}>
-                      {lang === 'en' ? (
-                        <>💡 <strong>Credentials:</strong> Sign in with email <strong>{MASTER_ADMIN_EMAIL}</strong> and your custom password, or use the <strong>Quick Admin Login</strong> shortcut.</>
-                      ) : (
-                        <>💡 <strong>Thông tin xác thực:</strong> Bạn có thể đăng nhập bằng email <strong>{MASTER_ADMIN_EMAIL}</strong> và mật khẩu do bạn đặt bên dưới, hoặc dùng nút tiện ích <strong>Đăng nhập nhanh KyleZera</strong> ở màn hình chờ.</>
-                      )}
-                    </div>
-                  )}
 
                   <form onSubmit={handleChangeAdminPassword} style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
                     <div style={{ flex: '1 1 200px' }}>
@@ -387,54 +357,7 @@ export default function AdminPage({
                   </form>
                 </div>
 
-                {/* 4. Ma trận quyền hạn chi tiết của Admin */}
-                <div style={{
-                  background: 'rgba(255, 255, 255, 0.02)',
-                  border: '1px solid var(--border-dark)',
-                  borderRadius: 16,
-                  padding: 20
-                }}>
-                  <h4 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 14px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span>⚖️</span>
-                    <span>{lang === 'en' ? 'Role-Based Access Control Matrix (RBAC)' : 'Ma Trận Đặc Quyền Quản Trị Hệ Thống (RBAC)'}</span>
-                  </h4>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
-                    <div style={{ background: 'rgba(0,0,0,0.25)', padding: 12, borderRadius: 10, border: '1px solid var(--border-dark)' }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>
-                        {lang === 'en' ? '👥 User & Expert Management' : '👥 Quản lý Người dùng & Chuyên gia'}
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                        {lang === 'en' ? 'Full authority to approve, grant Expert privileges, lock violating accounts, or remove users.' : 'Toàn quyền phê duyệt, chuyển đổi quyền Expert, khóa tài khoản vi phạm hoặc xóa người dùng.'}
-                      </div>
-                    </div>
-                    <div style={{ background: 'rgba(0,0,0,0.25)', padding: 12, borderRadius: 10, border: '1px solid var(--border-dark)' }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>
-                        {lang === 'en' ? '🧠 AI Model Orchestration' : '🧠 Điều hành Mô hình Trí tuệ Nhân tạo'}
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                        {lang === 'en' ? 'Scan and reload weights (best.pt / yolo11n.pt) and inspect YOLO11 Vision Engine status.' : 'Quét và nạp lại trọng số best.pt / yolo11n.pt và kiểm tra trạng thái YOLO11 Vision Engine.'}
-                      </div>
-                    </div>
-                    <div style={{ background: 'rgba(0,0,0,0.25)', padding: 12, borderRadius: 10, border: '1px solid var(--border-dark)' }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>
-                        {lang === 'en' ? '📧 Mailbox & SMTP Alerts' : '📧 Cấu hình Hòm thư & Cảnh báo SMTP'}
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                        {lang === 'en' ? 'Automatically dispatch activation emails, treatment protocols, and outbreak alerts to farmers.' : 'Tự động dispatch email kích hoạt, phác đồ điều trị và cảnh báo dịch bệnh đến mọi bà con nông dân.'}
-                      </div>
-                    </div>
-                    <div style={{ background: 'rgba(0,0,0,0.25)', padding: 12, borderRadius: 10, border: '1px solid var(--border-dark)' }}>
-                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>
-                        {lang === 'en' ? '🛡️ High Security & Audit Logs' : '🛡️ Bảo vệ Cấp cao & Nhật ký Kiểm toán'}
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.4 }}>
-                        {lang === 'en' ? 'Immune sole master account; tamper-resistant tracking of all system operations for compliance.' : 'Tài khoản duy nhất bất khả xâm phạm; ghi vết chi tiết mọi hành động để đối soát hệ thống.'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 5. Nhật ký thao tác quản trị gần đây (Audit Logs) */}
+                {/* 4. Nhật ký thao tác quản trị gần đây (Audit Logs) */}
                 <div style={{
                   background: 'rgba(255, 255, 255, 0.02)',
                   border: '1px solid var(--border-dark)',
@@ -613,11 +536,11 @@ export default function AdminPage({
                 {/* Subtabs inside Data Hub */}
                 <div style={{ display: 'flex', gap: 8, borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: 12, marginBottom: 20 }}>
                   <button
-                    className={apiImportTab === 'seed' ? 'btn-neon' : 'btn-dark'}
+                    className={apiImportTab !== 'bulk' ? 'btn-neon' : 'btn-dark'}
                     style={{ padding: '7px 16px', fontSize: 12 }}
                     onClick={() => setApiImportTab('seed')}
                   >
-                    ⚡ {lang === 'en' ? '1-Click API Seed' : 'Nạp Nhanh (1-Click API)'}
+                    ⚡ {lang === 'en' ? '1-Click VAAS Seed' : 'Nạp Nhanh Dữ Liệu Chuẩn'}
                   </button>
                   <button
                     className={apiImportTab === 'bulk' ? 'btn-neon' : 'btn-dark'}
@@ -626,45 +549,38 @@ export default function AdminPage({
                   >
                     📤 {lang === 'en' ? 'Bulk JSON Import' : 'Import JSON Hàng Loạt'}
                   </button>
-                  <button
-                    className={apiImportTab === 'docs' ? 'btn-neon' : 'btn-dark'}
-                    style={{ padding: '7px 16px', fontSize: 12 }}
-                    onClick={() => setApiImportTab('docs')}
-                  >
-                    💻 {lang === 'en' ? 'API Documentation' : 'Hướng Dẫn Gọi API'}
-                  </button>
                 </div>
 
                 {/* Subtab 1: Seed */}
-                {apiImportTab === 'seed' && (
+                {apiImportTab !== 'bulk' && (
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 20 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                         <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-main)' }}>
-                          🧪 {lang === 'en' ? 'Pesticides Catalog (39+ Formulations)' : 'Danh Mục Thuốc BVTV (39+ Chế Phẩm)'}
+                          🧪 {lang === 'en' ? 'VAAS Rice Pesticides (28 Formulations)' : 'Danh Mục Thuốc Lúa VAAS (28 Chế Phẩm)'}
                         </div>
                         <span className="pill-badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>POST /api/pesticides/seed</span>
                       </div>
                       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16, lineHeight: 1.5 }}>
-                        Nạp đầy đủ 39 chế phẩm thương mại chính thức được phép lưu hành tại Việt Nam (Syngenta, Bayer, Corteva, Lộc Trời, Tân Thành, Vipesco,...), bao gồm 5 nhóm: Trừ nấm, Trừ sâu & rầy, Trừ cỏ, Trừ ốc bươu vàng, Trừ vi khuẩn kèm thời gian cách ly PHI và liều lượng pha.
+                        Nạp 28 chế phẩm trừ bệnh & sâu gai hại lúa trích xuất từ danh mục VAAS (nhóm Trừ nấm, Trừ vi khuẩn, Trừ sâu hại lúa, Sinh học) kèm hoạt chất, liều pha và thời gian cách ly PHI.
                       </p>
                       <button className="btn-neon" onClick={handleApiSeedPesticides} disabled={apiSeedLoading} style={{ width: '100%', padding: '10px 14px' }}>
-                        {apiSeedLoading ? 'Đang nạp qua API...' : '⚡ Nạp 39 Thuốc BVTV Chính Thức (Seed API)'}
+                        {apiSeedLoading ? 'Đang nạp qua API...' : '⚡ Nạp 28 Thuốc Lúa Chuẩn VAAS (Seed API)'}
                       </button>
                     </div>
 
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 20 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                         <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-main)' }}>
-                          🗺️ {lang === 'en' ? 'Digital Pest Map (21 Stations)' : 'Bản Đồ Dịch Hại Nông Nghiệp (21 Điểm)'}
+                          🗺️ {lang === 'en' ? 'Rice Pest Map (21 Stations)' : 'Bản Đồ Dịch Bệnh Lúa (21 Trạm)'}
                         </div>
                         <span className="pill-badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>POST /api/map/zones/seed</span>
                       </div>
                       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16, lineHeight: 1.5 }}>
-                        Nạp tọa độ GPS thực tế (vĩ độ, kinh độ), dịch hại và diện tích nhiễm bệnh tại 21 tỉnh trọng điểm (ĐBSCL: 7 tỉnh, Tây Nguyên: 4 tỉnh, Đông Nam Bộ: 2 tỉnh, Duyên hải Nam Trung Bộ: 2 tỉnh, Bắc Trung Bộ: 2 tỉnh, ĐB Bắc Bộ: 2 tỉnh, Trung du & Miền núi phía Bắc: 2 tỉnh).
+                        Nạp tọa độ GPS và tình hình 9 bệnh lá lúa tại 21 trạm trọng điểm trên 7 vùng sinh thái (ĐBSCL, Tây Nguyên, Đông Nam Bộ, Duyên hải Nam Trung Bộ, Bắc Trung Bộ, ĐB Bắc Bộ, Trung du MN phía Bắc).
                       </p>
                       <button className="btn-neon" onClick={handleApiSeedMapZones} disabled={apiSeedLoading} style={{ width: '100%', padding: '10px 14px' }}>
-                        {apiSeedLoading ? 'Đang nạp qua API...' : '⚡ Nạp 21 Vùng Dịch Hại Bản Đồ Số (Seed API)'}
+                        {apiSeedLoading ? 'Đang nạp qua API...' : '⚡ Nạp 21 Trạm Dịch Bệnh Lúa (Seed API)'}
                       </button>
                     </div>
                   </div>
@@ -698,22 +614,22 @@ export default function AdminPage({
                           if (apiBulkTarget === 'pesticide') {
                             setApiBulkJson(JSON.stringify([
                               {
-                                name: "Tilt Super 300EC",
-                                active_ingredient: "Propiconazole 150g/l + Difenoconazole 150g/l",
-                                target_crops: "Lúa, Ngô, Đậu phộng",
-                                target_diseases: "Lem lép hạt, vàng lá, đốm vằn",
+                                name: "Beam 75 WP",
+                                active_ingredient: "Tricyclazole (min 95%)",
+                                target_crops: "Lúa (Rice)",
+                                target_diseases: "Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa",
                                 category: "THUỐC TRỪ NẤM",
                                 isolation_days: "14 ngày",
-                                description: "Thuốc trừ nấm phổ rộng lưu dẫn mạnh mẽ bảo vệ hạt lúa sáng đẹp."
+                                description: "Thuốc trừ nấm nội hấp đặc hiệu theo danh mục VAAS phòng trừ đạo ôn lá và cổ bông."
                               },
                               {
-                                name: "Antracol 70WP",
-                                active_ingredient: "Propineb 700g/kg + Kẽm (Zn) tinh khiết",
-                                target_crops: "Lúa, Cà chua, Ớt, Xoài",
-                                target_diseases: "Thán thư, đốm lá, sương mai",
-                                category: "THUỐC TRỪ NẤM",
+                                name: "Starner 20 WP",
+                                active_ingredient: "Oxolinic acid (min 93%)",
+                                target_crops: "Lúa (Rice)",
+                                target_diseases: "Bệnh bạc lá (cháy bìa lá), lem lép hạt vi khuẩn hại lúa",
+                                category: "THUỐC TRỪ VI KHUẨN",
                                 isolation_days: "7 ngày",
-                                description: "Cung cấp áo giáp kẽm giúp cứng cây, đứng lá, chống chịu nấm bệnh xâm nhiễm."
+                                description: "Thuốc đặc trị vi khuẩn Xanthomonas oryzae gây bạc lá hại lúa theo danh mục VAAS."
                               }
                             ], null, 2));
                           } else {
@@ -758,55 +674,6 @@ export default function AdminPage({
                     >
                       {apiSeedLoading ? 'Đang gửi payload tới Backend...' : `🚀 Gửi Payload Import ${apiBulkTarget === 'pesticide' ? 'Thuốc BVTV' : 'Bản Đồ Số'} qua API`}
                     </button>
-                  </div>
-                )}
-
-                {/* Subtab 3: Docs */}
-                {apiImportTab === 'docs' && (
-                  <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 20 }}>
-                    <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 10 }}>
-                      💻 Hướng Dẫn Gọi REST API từ Terminal (cURL)
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 12 }}>
-                      Các endpoint này mở cho phép trạm bảo vệ thực vật, hệ thống IoT nông nghiệp hoặc nhà nghiên cứu đồng bộ dữ liệu tự động.
-                    </div>
-
-                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>
-                      1. Bulk Import Thuốc BVTV (POST /api/pesticides/bulk-import):
-                    </div>
-                    <pre className="api-code-block" style={{ marginBottom: 16 }}>{`curl -X POST http://127.0.0.1:8000/api/pesticides/bulk-import \\
-  -H "Content-Type: application/json" \\
-  -d '[
-    {
-      "name": "Beam 75WP",
-      "active_ingredient": "Tricyclazole 750g/kg",
-      "target_crops": "Lúa",
-      "target_diseases": "Đạo ôn lá, đạo ôn cổ bông",
-      "category": "THUỐC TRỪ NẤM",
-      "isolation_days": "14 ngày",
-      "description": "Thuốc đặc trị đạo ôn hàng đầu thế giới."
-    }
-  ]'`}</pre>
-
-                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--neon)', marginBottom: 4 }}>
-                      2. Bulk Import Bản Đồ Vùng Dịch (POST /api/map/zones/bulk-import):
-                    </div>
-                    <pre className="api-code-block">{`curl -X POST http://127.0.0.1:8000/api/map/zones/bulk-import \\
-  -H "Content-Type: application/json" \\
-  -d '[
-    {
-      "province": "An Giang",
-      "region": "Đồng bằng sông Cửu Long",
-      "crop": "Lúa",
-      "disease": "Rầy nâu (Nilaparvata lugens)",
-      "severity": "Cảnh báo",
-      "area_hectares": 850,
-      "lat": 10.3833,
-      "lng": 105.4167,
-      "alert_message": "Rầy nâu di trú tuổi 2-3 mật độ cao",
-      "recommended_pesticide": "Actara 25WG + Chess 50WG"
-    }
-  ]'`}</pre>
                   </div>
                 )}
               </div>

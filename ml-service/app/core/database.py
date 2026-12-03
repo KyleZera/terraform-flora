@@ -16,7 +16,7 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-# ── 10 Bảng Sạch (Bố cục hệ thống) ───────────────────────────────────────────
+# ── 11 Bảng Hệ Thống Sạch ────────────────────────────────────────────────────
 CLEAN_TABLES = [
     "profiles",
     "admin_user_over",
@@ -121,29 +121,29 @@ IN_MEMORY_STORES: Dict[str, List[Dict[str, Any]]] = {
         {
             "id": "diag-demo-01",
             "user_id": "usr-default",
-            "crop_name": "Táo",
-            "raw_label": "Apple___Apple_scab",
-            "disease_name": "Ghẻ táo (Apple Scab)",
-            "confidence": 83.64,
+            "crop_name": "Lúa",
+            "raw_label": "Rice__LeafBlast",
+            "disease_name": "Bệnh đạo ôn lá (Cháy lá lúa)",
+            "confidence": 88.64,
             "box_count": 3,
             "bounding_boxes": [
-                {"box": [112, 134, 198, 220], "confidence": 0.88, "label": "Ghẻ táo (Apple Scab)"},
-                {"box": [245, 178, 310, 248], "confidence": 0.82, "label": "Ghẻ táo (Apple Scab)"}
+                {"box": [112, 134, 198, 220], "confidence": 0.88, "label": "Rice__LeafBlast"},
+                {"box": [245, 178, 310, 248], "confidence": 0.82, "label": "Rice__LeafBlast"}
             ],
             "annotated_image": "",
-            "severity": "Cao",
-            "pathogen": "Nấm Venturia inaequalis",
+            "severity": "Nghiêm trọng",
+            "pathogen": "Nấm Pyricularia oryzae (Magnaporthe oryzae)",
             "risk_level": "high",
-            "spread_speed": "Nhanh",
-            "symptoms": "Vết đốm hình tròn màu xanh oliu sẫm hoặc đen xám trên bề mặt lá và quả.",
-            "treatment": "Phun Score 250EC liều 0.3 - 0.5 ml/L nước khi phát hiện vết ghẻ non đầu tiên.\nLuân phiên Mancozeb 80WP (2g/L) hoặc Daconil 75WP (1.5g/L) để phòng ngừa nấm kháng thuốc.",
+            "spread_speed": "Rất nhanh",
+            "symptoms": "Vết bệnh hình thoi (hình mắt én), tâm màu xám tro, viền nâu đỏ, hai đầu nhọn; nặng làm lá cháy rụi từng chòm.",
+            "treatment": "Phun ngay thuốc đặc trị đạo ôn danh mục VAAS: Beam 75 WP (Tricyclazole) pha 15-20g/bình 16L hoặc Filia 525 SE (15-20ml/bình 16L) hoặc Fuan 40 EC.\nGiữ nước ruộng 3-5cm, ngưng bón đạm Urê hoàn toàn.",
             "recommendation": "Áp dụng phác đồ phòng trừ theo nguyên tắc 4 đúng.",
-            "prevention": "Thu gom lá rụng tiêu hủy vào mùa thu đông, tỉa cành tạo tán thông thoáng, tránh tưới phun mưa lên tán lá vào buổi chiều tối.",
+            "prevention": "Gieo sạ mật độ hợp lý, chọn giống ít nhiễm đạo ôn, bón phân cân đối N-P-K có Silic-Kali và thăm đồng thường xuyên.",
             "pesticide_type": "THUỐC TRỪ NẤM",
             "treatment_checklist": [
-                "Cắt tỉa cành nhiễm bệnh",
-                "Phun Score 250EC vào sáng sớm",
-                "Luân phiên Mancozeb 80WP sau 7 ngày"
+                "Ngưng bón phân đạm Urê ngay lập tức",
+                "Phun Beam 75 WP hoặc Filia 525 SE vào sáng sớm hoặc chiều mát",
+                "Kiểm tra lại vết bệnh sau 5-7 ngày để luân phiên Fuan 40 EC"
             ],
             "confidence_breakdown": {
                 "texture": 82.0,
@@ -156,27 +156,27 @@ IN_MEMORY_STORES: Dict[str, List[Dict[str, Any]]] = {
             "id": "diag-demo-02",
             "user_id": "usr-default",
             "crop_name": "Lúa",
-            "raw_label": "Rice___Leaf_Blast",
-            "disease_name": "Đạo ôn lá lúa (Rice Blast)",
+            "raw_label": "Rice__BrownSpot",
+            "disease_name": "Bệnh đốm nâu lúa (Rice Brown Spot)",
             "confidence": 91.2,
             "box_count": 2,
             "bounding_boxes": [
-                {"box": [80, 95, 175, 180], "confidence": 0.93, "label": "Đạo ôn lá"}
+                {"box": [80, 95, 175, 180], "confidence": 0.91, "label": "Rice__BrownSpot"}
             ],
             "annotated_image": "",
-            "severity": "Báo động đỏ",
-            "pathogen": "Nấm Magnaporthe oryzae",
+            "severity": "Cao",
+            "pathogen": "Nấm Bipolaris oryzae (Cochliobolus miyabeanus)",
             "risk_level": "high",
-            "spread_speed": "Rất nhanh",
-            "symptoms": "Vết bệnh hình thoi, tâm xám trắng, mép viền nâu đậm.",
-            "treatment": "Phun Beam 75WP liều 20g/bình 16L ngay khi xuất hiện chấm kim đạo ôn.",
-            "recommendation": "Dừng bón phân đạm, rút nước thông thoáng.",
-            "prevention": "Sử dụng giống kháng, bón cân đối NPK có bổ sung Silic và Kali.",
+            "spread_speed": "Trung bình",
+            "symptoms": "Vết bệnh hình bầu dục màu nâu hạt mè, viền nâu sẫm có quầng vàng nhẹ; nặng làm lá khô cháy sớm và lép hạt.",
+            "treatment": "Phun Amistar Top 325 SC (15-20ml/bình 16L) hoặc Tilt Super 300 EC (10-15ml/bình 16L) theo danh mục VAAS.",
+            "recommendation": "Bổ sung phân Kali và Silic, giữ ẩm ruộng ổn định.",
+            "prevention": "Cải tạo đất phèn/nghèo dinh dưỡng, xử lý hạt giống trước khi sạ, bón cân đối N-P-K.",
             "pesticide_type": "THUỐC TRỪ NẤM",
             "treatment_checklist": [
-                "Ngắt nước ruộng nhiễm bệnh",
-                "Dừng bón đạm hoàn toàn",
-                "Phun Beam 75WP đẫm mặt lá"
+                "Giữ mực nước ruộng ổn định, tránh khô hạn kéo dài",
+                "Bổ sung Kali và trung vi lượng (Silic, Kẽm)",
+                "Phun Amistar Top 325 SC hoặc Tilt Super 300 EC đúng liều"
             ],
             "confidence_breakdown": {
                 "texture": 89.4,
@@ -403,7 +403,7 @@ def _build_supabase_insert_payload(table_name: str, record: Dict[str, Any]) -> O
             "id": rec_id,
             "raw_label": record.get("raw_label") or record.get("disease_code") or "",
             "name": record.get("name") or record.get("disease_name") or "Bệnh cây trồng",
-            "crop_name": record.get("crop_name") or "Cây trồng",
+            "crop_name": record.get("crop_name") or "Lúa",
             "type": record.get("type") or record.get("pathogen") or "Nấm / Vi khuẩn",
             "severity": record.get("severity") or "Trung bình",
             "description": record.get("description") or record.get("favorable_conditions") or "",
@@ -412,7 +412,7 @@ def _build_supabase_insert_payload(table_name: str, record: Dict[str, Any]) -> O
             "protocols": prot_list,
             "immediate_actions": record.get("immediate_actions") if isinstance(record.get("immediate_actions"), list) else [],
             "stage_plans": record.get("stage_plans") if isinstance(record.get("stage_plans"), list) else [],
-            "recommended_pesticide": str(record.get("recommended_pesticide") or (prot_list[0] if prot_list else "Amistar Top 325SC")),
+            "recommended_pesticide": str(record.get("recommended_pesticide") or (prot_list[0] if prot_list else "Amistar Top 325 SC")),
             "created_at": created_at,
         }
 
@@ -433,21 +433,38 @@ def _build_supabase_insert_payload(table_name: str, record: Dict[str, Any]) -> O
     return {**record, "id": rec_id}
 
 
+TABLES_ORDER_CREATED_AT = {
+    "diagnoses",
+    "admin_audit_logs",
+    "growth_cycles",
+    "growth_tasks",
+    "growth_photos",
+    "library_articles",
+}
+
+
 def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = None, limit: int = 100) -> List[Dict[str, Any]]:
     remote_data = []
+    supabase_queried_ok = False
     if is_supabase_connected and supabase_client and table_name != "pest_map_zones":
         try:
             query = supabase_client.table(table_name).select("*")
             if query_filter:
                 for k, v in query_filter.items():
                     query = query.eq(k, v)
+            if table_name in TABLES_ORDER_CREATED_AT:
+                query = query.order("created_at", desc=True)
             result = query.limit(limit).execute()
+            supabase_queried_ok = True
             if result and result.data:
                 remote_data = [_normalize_supabase_row(table_name, r) for r in result.data]
         except Exception as e:
             log.warning(f"[Supabase Select Warning] Query failed on '{table_name}': {e}. Falling back to in-memory.")
 
     mem_data = IN_MEMORY_STORES.get(table_name, [])
+    # Khi Supabase đang kết nối và trả về dữ liệu diagnoses thực, không trộn thêm mẫu offline cứng
+    if table_name == "diagnoses" and supabase_queried_ok and len(remote_data) > 0:
+        mem_data = [r for r in mem_data if not str(r.get("id", "")).startswith("diag-demo-")]
     if query_filter:
         mem_data = [r for r in mem_data if all(r.get(k) == v for k, v in query_filter.items())]
 
@@ -458,16 +475,20 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
     # Hợp nhất dữ liệu Supabase và in-memory, bảo tồn avatar và profile data
     seen_ids = set()
     seen_emails = set()
+    seen_names = set()
     combined = []
     for item in remote_data:
         iid = str(item.get("id")) if item.get("id") else None
         iemail = str(item.get("email", "")).lower()
+        iname = str(item.get("name", "")).strip().lower() if table_name == "pesticide_library" else ""
         if iid:
             if iid in seen_ids or (iemail and iemail in seen_emails):
                 continue
             seen_ids.add(iid)
             if iemail:
                 seen_emails.add(iemail)
+            if iname:
+                seen_names.add(iname)
 
             merged = dict(item)
             if iid in mem_by_id:
@@ -483,22 +504,35 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
 
             combined.append(merged)
         else:
+            if iname:
+                seen_names.add(iname)
             combined.append(item)
 
     for item in mem_data:
         iid = str(item.get("id")) if item.get("id") else None
         iemail = str(item.get("email", "")).lower()
+        iname = str(item.get("name", "")).strip().lower() if table_name == "pesticide_library" else ""
+        if iname and iname in seen_names:
+            continue
         if iid:
-            if iid not in seen_ids and not (iemail and iemail in seen_emails):
+            norm_iid = _ensure_uuid(iid)
+            if iid not in seen_ids and norm_iid not in seen_ids and not (iemail and iemail in seen_emails):
                 seen_ids.add(iid)
                 if iemail:
                     seen_emails.add(iemail)
+                if iname:
+                    seen_names.add(iname)
                 merged = dict(item)
                 if iemail and iemail in prof_cache:
                     merged.update({k: v for k, v in prof_cache[iemail].items() if v is not None and v != ""})
                 combined.append(merged)
         else:
+            if iname:
+                seen_names.add(iname)
             combined.append(dict(item))
+
+    if table_name in TABLES_ORDER_CREATED_AT:
+        combined.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
 
     return combined[:limit]
 
@@ -627,7 +661,7 @@ def safe_db_count(table_name: str) -> int:
         try:
             res = supabase_client.table(table_name).select("id", count="exact").limit(1).execute()
             if res and getattr(res, "count", None) is not None:
-                return max(int(res.count), len(IN_MEMORY_STORES.get(table_name, [])))
+                return int(res.count)
         except Exception:
             pass
     return len(IN_MEMORY_STORES.get(table_name, []))

@@ -2,12 +2,12 @@
 Terraform Flora AI Native — EDA Statistics Script
 ai-pipeline/eda_statistics.py
 
-Computes dataset statistics for PlantDoc 26-class disease images.
+Computes dataset statistics for Rice Leaf Disease 9-class images.
 Reports: class distribution, image dimensions, pixel statistics, 
 CLAHE before/after comparison metrics.
 
 Usage:
-  python eda_statistics.py --dataset path/to/plantdoc/dataset --output eda_report.json
+  python eda_statistics.py --dataset path/to/rice_leaf_disease/dataset --output eda_report.json
 """
 
 import os
@@ -173,7 +173,7 @@ def print_summary(report: dict) -> None:
 
 def main():
     parser = argparse.ArgumentParser(description="Terraform Flora EDA Statistics")
-    parser.add_argument("--dataset", "-d", required=True, help="Path to PlantDoc dataset directory")
+    parser.add_argument("--dataset", "-d", required=True, help="Path to Rice Leaf Disease dataset directory")
     parser.add_argument("--output", "-o", default="eda_report.json", help="Output JSON report path")
     parser.add_argument("--max-per-class", type=int, default=20, help="Max images to analyze per class")
     args = parser.parse_args()

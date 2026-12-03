@@ -40,12 +40,17 @@ export default function PesticidePage({
     : pesticides;
 
   const filteredPest = basePestList.filter(p => {
-    const q = (pesticideSearch || '').toLowerCase();
+    const q = (pesticideSearch || '').toLowerCase().trim();
+    const qCompact = q.replace(/\s+/g, '');
+    const normMatch = (val) => {
+      const s = (val || '').toLowerCase();
+      return s.includes(q) || s.replace(/\s+/g, '').includes(qCompact);
+    };
     const matchQ = !q ||
-      (p.name || '').toLowerCase().includes(q) ||
-      (p.ingredient || '').toLowerCase().includes(q) ||
-      (p.crops || '').toLowerCase().includes(q) ||
-      (p.target || '').toLowerCase().includes(q);
+      normMatch(p.name) ||
+      normMatch(p.ingredient) ||
+      normMatch(p.crops) ||
+      normMatch(p.target);
     const matchType = pesticideTypeFilter === 'ALL' || p.type === pesticideTypeFilter;
     return matchQ && matchType;
   });
@@ -186,16 +191,13 @@ export default function PesticidePage({
               {lang === 'en' ? 'Fungicides' : 'Trừ Nấm'}
             </button>
             <button className={pesticideTypeFilter === 'THUỐC TRỪ SÂU' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC TRỪ SÂU')}>
-              {lang === 'en' ? 'Insecticides' : 'Trừ Sâu & Rầy'}
-            </button>
-            <button className={pesticideTypeFilter === 'THUỐC TRỪ CỎ' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC TRỪ CỎ')}>
-              {lang === 'en' ? 'Herbicides' : 'Trừ Cỏ'}
-            </button>
-            <button className={pesticideTypeFilter === 'THUỐC TRỪ ỐC' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC TRỪ ỐC')}>
-              {lang === 'en' ? 'Molluscicides' : 'Trừ Ốc Bươu Vàng'}
+              {lang === 'en' ? 'Insecticides' : 'Trừ Sâu (Sâu gai)'}
             </button>
             <button className={pesticideTypeFilter === 'THUỐC TRỪ VI KHUẨN' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC TRỪ VI KHUẨN')}>
               {lang === 'en' ? 'Bactericides' : 'Trừ Vi Khuẩn'}
+            </button>
+            <button className={pesticideTypeFilter === 'THUỐC SINH HỌC' ? 'btn-neon' : 'btn-dark'} onClick={() => setPesticideTypeFilter('THUỐC SINH HỌC')}>
+              {lang === 'en' ? 'Biopesticides' : 'Sinh Học'}
             </button>
           </div>
 
@@ -215,8 +217,8 @@ export default function PesticidePage({
                         ? 'No products matched the exact clinical criteria. You can clear the protocol filter to explore the full catalog.'
                         : 'Không tìm thấy thuốc đặc thù trong danh mục hiện tại. Bạn có thể bấm bỏ lọc để tra cứu toàn bộ danh mục thuốc.')
                       : (lang === 'en'
-                        ? 'The pesticide catalog is empty. You can automatically seed 8 standard agricultural formulations via the API button below.'
-                        : 'Danh mục thuốc bảo vệ thực vật hiện chưa có dữ liệu. Bạn có thể nạp ngay 8 loại thuốc nông nghiệp chuẩn hóa qua API bên dưới.')}
+                        ? 'The pesticide catalog is empty. You can automatically seed 28 VAAS rice formulations via the API button below.'
+                        : 'Danh mục thuốc bảo vệ thực vật hiện chưa có dữ liệu. Bạn có thể nạp ngay 28 thuốc hại lúa chuẩn VAAS qua API bên dưới.')}
                   </p>
                   {pesticideFilterContext ? (
                     <button className="btn-neon" onClick={() => setPesticideFilterContext(null)}>
@@ -224,7 +226,7 @@ export default function PesticidePage({
                     </button>
                   ) : (
                     <button className="btn-neon" onClick={handleApiSeedPesticides} disabled={apiSeedLoading}>
-                      {apiSeedLoading ? (lang === 'en' ? 'Seeding via API...' : 'Đang nạp qua API...') : (lang === 'en' ? '⚡ Seed 8 Formulations via API' : '⚡ Nạp 8 Thuốc Chuẩn qua API')}
+                      {apiSeedLoading ? (lang === 'en' ? 'Seeding via API...' : 'Đang nạp qua API...') : (lang === 'en' ? '⚡ Seed 28 VAAS Formulations via API' : '⚡ Nạp 28 Thuốc Lúa VAAS qua API')}
                     </button>
                   )}
                 </div>
@@ -234,7 +236,11 @@ export default function PesticidePage({
                     <div key={item.id} className="cream-card">
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
                         <span className="pill-badge" style={{ background: '#f0f0eb', color: 'var(--text-dark)' }}>
-                          {item.type === 'THUỐC TRỪ NẤM' ? (lang === 'en' ? 'FUNGICIDE' : 'THUỐC TRỪ NẤM') : (item.type === 'THUỐC TRỪ SÂU' ? (lang === 'en' ? 'INSECTICIDE' : 'THUỐC TRỪ SÂU') : item.type)}
+                          {item.type === 'THUỐC TRỪ NẤM' ? (lang === 'en' ? 'FUNGICIDE' : 'THUỐC TRỪ NẤM')
+                            : item.type === 'THUỐC TRỪ SÂU' ? (lang === 'en' ? 'INSECTICIDE' : 'THUỐC TRỪ SÂU')
+                            : item.type === 'THUỐC TRỪ VI KHUẨN' ? (lang === 'en' ? 'BACTERICIDE' : 'THUỐC TRỪ VI KHUẨN')
+                            : item.type === 'THUỐC SINH HỌC' ? (lang === 'en' ? 'BIOPESTICIDE' : 'THUỐC SINH HỌC')
+                            : item.type}
                         </span>
                         {pesticideFilterContext && (
                           <span className="pill-badge" style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', fontWeight: 700 }}>
@@ -292,9 +298,9 @@ export default function PesticidePage({
                   {lang === 'en' ? 'ADD PESTICIDE VIA API' : 'THÊM THUỐC MỚI VÀO DANH MỤC (API)'}
                 </div>
                 <form onSubmit={handleCreatePesticide} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <input className="input-field" placeholder={lang === 'en' ? "Pesticide name" : "Tên thuốc (VD: Ridomil Gold)"} value={newPestForm.name} onChange={(e) => setNewPestForm({ ...newPestForm, name: e.target.value })} required />
-                  <input className="input-field" placeholder={lang === 'en' ? "Active ingredient" : "Hoạt chất (VD: Metalaxyl-M)"} value={newPestForm.ingredient} onChange={(e) => setNewPestForm({ ...newPestForm, ingredient: e.target.value })} required />
-                  <input className="input-field" placeholder={lang === 'en' ? "Target crops" : "Cây áp dụng (VD: Lúa, Cà chua)"} value={newPestForm.crops} onChange={(e) => setNewPestForm({ ...newPestForm, crops: e.target.value })} required />
+                  <input className="input-field" placeholder={lang === 'en' ? "Pesticide name (e.g. Beam 75 WP)" : "Tên thuốc (VD: Beam 75 WP)"} value={newPestForm.name} onChange={(e) => setNewPestForm({ ...newPestForm, name: e.target.value })} required />
+                  <input className="input-field" placeholder={lang === 'en' ? "Active ingredient (e.g. Tricyclazole)" : "Hoạt chất (VD: Tricyclazole)"} value={newPestForm.ingredient} onChange={(e) => setNewPestForm({ ...newPestForm, ingredient: e.target.value })} required />
+                  <input className="input-field" placeholder={lang === 'en' ? "Target crops (e.g. Rice)" : "Cây áp dụng (VD: Lúa)"} value={newPestForm.crops} onChange={(e) => setNewPestForm({ ...newPestForm, crops: e.target.value })} required />
                   <input className="input-field" placeholder={lang === 'en' ? "Target pest/disease" : "Đối tượng phòng trừ (VD: Đạo ôn)"} value={newPestForm.target} onChange={(e) => setNewPestForm({ ...newPestForm, target: e.target.value })} required />
                   <button type="submit" className="btn-neon" style={{ marginTop: 4 }}>
                     {lang === 'en' ? '+ Add Pesticide (POST /api/pesticides)' : '+ Thêm Thuốc (Gửi API)'}
@@ -323,9 +329,9 @@ export default function PesticidePage({
               >
                 <option value="Toàn quốc">{lang === 'en' ? '📍 Nationwide (All Zones)' : '📍 Toàn quốc (Tất cả vùng)'}</option>
                 <option value="Đồng bằng sông Cửu Long">{lang === 'en' ? '🌾 Mekong Delta (ĐBSCL)' : '🌾 Đồng bằng sông Cửu Long (7 tỉnh)'}</option>
-                <option value="Tây Nguyên">{lang === 'en' ? '☕ Central Highlands (Tây Nguyên)' : '☕ Tây Nguyên (4 tỉnh)'}</option>
-                <option value="Đông Nam Bộ">{lang === 'en' ? '🌳 Southeast Region' : '🌳 Đông Nam Bộ (Đồng Nai, Bình Phước)'}</option>
-                <option value="Duyên hải Nam Trung Bộ">{lang === 'en' ? '☀️ South Central Coast' : '☀️ Duyên hải Nam Trung Bộ (Bình Thuận, Ninh Thuận)'}</option>
+                <option value="Tây Nguyên">{lang === 'en' ? '🌾 Central Highlands (Tây Nguyên)' : '🌾 Tây Nguyên (4 tỉnh)'}</option>
+                <option value="Đông Nam Bộ">{lang === 'en' ? '🌾 Southeast Region' : '🌾 Đông Nam Bộ (Đồng Nai, Bình Phước)'}</option>
+                <option value="Duyên hải Nam Trung Bộ">{lang === 'en' ? '🌾 South Central Coast' : '🌾 Duyên hải Nam Trung Bộ (Bình Thuận, Ninh Thuận)'}</option>
                 <option value="Bắc Trung Bộ">{lang === 'en' ? '🌾 North Central Coast' : '🌾 Bắc Trung Bộ (Thanh Hóa, Nghệ An)'}</option>
                 <option value="Đồng bằng Bắc Bộ">{lang === 'en' ? '🌱 Red River Delta (Bắc Bộ)' : '🌱 Đồng bằng Bắc Bộ (Hải Dương, Thái Bình)'}</option>
                 <option value="Trung du & Miền núi phía Bắc">{lang === 'en' ? '⛰️ Northern Midlands & Mountains' : '⛰️ Trung du & Miền núi phía Bắc (Sơn La, Bắc Giang)'}</option>
@@ -364,11 +370,12 @@ export default function PesticidePage({
               lang={lang}
               onAskAI={handleAskAIFromWeather}
               onLookupPesticide={(pestName) => {
+                const cleanLookup = (pestName || '').split(/[+(]/)[0].trim();
                 setPesticideSubTab('catalog');
-                setPesticideSearch(pestName || '');
+                setPesticideSearch(cleanLookup || '');
                 setPesticideTypeFilter('ALL');
                 setPesticideFilterContext(null);
-                showToast(lang === 'en' ? `Searching catalog for ${pestName}...` : `Đang tra cứu thuốc ${pestName}...`);
+                showToast(lang === 'en' ? `Searching catalog for ${cleanLookup || pestName}...` : `Đang tra cứu thuốc ${cleanLookup || pestName}...`);
               }}
             />
           </div>
@@ -459,7 +466,7 @@ export default function PesticidePage({
                     <option value="Duyên hải Nam Trung Bộ">Duyên hải Nam Trung Bộ</option>
                   </select>
                   <input className="input-field" placeholder={lang === 'en' ? "Target crop" : "Cây trồng (VD: Lúa ST25)"} value={newMapZoneForm.crop} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, crop: e.target.value })} required />
-                  <input className="input-field" placeholder={lang === 'en' ? "Disease name" : "Tên dịch bệnh (VD: Rầy nâu)"} value={newMapZoneForm.disease} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, disease: e.target.value })} required />
+                  <input className="input-field" placeholder={lang === 'en' ? "Disease name" : "Tên dịch bệnh (VD: Đạo ôn lá lúa)"} value={newMapZoneForm.disease} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, disease: e.target.value })} required />
                   <select className="input-field" value={newMapZoneForm.severity} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, severity: e.target.value })}>
                     <option value="Cảnh báo">🔴 Cảnh báo (Alert)</option>
                     <option value="Cao">🟠 Mức độ cao (High)</option>
@@ -471,7 +478,7 @@ export default function PesticidePage({
                     <input className="input-field" type="number" step="0.0001" placeholder="Kinh độ (Lng: 105.78)" value={newMapZoneForm.lng} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, lng: e.target.value })} />
                   </div>
                   <input className="input-field" type="number" placeholder={lang === 'en' ? "Affected area (ha)" : "Diện tích nhiễm (ha)"} value={newMapZoneForm.affected_area_ha} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, affected_area_ha: e.target.value })} />
-                  <input className="input-field" placeholder={lang === 'en' ? "Recommended pesticide" : "Thuốc đặc trị (VD: Actara 25WG)"} value={newMapZoneForm.recommended_pesticide} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, recommended_pesticide: e.target.value })} />
+                  <input className="input-field" placeholder={lang === 'en' ? "Recommended pesticide" : "Thuốc đặc trị (VD: Beam 75 WP)"} value={newMapZoneForm.recommended_pesticide} onChange={(e) => setNewMapZoneForm({ ...newMapZoneForm, recommended_pesticide: e.target.value })} />
                   <button type="submit" className="btn-neon" style={{ marginTop: 4 }}>
                     {lang === 'en' ? '+ Add Zone (POST /api/map/zones)' : '+ Thêm Điểm Giám Sát (Gửi API)'}
                   </button>

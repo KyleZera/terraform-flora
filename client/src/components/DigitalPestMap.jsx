@@ -301,9 +301,9 @@ export default function DigitalPestMap({
 
             const favorablePathogens = [];
             if (isFungalDanger) {
-              favorablePathogens.push(lang === 'en' ? 'Rice Blast (Pyricularia)' : 'Bệnh Đạo ôn (Pyricularia)');
-              favorablePathogens.push(lang === 'en' ? 'Apple Scab (Venturia)' : 'Bệnh Ghẻ táo (Venturia)');
-              favorablePathogens.push(lang === 'en' ? 'Late Blight / Downy Mildew' : 'Mốc sương (Phytophthora)');
+              favorablePathogens.push(lang === 'en' ? 'Rice Leaf & Neck Blast (Pyricularia)' : 'Bệnh Đạo ôn lá & cổ bông (Pyricularia)');
+              favorablePathogens.push(lang === 'en' ? 'Rice Brown Spot (Bipolaris)' : 'Đốm nâu hại lúa (Bipolaris)');
+              favorablePathogens.push(lang === 'en' ? 'Rice Leaf Scald (Microdochium)' : 'Cháy lá lúa (Microdochium)');
             }
             if (isBacterialDanger) {
               favorablePathogens.push(lang === 'en' ? 'Bacterial Leaf Blight' : 'Bạc lá vi khuẩn (Xanthomonas)');

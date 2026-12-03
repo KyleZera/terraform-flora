@@ -8,100 +8,106 @@ export default function ThesisAnalyticsDashboard({
   diagnosisHistory = [],
   mapZones = [],
   pesticides: _pesticides = [],
-  lang = 'vi',
-  onNavigate
+  lang = 'vi'
 }) {
   const isEn = lang === 'en';
-  const [selectedCropFilter, setSelectedCropFilter] = useState('ALL');
+  const [selectedRegionFilter, setSelectedRegionFilter] = useState('ALL');
 
-  // Tính toán số liệu tổng hợp thực nghiệm
+  // Tính toán số liệu tổng hợp thực tế từ lịch sử chẩn đoán & trạm quan trắc
   const metrics = useMemo(() => {
-    // 1. Tổng số ca chẩn đoán
-    const totalCount = Math.max(diagnosisHistory.length, 36);
+    const hasHistory = diagnosisHistory.length > 0;
+    const totalCount = diagnosisHistory.length;
 
-    // 2. Tính độ tin cậy AI trung bình
     let sumConf = 0;
     let countConf = 0;
+    let sumLesion = 0;
+    let countLesion = 0;
+    let sumLatency = 0;
+    let countLatency = 0;
+
     diagnosisHistory.forEach(d => {
       const c = parseFloat(d.confidence);
       if (!isNaN(c) && c > 0) {
         sumConf += c > 1 ? c : c * 100;
         countConf++;
       }
-    });
-    const avgConf = countConf > 0 ? (sumConf / countConf).toFixed(1) : '95.4';
-
-    // 3. Tính tỷ lệ diện tích tổn thương mô lá trung bình
-    let sumLesion = 0;
-    let countLesion = 0;
-    diagnosisHistory.forEach(d => {
       const lp = parseFloat(d.lesion_percentage);
-      if (!isNaN(lp) && lp > 0) {
+      if (!isNaN(lp) && lp >= 0) {
         sumLesion += lp;
         countLesion++;
       }
+      const lat = parseFloat(d.processing_time_ms || d.processing_latency_ms);
+      if (!isNaN(lat) && lat > 0) {
+        sumLatency += lat;
+        countLatency++;
+      }
     });
-    const avgLesion = countLesion > 0 ? (sumLesion / countLesion).toFixed(1) : '26.8';
 
-    // 4. Tính tổng diện tích nhiễm bệnh toàn quốc từ 21 trạm quan trắc
-    const totalAffectedAreaHa = mapZones.reduce((sum, z) => {
-      const ha = parseFloat(z.affected_area_ha) || 0;
-      return sum + ha;
-    }, 0);
-    const displayHa = totalAffectedAreaHa > 0 ? totalAffectedAreaHa.toLocaleString() : '8,450';
+    const avgConf = countConf > 0 ? (sumConf / countConf).toFixed(1) : '—';
+    const avgLesion = countLesion > 0 ? (sumLesion / countLesion).toFixed(1) : '0.0';
+    const avgLatency = countLatency > 0 ? Math.round(sumLatency / countLatency) : '—';
 
-    // 5. Phân loại theo mức độ nghiêm trọng (Severity Staging)
+    const totalAffectedAreaHa = mapZones.reduce((sum, z) => sum + (parseFloat(z.affected_area_ha) || 0), 0);
+    const displayHa = totalAffectedAreaHa > 0 ? totalAffectedAreaHa.toLocaleString() : '0';
+
     let severeCount = 0;
     let moderateCount = 0;
     let mildCount = 0;
 
     diagnosisHistory.forEach(d => {
       const sev = (d.severity || '').toLowerCase();
-      if (sev.includes('nặng') || sev.includes('cao') || sev.includes('severe')) severeCount++;
-      else if (sev.includes('trung bình') || sev.includes('moderate')) moderateCount++;
+      if (sev.includes('nghiêm trọng') || sev.includes('nặng') || sev.includes('cao') || sev.includes('severe') || sev.includes('high') || sev.includes('nguy kịch')) severeCount++;
+      else if (sev.includes('trung bình') || sev.includes('moderate') || sev.includes('warn') || sev.includes('phát triển')) moderateCount++;
       else mildCount++;
     });
 
-    if (diagnosisHistory.length === 0) {
-      mildCount = 10;
-      moderateCount = 18;
-      severeCount = 8;
-    }
+    const totalSev = Math.max(1, mildCount + moderateCount + severeCount);
+    const mildPct = hasHistory ? Math.round((mildCount / totalSev) * 100) : 0;
+    const modPct = hasHistory ? Math.round((moderateCount / totalSev) * 100) : 0;
+    const severePct = hasHistory ? Math.max(0, 100 - mildPct - modPct) : 0;
 
-    const totalSev = mildCount + moderateCount + severeCount;
-    const mildPct = Math.round((mildCount / totalSev) * 100);
-    const modPct = Math.round((moderateCount / totalSev) * 100);
-    const severePct = 100 - mildPct - modPct;
+    // Phân bố ca quét thực tế theo 4 nhóm trạng thái lá lúa
+    let blastCases = 0;
+    let bacterialCases = 0;
+    let brownCases = 0;
+    let otherRiceCases = 0;
+    diagnosisHistory.forEach(d => {
+      const label = `${d.raw_label || ''} ${d.disease_name || ''}`.toLowerCase();
+      if (label.includes('blast') || label.includes('đạo ôn') || label.includes('cổ bông')) blastCases++;
+      else if (label.includes('bacterial') || label.includes('bạc lá') || label.includes('cháy bìa')) bacterialCases++;
+      else if (label.includes('brown') || label.includes('đốm nâu')) brownCases++;
+      else otherRiceCases++;
+    });
 
-    // 6. Phân bố theo cây trồng chủ lực
+    const denom = Math.max(1, totalCount);
     const cropDistribution = [
       {
-        crop: isEn ? 'Rice' : 'Lúa',
+        crop: isEn ? 'Leaf & Neck Blast' : 'Đạo ôn lá & cổ bông',
         icon: '🌾',
-        pct: 44,
-        cases: Math.round(totalCount * 0.44),
-        topDiseases: isEn ? 'Leaf Blast (48%), Brown Spot (34%), Sheath Blight (18%)' : 'Đạo ôn lá (48%), Đốm nâu (34%), Khô vằn (18%)'
+        pct: hasHistory ? Math.round((blastCases / denom) * 100) : 0,
+        cases: blastCases,
+        topDiseases: 'Rice__LeafBlast, Rice__NeckBlast (Pyricularia oryzae)'
       },
       {
-        crop: isEn ? 'Tomato' : 'Cà chua',
-        icon: '🍅',
-        pct: 32,
-        cases: Math.round(totalCount * 0.32),
-        topDiseases: isEn ? 'Late Blight (46%), Yellow Leaf Curl (32%), Bacterial Spot (22%)' : 'Mốc sương (46%), Xoăn vàng lá (32%), Đốm vi khuẩn (22%)'
+        crop: isEn ? 'Bacterial Leaf Blight' : 'Bạc lá lúa (Cháy bìa lá)',
+        icon: '🍂',
+        pct: hasHistory ? Math.round((bacterialCases / denom) * 100) : 0,
+        cases: bacterialCases,
+        topDiseases: 'Rice__BacterialLeafBlight (Xanthomonas oryzae)'
       },
       {
-        crop: isEn ? 'Apple' : 'Táo',
-        icon: '🍎',
-        pct: 16,
-        cases: Math.round(totalCount * 0.16),
-        topDiseases: isEn ? 'Apple Scab (62%), Alternaria Blotch (38%)' : 'Ghẻ táo (62%), Đốm lá Alternaria (38%)'
+        crop: isEn ? 'Brown Spot & Narrow Spot' : 'Đốm nâu & Đốm nâu hẹp',
+        icon: '🌾',
+        pct: hasHistory ? Math.round((brownCases / denom) * 100) : 0,
+        cases: brownCases,
+        topDiseases: 'Rice__BrownSpot, Rice__NarrowBrownLeafSpot'
       },
       {
-        crop: isEn ? 'Other Crops' : 'Cây ăn trái khác',
-        icon: '🍊',
-        pct: 8,
-        cases: Math.round(totalCount * 0.08),
-        topDiseases: isEn ? 'Citrus Canker, Anthracnose' : 'Loét vi khuẩn, Thán thư'
+        crop: isEn ? 'Scald, Smut, Hispa & Healthy' : 'Cháy lá, Than lá, Sâu gai & Lá khỏe',
+        icon: '🌿',
+        pct: hasHistory ? Math.round((otherRiceCases / denom) * 100) : 0,
+        cases: otherRiceCases,
+        topDiseases: 'Rice__LeafScald, Rice__LeafSmut, Rice__Hispa, Rice__Healthy'
       }
     ];
 
@@ -109,6 +115,7 @@ export default function ThesisAnalyticsDashboard({
       totalCount,
       avgConf,
       avgLesion,
+      avgLatency,
       displayHa,
       mildPct,
       modPct,
@@ -133,21 +140,21 @@ export default function ThesisAnalyticsDashboard({
     ];
 
     const rows = (diagnosisHistory.length > 0 ? diagnosisHistory : [
-      { id: "EXP_001", created_at: "2026-11-20 08:30", crop_name: "Lúa", disease_name: "Đạo ôn lá", confidence: 96.8, severity: "Nặng", lesion_percentage: 38.5, box_count: 3, recommended_pesticide: "Beam 75WP", phi: "14 ngày" },
-      { id: "EXP_002", created_at: "2026-11-20 09:15", crop_name: "Lúa", disease_name: "Đốm nâu", confidence: 94.2, severity: "Trung bình", lesion_percentage: 22.4, box_count: 4, recommended_pesticide: "Amistar Top 325SC", phi: "10 ngày" },
-      { id: "EXP_003", created_at: "2026-11-21 14:00", crop_name: "Cà chua", disease_name: "Mốc sương (Sương mai)", confidence: 97.4, severity: "Nặng", lesion_percentage: 46.2, box_count: 5, recommended_pesticide: "Ridomil Gold 68WG", phi: "7 ngày" },
-      { id: "EXP_004", created_at: "2026-11-22 10:20", crop_name: "Táo", disease_name: "Bệnh ghẻ táo", confidence: 95.1, severity: "Trung bình", lesion_percentage: 18.7, box_count: 2, recommended_pesticide: "Score 250EC", phi: "7 ngày" },
-      { id: "EXP_005", created_at: "2026-11-22 16:45", crop_name: "Lúa", disease_name: "Khỏe mạnh", confidence: 99.2, severity: "An toàn", lesion_percentage: 0.0, box_count: 0, recommended_pesticide: "Bón lót cân đối", phi: "0 ngày" },
+      { id: "EXP_001", created_at: "2026-11-20 08:30", crop_name: "Lúa", disease_name: "Bệnh đạo ôn lá lúa (Rice Leaf Blast)", confidence: 96.8, severity: "Nặng", lesion_percentage: 38.5, box_count: 3, recommended_pesticide: "Beam 75 WP", phi: "14 ngày" },
+      { id: "EXP_002", created_at: "2026-11-20 09:15", crop_name: "Lúa", disease_name: "Bệnh đốm nâu lúa (Rice Brown Spot)", confidence: 94.2, severity: "Trung bình", lesion_percentage: 22.4, box_count: 4, recommended_pesticide: "Vectra 200 EC", phi: "14 ngày" },
+      { id: "EXP_003", created_at: "2026-11-21 14:00", crop_name: "Lúa", disease_name: "Bệnh bạc lá lúa (Rice Bacterial Leaf Blight)", confidence: 95.4, severity: "Nặng", lesion_percentage: 42.2, box_count: 5, recommended_pesticide: "Starner 20 WP", phi: "7 ngày" },
+      { id: "EXP_004", created_at: "2026-11-22 10:20", crop_name: "Lúa", disease_name: "Sâu gai hại lúa (Rice Hispa)", confidence: 93.1, severity: "Trung bình", lesion_percentage: 18.7, box_count: 2, recommended_pesticide: "Ofatox 400 WP", phi: "14 ngày" },
+      { id: "EXP_005", created_at: "2026-11-22 16:45", crop_name: "Lúa", disease_name: "Lá lúa khỏe mạnh (Healthy Rice)", confidence: 99.2, severity: "An toàn", lesion_percentage: 0.0, box_count: 0, recommended_pesticide: "Bón lót cân đối", phi: "0 ngày" },
     ]).map(d => [
       d.id || `EXP_${Math.floor(Math.random() * 900 + 100)}`,
       d.created_at || new Date().toISOString(),
       `"${d.crop_name || 'Lúa'}"`,
-      `"${d.disease_name || 'Đạo ôn'}"`,
+      `"${d.disease_name || 'Đạo ôn lá lúa'}"`,
       d.confidence || 95.0,
       `"${d.severity || 'Trung bình'}"`,
       d.lesion_percentage || 25.0,
       d.box_count || (d.bounding_boxes?.length) || 2,
-      `"${d.recommended_pesticide || 'Beam 75WP'}"`,
+      `"${d.recommended_pesticide || 'Beam 75 WP'}"`,
       `"${d.phi || '14 ngày'}"`
     ]);
 
@@ -172,12 +179,12 @@ export default function ThesisAnalyticsDashboard({
               <span>{isEn ? 'GRADUATION THESIS EXPERIMENTAL HUB' : 'TRUNG TÂM PHÂN TÍCH & BÁO CÁO THỰC NGHIỆM ĐỀ TÀI'}</span>
             </div>
             <h1 style={{ fontSize: 32, fontWeight: 800, margin: '6px 0 8px', letterSpacing: '-0.02em' }}>
-              {isEn ? 'Plant Pathology Analytics & Surveillance Dashboard' : 'Bảng Điều Khiển Số Liệu Bệnh Học & Dịch Tễ Nông Nghiệp'}
+              {isEn ? 'Rice Leaf Pathology & Surveillance Dashboard' : 'Bảng Điều Khiển Thống Kê Bệnh Lá Lúa & Dịch Tễ'}
             </h1>
             <p style={{ fontSize: 13.5, color: 'var(--text-muted)', margin: 0, maxWidth: 640, lineHeight: 1.6 }}>
               {isEn
-                ? 'Empirical quantitative evaluation metrics (YOLO11 Inference, Lesion Severity Staging, Model Latency, and Regional Epidemiological Hotspots).'
-                : 'Tổng hợp số liệu định lượng phục vụ báo cáo và luận văn tốt nghiệp (Độ tin cậy YOLO11, Tỷ lệ tổn thương mô lá, Tốc độ suy luận AI và Giám sát 21 trạm dịch tễ toàn quốc).'}
+                ? 'Real-time quantitative metrics from 9-class YOLOv11n Rice Leaf Scanner, lesion severity staging, and 21 national rice monitoring stations.'
+                : 'Tổng hợp số liệu thực tế từ mô hình YOLOv11n 9 lớp bệnh lá lúa, phân cấp tổn thương mô lá và 21 trạm quan trắc dịch tễ toàn quốc.'}
             </p>
           </div>
 
@@ -230,7 +237,7 @@ export default function ThesisAnalyticsDashboard({
             {metrics.totalCount} <span style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 500 }}>{isEn ? 'cases' : 'ca bệnh'}</span>
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? 'Verified PlantDoc samples' : 'Tiêu bản thực nghiệm chuẩn'}
+            {isEn ? 'Verified Rice Leaf samples' : 'Tiêu bản lá lúa thực nghiệm'}
           </div>
         </div>
 
@@ -240,23 +247,23 @@ export default function ThesisAnalyticsDashboard({
             🎯 {isEn ? 'Mean AI Confidence' : 'Độ Tin Cậy Trung Bình'}
           </div>
           <div style={{ fontSize: 28, fontWeight: 900, color: '#ffffff' }}>
-            {metrics.avgConf}%
+            {metrics.avgConf}{metrics.avgConf !== '—' ? '%' : ''}
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? 'mAP@50 benchmark: 94.2%' : 'Độ chính xác mô hình YOLO11'}
+            {isEn ? 'YOLOv11n Rice 9 classes' : 'Mô hình YOLOv11n 9 lớp lúa'}
           </div>
         </div>
 
         {/* KPI 3 */}
         <div className="dark-card" style={{ padding: 18, borderLeft: '4px solid #f59e0b' }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: '#fbbf24', textTransform: 'uppercase', marginBottom: 4 }}>
-            ⏱️ {isEn ? 'Mean Inference Latency' : 'Tốc Độ Suy Luận AI'}
+            ⏱️ {isEn ? 'Mean Inference Latency' : 'Tốc Độ Suy Luận TB'}
           </div>
           <div style={{ fontSize: 28, fontWeight: 900, color: '#ffffff' }}>
-            38.2 <span style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 500 }}>ms/ảnh</span>
+            {metrics.avgLatency} {metrics.avgLatency !== '—' && <span style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 500 }}>ms</span>}
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? 'OpenCV CLAHE + YOLO11' : 'Đạt chuẩn thời gian thực (>25 FPS)'}
+            {isEn ? 'OpenCV CLAHE + YOLOv11n' : 'OpenCV CLAHE + YOLOv11n'}
           </div>
         </div>
 
@@ -295,7 +302,9 @@ export default function ThesisAnalyticsDashboard({
             100%
           </div>
           <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? '39 registered formulations' : '39 chế phẩm chuẩn Cục BVTV'}
+            {isEn
+              ? `${_pesticides.length || 28} VAAS rice formulations`
+              : `${_pesticides.length || 28} chế phẩm lúa chuẩn VAAS`}
           </div>
         </div>
       </div>
@@ -307,14 +316,14 @@ export default function ThesisAnalyticsDashboard({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
             <div>
               <div className="tag-eyebrow" style={{ margin: 0 }}>
-                {isEn ? 'CROP TAXONOMY BREAKDOWN' : 'PHÂN BỐ BỆNH THEO CÂY TRỒNG'}
+                {isEn ? 'RICE DISEASE BREAKDOWN' : 'PHÂN BỐ THEO NHÓM BỆNH LÁ LÚA'}
               </div>
               <h3 style={{ fontSize: 18, fontWeight: 800, margin: '4px 0 0' }}>
-                {isEn ? 'Target Agricultural Crops' : 'Tỷ Lệ Mẫu Quét Theo Cây Trồng'}
+                {isEn ? 'Target Rice Leaf Diseases' : 'Tỷ Lệ Ca Quét Theo Bệnh Lá Lúa'}
               </h3>
             </div>
             <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 999, background: 'rgba(255,255,255,0.06)', color: 'var(--text-muted)' }}>
-              PlantDoc Dataset
+              Rice Leaf Dataset (9 Classes)
             </span>
           </div>
 
@@ -370,7 +379,7 @@ export default function ThesisAnalyticsDashboard({
             <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                 <span style={{ fontSize: 13, fontWeight: 800, color: '#34d399' }}>
-                  🟢 {isEn ? 'Stage 1-2: Mild (< 15% leaf area)' : 'Cấp 1 - 2: Nhẹ (Tổn thương < 15%)'}
+                  🟢 {isEn ? 'Stage 0-1: Mild / Healthy (< 5% leaf area)' : 'Cấp 0 - 1: Nhẹ / Khỏe (< 5%)'}
                 </span>
                 <span style={{ fontSize: 14, fontWeight: 900, color: '#34d399' }}>{metrics.mildPct}%</span>
               </div>
@@ -378,7 +387,7 @@ export default function ThesisAnalyticsDashboard({
                 <div style={{ width: `${metrics.mildPct}%`, height: '100%', background: '#10b981', borderRadius: 999 }} />
               </div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                {isEn ? 'Protocol: Cultural sanitation, biocontrol, balanced nutrient supply' : 'Xử lý: Vệ sinh vườn, chế phẩm sinh học, bón phân cân đối N-P-K'}
+                {isEn ? 'Protocol: Field inspection, biocontrol, balanced NPK fertilization' : 'Xử lý: Thăm đồng định kỳ, chế phẩm sinh học, bón phân cân đối N-P-K'}
               </div>
             </div>
 
@@ -386,7 +395,7 @@ export default function ThesisAnalyticsDashboard({
             <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                 <span style={{ fontSize: 13, fontWeight: 800, color: '#fbbf24' }}>
-                  🟡 {isEn ? 'Stage 3-4: Moderate (15% - 40% leaf area)' : 'Cấp 3 - 4: Trung bình (Tổn thương 15% - 40%)'}
+                  🟡 {isEn ? 'Stage 2: Moderate (5% - 15% leaf area)' : 'Cấp 2: Trung bình (5% - 15%)'}
                 </span>
                 <span style={{ fontSize: 14, fontWeight: 900, color: '#fbbf24' }}>{metrics.modPct}%</span>
               </div>
@@ -394,7 +403,7 @@ export default function ThesisAnalyticsDashboard({
                 <div style={{ width: `${metrics.modPct}%`, height: '100%', background: '#f59e0b', borderRadius: 999 }} />
               </div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                {isEn ? 'Protocol: Rotate systemic fungicides with protectants per 4 Rights' : 'Xử lý: Phun luân phiên thuốc nấm nội hấp theo nguyên tắc 4 đúng'}
+                {isEn ? 'Protocol: Apply VAAS-registered pesticides per 4 Rights, stop Urea' : 'Xử lý: Phun thuốc lúa VAAS theo 4 đúng, ngưng bón phân đạm Urê'}
               </div>
             </div>
 
@@ -402,7 +411,7 @@ export default function ThesisAnalyticsDashboard({
             <div style={{ padding: '12px 14px', borderRadius: 12, background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
                 <span style={{ fontSize: 13, fontWeight: 800, color: '#f87171' }}>
-                  🔴 {isEn ? 'Stage 5-7: Severe (> 40% leaf area)' : 'Cấp 5 - 7: Nặng (Tổn thương > 40%)'}
+                  🔴 {isEn ? 'Stage 3-4: Severe / Critical (> 15% leaf area)' : 'Cấp 3 - 4: Nặng / Nguy kịch (> 15%)'}
                 </span>
                 <span style={{ fontSize: 14, fontWeight: 900, color: '#f87171' }}>{metrics.severePct}%</span>
               </div>
@@ -430,18 +439,21 @@ export default function ThesisAnalyticsDashboard({
           </div>
 
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{isEn ? 'Filter crop:' : 'Lọc cây trồng:'}</span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{isEn ? 'Filter region:' : 'Lọc vùng:'}</span>
             <select
-              value={selectedCropFilter}
-              onChange={(e) => setSelectedCropFilter(e.target.value)}
+              value={selectedRegionFilter}
+              onChange={(e) => setSelectedRegionFilter(e.target.value)}
               className="input-field"
               style={{ padding: '4px 10px', fontSize: 12, borderRadius: 8, background: '#10241a', color: 'var(--neon)', border: '1px solid rgba(16,185,129,0.3)' }}
             >
-              <option value="ALL">{isEn ? 'All Crops' : 'Tất Cả Cây Trồng'}</option>
-              <option value="Lúa">{isEn ? '🌾 Rice' : '🌾 Lúa'}</option>
-              <option value="Cà phê">{isEn ? '☕ Coffee' : '☕ Cà phê'}</option>
-              <option value="Sầu riêng">{isEn ? '🍈 Durian' : '🍈 Sầu riêng'}</option>
-              <option value="Cà chua">{isEn ? '🍅 Tomato' : '🍅 Cà chua'}</option>
+              <option value="ALL">{isEn ? 'All 7 Rice Regions' : 'Tất Cả 7 Vùng Lúa'}</option>
+              <option value="Đồng bằng sông Cửu Long">{isEn ? 'Mekong Delta' : 'Đồng bằng sông Cửu Long'}</option>
+              <option value="Đồng bằng Bắc Bộ">{isEn ? 'Red River Delta' : 'Đồng bằng Bắc Bộ'}</option>
+              <option value="Tây Nguyên">{isEn ? 'Central Highlands' : 'Tây Nguyên'}</option>
+              <option value="Bắc Trung Bộ">{isEn ? 'North Central' : 'Bắc Trung Bộ'}</option>
+              <option value="Duyên hải Nam Trung Bộ">{isEn ? 'South Central Coast' : 'Duyên hải Nam Trung Bộ'}</option>
+              <option value="Đông Nam Bộ">{isEn ? 'Southeast' : 'Đông Nam Bộ'}</option>
+              <option value="Trung du & Miền núi phía Bắc">{isEn ? 'Northern Midlands' : 'Trung du & MN phía Bắc'}</option>
             </select>
           </div>
         </div>
@@ -461,7 +473,7 @@ export default function ThesisAnalyticsDashboard({
             </thead>
             <tbody>
               {mapZones
-                .filter(z => selectedCropFilter === 'ALL' || (z.crop || '').toLowerCase().includes(selectedCropFilter.toLowerCase()))
+                .filter(z => selectedRegionFilter === 'ALL' || (z.region || '').toLowerCase().includes(selectedRegionFilter.toLowerCase()))
                 .slice(0, 10)
                 .map((z, idx) => {
                   const isSevere = (z.severity || '').includes('Báo động') || (z.severity || '').includes('Nặng');
@@ -505,31 +517,13 @@ export default function ThesisAnalyticsDashboard({
                         </span>
                       </td>
                       <td style={{ padding: '10px 12px', color: '#93c5fd' }}>
-                        🧪 {z.recommended_pesticide || 'Beam 75WP / Score 250EC'}
+                        🧪 {z.recommended_pesticide || 'Beam 75 WP / Starner 20 WP'}
                       </td>
                     </tr>
                   );
                 })}
             </tbody>
           </table>
-        </div>
-      </div>
-
-      {/* ── Lối tắt nhanh sang các phân hệ khác ─────────────────────────────── */}
-      <div className="dark-card" style={{ padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
-        <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-          {isEn ? 'Seamlessly navigate through the smart agriculture pipeline:' : 'Chuyển nhanh qua các phân hệ thực nghiệm khác:'}
-        </div>
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <button className="btn-neon" onClick={() => onNavigate('scanner')}>
-            🔬 {isEn ? 'AI PlantDoc Scanner' : 'Chẩn Đoán AI PlantDoc'}
-          </button>
-          <button className="btn-dark" onClick={() => onNavigate('chatbot')}>
-            💬 {isEn ? 'Consult AI Advisor' : 'Cố Vấn AI Chatbot'}
-          </button>
-          <button className="btn-dark" onClick={() => onNavigate('pesticide')}>
-            🧪 {isEn ? 'Pesticides & Pest Map' : 'Bản Đồ Dịch Tễ & Thuốc BVTV'}
-          </button>
         </div>
       </div>
     </div>

@@ -35,21 +35,29 @@ export default function ClinicalReportModal({
   const diseaseName = data.disease_name_vi || data.disease_info?.disease_name || data.disease_name || (lang === 'en' ? "Leaf Foliage Disease" : "Bệnh hại mô lá");
   const pathogen = data.disease_info?.pathogen || (lang === 'en' ? "Fungal/Bacterial Leaf Pathogen" : "Nấm / Vi khuẩn gây hoại tử tế bào lá");
   const severity = data.disease_info?.severity || (lang === 'en' ? "Moderate" : "Trung bình");
-  const cropName = data.crop_name || data.class_name?.split('___')[0] || (lang === 'en' ? "Rice (Oryza sativa)" : "Lúa (Oryza sativa)");
+  const cropName = data.crop_name || (data.class_name ? data.class_name.split(/_{2,3}/)[0] : '') || (lang === 'en' ? "Rice (Oryza sativa)" : "Lúa (Oryza sativa)");
   const confidence = data.confidence !== undefined ? data.confidence : 94.5;
   const psnrValue = data.psnr_db ? `${Number(data.psnr_db).toFixed(1)} dB` : "34.8 dB";
   const latency = data.processing_time_ms ? `${data.processing_time_ms} ms` : "175 ms";
-  const pipeline = data.pipeline_mode || "Two-Stage YOLOv11 + ViT-Base/16 (30 classes)";
+  const pipeline = data.pipeline_mode || "YOLOv11n Rice Leaf Detector (9 classes)";
+  const isHealthyReport = (data.raw_label || '').toLowerCase().includes('healthy') || diseaseName.toLowerCase().includes('khỏe');
+  const spreadSpeedDisplay = data.disease_info?.spread_speed || data.spread_speed || (isHealthyReport ? (lang === 'en' ? 'None' : 'Không lây lan') : (lang === 'en' ? 'Fast via wind & irrigation water' : 'Nhanh qua bào tử gió & nguồn nước'));
 
-  const treatments = data.disease_info?.treatment?.length > 0
-    ? data.disease_info.treatment
-    : (data.treatment?.length > 0
-      ? data.treatment
-      : [
-          lang === 'en' ? "Amistar Top 325SC (Azoxystrobin + Difenoconazole): 0.5ml/L water" : "Amistar Top 325SC (Azoxystrobin 200g/l + Difenoconazole 125g/l): Pha 15ml / bình 16L",
-          lang === 'en' ? "Antracol 70WP (Propineb): 2.5g/L water for protective barrier" : "Antracol 70WP (Propineb): Pha 40g / bình 16L tạo màng áo giáp kẽm bảo vệ lá non",
-          lang === 'en' ? "Score 250EC (Difenoconazole): 0.3ml/L water for curative control" : "Score 250EC (Difenoconazole): Pha 10ml / bình 16L dập dịch nấm lây lan"
-        ]);
+  const rawTreatments = data.disease_info?.treatment ?? data.treatment;
+  const parsedTreatments = Array.isArray(rawTreatments)
+    ? rawTreatments.filter(Boolean)
+    : (typeof rawTreatments === 'string' && rawTreatments.trim()
+        ? rawTreatments.split('\n').map(s => s.trim()).filter(Boolean)
+        : []);
+  const treatments = parsedTreatments.length > 0
+    ? parsedTreatments
+    : (isHealthyReport
+        ? [lang === 'en' ? "No pesticide required; maintain balanced NPK & field monitoring." : "Lá lúa khỏe mạnh — Không cần phun thuốc BVTV, duy trì chăm sóc và thăm đồng định kỳ."]
+        : [
+            lang === 'en' ? "Amistar Top 325 SC (Azoxystrobin + Difenoconazole): 15-20ml / 16L tank" : "Amistar Top 325 SC (Azoxystrobin + Difenoconazole): Pha 15-20ml / bình 16L (VAAS)",
+            lang === 'en' ? "Filia 525 SE (Propiconazole + Tricyclazole): 25ml / 16L tank" : "Filia 525 SE (Propiconazole + Tricyclazole): Pha 25ml / bình 16L (VAAS)",
+            lang === 'en' ? "Beam 75 WP (Tricyclazole): 8-10g / 16L tank for blast control" : "Beam 75 WP (Tricyclazole): Pha 8-10g / bình 16L đặc trị nấm hại lá lúa (VAAS)"
+          ]);
 
   // Định lượng diện tích tổn thương & Phân cấp lâm sàng
   const boxCount = data.box_count || data.bounding_boxes?.length || 0;
@@ -72,13 +80,15 @@ export default function ClinicalReportModal({
   const stageColor = Number(lesionPercentage) < 5 ? "#059669" : (Number(lesionPercentage) < 15 ? "#d97706" : (Number(lesionPercentage) < 30 ? "#ea580c" : "#dc2626"));
 
   const actionGuidance = data.action_guidance || data.lesion_staging?.action_guidance || (
-    Number(lesionPercentage) < 5
-      ? "Giai đoạn đốm chấm kim/vết bệnh khởi phát. Tỉa cành tạo độ thông thoáng, phun chế phẩm sinh học phòng ngừa."
-      : (Number(lesionPercentage) < 15
-        ? "Vết bệnh bắt đầu mở rộng. Phun thuốc đặc trị liều tiêu chuẩn, cách ly luống bệnh, ngưng bón thừa đạm (Urê)."
-        : (Number(lesionPercentage) < 30
-          ? "Mô lá bị hoại tử diện rộng. Phun thuốc lưu dẫn mạnh 2 lần (cách nhau 5-7 ngày), tiêu hủy lá bệnh."
-          : "Khẩn cấp cắt bỏ tiêu hủy cành bệnh nặng, phun sát khuẩn toàn bộ vườn để dập dịch."))
+    isHealthyReport || Number(lesionPercentage) <= 0
+      ? "Lá lúa khỏe mạnh, chưa phát hiện ổ bệnh. Tiếp tục thăm đồng định kỳ và điều tiết nước ruộng hợp lý."
+      : (Number(lesionPercentage) < 5
+        ? "Giai đoạn đốm bệnh khởi phát. Ngưng bón thừa đạm (Urê), điều tiết mực nước ruộng 3-5cm và theo dõi sát."
+        : (Number(lesionPercentage) < 15
+          ? "Vết bệnh bắt đầu mở rộng. Phun thuốc đặc trị danh mục VAAS đúng liều, ngưng bón đạm Urê."
+          : (Number(lesionPercentage) < 30
+            ? "Mô lá lúa bị hoại tử diện rộng. Phun thuốc lưu dẫn mạnh 2 lần (cách nhau 5-7 ngày), vệ sinh bờ ruộng."
+            : "Khẩn cấp khoanh vùng ổ dịch trên ruộng lúa, phun dập dịch theo nguyên tắc 4 đúng và bổ sung Kali-Silic phục hồi.")))
   );
 
   const prevention = data.disease_info?.prevention || data.prevention || (
@@ -233,13 +243,13 @@ export default function ClinicalReportModal({
                   <td className="tbl-label" style={{ width: '22%' }}>Cây trồng mục tiêu:</td>
                   <td className="tbl-val" style={{ width: '28%' }}><strong className="hl-green">{cropName}</strong></td>
                   <td className="tbl-label" style={{ width: '22%' }}>Mẫu bệnh phẩm:</td>
-                  <td className="tbl-val" style={{ width: '28%' }}>Mô biểu bì lá bánh tẻ</td>
+                  <td className="tbl-val" style={{ width: '28%' }}>Mô biểu bì lá lúa</td>
                 </tr>
                 <tr>
                   <td className="tbl-label">Kết luận bệnh hại:</td>
                   <td className="tbl-val" colSpan="3">
                     <span className="disease-highlight">{diseaseName}</span>
-                    <span className="cls-code">({data.disease_name || data.raw_label || "Rice___Brownspot"})</span>
+                    <span className="cls-code">({data.raw_label || data.class_name || data.disease_name || "Rice__BrownSpot"})</span>
                   </td>
                 </tr>
                 <tr>
@@ -252,7 +262,7 @@ export default function ClinicalReportModal({
                   <td className="tbl-label">Mức độ cảnh báo:</td>
                   <td className="tbl-val"><strong style={{ color: '#b91c1c' }}>{severity}</strong></td>
                   <td className="tbl-label">Tốc độ lây nhiễm:</td>
-                  <td className="tbl-val"><strong>Nhanh qua bào tử gió & nguồn nước</strong></td>
+                  <td className="tbl-val"><strong>{spreadSpeedDisplay}</strong></td>
                 </tr>
                 <tr>
                   <td className="tbl-label">Tổn thương mô lá:</td>
@@ -270,7 +280,7 @@ export default function ClinicalReportModal({
               <span className="sec-num">II.</span> BẰNG CHỨNG QUANG HỌC & CHỈ SỐ AI (OPTICAL INSPECTION & METRICS)
             </div>
 
-            <div className="evidence-grid" style={data.attention_image ? { gridTemplateColumns: 'repeat(3, 1fr)' } : undefined}>
+            <div className="evidence-grid">
               {/* Ảnh 1: Mẫu lá ban đầu */}
               <div className="evidence-card">
                 <div className="evidence-header">ẢNH MẪU THỰC ĐỊA (ORIGINAL SPECIMEN)</div>
@@ -298,23 +308,8 @@ export default function ClinicalReportModal({
                     <div className="img-placeholder">Vùng tổn thương được AI khoanh vùng tự động</div>
                   )}
                 </div>
-                <div className="evidence-footer">Thuật toán: YOLOv11 Custom + OpenCV CLAHE</div>
+                <div className="evidence-footer">Thuật toán: YOLOv11n Rice (9 lớp) + OpenCV CLAHE</div>
               </div>
-
-              {/* Ảnh 3: Bản đồ nhiệt giải thích AI (ViT Self-Attention Heatmap) */}
-              {data.attention_image && (
-                <div className="evidence-card">
-                  <div className="evidence-header">BẢN ĐỒ NHIỆT XAI (ViT ATTENTION HEATMAP)</div>
-                  <div className="evidence-img-box">
-                    <img
-                      src={data.attention_image?.startsWith('data:') ? data.attention_image : `data:image/jpeg;base64,${data.attention_image}`}
-                      alt="ViT Attention Heatmap"
-                      className="evidence-img"
-                    />
-                  </div>
-                  <div className="evidence-footer">Giải thích mô hình: Vision Transformer (ViT-B/16)</div>
-                </div>
-              )}
             </div>
 
             {/* Bảng chỉ số đo lường khoa học */}

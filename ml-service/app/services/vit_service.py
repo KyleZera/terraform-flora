@@ -85,10 +85,10 @@ def crop_bgr_region(img_bgr: np.ndarray, xyxy: List[float], margin: float = 0.06
     pad_x = bw * margin
     pad_y = bh * margin
 
-    cx1 = max(0, int(round(x1 - pad_x)))
-    cy1 = max(0, int(round(y1 - pad_y)))
-    cx2 = min(w, int(round(x2 + pad_x)))
-    cy2 = min(h, int(round(y2 + pad_y)))
+    cx1 = max(0, round(x1 - pad_x))
+    cy1 = max(0, round(y1 - pad_y))
+    cx2 = min(w, round(x2 + pad_x))
+    cy2 = min(h, round(y2 + pad_y))
 
     if cx2 <= cx1 + 4 or cy2 <= cy1 + 4:
         return img_bgr
@@ -146,7 +146,8 @@ class ViTClassifierEngine:
             for k, v in raw_state.items()
         }
         self.model.load_state_dict(fp32_state, strict=True)
-        self.model.to(self.device)
+        model_ref: Any = self.model
+        model_ref.to(self.device)
         self.model.eval()
 
     def _to_pil_rgb(self, image: Any) -> Image.Image:
@@ -173,11 +174,11 @@ class ViTClassifierEngine:
         if not label_or_key or not self.class_names:
             return None
 
-        norm_target = " ".join(str(label_or_key).strip().lower().replace("_", " ").split())
-        exact_norm_target = " ".join(str(label_or_key).strip().lower().split())
+        norm_target = " ".join(label_or_key.strip().lower().replace("_", " ").split())
+        exact_norm_target = " ".join(label_or_key.strip().lower().split())
 
         for idx, cname in enumerate(self.class_names):
-            cname_str = str(cname).strip().lower()
+            cname_str = cname.strip().lower()
             if cname_str == exact_norm_target or " ".join(cname_str.replace("_", " ").split()) == norm_target:
                 return idx
 
@@ -194,7 +195,7 @@ class ViTClassifierEngine:
             if disease_key.strip().lower() == exact_norm_target or dk_norm == norm_target:
                 pd_norm = " ".join(plantdoc_lbl.strip().lower().replace("_", " ").split())
                 for idx, cname in enumerate(self.class_names):
-                    if " ".join(str(cname).strip().lower().replace("_", " ").split()) == pd_norm:
+                    if " ".join(cname.strip().lower().replace("_", " ").split()) == pd_norm:
                         return idx
 
         return None
@@ -301,6 +302,9 @@ class ViTClassifierEngine:
             a_tilde = a_tilde / row_sums
             rollout = a_tilde if rollout is None else torch.matmul(a_tilde, rollout)
 
+        if rollout is None:
+            return np.zeros((14, 14), dtype=np.float32)
+
         cls_attn = rollout[0, 1:]
         grid_size = int(round(cls_attn.shape[0] ** 0.5))
         attn_map = cls_attn.reshape(grid_size, grid_size).detach().cpu().numpy().astype(np.float32)
@@ -336,7 +340,7 @@ class ViTClassifierEngine:
         min_side = min(h, w)
         if 0 < min_side < 320:
             scale = 320.0 / float(min_side)
-            new_w, new_h = int(round(w * scale)), int(round(h * scale))
+            new_w, new_h = round(w * scale), round(h * scale)
             rgb_np = cv2.resize(rgb_np, (new_w, new_h), interpolation=cv2.INTER_CUBIC)
             h, w = new_h, new_w
 

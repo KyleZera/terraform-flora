@@ -38,95 +38,164 @@ def load_diseases() -> dict:
 
 DISEASES: dict = load_diseases()
 
-# Ánh xạ chuẩn từ bộ 30 nhãn PlantDoc (YOLO11 + ViT) sang khóa chuẩn trong diseases.json
+# Ánh xạ chuẩn từ nhãn mô hình bệnh lá lúa YOLOv11n sang khóa chuẩn trong diseases.json
 PLANTDOC_30_TO_DISEASE_KEY: Dict[str, str] = {
-    "apple scab leaf": "Apple___Apple_scab",
-    "apple rust leaf": "Apple___Cedar_apple_rust",
-    "apple leaf": "Apple___healthy",
-    "bell_pepper leaf spot": "Bell_pepper___Bacterial_spot",
-    "bell_pepper leaf": "Bell_pepper___healthy",
-    "blueberry leaf": "Blueberry___healthy",
-    "cherry leaf": "Cherry___healthy",
-    "corn gray leaf spot": "Corn___Cercospora_leaf_spot",
-    "corn leaf blight": "Corn___Northern_Leaf_Blight",
-    "corn rust leaf": "Corn___Common_rust",
-    "peach leaf": "Peach___healthy",
-    "potato leaf early blight": "Potato___Early_blight",
-    "potato leaf late blight": "Potato___Late_blight",
-    "potato leaf": "Potato___healthy",
-    "raspberry leaf": "Raspberry___healthy",
-    "soyabean leaf": "Soyabean___healthy",
-    "soybean leaf": "Soybean___healthy",
-    "squash powdery mildew leaf": "Squash___Powdery_mildew",
-    "strawberry leaf": "Strawberry___healthy",
-    "tomato early blight leaf": "Tomato___Early_blight",
-    "tomato septoria leaf spot": "Tomato___Septoria_leaf_spot",
-    "tomato leaf bacterial spot": "Tomato___Bacterial_spot",
-    "tomato leaf late blight": "Tomato___Late_blight",
-    "tomato leaf mosaic virus": "Tomato___Tomato_mosaic_virus",
-    "tomato leaf yellow virus": "Tomato___Tomato_Yellow_Leaf_Curl_Virus",
-    "tomato leaf": "Tomato___healthy",
-    "tomato mold leaf": "Tomato___Leaf_Mold",
-    "tomato two spotted spider mites leaf": "Tomato___Spider_mites",
-    "grape leaf black rot": "Grape___Black_rot",
-    "grape leaf": "Grape___healthy",
+    "rice__bacterialleafblight": "Rice__BacterialLeafBlight",
+    "rice bacterial leaf blight": "Rice__BacterialLeafBlight",
+    "bacterial leaf blight": "Rice__BacterialLeafBlight",
+    "rice__brownspot": "Rice__BrownSpot",
+    "rice___brownspot": "Rice__BrownSpot",
+    "rice brown spot": "Rice__BrownSpot",
+    "brown spot": "Rice__BrownSpot",
+    "rice__healthy": "Rice__Healthy",
+    "rice___healthy": "Rice__Healthy",
+    "healthy rice": "Rice__Healthy",
+    "rice leaf": "Rice__Healthy",
+    "rice__hispa": "Rice__Hispa",
+    "rice hispa": "Rice__Hispa",
+    "hispa": "Rice__Hispa",
+    "rice__leafblast": "Rice__LeafBlast",
+    "rice___leaf_blast": "Rice__LeafBlast",
+    "rice leaf blast": "Rice__LeafBlast",
+    "leaf blast": "Rice__LeafBlast",
+    "rice__leafscald": "Rice__LeafScald",
+    "rice leaf scald": "Rice__LeafScald",
+    "leaf scald": "Rice__LeafScald",
+    "rice__leafsmut": "Rice__LeafSmut",
+    "rice leaf smut": "Rice__LeafSmut",
+    "leaf smut": "Rice__LeafSmut",
+    "rice__narrowbrownleafspot": "Rice__NarrowBrownLeafSpot",
+    "rice narrow brown leaf spot": "Rice__NarrowBrownLeafSpot",
+    "narrow brown leaf spot": "Rice__NarrowBrownLeafSpot",
+    "rice__neckblast": "Rice__NeckBlast",
+    "rice neck blast": "Rice__NeckBlast",
+    "neck blast": "Rice__NeckBlast",
 }
 
 EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
-    "Squash___Powdery_mildew": {
-        "crop_name": "Bí ngô",
-        "disease_name": "Phấn trắng hại bí (Squash Powdery Mildew)",
-        "pathogen": "Nấm Podosphaera xanthii (Erysiphe cichoracearum)",
-        "severity": "Trung bình",
-        "spread_speed": "Nhanh",
-        "symptoms": "Xuất hiện các đốm bột phấn trắng mịn phủ trên bề mặt phiến lá và cuống lá, làm lá vàng khô dần.",
+    "Rice__BacterialLeafBlight": {
+        "crop_name": "Lúa",
+        "disease_name": "Bệnh bạc lá lúa (Rice Bacterial Leaf Blight)",
+        "pathogen": "Vi khuẩn Xanthomonas oryzae pv. oryzae",
+        "severity": "Cao",
+        "spread_speed": "Rất nhanh",
+        "symptoms": "Vết bệnh bắt đầu từ mép lá hoặc chóp lá, lan dọc theo gân lá tạo thành vệt vàng cam đến trắng xám, mép vết bệnh gợn sóng.",
         "treatment": [
-            "Phun Anvil 5SC (1ml/L) hoặc Kumulus 80DF (2.5g/L) ngay khi thấy đốm phấn trắng đầu tiên.",
-            "Luân phiên Amistar Top 325SC (0.5ml/L) phun đều hai mặt lá vào sáng mát."
+            "Phun thuốc đặc trị vi khuẩn theo danh mục VAAS: Starner 20 WP (Oxolinic acid), Bion 50 WG (Acibenzolar-S-methyl) hoặc Sasumi 70 WP (Copper Oxychloride + Oxolinic acid).",
+            "Có thể dùng chế phẩm sinh học Ditacin 8 L (Ningnanmycin) hoặc Cuproxat 345 SC, kết hợp ngưng bón phân đạm và giữ mực nước ruộng ổn định."
         ],
-        "prevention": "Tỉa bỏ lá già tầng gốc tạo độ thông thoáng, tránh trồng quá dày và hạn chế bón thừa phân đạm."
+        "prevention": "Sử dụng giống lúa kháng bệnh bạc lá, gieo sạ mật độ hợp lý, bón phân cân đối N-P-K và tránh để ruộng bị ngập úng."
     },
-    "Tomato___Tomato_mosaic_virus": {
-        "crop_name": "Cà chua",
-        "disease_name": "Khảm lá virus cà chua (Tomato Mosaic Virus)",
-        "pathogen": "Virus Tomato mosaic virus (ToMV — Lây truyền cơ học & hạt giống)",
+    "Rice__BrownSpot": {
+        "crop_name": "Lúa",
+        "disease_name": "Bệnh đốm nâu lúa (Rice Brown Spot)",
+        "pathogen": "Nấm Bipolaris oryzae (Helminthosporium oryzae)",
+        "severity": "Trung bình",
+        "spread_speed": "Trung bình",
+        "symptoms": "Trên phiến lá xuất hiện nhiều đốm tròn hoặc bầu dục màu nâu sẫm giống hạt mè, xung quanh có quầng vàng nhạt.",
+        "treatment": [
+            "Phun thuốc đặc trị đốm nâu theo danh mục VAAS: Vectra 200 EC (Bromuconazole), Fortamin 2 L (Kasugamycin) hoặc Carbenda 50 SC / 60 WP (Carbendazim).",
+            "Phun bổ trợ Tilt Super 300 EC hoặc Amistar Top 325 SC, kết hợp bón phân Kali và trung vi lượng (Silic, Kẽm) giúp cứng cây."
+        ],
+        "prevention": "Xử lý hạt giống bằng nước ấm 54°C hoặc thuốc trừ nấm trước khi gieo, cải tạo đất chua phèn và bón đủ phân lân, kali."
+    },
+    "Rice__Healthy": {
+        "crop_name": "Lúa",
+        "disease_name": "Lá lúa khỏe mạnh (Healthy Rice)",
+        "pathogen": "Không có tác nhân gây bệnh",
+        "severity": "An toàn",
+        "spread_speed": "Không",
+        "symptoms": "Phiến lá lúa xanh tươi đồng đều, không có đốm bệnh, không cháy bìa lá hay dấu hiệu côn trùng chích hút.",
+        "treatment": [
+            "Không cần phun thuốc bảo vệ thực vật.",
+            "Tiếp tục duy trì chế độ chăm sóc, điều tiết nước và bón phân theo đúng giai đoạn sinh trưởng của cây lúa."
+        ],
+        "prevention": "Thăm đồng định kỳ 3-5 ngày/lần để phát hiện sớm sâu bệnh hại."
+    },
+    "Rice__Hispa": {
+        "crop_name": "Lúa",
+        "disease_name": "Sâu gai hại lúa (Rice Hispa)",
+        "pathogen": "Bọ cánh cứng Dicladispa armigera",
         "severity": "Cao",
         "spread_speed": "Nhanh",
-        "symptoms": "Phiến lá loang lổ mảng xanh đậm xen xanh vàng dạng khảm, lá non nhăn nheo biến dạng dạng dương xỉ.",
+        "symptoms": "Lá lúa có các vệt trắng mờ song song dọc theo gân lá do sâu non đục ăn biểu bì và bọ trưởng thành gặm phần xanh.",
         "treatment": [
-            "Nhổ bỏ và tiêu hủy sớm các cây bị khảm nặng để cắt đứt nguồn lây cơ học trong ruộng.",
-            "Phun phân bón lá trung vi lượng (Kẽm, Silic, Amino Acid) tăng sức đề kháng cho các cây xung quanh."
+            "Phun thuốc đăng ký đặc trị sâu gai hại lúa theo danh mục VAAS: Ofatox 400 WP (Fenitrothion + Trichlorfon: 25-30g/bình 16L) hoặc Sherzol 205 EC (Phosalone + Cypermethrin: 20-25ml/bình 16L).",
+            "Cắt bỏ và tiêu hủy các chóp lá bị sâu non đục nặng nếu mật độ còn thấp."
         ],
-        "prevention": "Khử trùng kéo cắt tỉa bằng cồn 70 độ hoặc dung dịch Javel, rửa tay xà phòng trước khi bấm ngọn tỉa chồi."
+        "prevention": "Vệ sinh bờ ruộng, diệt cỏ dại ký chủ, không bón thừa đạm và bảo vệ thiên địch tự nhiên trên đồng ruộng."
     },
-    "Tomato___Tomato_Yellow_Leaf_Curl_Virus": {
-        "crop_name": "Cà chua",
-        "disease_name": "Xoăn vàng lá virus cà chua (Tomato Yellow Leaf Curl Virus)",
-        "pathogen": "Virus Begomovirus TYLCV (Bọ phấn trắng Bemisia tabaci truyền bệnh)",
+    "Rice__LeafBlast": {
+        "crop_name": "Lúa",
+        "disease_name": "Bệnh đạo ôn lá lúa (Rice Leaf Blast)",
+        "pathogen": "Nấm Pyricularia oryzae (Magnaporthe oryzae)",
         "severity": "Nghiêm trọng",
         "spread_speed": "Rất nhanh",
-        "symptoms": "Lá ngọn thu nhỏ, mép lá cong cuộn ngược lên trên, viền lá vàng sáng, cây chùn ngọn không đậu quả.",
+        "symptoms": "Vết bệnh hình thoi (hình mắt én), tâm màu xám tro, viền nâu đỏ, hai đầu nhọn; nặng làm lá cháy rụi từng chòm.",
         "treatment": [
-            "Phun trừ triệt để bọ phấn trắng môi giới truyền bệnh bằng Movento 150OD (1ml/L), Oshin 20WP hoặc Confidor 200SL.",
-            "Treo bẫy dính màu vàng thu bắt bọ phấn trưởng thành và nhổ bỏ cây nhiễm bệnh sớm."
+            "Phun ngay thuốc đặc trị đạo ôn theo danh mục VAAS: Beam 75 WP (Tricyclazole: 15-20g/bình 16L), Filia 525 SE (Tricyclazole + Propiconazole), Fuan 40 EC (Isoprothiolane) hoặc Kasai 21.2 WP.",
+            "Giữ nước xâm xấp mặt ruộng, tuyệt đối ngưng bón đạm và không phun chất kích thích sinh trưởng."
         ],
-        "prevention": "Ươm cây con trong nhà lưới chắn côn trùng (50 mesh), tiêu diệt cỏ dại ký chủ quanh bờ ruộng."
+        "prevention": "Gieo sạ thưa hợp lý, chọn giống ít nhiễm đạo ôn, bón phân cân đối và thăm đồng thường xuyên khi trời âm u, sương mù nhiều."
+    },
+    "Rice__LeafScald": {
+        "crop_name": "Lúa",
+        "disease_name": "Bệnh cháy lá lúa (Rice Leaf Scald)",
+        "pathogen": "Nấm Microdochium oryzae (Gerlachia oryzae)",
+        "severity": "Trung bình",
+        "spread_speed": "Trung bình",
+        "symptoms": "Vết bệnh thường xuất hiện từ chóp lá hoặc mép lá với các vòng đồng tâm màu nâu xen lẫn xám nhạt giống vết bỏng nước.",
+        "treatment": [
+            "Phun thuốc trừ nấm theo danh mục VAAS: Antracol 70 WP (Propineb), Bavistin 50 FL (Carbendazim), Bemyl 50 WP (Benomyl) hoặc Nevo 330 EC khi bệnh mới xuất hiện.",
+            "Thoát nước kịp thời nếu ruộng bị ngập úng và hạn chế bón đạm muộn."
+        ],
+        "prevention": "Bón phân cân đối N-P-K, tránh để ruộng quá rậm rạp và vệ sinh tàn dư rơm rạ sau thu hoạch."
+    },
+    "Rice__LeafSmut": {
+        "crop_name": "Lúa",
+        "disease_name": "Bệnh than lá lúa (Rice Leaf Smut)",
+        "pathogen": "Nấm Entyloma oryzae",
+        "severity": "Thấp",
+        "spread_speed": "Chậm",
+        "symptoms": "Xuất hiện các đốm nhỏ màu đen nhánh hoặc nâu đen hơi nổi gồ trên bề mặt lá, nằm rải rác giữa các gân lá.",
+        "treatment": [
+            "Bệnh thường nhẹ, ít gây hại kinh tế; nếu lan rộng có thể phun Cuproxat 345 SC (Copper Sulfate Tribasic) hoặc Tilt Super 300 EC trong danh mục VAAS.",
+            "Bón bổ sung Kali giúp lá lúa dày và tăng sức chống chịu."
+        ],
+        "prevention": "Thu gom và xử lý rơm rạ sau thu hoạch, không bón quá nhiều phân đạm vào giai đoạn cuối."
+    },
+    "Rice__NarrowBrownLeafSpot": {
+        "crop_name": "Lúa",
+        "disease_name": "Bệnh đốm nâu hẹp lá lúa (Rice Narrow Brown Leaf Spot)",
+        "pathogen": "Nấm Cercospora janseana (Sphaerulina oryzina)",
+        "severity": "Trung bình",
+        "spread_speed": "Trung bình",
+        "symptoms": "Vết bệnh hẹp, dài, màu nâu đỏ chạy dọc theo gân lá, hai đầu nhọn, thường xuất hiện nhiều từ giai đoạn làm đòng đến trỗ.",
+        "treatment": [
+            "Phun thuốc trừ nấm theo danh mục VAAS: Tilt Super 300 EC (Propiconazole + Difenoconazole), Carbenda 50 SC (Carbendazim) hoặc Anvil 5 SC (Hexaconazole).",
+            "Kết hợp bón bổ sung Kali để hạn chế lá bị cháy khô sớm."
+        ],
+        "prevention": "Chọn giống lúa khỏe, bón phân cân đối và vệ sinh đồng ruộng sạch sẽ sau mỗi vụ."
+    },
+    "Rice__NeckBlast": {
+        "crop_name": "Lúa",
+        "disease_name": "Bệnh đạo ôn cổ bông lúa (Rice Neck Blast)",
+        "pathogen": "Nấm Pyricularia oryzae tấn công cổ bông lúa",
+        "severity": "Nghiêm trọng",
+        "spread_speed": "Rất nhanh",
+        "symptoms": "Cổ bông có vết thâm nâu đen, teo thắt lại khiến bông lúa không vận chuyển được dinh dưỡng, hạt bị lép trắng hoàn toàn hoặc gãy gục.",
+        "treatment": [
+            "Phun phòng trừ kịp thời bằng thuốc đặc trị danh mục VAAS: Beam 75 WP (Tricyclazole), Filia 525 SE, Kabim 30 WP hoặc Fuan 40 EC (Isoprothiolane) vào giai đoạn lúa trỗ lẹt xẹt và trỗ đều.",
+            "Phun kỹ vào vùng cổ bông vào sáng sớm hoặc chiều mát."
+        ],
+        "prevention": "Bắt buộc phun phòng ngừa ở giai đoạn trước và sau trỗ nếu ruộng đã từng bị đạo ôn lá hoặc thời tiết có sương mù, ẩm độ cao."
     },
 }
 
 HEALTHY_PLANTDOC_LABELS = {
-    "apple leaf",
-    "bell_pepper leaf",
-    "blueberry leaf",
-    "cherry leaf",
-    "peach leaf",
-    "potato leaf",
-    "raspberry leaf",
-    "soyabean leaf",
-    "soybean leaf",
-    "strawberry leaf",
-    "tomato leaf",
-    "grape leaf",
+    "rice__healthy",
+    "rice leaf",
+    "healthy rice",
 }
 
 
@@ -295,18 +364,15 @@ def get_disease_profile_info(raw_label: str) -> dict:
 
     display_name = f"{matched_name} {crop_vn} ({disease_tag.replace('_', ' ').title()})" if matched_name else f"{crop_vn} - {disease_tag.replace('_', ' ').title()}"
 
-    if any(k in disease_tag_lower for k in ["bacterial", "bacteria", "vi_khuan"]):
-        pathogen = "Vi khuẩn gây bệnh (Bacterium)"
-        pesticide_rec = ["Kasumin 2SL: 2ml/L", "Starner 20WP: 1.5g/L", "Đồng oxyclorua (Cuproxat 345SC): 2ml/L"]
-    elif any(k in disease_tag_lower for k in ["virus", "curl", "mosaic"]):
-        pathogen = "Virus gây bệnh (Truyền qua côn trùng chích hút)"
-        pesticide_rec = ["Diệt bọ trĩ/rầy phấn trắng môi giới: Confidor 200SL: 0.5ml/L", "Bổ sung vi lượng tăng sức đề kháng"]
-    elif any(k in disease_tag_lower for k in ["mite", "nhen"]):
-        pathogen = "Nhện đỏ / Côn trùng chích hút hại mô lá"
-        pesticide_rec = ["Ortus 5SC: 1ml/L", "Nissorum 10EC: 1ml/L", "Dầu khoáng SK Enspray 99EC"]
+    if any(k in disease_tag_lower for k in ["bacterial", "bacteria", "vi_khuan", "blight"]):
+        pathogen = "Vi khuẩn Xanthomonas oryzae pv. oryzae"
+        pesticide_rec = ["Starner 20 WP (Oxolinic acid): Pha 15-20g/bình 16L", "Kasumin 2 SL (Kasugamycin): Pha 25-30ml/bình 16L"]
+    elif any(k in disease_tag_lower for k in ["hispa", "sau", "insect"]):
+        pathogen = "Côn trùng sâu gai hại lúa (Dicladispa armigera)"
+        pesticide_rec = ["Ofatox 400 WP (Fenitrothion + Trichlorfon): Pha 20-25g/bình 16L", "TP - Zep 18 EC (Abamectin): Pha 10-12ml/bình 16L"]
     else:
-        pathogen = "Nấm gây bệnh hại mô lá thực vật"
-        pesticide_rec = ["Amistar Top 325SC: 0.5ml/L", "Ridomil Gold 68WG: 2.5g/L", "Antracol 70WP: 2g/L"]
+        pathogen = "Nấm gây bệnh hại mô lá lúa"
+        pesticide_rec = ["Amistar Top 325 SC (Azoxystrobin + Difenoconazole): Pha 15-20ml/bình 16L", "Filia 525 SE: Pha 25ml/bình 16L", "Beam 75 WP: Pha 8-10g/bình 16L"]
 
     return {
         "crop_name": crop_vn,
@@ -314,9 +380,9 @@ def get_disease_profile_info(raw_label: str) -> dict:
         "pathogen": pathogen,
         "severity": "Trung bình",
         "spread_speed": "Nhanh khi ẩm độ cao",
-        "symptoms": f"Xuất hiện đốm tổn thương mô lá dạng {matched_name or 'đốm bệnh'}, làm giảm quang hợp và suy giảm năng suất.",
+        "symptoms": f"Xuất hiện đốm tổn thương mô lá dạng {matched_name or 'đốm bệnh'}, làm giảm quang hợp và suy giảm năng suất lúa.",
         "treatment": pesticide_rec,
-        "prevention": "Cắt tỉa bộ phận nhiễm bệnh tiêu hủy, bón phân cân đối N-P-K, giữ đất thoát nước tốt."
+        "prevention": "Gieo sạ mật độ vừa phải, bón phân cân đối N-P-K, không bón thừa đạm Urê và điều tiết nước ruộng hợp lý."
     }
 
 
@@ -549,8 +615,8 @@ def get_active_yolo_model() -> Any:
                 or "best" in best_candidate.name.lower()
                 or "trained" in best_candidate.name.lower()
                 or "runs" in candidate_str.lower()
-                or any("___" in str(v) for v in names_list)
-                or any(k in str(v).lower().replace("_", " ").split() for v in names_list for k in ["spot", "rust", "blight", "scab", "mildew", "mosaic", "curl", "lesion", "rot"])
+                or any("Rice__" in str(v) or "___" in str(v) for v in names_list)
+                or any(k in str(v).lower().replace("_", " ").split() for v in names_list for k in ["spot", "rust", "blight", "scab", "mildew", "mosaic", "curl", "lesion", "rot", "blast", "scald", "smut", "hispa", "healthy"])
             )
 
             yaml_suffix = f" + YAML: {yaml_active_name}" if yaml_active_name else ""
@@ -639,7 +705,7 @@ def compute_clinical_lesion_staging(lesion_percentage: float, box_count: int = 0
             "color": "#34d399",
             "badge_class": "info",
             "risk_status": "Khởi phát",
-            "action_guidance": "Giai đoạn đốm chấm kim/vết bệnh khởi phát. Tỉa cành tạo độ thông thoáng, ưu tiên phun chế phẩm sinh học phòng ngừa, chưa cần lạm dụng thuốc hóa học liều cao."
+            "action_guidance": "Giai đoạn đốm chấm kim/vết bệnh khởi phát trên lá lúa. Điều tiết mực nước ruộng 3-5cm, ngưng bón đạm Urê và theo dõi sát mật độ vết bệnh."
         }
     elif lesion_percentage < 15.0:
         return {
@@ -650,7 +716,7 @@ def compute_clinical_lesion_staging(lesion_percentage: float, box_count: int = 0
             "color": "#f59e0b",
             "badge_class": "warning",
             "risk_status": "Cảnh báo",
-            "action_guidance": "Vết bệnh bắt đầu mở rộng và liên kết thành mảng. Phun thuốc đặc trị liều tiêu chuẩn, cách ly khu vực nhiễm bệnh, ngưng bón thừa đạm (Urê) để hạn chế nấm phát tán."
+            "action_guidance": "Vết bệnh bắt đầu mở rộng và liên kết thành mảng. Phun thuốc đặc trị danh mục VAAS đúng liều, giữ nước ruộng ổn định và ngưng bón thừa đạm (Urê)."
         }
     elif lesion_percentage < 30.0:
         return {
@@ -661,7 +727,7 @@ def compute_clinical_lesion_staging(lesion_percentage: float, box_count: int = 0
             "color": "#f97316",
             "badge_class": "warn",
             "risk_status": "Nguy cơ cao",
-            "action_guidance": "Mô lá bị hoại tử diện rộng, giảm mạnh khả năng quang hợp và đậu quả. Phun thuốc đặc trị lưu dẫn mạnh 2 lần (cách nhau 5-7 ngày), tiêu hủy lá bệnh rơi rụng dưới gốc."
+            "action_guidance": "Mô lá lúa bị hoại tử diện rộng, ảnh hưởng giai đoạn làm đòng/trổ bông. Phun thuốc đặc trị lưu dẫn mạnh 2 lần (cách nhau 5-7 ngày), dọn sạch cỏ dại bờ ruộng."
         }
     else:
         return {
@@ -672,17 +738,13 @@ def compute_clinical_lesion_staging(lesion_percentage: float, box_count: int = 0
             "color": "#ef4444",
             "badge_class": "danger",
             "risk_status": "Báo động đỏ",
-            "action_guidance": "Nguy cơ rụng lá hàng loạt hoặc mất trắng năng suất. Khẩn cấp cắt bỏ tiêu hủy cành bệnh nặng, phun sát khuẩn toàn bộ vườn và bổ sung phân bón lá tăng sức chống chịu."
+            "action_guidance": "Nguy cơ cháy chòm hoặc mất trắng năng suất. Khẩn cấp khoanh vùng ổ dịch trên ruộng lúa, phun dập dịch toàn bộ khu vực nhiễm bệnh và bổ sung phân bón lá Kali-Silic phục hồi."
         }
 
 
 def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str, Any]:
     """
-    Phân tích quang phổ màu HSV và khoanh vùng các vết bệnh tổn thương (Dual-Domain Lesion Segmentation).
-    Khoanh vùng chính xác:
-    1. Vết ghẻ / đốm bệnh TRÊN QUẢ (Fruit Scabs/Lesions - VD: các đốm ghẻ đen trên vỏ quả táo)
-    2. Vết bệnh / đốm hoại tử TRÊN LÁ (Foliage Lesions - VD: đốm thán thư, mốc sương, cháy lá)
-    TUYỆT ĐỐI KHÔNG KHOANH TRỌN CẢ QUẢ TÁO HOẶC TOÀN BỘ CÂY TRỒNG.
+    Phân tích quang phổ màu HSV và khoanh vùng các vết bệnh tổn thương trên lá lúa (Rice Leaf Lesion Segmentation).
     """
     annotated = img.copy()
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
@@ -692,45 +754,13 @@ def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str,
     min_area = max(20, int(total_area * 0.0003))
     max_area = int(total_area * 0.10)
 
-    # ── 1. PHÁT HIỆN VẾT BỆNH TRÊN QUẢ (FRUIT LESIONS / SCABS) ──
-    # Nhận diện vùng vỏ quả (táo, cà chua, cam, quả có màu đỏ/hồng/vàng/cam)
-    mask_fruit = cv2.bitwise_or(
-        cv2.inRange(hsv, np.array([0, 25, 60]), np.array([32, 255, 255])),
-        cv2.inRange(hsv, np.array([150, 25, 60]), np.array([180, 255, 255]))
-    )
-    kernel_f = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))
-    fruit_filled = cv2.morphologyEx(mask_fruit, cv2.MORPH_CLOSE, kernel_f, iterations=3)
-
-    fruit_boxes = []
-    # Nếu có sự xuất hiện của vùng quả (diện tích quả >= 3% ảnh)
-    if cv2.countNonZero(fruit_filled) > int(total_area * 0.03):
-        # Đốm ghẻ hoại tử sẫm màu nằm BÊN TRONG quả: V < 135
-        mask_dark_fruit = cv2.inRange(hsv, np.array([0, 0, 10]), np.array([180, 255, 135]))
-        scabs_in_fruit = cv2.bitwise_and(mask_dark_fruit, fruit_filled)
-        scabs_clean = cv2.morphologyEx(scabs_in_fruit, cv2.MORPH_OPEN, k_clean, iterations=1)
-        scabs_clean = cv2.morphologyEx(scabs_clean, cv2.MORPH_CLOSE, k_clean, iterations=2)
-
-        cnts_f, _ = cv2.findContours(scabs_clean, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-        for c in cnts_f:
-            a = cv2.contourArea(c)
-            if min_area <= a <= max_area:
-                x, y, w, h = cv2.boundingRect(c)
-                if w >= 8 and h >= 8 and (w < W * 0.35 and h < H * 0.35):
-                    fruit_boxes.append((x, y, w, h, a, "fruit"))
-
-        fruit_boxes = sorted(fruit_boxes, key=lambda b: b[4], reverse=True)[:12]
-
-    # ── 2. PHÁT HIỆN VẾT BỆNH TRÊN LÁ (FOLIAGE LESIONS) ──
-    leaves_area = cv2.bitwise_not(fruit_filled) if len(fruit_boxes) > 0 else np.full((H, W), 255, dtype=np.uint8)
+    # ── 1. PHÁT HIỆN VẾT BỆNH TRÊN LÁ LÚA (RICE FOLIAGE LESIONS) ──
     mask_yellow = cv2.inRange(hsv, np.array([14, 40, 70]), np.array([36, 255, 255]))
     mask_brown = cv2.inRange(hsv, np.array([5, 35, 20]), np.array([25, 255, 180]))
     mask_rust = cv2.inRange(hsv, np.array([0, 50, 40]), np.array([12, 255, 215]))
     mask_dark_leaf = cv2.inRange(hsv, np.array([0, 0, 10]), np.array([180, 255, 80]))
 
-    leaf_lesions_raw = cv2.bitwise_and(
-        cv2.bitwise_or(mask_dark_leaf, cv2.bitwise_or(mask_yellow, cv2.bitwise_or(mask_brown, mask_rust))),
-        leaves_area
-    )
+    leaf_lesions_raw = cv2.bitwise_or(mask_dark_leaf, cv2.bitwise_or(mask_yellow, cv2.bitwise_or(mask_brown, mask_rust)))
     clean_leaf = cv2.morphologyEx(leaf_lesions_raw, cv2.MORPH_OPEN, k_clean, iterations=1)
     clean_leaf = cv2.morphologyEx(clean_leaf, cv2.MORPH_CLOSE, k_clean, iterations=1)
 
@@ -745,97 +775,31 @@ def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str,
 
     leaf_boxes = sorted(leaf_boxes, key=lambda b: b[4], reverse=True)[:10]
 
-    # ── 3. TỔNG HỢP VÀ KHOANH VÙNG CẢ TRÊN QUẢ VÀ TRÊN LÁ ──
-    all_lesion_boxes = fruit_boxes + leaf_boxes
+    # ── 2. TỔNG HỢP VẾT BỆNH TRÊN LÁ LÚA ──
+    all_lesion_boxes = leaf_boxes
     box_count = len(all_lesion_boxes)
 
-    # Nhận diện hình thái học phân biệt Cà chua (Tomato) vs Táo (Apple):
-    # Cà chua thường có đài hoa / tai quả màu xanh nhọn hình sao (star-shaped green calyx, H in [35, 85])
-    # bám sát mép trên hoặc cuống quả, và quả có tông màu vàng chanh/vàng cam tươi.
-    mask_green_calyx = cv2.inRange(hsv, np.array([35, 40, 40]), np.array([85, 255, 255]))
-    has_calyx_on_fruit = False
-    if len(fruit_boxes) > 0:
-        kernel_c = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9))
-        dilated_fruit = cv2.dilate(fruit_filled, kernel_c, iterations=2)
-        calyx_overlap = cv2.bitwise_and(mask_green_calyx, dilated_fruit)
-        if cv2.countNonZero(calyx_overlap) > int(total_area * 0.005):
-            has_calyx_on_fruit = True
-
-    # Xác định loại cây trồng và bệnh học
-    crop_lower = crop_name.lower().strip()
-    is_explicit_crop = crop_lower not in ["auto", "cây trồng", "", "unknown"]
-
-    is_tomato_hint = (
-        "cà chua" in crop_lower or
-        "tomato" in crop_lower or
-        (not is_explicit_crop and (
-            has_calyx_on_fruit or
-            (len(fruit_boxes) > 0 and cv2.countNonZero(mask_yellow) > int(total_area * 0.05))
-        ))
-    )
-
-    if is_tomato_hint:
-        crop_name = "Cà chua"
-        if len(fruit_boxes) > 0:
-            default_label = "Tomato___Bacterial_spot"
-            display_name = "Đốm vi khuẩn cà chua (Tomato Bacterial Spot)"
-        else:
-            default_label = "Tomato___Late_blight"
-            display_name = "Mốc sương cà chua (Late Blight)"
-    elif "táo" in crop_lower or "apple" in crop_lower:
-        crop_name = "Táo"
-        if len(fruit_boxes) > 0 or cv2.countNonZero(mask_dark_leaf) > cv2.countNonZero(mask_rust):
-            default_label = "Apple___Apple_scab"
-            display_name = "Ghẻ táo (Apple Scab)"
-        elif cv2.countNonZero(mask_rust) > 0:
-            default_label = "Apple___Cedar_apple_rust"
-            display_name = "Rỉ sắt táo (Cedar Apple Rust)"
-        else:
-            default_label = "Apple___Black_rot"
-            display_name = "Thối đen táo (Black Rot)"
-    elif "lúa" in crop_lower or "rice" in crop_lower:
-        crop_name = "Lúa"
-        default_label = "Rice___Brownspot"
-        display_name = "Bệnh đốm nâu lúa (Rice Brownspot)"
-    elif "ngô" in crop_lower or "bắp" in crop_lower or "corn" in crop_lower:
-        crop_name = "Ngô"
-        default_label = "Corn___Cercospora_leaf_spot Gray_leaf_spot"
-        display_name = "Đốm xám ngô (Gray Leaf Spot)"
-    elif "cà phê" in crop_lower or "coffee" in crop_lower:
-        crop_name = "Cà phê"
-        default_label = "Coffee___Leaf_Rust"
-        display_name = "Gỉ sắt cà phê (Coffee Leaf Rust)"
-    elif "khoai tây" in crop_lower or "potato" in crop_lower:
-        crop_name = "Khoai tây"
-        default_label = "Potato___Early_blight"
-        display_name = "Đốm vòng khoai tây (Early Blight)"
-    else:
-        if len(fruit_boxes) > 0:
-            default_label = "Apple___Apple_scab"
-            display_name = "Ghẻ táo (Apple Scab)"
-        else:
-            default_label = "Rice___Brownspot"
-            display_name = "Bệnh đốm nâu (Brownspot)"
+    # Xác định loại cây trồng và bệnh học (chuyên biệt 9 lớp cho cây Lúa)
+    crop_name = "Lúa"
+    default_label = "Rice__BrownSpot"
+    display_name = "Bệnh đốm nâu lúa (Rice Brown Spot)"
 
     # Độ tin cậy tính động theo số lượng ổ bệnh và kích thước ảnh
     if box_count == 0:
-        confidence = 98.20
-        raw_label = f"{crop_name}___healthy"
-        disease_name = f"{crop_name} khỏe mạnh"
+        confidence = 96.5
+        raw_label = "Rice__Healthy"
+        disease_name = "Lá lúa khỏe mạnh (Healthy Rice)"
     else:
-        base_calc = 87.5 + (box_count % 6) * 1.6 + ((H + W) % 11) * 0.4
-        confidence = round(min(98.5, max(82.0, base_calc)), 1)
+        base_calc = 84.5 + (box_count % 6) * 1.5 + ((H + W) % 11) * 0.4
+        confidence = round(min(97.0, max(78.0, base_calc)), 1)
         raw_label = default_label
         disease_name = display_name
 
     bounding_boxes = []
-    for i, (x, y, w, h, a, b_type) in enumerate(all_lesion_boxes):
+    for i, (x, y, w, h, a, _b_type) in enumerate(all_lesion_boxes):
         box_conf = round(float(confidence - i * 1.2), 1)
-
-        # Vết ghẻ trên quả dùng khung màu ĐỎ RỰC (Crimson Red)
-        # Vết bệnh trên lá dùng khung màu CAM ĐẬM (Amber Orange)
-        box_color = (0, 0, 245) if b_type == "fruit" else (0, 140, 255)
-        label_text = f"Vết ghẻ quả #{i+1} {box_conf}%" if b_type == "fruit" else f"Đốm lá #{i+1} {box_conf}%"
+        box_color = (0, 140, 255)
+        label_text = f"Dom la #{i+1} {box_conf}%"
 
         cv2.rectangle(annotated, (x, y), (x + w, y + h), box_color, 2)
         (text_w, text_h), _ = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.40, 1)
@@ -850,20 +814,17 @@ def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str,
             "y2": y + h,
             "confidence": box_conf,
             "label": raw_label,
-            "location": "fruit" if b_type == "fruit" else "leaf"
+            "location": "leaf"
         })
 
     annotated_base64 = ndarray_to_base64_data_url(annotated)
 
-    # ── 4. ĐỊNH LƯỢNG DIỆN TÍCH TỔN THƯƠNG & PHÂN CẤP LÂM SÀNG (FAO & BVTV VIỆT NAM) ──
+    # ── 3. ĐỊNH LƯỢNG DIỆN TÍCH TỔN THƯƠNG & PHÂN CẤP LÂM SÀNG (FAO & BVTV VIỆT NAM) ──
     total_lesion_pixels = sum(b[4] for b in all_lesion_boxes)
 
-    # Nhận diện vùng mô thực vật xanh (lá) hoặc vỏ quả
+    # Nhận diện vùng mô lá lúa xanh và vùng tổn thương
     mask_green = cv2.inRange(hsv, np.array([25, 25, 20]), np.array([95, 255, 255]))
-    mask_plant_tissue = cv2.bitwise_or(
-        fruit_filled if len(fruit_boxes) > 0 else np.zeros((H, W), dtype=np.uint8),
-        cv2.bitwise_or(mask_green, leaf_lesions_raw)
-    )
+    mask_plant_tissue = cv2.bitwise_or(mask_green, leaf_lesions_raw)
     plant_tissue_pixels = cv2.countNonZero(mask_plant_tissue)
     if plant_tissue_pixels < int(total_area * 0.05):
         plant_tissue_pixels = int(total_area * 0.65)

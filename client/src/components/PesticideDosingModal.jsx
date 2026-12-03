@@ -6,24 +6,9 @@ import React, { useState, useMemo } from 'react';
  */
 const POPULAR_PESTICIDES_PRESETS = [
   {
-    id: 'score_250ec',
-    name: 'Score 250EC',
-    active_ingredient: 'Difenoconazole 250g/L',
-    formulation: 'liquid',
-    type: 'THUỐC TRỪ NẤM',
-    type_code: 'fungus',
-    defaultDosagePerLiter: 0.4, // 0.3 - 0.5 ml / L (pha 6-8ml/16L)
-    unit: 'ml',
-    packSizes: [100, 250],
-    pricePerPack: 95000,
-    isolationDays: 7,
-    targets: 'Ghẻ táo, Đốm lá, Thán thư, Rỉ sắt, Phấn trắng',
-    suitableCrops: ['Táo', 'Cà chua', 'Xoài', 'Cà phê', 'Thanh long', 'Cây có múi']
-  },
-  {
     id: 'beam_75wp',
-    name: 'Beam 75WP',
-    active_ingredient: 'Tricyclazole 750g/kg',
+    name: 'Beam 75 WP',
+    active_ingredient: 'Tricyclazole (min 95%)',
     formulation: 'powder',
     type: 'THUỐC TRỪ NẤM',
     type_code: 'fungus',
@@ -32,43 +17,88 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [20, 100],
     pricePerPack: 28000,
     isolationDays: 14,
-    targets: 'Đạo ôn lá, đạo ôn cổ bông, cháy bìa lá',
+    targets: 'Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa (VAAS)',
+    suitableCrops: ['Lúa']
+  },
+  {
+    id: 'filia_525se',
+    name: 'Filia 525 SE',
+    active_ingredient: 'Tricyclazole 400g/l + Propiconazole 125g/l',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 1.1, // 15-20ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 135000,
+    isolationDays: 14,
+    targets: 'Đạo ôn lá, đạo ôn cổ bông hại lúa (VAAS)',
+    suitableCrops: ['Lúa']
+  },
+  {
+    id: 'fuan_40ec',
+    name: 'Fuan 40 EC',
+    active_ingredient: 'Isoprothiolane (min 96%)',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 1.7, // 25-30ml / 16L
+    unit: 'ml',
+    packSizes: [100, 450],
+    pricePerPack: 65000,
+    isolationDays: 14,
+    targets: 'Bệnh đạo ôn lá, đạo ôn cổ bông hại lúa (VAAS)',
+    suitableCrops: ['Lúa']
+  },
+  {
+    id: 'vectra_200ec',
+    name: 'Vectra 200 EC',
+    active_ingredient: 'Bromuconazole (min 96%)',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 1.1, // 15-20ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 115000,
+    isolationDays: 14,
+    targets: 'Đốm nâu, đạo ôn, khô vằn hại lúa (VAAS)',
+    suitableCrops: ['Lúa']
+  },
+  {
+    id: 'tilt_super_300ec',
+    name: 'Tilt Super 300 EC',
+    active_ingredient: 'Propiconazole 150g/L + Difenoconazole 150g/L',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 0.85, // 12-15ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 140000,
+    isolationDays: 14,
+    targets: 'Đốm nâu hẹp, cháy lá, than lá, lem lép hạt lúa (VAAS)',
     suitableCrops: ['Lúa']
   },
   {
     id: 'amistar_top_325sc',
-    name: 'Amistar Top 325SC',
+    name: 'Amistar Top 325 SC',
     active_ingredient: 'Azoxystrobin 200g/L + Difenoconazole 125g/L',
     formulation: 'liquid',
     type: 'THUỐC TRỪ NẤM',
     type_code: 'fungus',
-    defaultDosagePerLiter: 0.6, // 15ml / 25L
+    defaultDosagePerLiter: 0.9, // 15ml / 16L
     unit: 'ml',
     packSizes: [100, 250],
     pricePerPack: 165000,
     isolationDays: 10,
-    targets: 'Đốm vằn, đốm nâu, vàng lá, thán thư, mốc sương',
-    suitableCrops: ['Lúa', 'Cà chua', 'Xoài', 'Dưa hấu', 'Sầu riêng', 'Ớt']
-  },
-  {
-    id: 'ridomil_gold_68wg',
-    name: 'Ridomil Gold 68WG',
-    active_ingredient: 'Metalaxyl-M 40g/kg + Mancozeb 640g/kg',
-    formulation: 'powder',
-    type: 'THUỐC TRỪ NẤM',
-    type_code: 'fungus',
-    defaultDosagePerLiter: 2.8, // 50g / 16L
-    unit: 'g',
-    packSizes: [100, 500, 1000],
-    pricePerPack: 65000,
-    isolationDays: 7,
-    targets: 'Sương mai, mốc sương, nứt thân xì mủ, chết ẻo',
-    suitableCrops: ['Cà chua', 'Khoai tây', 'Sầu riêng', 'Hồ tiêu', 'Cây có múi']
+    targets: 'Đốm nâu, đốm nâu hẹp, cháy lá, đạo ôn cổ bông lúa (VAAS)',
+    suitableCrops: ['Lúa']
   },
   {
     id: 'antracol_70wp',
-    name: 'Antracol 70WP',
-    active_ingredient: 'Propineb 700g/kg + Kẽm (Zn++)',
+    name: 'Antracol 70 WP',
+    active_ingredient: 'Propineb 700g/kg',
     formulation: 'powder',
     type: 'THUỐC TRỪ NẤM',
     type_code: 'fungus',
@@ -77,98 +107,143 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 1000],
     pricePerPack: 45000,
     isolationDays: 7,
-    targets: 'Thán thư, đốm lá, mốc lá, áo giáp kẽm bảo vệ',
-    suitableCrops: ['Xoài', 'Cà chua', 'Lúa', 'Thanh long', 'Hồ tiêu']
-  },
-  {
-    id: 'tilt_super_300ec',
-    name: 'Tilt Super 300EC',
-    active_ingredient: 'Difenoconazole 150g/L + Propiconazole 150g/L',
-    formulation: 'liquid',
-    type: 'THUỐC TRỪ NẤM',
-    type_code: 'fungus',
-    defaultDosagePerLiter: 0.45, // 10-12ml / 25L
-    unit: 'ml',
-    packSizes: [100, 250],
-    pricePerPack: 140000,
-    isolationDays: 14,
-    targets: 'Lem lép hạt, vàng lá, đốm vằn, gỉ sắt',
-    suitableCrops: ['Lúa', 'Cà phê', 'Đậu phộng']
+    targets: 'Cháy lá, đốm nâu, đạo ôn, vàng lá lúa (VAAS)',
+    suitableCrops: ['Lúa']
   },
   {
     id: 'anvil_5sc',
-    name: 'Anvil 5SC',
-    active_ingredient: 'Hexaconazole 50g/L',
+    name: 'Anvil 5 SC',
+    active_ingredient: 'Hexaconazole (min 85%)',
     formulation: 'liquid',
     type: 'THUỐC TRỪ NẤM',
     type_code: 'fungus',
-    defaultDosagePerLiter: 1.0, // 20ml / 20L
+    defaultDosagePerLiter: 1.3, // 20-25ml / 16L
     unit: 'ml',
     packSizes: [100, 1000],
     pricePerPack: 35000,
     isolationDays: 14,
-    targets: 'Khô vằn, lem lép hạt, nấm hồng, rỉ sắt, phấn trắng',
-    suitableCrops: ['Lúa', 'Cà phê', 'Cao su', 'Cây ăn trái']
+    targets: 'Đốm nâu hẹp, khô vằn, lem lép hạt lúa (VAAS)',
+    suitableCrops: ['Lúa']
   },
   {
-    id: 'aliette_800wg',
-    name: 'Aliette 800WG',
-    active_ingredient: 'Fosetyl Aluminium 800g/kg',
+    id: 'starner_20wp',
+    name: 'Starner 20 WP',
+    active_ingredient: 'Oxolinic acid (min 93%)',
     formulation: 'powder',
-    type: 'THUỐC TRỪ NẤM',
-    type_code: 'fungus',
-    defaultDosagePerLiter: 2.0, // 30-40g / 16L
+    type: 'THUỐC TRỪ VI KHUẨN',
+    type_code: 'bacteria',
+    defaultDosagePerLiter: 1.1, // 15-20g / 16L
     unit: 'g',
-    packSizes: [100, 1000],
-    pricePerPack: 68000,
-    isolationDays: 14,
-    targets: 'Thối rễ, xì mủ, loét sọc miệng cạo, nấm Phytophthora',
-    suitableCrops: ['Sầu riêng', 'Cây có múi', 'Hồ tiêu', 'Cao su']
-  },
-  {
-    id: 'radiant_60sc',
-    name: 'Radiant 60SC',
-    active_ingredient: 'Spinetoram 60g/L',
-    formulation: 'liquid',
-    type: 'THUỐC TRỪ SÂU SINH HỌC',
-    type_code: 'pest',
-    defaultDosagePerLiter: 0.5, // 15ml / 25-30L (0.4-0.6ml/L)
-    unit: 'ml',
-    packSizes: [15, 50, 100],
-    pricePerPack: 52000,
-    isolationDays: 3,
-    targets: 'Bọ trĩ, sâu tơ, sâu xanh da láng, dòi đục lá',
-    suitableCrops: ['Cà chua', 'Ớt', 'Dưa hấu', 'Hoa hồng', 'Lúa', 'Bắp cải']
-  },
-  {
-    id: 'confidor_200sl',
-    name: 'Confidor 200SL',
-    active_ingredient: 'Imidacloprid 200g/L',
-    formulation: 'liquid',
-    type: 'THUỐC TRỪ RẦY & RỆP',
-    type_code: 'pest',
-    defaultDosagePerLiter: 0.5, // 20ml / 40L (0.5ml/L)
-    unit: 'ml',
-    packSizes: [20, 100],
+    packSizes: [15, 100],
     pricePerPack: 48000,
     isolationDays: 7,
-    targets: 'Rầy nâu, rầy mềm, rệp sáp, rầy chổng cánh',
-    suitableCrops: ['Cây có múi', 'Cà phê', 'Lúa', 'Hồ tiêu', 'Rau ăn lá']
+    targets: 'Bệnh bạc lá (cháy bìa lá), lem lép hạt vi khuẩn hại lúa (VAAS)',
+    suitableCrops: ['Lúa']
   },
   {
-    id: 'kasumin_2sl',
-    name: 'Kasumin 2SL',
-    active_ingredient: 'Kasugamycin 2%',
+    id: 'bion_50wg',
+    name: 'Bion 50 WG',
+    active_ingredient: 'Acibenzolar-S-methyl (min 96%)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ VI KHUẨN',
+    type_code: 'bacteria',
+    defaultDosagePerLiter: 0.7, // 10-12g / 16L
+    unit: 'g',
+    packSizes: [25, 100],
+    pricePerPack: 62000,
+    isolationDays: 7,
+    targets: 'Bệnh bạc lá hại lúa - kích kháng nội sinh (VAAS)',
+    suitableCrops: ['Lúa']
+  },
+  {
+    id: 'sasumi_70wp',
+    name: 'Sasumi 70 WP',
+    active_ingredient: 'Copper Oxychloride 60% + Oxolinic acid 10%',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ VI KHUẨN',
+    type_code: 'bacteria',
+    defaultDosagePerLiter: 1.4, // 20-25g / 16L
+    unit: 'g',
+    packSizes: [25, 100],
+    pricePerPack: 55000,
+    isolationDays: 7,
+    targets: 'Bệnh bạc lá hại lúa (VAAS)',
+    suitableCrops: ['Lúa']
+  },
+  {
+    id: 'ditacin_8l',
+    name: 'Ditacin 8 L',
+    active_ingredient: 'Ningnanmycin',
     formulation: 'liquid',
     type: 'THUỐC TRỪ VI KHUẨN',
     type_code: 'bacteria',
-    defaultDosagePerLiter: 1.5, // 20-30ml / 16L (1.5ml/L)
+    defaultDosagePerLiter: 1.7, // 25-30ml / 16L
     unit: 'ml',
     packSizes: [100, 450],
     pricePerPack: 42000,
     isolationDays: 7,
-    targets: 'Bạc lá lúa, đốm sọc vi khuẩn, loét cam chanh, thối nhũn bắp cải',
-    suitableCrops: ['Lúa', 'Bắp cải', 'Cam', 'Bưởi', 'Hành tỏi']
+    targets: 'Bệnh bạc lá lúa - kháng sinh sinh học (VAAS)',
+    suitableCrops: ['Lúa']
+  },
+  {
+    id: 'cuproxat_345sc',
+    name: 'Cuproxat 345 SC',
+    active_ingredient: 'Copper Sulfate (Tribasic min 98%)',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ VI KHUẨN',
+    type_code: 'bacteria',
+    defaultDosagePerLiter: 1.7, // 25-30ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 58000,
+    isolationDays: 7,
+    targets: 'Bạc lá lúa, than lá lúa (VAAS)',
+    suitableCrops: ['Lúa']
+  },
+  {
+    id: 'ofatox_400wp',
+    name: 'Ofatox 400 WP',
+    active_ingredient: 'Fenitrothion 200g/kg + Trichlorfon 200g/kg',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ SÂU',
+    type_code: 'pest',
+    defaultDosagePerLiter: 1.7, // 25-30g / 16L
+    unit: 'g',
+    packSizes: [25, 100],
+    pricePerPack: 32000,
+    isolationDays: 14,
+    targets: 'Đặc trị sâu gai (Rice Hispa), bọ trĩ, bọ xít hại lúa (VAAS)',
+    suitableCrops: ['Lúa']
+  },
+  {
+    id: 'sherzol_205ec',
+    name: 'Sherzol 205 EC',
+    active_ingredient: 'Phosalone 175g/l + Cypermethrin 30g/l',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ SÂU',
+    type_code: 'pest',
+    defaultDosagePerLiter: 1.4, // 20-25ml / 16L
+    unit: 'ml',
+    packSizes: [100, 450],
+    pricePerPack: 46000,
+    isolationDays: 14,
+    targets: 'Sâu gai hại lúa, sâu cuốn lá, bọ xít hại lúa (VAAS)',
+    suitableCrops: ['Lúa']
+  },
+  {
+    id: 'tp_zep_18ec',
+    name: 'TP - Zep 18 EC',
+    active_ingredient: 'Tổ hợp dầu thực vật (màng tang, sả, hồng, hương nhu, chanh)',
+    formulation: 'liquid',
+    type: 'THUỐC SINH HỌC',
+    type_code: 'bio',
+    defaultDosagePerLiter: 1.4, // 20-25ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 58000,
+    isolationDays: 3,
+    targets: 'Đạo ôn, bạc lá, lem lép hạt, đốm sọc vi khuẩn hại lúa (VAAS)',
+    suitableCrops: ['Lúa']
   },
   {
     id: 'custom_pest',
@@ -183,7 +258,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     pricePerPack: 50000,
     isolationDays: 7,
     targets: 'Tùy chỉnh theo đơn thuốc ngoài đại lý',
-    suitableCrops: ['Mọi loại cây']
+    suitableCrops: ['Lúa']
   }
 ];
 
@@ -197,45 +272,90 @@ export default function PesticideDosingModal({
   // ── Khởi tạo tham số tính toán từ ngữ cảnh chẩn đoán ─────────────────────────
   const initialCrop = diagData?.crop_name || diagData?.crop || 'Lúa';
 
-  // Tìm thuốc khuyến nghị phù hợp nhất từ kết quả chẩn đoán (nếu có diagData)
+  // Tìm thuốc khuyến nghị phù hợp nhất từ kết quả chẩn đoán hoặc từ Modal Chi Tiết Thuốc
   const matchedPreset = useMemo(() => {
     if (!diagData) return null;
+
+    // 1. Ưu tiên khớp tên thuốc truyền trực tiếp (recommended_pesticide / pesticide_obj)
+    const directName = (diagData.recommended_pesticide || diagData.pesticide_obj?.name || '').toLowerCase().trim();
+    if (directName) {
+      const normDirect = directName.replace(/\s+/g, '');
+      const exactMatch = POPULAR_PESTICIDES_PRESETS.find(
+        p => p.name !== 'Custom' && (
+          p.name.toLowerCase() === directName ||
+          p.name.toLowerCase().replace(/\s+/g, '') === normDirect
+        )
+      );
+      if (exactMatch) return exactMatch;
+
+      if (diagData.pesticide_obj) {
+        const obj = diagData.pesticide_obj;
+        const dosageStr = String(obj.dosage || '').toLowerCase();
+        const isGram = dosageStr.includes('g /') || dosageStr.includes('g/') || String(obj.name || '').includes('WP') || String(obj.name || '').includes('WG');
+        const customTemplate = POPULAR_PESTICIDES_PRESETS.find(p => p.name === 'Custom');
+        return {
+          ...customTemplate,
+          _fromCustomObj: true,
+          _customName: obj.name || directName,
+          defaultDosagePerLiter: 1.4,
+          unit: isGram ? 'g' : 'ml',
+          isolationDays: parseInt(String(obj.isolation || obj.isolation_period_days || '7'), 10) || 7,
+          active_ingredient: obj.ingredient || obj.active_ingredient || 'Hoạt chất VAAS',
+          type: obj.type || 'THUỐC LÚA VAAS'
+        };
+      }
+    }
+
     const diseaseStr = `${diagData.disease_name_vi || ''} ${diagData.disease_name || ''} ${diagData.raw_label || ''} ${JSON.stringify(diagData.treatment || '')}`.toLowerCase();
-    
-    // Ưu tiên khớp tên thuốc có trong treatment
+    if (diseaseStr.includes('healthy') || diseaseStr.includes('khỏe mạnh')) {
+      return null;
+    }
+
+    // 2. Khớp tên thuốc có trong phác đồ điều trị trả về từ AI
     for (const preset of POPULAR_PESTICIDES_PRESETS) {
-      if (preset.name !== 'Custom' && diseaseStr.includes(preset.name.toLowerCase().split(' ')[0])) {
-        return preset;
+      if (preset.name !== 'Custom') {
+        const firstWord = preset.name.toLowerCase().split(' ')[0];
+        if (diseaseStr.includes(firstWord)) return preset;
       }
     }
-    // Khớp theo loại cây trồng
-    for (const preset of POPULAR_PESTICIDES_PRESETS) {
-      if (preset.name !== 'Custom' && preset.suitableCrops.some(c => (diagData.crop_name || '').toLowerCase().includes(c.toLowerCase()))) {
-        return preset;
-      }
-    }
+
+    // 3. Ánh xạ chuẩn theo 9 lớp bệnh lá lúa sang thuốc VAAS đặc trị
+    const findByName = (n) => POPULAR_PESTICIDES_PRESETS.find(p => p.name === n);
+    if (diseaseStr.includes('bacterial') || diseaseStr.includes('bạc lá') || diseaseStr.includes('cháy bìa')) return findByName('Starner 20 WP');
+    if (diseaseStr.includes('hispa') || diseaseStr.includes('sâu gai')) return findByName('Ofatox 400 WP');
+    if (diseaseStr.includes('narrow') || diseaseStr.includes('đốm nâu hẹp')) return findByName('Tilt Super 300 EC');
+    if (diseaseStr.includes('brown') || diseaseStr.includes('đốm nâu')) return findByName('Vectra 200 EC');
+    if (diseaseStr.includes('scald') || diseaseStr.includes('cháy lá')) return findByName('Antracol 70 WP');
+    if (diseaseStr.includes('smut') || diseaseStr.includes('than lá')) return findByName('Cuproxat 345 SC');
+    if (diseaseStr.includes('blast') || diseaseStr.includes('đạo ôn') || diseaseStr.includes('cổ bông')) return findByName('Beam 75 WP');
+
     return POPULAR_PESTICIDES_PRESETS[0];
   }, [diagData]);
 
-  // Nếu mở từ kết quả chẩn đoán bệnh -> tự chọn thuốc đề xuất
-  // Nếu mở trực tiếp tự do (không qua chẩn đoán) -> khởi tạo trống để người dùng tự chọn thuốc!
-  const [selectedPestName, setSelectedPestName] = useState(diagData && matchedPreset ? matchedPreset.name : '');
-  const [customDosage, setCustomDosage] = useState(1.0);
-  const [customUnit, setCustomUnit] = useState('ml');
-  const [customName, setCustomName] = useState('Thuốc tự nhập');
-  const [overrideCanopy, setOverrideCanopy] = useState(null);
+  // Khởi tạo thuốc & liều lượng chuẩn ngay từ đầu
+  const [selectedPestName, setSelectedPestName] = useState(
+    diagData && matchedPreset ? (matchedPreset._fromCustomObj ? 'Custom' : matchedPreset.name) : ''
+  );
+  const [customDosage, setCustomDosage] = useState(matchedPreset ? matchedPreset.defaultDosagePerLiter : 1.1);
+  const [customUnit, setCustomUnit] = useState(matchedPreset ? matchedPreset.unit : 'g');
+  const [customName, setCustomName] = useState(matchedPreset?._customName || 'Thuốc tự nhập');
 
   // Modal bảng chọn thuốc BVTV chuyên dụng (Custom Pesticide Picker Modal)
   const [showPestPicker, setShowPestPicker] = useState(false);
   const [pickerSearch, setPickerSearch] = useState('');
-  const [pickerTab, setPickerTab] = useState('all'); // 'all' | 'fungus' | 'pest' | 'bacteria' | 'custom'
+  const [pickerTab, setPickerTab] = useState('all'); // 'all' | 'fungus' | 'bacteria' | 'pest' | 'bio' | 'custom'
 
   // Cập nhật khi diagData thay đổi (render-time sync theo chuẩn React)
   const [prevDiagData, setPrevDiagData] = useState(diagData);
   if (diagData !== prevDiagData) {
     setPrevDiagData(diagData);
     if (diagData && matchedPreset) {
-      setSelectedPestName(matchedPreset.name);
+      if (matchedPreset._fromCustomObj) {
+        setSelectedPestName('Custom');
+        setCustomName(matchedPreset._customName || 'Thuốc VAAS');
+      } else {
+        setSelectedPestName(matchedPreset.name);
+      }
       setCustomDosage(matchedPreset.defaultDosagePerLiter);
       setCustomUnit(matchedPreset.unit);
     } else if (!diagData) {
@@ -243,16 +363,16 @@ export default function PesticideDosingModal({
     }
   }
 
-  // Chế độ tính toán: 'single_tank' (Pha theo 1 bình xịt) | 'by_area' (Tính theo diện tích cả vườn)
+  // Chế độ tính toán: 'single_tank' (Pha theo 1 bình xịt) | 'by_area' (Tính theo diện tích ruộng lúa)
   const [calcMode, setCalcMode] = useState('single_tank');
 
-  // Dung tích bình phun (Hỗ trợ từ bình mini 1.5L, 2L, 5L, 8L đến 16L, 20L, 25L, 200L, Drone, hoặc tự gõ)
-  const [tankCapacity, setTankCapacity] = useState(2); // Mặc định bình 2L cầm tay hoặc chuyển sang 16L
+  // Dung tích bình phun (Mặc định bình 16L đeo vai chuẩn đồng ruộng lúa)
+  const [tankCapacity, setTankCapacity] = useState(16);
   const [isCustomTank, setIsCustomTank] = useState(false);
-  const [customTankInput, setCustomTankInput] = useState('2');
+  const [customTankInput, setCustomTankInput] = useState('16');
 
-  const [areaValue, setAreaValue] = useState(50); // 50m2 hoặc 1 sào
-  const [areaUnit, setAreaUnit] = useState('m2'); // 'm2' | 'sao_bac' | 'sao_trung' | 'sao_nam' | 'ha'
+  const [areaValue, setAreaValue] = useState(1); // VD: 1 công/sào hoặc 1 ha
+  const [areaUnit, setAreaUnit] = useState('sao_nam'); // 'm2' | 'sao_bac' | 'sao_trung' | 'sao_nam' | 'ha'
   const [copied, setCopied] = useState(false);
 
   const activePesticide = useMemo(() => {
@@ -282,15 +402,12 @@ export default function PesticideDosingModal({
     setShowPestPicker(false);
   };
 
-  const isFruitTree = ['Táo', 'Xoài', 'Sầu riêng', 'Cam', 'Cây có múi'].some(c => (diagData?.crop_name || '').includes(c));
-  const canopyType = overrideCanopy || (isFruitTree ? 'fruit_tree' : 'foliage');
-
   // Lấy dung tích bình thực tế
   const effectiveTankCapacity = useMemo(() => {
     if (isCustomTank) {
-      return Math.max(0.5, parseFloat(customTankInput) || 2);
+      return Math.max(0.5, parseFloat(customTankInput) || 16);
     }
-    return Number(tankCapacity) || 2;
+    return Number(tankCapacity) || 16;
   }, [isCustomTank, customTankInput, tankCapacity]);
 
   // Danh sách thuốc được lọc trong Bảng chọn
@@ -300,6 +417,7 @@ export default function PesticideDosingModal({
       if (pickerTab === 'fungus' && p.type_code !== 'fungus') return false;
       if (pickerTab === 'pest' && p.type_code !== 'pest') return false;
       if (pickerTab === 'bacteria' && p.type_code !== 'bacteria') return false;
+      if (pickerTab === 'bio' && p.type_code !== 'bio') return false;
       if (pickerTab === 'custom' && p.type_code !== 'custom') return false;
 
       // Search filter
@@ -327,30 +445,28 @@ export default function PesticideDosingModal({
       sao_nam: 1000,
       ha: 10000
     };
-    const areaM2 = Math.max(1, (Number(areaValue) || 1) * (unitMultipliers[areaUnit] || 1));
+    const areaM2 = Math.max(1, (parseFloat(areaValue) || 1) * (unitMultipliers[areaUnit] || 1));
     const areaHa = areaM2 / 10000;
 
     // 2. Hệ số điều chỉnh theo Cấp độ bệnh lâm sàng (Lesion Severity Stage)
     const stageCode = diagData?.stage_code ?? (diagData?.lesion_staging?.stage_code ?? 2);
     let stageMultiplier = 1.0;
     if (diagData) {
-      if (stageCode === 1) stageMultiplier = 1.0;
+      if (stageCode <= 1) stageMultiplier = 1.0;
       else if (stageCode === 2) stageMultiplier = 1.05;
       else if (stageCode === 3) stageMultiplier = 1.20;
-      else if (stageCode === 4) stageMultiplier = 1.25;
+      else if (stageCode >= 4) stageMultiplier = 1.25;
     }
 
-    // 3. Định mức nước phun chuẩn bảo vệ thực vật
-    const isDrone = effectiveTankCapacity === 30 || effectiveTankCapacity === 50;
-    let waterRateLitersPerHa = 450; // Chuẩn lúa, hoa màu
-    if (isDrone) {
-      waterRateLitersPerHa = 25; // Phun siêu mịn ULV máy bay
-    } else if (canopyType === 'fruit_tree') {
-      waterRateLitersPerHa = 900; // Tán cây ăn quả dày, cần ướt đẫm 2 mặt lá
-    }
+    // 3. Định mức nước phun chuẩn cây Lúa (450 L/ha bằng bình thông thường; 25 L/ha với Drone ULV)
+    const isDrone = !isCustomTank && (effectiveTankCapacity === 30 || effectiveTankCapacity === 50);
+    const standardRiceWaterPerHa = 450;
+    const waterRateLitersPerHa = isDrone ? 25 : standardRiceWaterPerHa;
+    // Khi phun Drone ULV (25L/ha), tổng lượng thuốc trên 1 ha vẫn giữ nguyên nên nồng độ đậm đặc hơn (450/25 = 18 lần)
+    const ulvConcentrationFactor = isDrone ? (standardRiceWaterPerHa / waterRateLitersPerHa) : 1;
 
     // 4. Lượng thuốc đong cho MỖI BÌNH (ml hoặc g)
-    const effectiveDosagePerL = (Number(customDosage) || activePesticide.defaultDosagePerLiter) * stageMultiplier;
+    const effectiveDosagePerL = (Number(customDosage) || activePesticide.defaultDosagePerLiter) * stageMultiplier * ulvConcentrationFactor;
     const dosePerTank = Number((effectiveDosagePerL * effectiveTankCapacity).toFixed(1));
 
     // 5. Tính toán theo diện tích (nếu ở chế độ by_area)
@@ -381,9 +497,12 @@ export default function PesticideDosingModal({
       } else if (dosePerTank <= 8.0) {
         const tsp = (dosePerTank / 5).toFixed(1);
         householdMeasure = `~${tsp} thìa cà phê (1 thìa nhỏ ≈ 5ml) hoặc ống tiêm ${dosePerTank}ml`;
-      } else {
+      } else if (dosePerTank <= 80.0) {
         const capEstimate = (dosePerTank / 10).toFixed(1);
-        householdMeasure = `~${capEstimate} nắp chai tiêu chuẩn (mỗi nắp ~10ml)`;
+        householdMeasure = `~${capEstimate} nắp chai tiêu chuẩn (mỗi nắp ~10ml) hoặc cốc chia vạch`;
+      } else {
+        const bottleEst = (dosePerTank / 100).toFixed(1);
+        householdMeasure = `Đong bằng ca chia vạch (${dosePerTank}ml ≈ ${bottleEst} chai 100ml)`;
       }
     } else {
       // Dạng bột (g)
@@ -392,9 +511,12 @@ export default function PesticideDosingModal({
       } else if (dosePerTank <= 6.0) {
         const tsp = (dosePerTank / 5).toFixed(1);
         householdMeasure = `~${tsp} thìa cà phê gạt ngang (1 thìa cafe ≈ 5g)`;
-      } else {
+      } else if (dosePerTank <= 60.0) {
         const spoonEstimate = (dosePerTank / 15).toFixed(1);
         householdMeasure = `~${spoonEstimate} muỗng canh gạt ngang (mỗi muỗng canh ≈ 15g)`;
+      } else {
+        const packEst = (dosePerTank / 100).toFixed(1);
+        householdMeasure = `Cân đúng ${dosePerTank}g bằng cân tiểu ly (≈ ${packEst} gói 100g)`;
       }
     }
 
@@ -417,7 +539,7 @@ export default function PesticideDosingModal({
       estimatedCost,
       householdMeasure
     };
-  }, [areaValue, areaUnit, effectiveTankCapacity, customDosage, activePesticide, canopyType, diagData, calcMode]);
+  }, [areaValue, areaUnit, effectiveTankCapacity, isCustomTank, customDosage, activePesticide, diagData, calcMode]);
 
   // Sao chép hướng dẫn pha vào Clipboard
   const handleCopyGuide = () => {
@@ -579,7 +701,7 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
               }}
             >
               <span>🌾</span>
-              <span>Tính theo diện tích vườn (Quy mô sào / ha / mua thuốc)</span>
+              <span>Tính theo diện tích ruộng (Sào / Công / Ha / Mua thuốc)</span>
             </button>
           </div>
 
@@ -789,16 +911,16 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                   </span>
                 </div>
 
-                {/* Phân nhóm rõ ràng: Bình nhỏ gia đình / Bình đeo vai / Phuy & Drone */}
+                {/* Phân nhóm rõ ràng: Bình ruộng lúa phổ biến / Bình nhỏ & Drone */}
                 <div style={{ marginBottom: 6, fontSize: 10.5, color: '#9ca3af', fontWeight: 600 }}>
-                  🧴 BÌNH NHỎ CẦM TAY & XÁCH TAY (Vườn rau, ban công, hoa kiểng):
+                  🎒 BÌNH ĐEO VAI, MÁY XĂNG & THIẾT BỊ PHUN RUỘNG LÚA:
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginBottom: 10 }}>
                   {[
-                    { cap: 1.5, label: 'Bình 1.5L', icon: '🧴', sub: 'Cầm tay mini' },
-                    { cap: 2, label: 'Bình 2L', icon: '🧴', sub: 'Áp suất phổ biến' },
-                    { cap: 5, label: 'Bình 5L', icon: '🪣', sub: 'Xách tay mini' },
-                    { cap: 8, label: 'Bình 8L', icon: '🎒', sub: 'Đeo vai nhỏ gọn' }
+                    { cap: 16, label: 'Bình 16L', icon: '🎒', sub: 'Đeo vai chuẩn' },
+                    { cap: 20, label: 'Bình 20L', icon: '⚡', sub: 'Bình điện' },
+                    { cap: 25, label: 'Bình 25L', icon: '🚜', sub: 'Máy xăng' },
+                    { cap: 30, label: 'Drone 30L', icon: '🛸', sub: 'Phun ULV lúa' }
                   ].map((item) => {
                     const isSelected = !isCustomTank && tankCapacity === item.cap;
                     return (
@@ -829,47 +951,15 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                 </div>
 
                 <div style={{ marginBottom: 6, fontSize: 10.5, color: '#9ca3af', fontWeight: 600 }}>
-                  🎒 BÌNH ĐEO VAI & MÁY XĂNG NÔNG NGHIỆP:
+                  🧴 BÌNH THỬ NGHIỆM NHỎ, PHUY LỚN & TÙY CHỈNH:
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, marginBottom: 10 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
                   {[
-                    { cap: 16, label: 'Bình 16L', icon: '🎒', sub: 'Đeo vai cơ' },
-                    { cap: 20, label: 'Bình 20L', icon: '⚡', sub: 'Chạy điện ắc quy' },
-                    { cap: 25, label: 'Bình 25L', icon: '🚜', sub: 'Gạt máy xăng' }
-                  ].map((item) => {
-                    const isSelected = !isCustomTank && tankCapacity === item.cap;
-                    return (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => {
-                          setIsCustomTank(false);
-                          setTankCapacity(item.cap);
-                        }}
-                        style={{
-                          padding: '7px 4px',
-                          borderRadius: 8,
-                          background: isSelected ? 'rgba(16, 185, 129, 0.25)' : 'rgba(255,255,255,0.03)',
-                          border: isSelected ? '1.5px solid var(--neon)' : '1px solid rgba(255,255,255,0.08)',
-                          color: isSelected ? '#34d399' : '#d1d5db',
-                          cursor: 'pointer',
-                          textAlign: 'center',
-                          transition: 'all 0.15s ease'
-                        }}
-                      >
-                        <div style={{ fontSize: 14 }}>{item.icon}</div>
-                        <div style={{ fontSize: 11, fontWeight: 800 }}>{item.label}</div>
-                        <div style={{ fontSize: 9, color: '#9ca3af' }}>{item.sub}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
-                  {[
-                    { cap: 200, label: 'Phuy 200L', icon: '🛢️', sub: 'Dây vòi nén' },
-                    { cap: 30, label: 'Drone 30L', icon: '🛸', sub: 'Phun sương ULV' },
-                    { cap: 'custom', label: 'Tùy chỉnh...', icon: '⚙️', sub: 'Nhập số lít' }
+                    { cap: 2, label: 'Bình 2L', icon: '🧴', sub: 'Thử nghiệm' },
+                    { cap: 5, label: 'Bình 5L', icon: '🪣', sub: 'Xách tay' },
+                    { cap: 8, label: 'Bình 8L', icon: '🎒', sub: 'Mini' },
+                    { cap: 200, label: 'Phuy 200L', icon: '🛢️', sub: 'Bồn lớn' },
+                    { cap: 'custom', label: 'Tùy chỉnh', icon: '⚙️', sub: 'Nhập lít' }
                   ].map((item) => {
                     const isSelected = item.cap === 'custom' ? isCustomTank : (!isCustomTank && tankCapacity === item.cap);
                     return (
@@ -931,19 +1021,19 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                 )}
               </div>
 
-              {/* 3. NHẬP DIỆN TÍCH (Chỉ hiển thị khi chọn chế độ by_area - Thay select bằng pills 1-chạm) */}
+              {/* 3. NHẬP DIỆN TÍCH RUỘNG LÚA (Chỉ hiển thị khi chọn chế độ by_area) */}
               {calcMode === 'by_area' && (
                 <div>
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: '#a7f3d0' }}>
-                    3. Diện tích khu vườn cần phun:
+                    3. Diện tích ruộng lúa cần phun:
                   </label>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
                     <input
                       type="number"
-                      min="1"
-                      step="1"
+                      min="0.1"
+                      step="0.1"
                       value={areaValue}
-                      onChange={(e) => setAreaValue(Math.max(1, parseFloat(e.target.value) || 0))}
+                      onChange={(e) => setAreaValue(e.target.value)}
                       style={{
                         flex: 1,
                         padding: '10px 12px',
@@ -961,10 +1051,10 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                     </span>
                   </div>
 
-                  {/* Pills chọn đơn vị diện tích 1 chạm thay thế cho select */}
+                  {/* Pills chọn đơn vị diện tích 1 chạm */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 4 }}>
                     {[
-                      { id: 'm2', label: 'm²', sub: 'Vườn nhỏ' },
+                      { id: 'm2', label: 'm²', sub: 'Ô nhỏ' },
                       { id: 'sao_bac', label: 'Sào Bắc', sub: '360 m²' },
                       { id: 'sao_trung', label: 'Sào Trung', sub: '500 m²' },
                       { id: 'sao_nam', label: 'Công Nam', sub: '1.000 m²' },
@@ -998,54 +1088,11 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
 
                   {calculation && (
                     <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}>
-                      Quy đổi: <strong>{calculation.areaM2.toLocaleString('vi-VN')} m²</strong> (~{(calculation.areaHa).toFixed(3)} ha)
+                      Quy đổi: <strong>{calculation.areaM2.toLocaleString('vi-VN')} m²</strong> (~{(calculation.areaHa).toFixed(3)} ha · Định mức {calculation.waterRateLitersPerHa}L nước/ha)
                     </div>
                   )}
                 </div>
               )}
-
-              {/* 4. Đặc điểm tán cây */}
-              <div>
-                <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: '#a7f3d0' }}>
-                  {calcMode === 'by_area' ? '4.' : '3.'} Đặc điểm loại cây trồng:
-                </label>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <button
-                    type="button"
-                    onClick={() => setOverrideCanopy('foliage')}
-                    style={{
-                      padding: '8px',
-                      borderRadius: 8,
-                      background: canopyType === 'foliage' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255,255,255,0.03)',
-                      border: canopyType === 'foliage' ? '1px solid var(--neon)' : '1px solid rgba(255,255,255,0.08)',
-                      color: canopyType === 'foliage' ? '#34d399' : '#9ca3af',
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    🌾 Lúa / Hoa màu / Rau / Cây cảnh<br/>
-                    <span style={{ fontSize: 10, fontWeight: 400 }}>(Tán mỏng, ướt sương lá)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setOverrideCanopy('fruit_tree')}
-                    style={{
-                      padding: '8px',
-                      borderRadius: 8,
-                      background: canopyType === 'fruit_tree' ? 'rgba(16, 185, 129, 0.2)' : 'rgba(255,255,255,0.03)',
-                      border: canopyType === 'fruit_tree' ? '1px solid var(--neon)' : '1px solid rgba(255,255,255,0.08)',
-                      color: canopyType === 'fruit_tree' ? '#34d399' : '#9ca3af',
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      cursor: 'pointer'
-                    }}
-                  >
-                    🌳 Cây ăn trái / Sầu riêng / Cây lâu năm<br/>
-                    <span style={{ fontSize: 10, fontWeight: 400 }}>(Tán dày, cần ướt đẫm 2 mặt lá)</span>
-                  </button>
-                </div>
-              </div>
 
             </div>
 
@@ -1117,6 +1164,11 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                     }}>
                       👉 {calculation.householdMeasure}
                     </div>
+                    {calculation.isDrone && (
+                      <div style={{ fontSize: 11, color: '#93c5fd', marginTop: 6, fontWeight: 700 }}>
+                        🛸 Chế độ Drone ULV (25 L/ha): Đã tự động quy đổi nồng độ đậm đặc x18 lần theo diện tích bay.
+                      </div>
+                    )}
                   </div>
 
                   {/* THÔNG SỐ TOÀN VƯỜN (HOẶC PHA 1 BÌNH) */}
@@ -1131,7 +1183,7 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                         <strong style={{ fontSize: 16, color: '#fff' }}>{calculation.totalWaterLiters} Lít</strong>
                       </div>
                       <div style={{ background: 'rgba(255,255,255,0.03)', padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)' }}>
-                        <div style={{ color: '#9ca3af', fontSize: 11 }}>Tổng thuốc cả vườn:</div>
+                        <div style={{ color: '#9ca3af', fontSize: 11 }}>Tổng thuốc cả ruộng:</div>
                         <strong style={{ fontSize: 16, color: '#f59e0b' }}>{calculation.totalChemical} {activePesticide.unit}</strong>
                       </div>
                       <div style={{ background: 'rgba(255,255,255,0.03)', padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)' }}>
@@ -1256,7 +1308,7 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
               <input
                 type="text"
                 autoFocus
-                placeholder="🔍 Tìm theo tên thuốc (Score, Beam, Radiant...), hoạt chất, hoặc sâu bệnh hại (nấm, bọ trĩ, rầy...)..."
+                placeholder="🔍 Tìm theo tên thuốc VAAS (Beam, Filia, Starner, Vectra, Ofatox...), hoạt chất, hoặc bệnh lá lúa..."
                 value={pickerSearch}
                 onChange={(e) => setPickerSearch(e.target.value)}
                 style={{
@@ -1303,10 +1355,11 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {[
                 { id: 'all', label: 'Tất cả thuốc', icon: '🧪' },
-                { id: 'fungus', label: 'Trừ nấm & bệnh lá', icon: '🍄' },
-                { id: 'pest', label: 'Trừ sâu & rầy bọ', icon: '🐛' },
+                { id: 'fungus', label: 'Trừ nấm lúa', icon: '🍄' },
                 { id: 'bacteria', label: 'Trừ vi khuẩn', icon: '🦠' },
-                { id: 'custom', label: 'Tự nhập thuốc khác', icon: '⚙️' }
+                { id: 'pest', label: 'Trừ sâu gai', icon: '🐛' },
+                { id: 'bio', label: 'Sinh học', icon: '🌿' },
+                { id: 'custom', label: 'Tự nhập khác', icon: '⚙️' }
               ].map((tab) => {
                 const isSel = pickerTab === tab.id;
                 return (

@@ -37,7 +37,7 @@ class ChatMessageResponse(BaseModel):
 
 
 class KnowledgeBaseResponse(BaseModel):
-    """Toàn bộ cơ sở tri thức tĩnh (26 bệnh PlantDoc, hoạt chất, FAQ) nạp sẵn."""
+    """Toàn bộ cơ sở tri thức tĩnh (9 lớp bệnh lá lúa, hoạt chất, FAQ) nạp sẵn."""
     version: str = Field("3.0.0", examples=["3.0.0"])
     system_name: str = Field("AgroPro AI Knowledge Base", examples=["AgroPro AI Knowledge Base"])
     intents: List[Dict[str, Any]] = Field(default_factory=list)

@@ -40,7 +40,8 @@ export default function ScannerPage({
       const cName = (item.crop_name || '').toLowerCase();
       const rawLbl = (item.raw_label || '').toLowerCase();
       const matchFilter = historyCropFilter.toLowerCase();
-      if (!cName.includes(matchFilter) && !rawLbl.includes(matchFilter)) {
+      const matchesRice = matchFilter === 'lúa' && (cName.includes('lúa') || cName.includes('rice') || rawLbl.includes('rice') || rawLbl.includes('lúa'));
+      if (!matchesRice && !cName.includes(matchFilter) && !rawLbl.includes(matchFilter)) {
         return false;
       }
     }
@@ -62,12 +63,12 @@ export default function ScannerPage({
           {lang === 'en' ? 'AI DIAGNOSTIC MODULE' : 'MODULE CHẨN ĐOÁN AI'}
         </div>
         <h2 style={{ fontSize: 28, fontWeight: 800, marginBottom: 6 }}>
-          {lang === 'en' ? 'Plant Leaf Disease Diagnosis' : 'Chẩn đoán bệnh lá cây'}
+          {lang === 'en' ? 'Rice Leaf Disease Diagnosis' : 'Chẩn đoán bệnh lá lúa'}
         </h2>
         <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 20 }}>
           {lang === 'en'
-            ? 'Upload crop leaf images to detect pathogens, segment lesions, and receive clinical treatment protocols.'
-            : 'Tải lên ảnh lá cây để phát hiện bệnh, khoanh vùng thương tổn và nhận phác đồ điều trị lâm sàng.'}
+            ? 'Upload rice leaf images to detect 9 key rice diseases, segment lesions, and receive clinical treatment protocols.'
+            : 'Tải lên ảnh lá lúa để phát hiện 9 nhóm bệnh phổ biến, khoanh vùng vết bệnh và nhận phác đồ điều trị 4 đúng.'}
         </p>
 
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18, background: 'rgba(255,255,255,0.03)', padding: '10px 14px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)' }}>
@@ -78,7 +79,7 @@ export default function ScannerPage({
               style={{ fontSize: 11.5, padding: '3px 10px', borderRadius: 999, background: activeModelInfo.has_custom_model ? 'rgba(31, 214, 117, 0.15)' : 'rgba(255, 255, 255, 0.05)', border: `1px solid ${activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--border-dark)'}`, color: activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--text-muted)' }}
             >
               {activeModelInfo.has_custom_model
-                ? '🎯 Yolo+ ViT'
+                ? '🎯 YOLOv11n Rice'
                 : '📦 YOLO11n'}
             </span>
           </div>
@@ -132,7 +133,7 @@ export default function ScannerPage({
                 <div>
                   <div style={{ fontSize: 42, marginBottom: 8 }}>🍃 📸</div>
                   <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>
-                    {lang === 'en' ? 'Select or Drag & Drop Leaf Image' : 'Chọn hoặc Kéo Thả Ảnh Lá Cây'}
+                    {lang === 'en' ? 'Select or Drag & Drop Rice Leaf Image' : 'Chọn hoặc Kéo Thả Ảnh Lá Lúa'}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>
                     {lang === 'en' ? 'Supports JPG, PNG, WEBP (Max 50MB)' : 'Hỗ trợ JPG, PNG, WEBP (Tối đa 50MB)'}
@@ -182,7 +183,7 @@ export default function ScannerPage({
                 <div style={{ marginBottom: 14 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
                     <div style={{ fontSize: 13, color: 'var(--neon)', fontWeight: 700, textTransform: 'uppercase' }}>
-                      🌿 {lang === 'en' ? 'Plant Species:' : 'Thực vật:'} {scanResult.crop_name || scanResult.class_name?.split('___')[0] || (lang === 'en' ? "Tomato" : "Cà chua")}
+                      🌿 {lang === 'en' ? 'Plant Species:' : 'Thực vật:'} {scanResult.crop_name || scanResult.class_name?.split('__')[0] || (lang === 'en' ? "Rice" : "Lúa")}
                     </div>
                   </div>
                   <h3 style={{ fontSize: 24, fontWeight: 800, color: '#ffffff', marginBottom: 4 }}>
@@ -190,39 +191,17 @@ export default function ScannerPage({
                   </h3>
                 </div>
 
-                {/* 2. Ảnh khoanh vùng tổn thương YOLO11 & Bản đồ nhiệt chú ý Vision Transformer (ViT Heatmap) */}
-                {(scanResult.annotated_image || scanResult.attention_image) && (
-                  <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: (scanResult.annotated_image && scanResult.attention_image) ? 'repeat(auto-fit, minmax(210px, 1fr))' : '1fr',
-                    gap: 12,
-                    marginBottom: 16
-                  }}>
-                    {scanResult.annotated_image && (
-                      <div>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
-                          {lang === 'en' ? '🎯 DETECTED LEAF ROI (YOLO11):' : '🎯 VÙNG LÁ BỆNH PHÁT HIỆN (YOLO11 ROI):'}
-                        </div>
-                        <img
-                          src={scanResult.annotated_image?.startsWith('data:') ? scanResult.annotated_image : `data:image/jpeg;base64,${scanResult.annotated_image}`}
-                          alt="AI Detection"
-                          style={{ width: '100%', height: 220, objectFit: 'contain', borderRadius: 12, border: '1px solid rgba(52, 211, 153, 0.4)', background: '#000' }}
-                        />
-                      </div>
-                    )}
-
-                    {scanResult.attention_image && (
-                      <div>
-                        <div style={{ fontSize: 11, color: '#93c5fd', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
-                          {lang === 'en' ? '🔬 ViT SELF-ATTENTION HEATMAP:' : '🔬 BẢN ĐỒ NHIỆT CHÚ Ý (ViT XAI):'}
-                        </div>
-                        <img
-                          src={scanResult.attention_image?.startsWith('data:') ? scanResult.attention_image : `data:image/jpeg;base64,${scanResult.attention_image}`}
-                          alt="ViT Attention Heatmap"
-                          style={{ width: '100%', height: 220, objectFit: 'contain', borderRadius: 12, border: '1px solid rgba(96, 165, 250, 0.45)', background: '#000' }}
-                        />
-                      </div>
-                    )}
+                {/* 2. Ảnh khoanh vùng tổn thương YOLO11 */}
+                {scanResult.annotated_image && (
+                  <div style={{ marginBottom: 16 }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
+                      {lang === 'en' ? '🎯 DETECTED LEAF ROI (YOLO11):' : '🎯 VÙNG LÁ BỆNH PHÁT HIỆN (YOLO11 ROI):'}
+                    </div>
+                    <img
+                      src={scanResult.annotated_image?.startsWith('data:') ? scanResult.annotated_image : `data:image/jpeg;base64,${scanResult.annotated_image}`}
+                      alt="AI Detection"
+                      style={{ width: '100%', maxHeight: 260, objectFit: 'contain', borderRadius: 12, border: '1px solid rgba(52, 211, 153, 0.4)', background: '#000' }}
+                    />
                   </div>
                 )}
 
@@ -318,8 +297,8 @@ export default function ScannerPage({
                             </li>
                             <li>
                               {lang === 'en'
-                                ? 'Verify the ViT XAI Heatmap above to check whether the model focused on real lesion spots.'
-                                : 'Kiểm tra Bản đồ nhiệt ViT XAI ở trên xem mô hình có đang nhìn đúng vào các đốm bệnh hay không.'}
+                                ? 'Verify the YOLO11 ROI box above to check whether the model focused on real lesion spots.'
+                                : 'Kiểm tra khung khoanh vùng YOLO11 ROI ở trên xem mô hình có khoanh đúng vào các vết bệnh trên lá lúa hay không.'}
                             </li>
                             <li>
                               {lang === 'en'
@@ -340,16 +319,17 @@ export default function ScannerPage({
                     style={{ fontSize: 12, padding: '10px 18px', fontWeight: 800 }}
                     onClick={() => {
                       const rawLbl = (scanResult.raw_label || '').trim().toLowerCase();
+                      const disDisplay = (scanResult.disease_info?.disease_name || scanResult.disease_name || '').toLowerCase();
                       if (scanResult.raw_label && diseases[scanResult.raw_label]) {
                         setActiveDiseaseKey(scanResult.raw_label);
                       } else {
                         const foundKey = Object.keys(diseases).find(k => {
                           const entry = diseases[k] || {};
                           const pLabel = (entry.plantdoc_label || '').toLowerCase();
+                          const entryName = (entry.disease_name || '').toLowerCase();
                           return (
-                            (rawLbl && pLabel === rawLbl) ||
-                            (rawLbl && k.toLowerCase().includes(rawLbl)) ||
-                            (scanResult.disease_info?.disease_name && entry.disease_name?.includes(scanResult.disease_info.disease_name))
+                            (rawLbl && (k.toLowerCase() === rawLbl || pLabel === rawLbl || k.toLowerCase().includes(rawLbl))) ||
+                            (disDisplay && entryName && (entryName.includes(disDisplay) || disDisplay.includes(entryName)))
                           );
                         });
                         if (foundKey) setActiveDiseaseKey(foundKey);
@@ -512,8 +492,8 @@ export default function ScannerPage({
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {lang === 'en'
-                    ? 'Please upload a plant leaf image from the panel on the left and click "Start AI Diagnosis".'
-                    : 'Vui lòng tải ảnh lá cây lên từ khung bên trái và bấm nút "Bắt Đầu Chẩn Đoán AI".'}
+                    ? 'Please upload a rice leaf image from the panel on the left and click "Start AI Diagnosis".'
+                    : 'Vui lòng tải ảnh lá lúa lên từ khung bên trái và bấm nút "Bắt Đầu Chẩn Đoán AI".'}
                 </div>
               </div>
             )}
@@ -548,7 +528,7 @@ export default function ScannerPage({
             <div style={{ position: 'relative' }}>
               <input
                 type="text"
-                placeholder={lang === 'en' ? '🔍 Filter crop, disease...' : '🔍 Tìm cây trồng, bệnh hại...'}
+                placeholder={lang === 'en' ? '🔍 Search disease, pathogen...' : '🔍 Tìm tên bệnh, tác nhân...'}
                 value={historySearch}
                 onChange={(e) => setHistorySearch(e.target.value)}
                 style={{
@@ -597,11 +577,11 @@ export default function ScannerPage({
 
         {/* Crop Quick Filter Pills */}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
-          {['ALL', 'Táo', 'Lúa', 'Cà chua', 'Ngô', 'Khoai tây'].map(cKey => {
+          {['ALL', 'Lúa'].map(cKey => {
             const isAct = historyCropFilter === cKey;
             const label = cKey === 'ALL'
-              ? (lang === 'en' ? 'All Crops' : 'Tất cả cây trồng')
-              : cKey;
+              ? (lang === 'en' ? 'All Records' : 'Tất cả bản ghi')
+              : (lang === 'en' ? 'Rice (Lúa)' : 'Cây Lúa');
             return (
               <button
                 key={cKey}
@@ -646,8 +626,8 @@ export default function ScannerPage({
             </h4>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 460, margin: '0 auto' }}>
               {lang === 'en'
-                ? 'Upload a leaf photo in the scanner above to start diagnosing. All completed scans will be automatically saved here.'
-                : 'Hãy tải ảnh lá cây lên khung chẩn đoán phía trên để bắt đầu quét. Mọi kết quả phân tích sẽ tự động được lưu trữ tại đây.'}
+                ? 'Upload a rice leaf photo in the scanner above to start diagnosing. All completed scans will be automatically saved here.'
+                : 'Hãy tải ảnh lá lúa lên khung chẩn đoán phía trên để bắt đầu quét. Mọi kết quả phân tích sẽ tự động được lưu trữ tại đây.'}
             </p>
           </div>
         ) : (
@@ -726,7 +706,7 @@ export default function ScannerPage({
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginBottom: 3 }}>
                         <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--neon)', textTransform: 'uppercase' }}>
-                          🌿 {item.crop_name || (item.class_name ? item.class_name.split('___')[0] : 'Cây trồng')}
+                          🌿 {item.crop_name || (item.class_name ? item.class_name.split(/_{2,3}/)[0] : 'Lúa')}
                         </span>
                         <span style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
                           {formatHistoryTime(item.created_at)}
@@ -745,7 +725,7 @@ export default function ScannerPage({
                         }}
                         title={item.disease_name}
                       >
-                        {item.disease_name || 'Bệnh lá cây'}
+                        {item.disease_name || 'Bệnh lá lúa'}
                       </h4>
 
                       <div style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

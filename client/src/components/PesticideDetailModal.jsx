@@ -49,15 +49,17 @@ export default function PesticideDetailModal({
     typeLabel = pesticide.type;
   }
 
-  // Nhà sản xuất mặc định nếu chưa có
+  // Nhà sản xuất mặc định nếu chưa có (theo danh mục VAAS)
   const manufacturer = pesticide.manufacturer || (
-    pesticide.name.includes('Amistar') || pesticide.name.includes('Score') || pesticide.name.includes('Ridomil') || pesticide.name.includes('Tilt') || pesticide.name.includes('Anvil')
-      ? 'Syngenta Crop Protection'
-      : (pesticide.name.includes('Beam') || pesticide.name.includes('Radiant')
-        ? 'Corteva Agriscience (Dow AgroSciences)'
-        : (pesticide.name.includes('Antracol') || pesticide.name.includes('Nativo')
-          ? 'Bayer CropScience'
-          : (isEn ? 'Official Authorized Agrochemical Provider' : 'Tập đoàn Nông nghiệp & BVTV Chính Thức')))
+    pesticide.name.includes('Amistar') || pesticide.name.includes('Tilt') || pesticide.name.includes('Anvil') || pesticide.name.includes('Filia') || pesticide.name.includes('Bion') || pesticide.name.includes('Nevo')
+      ? 'Syngenta Vietnam Ltd (VAAS)'
+      : (pesticide.name.includes('Beam')
+        ? 'Dow AgroSciences B.V (VAAS)'
+        : (pesticide.name.includes('Antracol') || pesticide.name.includes('Vectra')
+          ? 'Bayer Vietnam Ltd (VAAS)'
+          : (pesticide.name.includes('Starner') || pesticide.name.includes('Sasumi') || pesticide.name.includes('Validacin')
+            ? 'Sumitomo Chemical Co., Ltd (VAAS)'
+            : (isEn ? 'VAAS Authorized Agrochemical Provider' : 'Đơn vị đăng ký chính thức (Danh mục VAAS)'))))
   );
 
   // Liều lượng chuẩn

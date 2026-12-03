@@ -235,7 +235,7 @@ export default function UserPortalPage({
           <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
             {activeTargetUser.total_diagnoses !== undefined ? activeTargetUser.total_diagnoses : (scanResult ? 1 : 2)}
           </div>
-          <div style={{ fontSize: 11, color: 'var(--neon-dark, #059669)', marginTop: 2 }}>{lang === 'en' ? 'AI PlantDoc Analysis' : 'Phân tích AI PlantDoc'}</div>
+          <div style={{ fontSize: 11, color: 'var(--neon-dark, #059669)', marginTop: 2 }}>{lang === 'en' ? 'AI Rice Leaf Analysis' : 'Phân tích AI Bệnh Lá Lúa'}</div>
         </div>
         <div className="cream-card">
           <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.consultCount || (lang === 'en' ? "AI CONSULTATIONS" : "PHIÊN CỐ VẤN AI")}</div>
@@ -255,7 +255,7 @@ export default function UserPortalPage({
 
       {/* Lịch sử chẩn đoán bệnh cây của người dùng */}
       <div className="cream-card">
-        <div className="tag-eyebrow">{t.treatmentHistoryTitle || (lang === 'en' ? "AI PLANTDOC DIAGNOSIS LOG FOR" : "NHẬT KÝ CHẨN ĐOÁN AI PLANTDOC CỦA")} {targetDisplayName.toUpperCase()}</div>
+        <div className="tag-eyebrow">{t.treatmentHistoryTitle || (lang === 'en' ? "AI RICE DIAGNOSIS LOG FOR" : "NHẬT KÝ CHẨN ĐOÁN BỆNH LÚA CỦA")} {targetDisplayName.toUpperCase()}</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 10, background: '#fcfcf9', border: '1px solid var(--border-light)' }}>
             <div>
@@ -273,10 +273,10 @@ export default function UserPortalPage({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 10, background: '#fcfcf9', border: '1px solid var(--border-light)' }}>
             <div>
               <div style={{ fontWeight: 800, fontSize: 13 }}>
-                {lang === 'en' ? '🩺 Diagnosis: Tomato Septoria Leaf Spot' : '🩺 Chẩn đoán bệnh: Đốm mắt cua cà chua (Septoria)'}
+                {lang === 'en' ? '🩺 Diagnosis: Rice Bacterial Leaf Blight (Xanthomonas oryzae)' : '🩺 Chẩn đoán bệnh: Bạc lá lúa (Xanthomonas oryzae)'}
               </div>
               <div style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>
-                {lang === 'en' ? 'Sample: Tomato leaf · AI YOLO11 Confidence: 88.7% · Regimen: Difenoconazole' : 'Mẫu chụp: Lá cà chua · Độ tin cậy AI YOLO11: 88.7% · Phác đồ: Difenoconazole'}
+                {lang === 'en' ? 'Sample: Rice leaf · AI YOLO11n Confidence: 88.7% · Regimen: Kasugamycin' : 'Mẫu chụp: Lá lúa · Độ tin cậy AI YOLO11n: 88.7% · Phác đồ: Kasugamycin'}
               </div>
             </div>
             <span className="pill-badge warn" style={{ fontSize: 11 }}>

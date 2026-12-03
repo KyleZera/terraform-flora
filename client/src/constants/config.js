@@ -3,10 +3,10 @@ export const MASTER_ADMIN_EMAIL = "thanhdt.243@gmail.com";
 export const CURRENT_YEAR = new Date().getFullYear();
 export const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 phút không có bất kỳ thao tác nào sẽ tự động đăng xuất
 
-export const DEFAULT_MASTER_BIO_VI = "Quản trị viên tối cao hệ thống AgriTech OS. Giám sát dữ liệu nông nghiệp thông minh và điều phối mô hình chẩn đoán AI PlantDoc.";
-export const DEFAULT_MASTER_BIO_EN = "Master Administrator of the AgriTech OS ecosystem. Supervising smart agricultural data and orchestrating AI PlantDoc diagnostic models.";
-export const DEFAULT_FARMER_BIO_VI = "Bà con nông dân chuyên canh tác lúa Jasmine và cà chua bi hữu cơ nhà màng.";
-export const DEFAULT_FARMER_BIO_EN = "Farmer specialized in high-tech Jasmine rice and greenhouse organic cherry tomato cultivation.";
+export const DEFAULT_MASTER_BIO_VI = "Quản trị viên tối cao hệ thống AgriTech OS. Giám sát dữ liệu nông nghiệp thông minh và điều phối mô hình chẩn đoán AI bệnh lá lúa.";
+export const DEFAULT_MASTER_BIO_EN = "Master Administrator of the AgriTech OS ecosystem. Supervising smart agricultural data and orchestrating Rice Leaf AI diagnostic models.";
+export const DEFAULT_FARMER_BIO_VI = "Bà con nông dân chuyên canh tác lúa chất lượng cao theo quy trình 1 phải 5 giảm.";
+export const DEFAULT_FARMER_BIO_EN = "Farmer specialized in high-yield Rice cultivation with smart pest & disease management.";
 
 export const getLocalizedBio = (bio, currentLang) => {
   if (!bio) {

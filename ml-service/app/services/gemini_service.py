@@ -96,10 +96,10 @@ def find_matching_disease_in_kb(query: str) -> Optional[Dict[str, Any]]:
     best_score = 0
 
     disease_keywords = [
-        "mốc sương", "sương mai", "rỉ sắt", "nhện đỏ", "thối đen",
-        "ghẻ", "cháy lá sớm", "cháy lá muộn", "cháy lá bắc", "cháy lá",
-        "mốc lá", "đốm mắt cua", "đốm nâu", "đốm xám", "esca", "greening",
-        "vàng lá", "đốm vi khuẩn", "cháy đốm"
+        "đạo ôn", "cổ bông", "bạc lá", "cháy bìa lá", "đốm nâu hẹp", "đốm nâu",
+        "sâu gai", "bọ gai", "cháy lá", "than lá", "đốm than", "vàng lá", "khỏe mạnh",
+        "leaf blast", "neck blast", "bacterial leaf blight", "brown spot", "narrow brown",
+        "hispa", "leaf scald", "leaf smut", "healthy"
     ]
 
     for key, data in diseases_dict.items():
@@ -113,9 +113,9 @@ def find_matching_disease_in_kb(query: str) -> Optional[Dict[str, Any]]:
         if clean_dname in query_lower:
             score += 80
 
-        # Ưu tiên khớp đúng loại cây trồng trước
+        # Điểm cộng nhỏ khi khớp đúng loại cây trồng (không đủ để tự kích hoạt >= 40 nếu không có từ khóa bệnh)
         if c_name and c_name in query_lower:
-            score += 60
+            score += 20
 
         # So khớp từ khóa bệnh đặc trưng
         for kw in disease_keywords:
@@ -179,22 +179,25 @@ async def generate_gemini_chat_reply(
     Hội thoại trực tiếp song ngữ (Tiếng Việt & English) với AgriTech AI Advisor (Multi-turn LLM reasoning).
     - Duy trì lịch sử đối thoại nhiều lượt (User / Model).
     - Persona chuẩn Cố vấn Nông nghiệp AgriTech AI Advisor, không nhắc tên mô hình nền tảng.
-    - Grounding với 26 bệnh PlantDoc và danh mục hoạt chất bảo vệ thực vật.
+    - Grounding với 9 lớp bệnh lá lúa (Rice Leaf Disease) và danh mục hoạt chất bảo vệ thực vật.
     - Tự động nhận diện và phản hồi lưu loát theo ngôn ngữ của người dùng (VI hoặc EN).
     - Fallback mượt mà sang Intent Engine & Local KB khi mất mạng.
     """
-    matched = find_matching_disease_in_kb(f"{context} {message}")
-    if not matched and history:
-        for turn in reversed(history):
-            t_hist = turn.get("text") or turn.get("content") or ""
-            if t_hist:
-                h_match = find_matching_disease_in_kb(t_hist)
-                if h_match:
-                    matched = h_match
-                    break
+    matched = find_matching_disease_in_kb(message)
+    matched_intent = find_matching_intent(message)
+    if not matched and not matched_intent:
+        matched = find_matching_disease_in_kb(f"{context} {message}")
+        if not matched and history:
+            for turn in reversed(history):
+                t_hist = turn.get("text") or turn.get("content") or ""
+                if t_hist:
+                    h_match = find_matching_disease_in_kb(t_hist)
+                    if h_match:
+                        matched = h_match
+                        break
 
     is_en = (lang == "en") or any(
-        w in message.lower().split() for w in ["hi", "hello", "what", "how", "why", "when", "where", "can", "is", "are", "tell", "explain", "pesticide", "disease", "treatment", "rice", "tomato", "fertilizer", "leaf"]
+        w in message.lower().split() for w in ["hi", "hello", "what", "how", "why", "when", "where", "can", "is", "are", "tell", "explain", "pesticide", "disease", "treatment", "rice", "blast", "blight", "fertilizer", "leaf"]
     )
 
     system_prompt = (
@@ -205,7 +208,7 @@ async def generate_gemini_chat_reply(
         "  * If the user communicates in Vietnamese (or lang is 'vi'), respond in warm, practical, and helpful Vietnamese ('bà con nông dân', 'nhà nông').\n"
         "  * If the user switches languages mid-conversation, seamlessly adapt to their current language.\n"
         f"- Cultivation Context: {context}.\n"
-        "- Scope of Expertise: Crop management (rice, tomatoes, coffee, durian, pepper, fruit trees, greenhouse vegetables), plant pathology (fungal, bacterial, viral diseases), pest outbreaks, balanced fertilization (NPK, micronutrients, bio-organic compost), soil conditioning, smart irrigation, and agricultural weather.\n"
+        "- Scope of Expertise: Rice cultivation & plant pathology in Vietnam — specializing in the 9 key rice leaf diseases (Bacterial Leaf Blight / Bạc lá, Brown Spot / Đốm nâu, Leaf Blast / Đạo ôn lá, Neck Blast / Đạo ôn cổ bông, Leaf Scald / Cháy lá, Leaf Smut / Than lá, Narrow Brown Leaf Spot / Đốm nâu hẹp, Rice Hispa / Sâu gai hại lúa, Healthy Rice / Lá lúa khỏe), balanced NPK + Silic fertilization, irrigation management (AWD / 1 Must 5 Reductions), and safe pesticide dosing.\n"
         "- Response Style: Clean, beautiful Markdown with **bold** for key concepts and active chemical ingredients, bullet points for lists, and numbered steps for chronological procedures.\n"
         "- Pesticide Safety: When recommending crop protection solutions, always reinforce the 4 Rights principles (Right product, Right dosage, Right timing, Right method) and emphasize adherence to the Pre-Harvest Interval (PHI) for consumer safety."
     )
@@ -304,7 +307,7 @@ async def generate_gemini_chat_reply(
                 "",
                 "**Recommended next steps:**",
                 "1. **Retake a sharper close-up:** Frame 1 representative diseased leaf cleanly in natural daylight and scan again.",
-                "2. **Inspect the ViT XAI Heatmap:** Check whether the red/yellow regions actually align with real spots on the leaf rather than background edges.",
+                "2. **Inspect the YOLO11 ROI Box:** Check whether the bounding box actually aligns with real spots on the rice leaf rather than background edges.",
                 "3. **Do not spray immediately:** Describe the field symptoms here (spot color, underside mold/powder, upper vs. lower leaves) or consult an agronomist before applying pesticides."
             ]
         else:
@@ -314,7 +317,7 @@ async def generate_gemini_chat_reply(
                 "",
                 "**Các bước tiếp theo bạn nên làm:**",
                 "1. **Chụp lại ảnh cận cảnh rõ nét hơn:** Đưa 1 chiếc lá có vết bệnh rõ nhất vào giữa khung hình dưới ánh sáng tự nhiên rồi quét lại.",
-                "2. **Đối chiếu Bản đồ nhiệt ViT XAI:** Kiểm tra xem vùng đỏ/vàng có nằm đúng trên các đốm bệnh thật của lá hay đang lệch sang nền.",
+                "2. **Đối chiếu khung khoanh vùng YOLO11 ROI:** Kiểm tra xem khung khoanh có nằm đúng trên các vết bệnh thật của lá lúa hay đang lệch sang nền.",
                 "3. **Chưa vội phun thuốc ngay:** Bạn có thể mô tả thêm triệu chứng thực tế tại đây (màu vết bệnh, mặt dưới lá có lớp mốc/phấn không, bệnh ở lá non hay lá già) hoặc tham vấn kỹ sư nông nghiệp."
             ]
         return {
@@ -325,8 +328,7 @@ async def generate_gemini_chat_reply(
             "quick_replies": quick_replies
         }
 
-    matched_intent = find_matching_intent(message)
-    if matched_intent and not matched:
+    if matched_intent and not find_matching_disease_in_kb(message):
         intent_resp = matched_intent.get("response", "").replace("AgroPro", "AgriTech AI Advisor")
         return {
             "status": "ok",
@@ -372,7 +374,7 @@ async def generate_gemini_chat_reply(
                     "• **Water & Humidity Management:** Drain field surface water for 3-5 days to reduce microclimate humidity.",
                     "",
                     "3. **Chemical Rotation (Alternative Modes of Action):**",
-                    "• To prevent resistance, alternate with different FRAC groups such as Copper Hydroxide (Champion 77WP), Kasugamycin (Kasumin 2SL), or Isoprothiolane (Fujione 40EC)."
+                    "• To prevent resistance, alternate with VAAS-registered rice active ingredients across FRAC modes of action such as Isoprothiolane (Fuan 40 EC), Tricyclazole (Beam 75 WP), Kasugamycin (Kasumin 2 L / Fortamin 2 L), Oxolinic acid (Starner 20 WP), or Tribasic Copper Sulfate (Cuproxat 345 SC)."
                 ]
             else:
                 reply_lines = [
@@ -390,7 +392,7 @@ async def generate_gemini_chat_reply(
                     "• **Điều tiết ẩm độ:** Rút cạn nước ruộng phơi nứt chân chim (3-5 ngày) để triệt tiêu vi khí hậu ẩm ướt thuận lợi cho nấm bệnh.",
                     "",
                     "3. **Luân phiên Nhóm Hoạt chất Hóa học khác (Chống kháng thuốc):**",
-                    "• Nếu đã dùng nhóm Azole (Difenoconazole, Tebuconazole), hãy đổi sang nhóm khác như **Kasugamycin** (Kasumin 2SL - gốc kháng sinh sinh học), **Isoprothiolane** (Fujione 40EC), hoặc **Gốc đồng hữu cơ** để cắt đứt tình trạng lờn thuốc."
+                    "• Nếu đã dùng nhóm Azole/Strobilurin (Vectra 200 EC, Tilt Super 300 EC, Amistar Top 325 SC), hãy luân phiên sang nhóm hoạt chất khác theo danh mục VAAS như **Isoprothiolane** (Fuan 40 EC), **Kasugamycin** (Kasumin 2 L / Fortamin 2 L), **Oxolinic acid** (Starner 20 WP), hoặc **Đồng** (Cuproxat 345 SC) để chống kháng thuốc."
                 ]
             return {
                 "status": "ok",
@@ -576,13 +578,16 @@ def gemini_multimodal_diagnose(
         )
 
         prompt = (
-            f"Bạn là chuyên gia giám định bệnh học thực vật và bảo vệ thực vật Việt Nam.{hint_clause} "
-            "Hãy trực tiếp quan sát thật kỹ hình ảnh lá cây / quả đính kèm để thẩm định và chẩn đoán lại chính xác "
-            "(nếu dự đoán sơ bộ của YOLOv11 + ViT đã đúng với hình ảnh thì xác nhận và làm rõ; nếu dự đoán sơ bộ bị lệch so với hình ảnh thực tế thì hãy sửa lại cho đúng loại cây và đúng bệnh trong ảnh). "
+            f"Bạn là chuyên gia giám định bệnh học cây lúa và bảo vệ thực vật Việt Nam.{hint_clause} "
+            "Hệ thống hiện tập trung chẩn đoán 9 nhóm trạng thái lá lúa chuẩn: "
+            "Bạc lá lúa (Rice Bacterial Leaf Blight), Đốm nâu (Rice Brown Spot), Lá lúa khỏe (Healthy Rice), "
+            "Sâu gai hại lúa (Rice Hispa), Đạo ôn lá (Rice Leaf Blast), Cháy lá (Rice Leaf Scald), "
+            "Than lá (Rice Leaf Smut), Đốm nâu hẹp (Rice Narrow Brown Leaf Spot), và Đạo ôn cổ bông (Rice Neck Blast). "
+            "Hãy quan sát thật kỹ hình ảnh lá lúa đính kèm để thẩm định và xác nhận chẩn đoán chính xác nhất. "
             "Trả về duy nhất chuỗi JSON chuẩn mực theo cấu trúc sau:\n"
             "{\n"
-            '  "crop_name": "Tên loại cây trồng chính xác bằng tiếng Việt (ví dụ: Cà chua, Táo, Nho, Khoai tây, Ngô, Ớt chuông, Lúa, Sầu riêng, Cà phê...)",\n'
-            '  "disease_name": "Tên bệnh hại chuẩn xác bằng tiếng Việt kèm tên tiếng Anh trong ngoặc (hoặc ghi \'<Tên cây> khỏe mạnh (Healthy)\' nếu lá hoàn toàn khỏe mạnh)",\n'
+            '  "crop_name": "Lúa",\n'
+            '  "disease_name": "Tên bệnh hại trên lúa bằng tiếng Việt kèm tên tiếng Anh trong ngoặc (ví dụ: Bệnh đạo ôn lá lúa (Rice Leaf Blast), hoặc Lá lúa khỏe mạnh (Healthy Rice))",\n'
             '  "is_healthy": false,\n'
             '  "pathogen": "Tác nhân gây bệnh cụ thể (Tên khoa học của nấm / vi khuẩn / virus / côn trùng, hoặc \'Không có mầm bệnh\' nếu lá khỏe)",\n'
             '  "severity": "An toàn | Nhẹ | Trung bình | Cao | Nghiêm trọng",\n'
@@ -591,10 +596,10 @@ def gemini_multimodal_diagnose(
             '  "confidence": 94.5,\n'
             '  "symptoms": "Mô tả chi tiết đặc điểm vết bệnh quan sát thấy trên hình ảnh (màu sắc, hình dạng, viền, quầng vàng, hoại tử)",\n'
             '  "treatment": [\n'
-            '    "Tên thuốc BVTV đặc trị 1 (Hoạt chất) - Liều lượng pha cụ thể theo lít nước / bình 16L",\n'
-            '    "Tên thuốc BVTV luân phiên 2 (Hoạt chất) - Liều lượng pha cụ thể"\n'
+            '    "Tên thuốc BVTV danh mục VAAS đặc trị lúa 1 (ví dụ Beam 75 WP, Filia 525 SE, Starner 20 WP, Amistar Top 325 SC, Ofatox 400 WP) - Liều lượng pha theo bình 16L",\n'
+            '    "Tên thuốc BVTV luân phiên danh mục VAAS 2 (Hoạt chất) - Liều lượng pha cụ thể"\n'
             '  ],\n'
-            '  "prevention": "Biện pháp canh tác, tỉa cành, vệ sinh đồng ruộng và cách ly phòng ngừa"\n'
+            '  "prevention": "Biện pháp canh tác lúa, quản lý nước ruộng, bón phân N-P-K cân đối và vệ sinh đồng ruộng"\n'
             "}\n"
             "Chỉ trả về nội dung JSON hợp lệ, không thêm lời dẫn giải Markdown."
         )
@@ -624,7 +629,7 @@ def gemini_multimodal_diagnose(
                 if isinstance(diag_data, list):
                     diag_data = diag_data[0] if (diag_data and isinstance(diag_data[0], dict)) else {}
                 if isinstance(diag_data, dict) and diag_data:
-                    diag_data["provider"] = "Three-Stage AI (YOLOv11 + ViT-Base/16 + Gemini Multimodal Vision)"
+                    diag_data["provider"] = "Two-Stage AI (YOLOv11n + Gemini Multimodal Vision)"
                     return diag_data
     except Exception as e:
         log.warning(f"Gemini Multimodal Vision inference error: {e}")

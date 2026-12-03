@@ -36,7 +36,7 @@ router = APIRouter(tags=["4. Agronomy Knowledge & Digital Pest Map"])
     "/api/crops",
     response_model=CropListResponse,
     summary="Danh sách các loại cây trồng theo dõi",
-    description="Truy xuất danh mục các loại cây trồng trong hệ thống (Lúa, Cà chua, Ngô, Khoai tây, Táo...)."
+    description="Truy xuất danh mục các giống/vụ canh tác cây lúa trong hệ thống."
 )
 async def get_crops():
     records = safe_db_select("crops")
@@ -163,14 +163,14 @@ async def seed_pesticides():
     if not seed_data:
         seed_data = [
             {
-                "name": "Beam 75WP",
-                "active_ingredient": "Tricyclazole 750g/kg",
+                "name": "Beam 75 WP",
+                "active_ingredient": "Tricyclazole (min 95%)",
                 "target_crops": "Lúa (Rice)",
-                "target_diseases": "Đặc trị đạo ôn lá, đạo ôn cổ bông",
+                "target_diseases": "Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa",
                 "dosage": "15-20g / bình 16L nước",
                 "isolation_period_days": 14,
-                "manufacturer": "Dow AgroSciences (Corteva)",
-                "description": "Thuốc trừ nấm nội hấp cực mạnh."
+                "manufacturer": "Dow AgroSciences B.V (VAAS)",
+                "description": "Thuốc trừ nấm nội hấp cực mạnh theo danh mục VAAS."
             }
         ]
 
@@ -359,7 +359,7 @@ async def report_diagnosis_to_map(payload: PestMapDiagnosisReportRequest):
             "disease": updated_disease,
             "severity": final_sev,
             "affected_area_ha": new_area,
-            "recommended_pesticide": payload.recommended_pesticide or existing_match.get("recommended_pesticide") or "Amistar Top 325SC",
+            "recommended_pesticide": payload.recommended_pesticide or existing_match.get("recommended_pesticide") or "Amistar Top 325 SC",
             "status": status_badge,
         }
         if payload.lat is not None and payload.lng is not None:
@@ -384,7 +384,7 @@ async def report_diagnosis_to_map(payload: PestMapDiagnosisReportRequest):
         "lat": lat,
         "lng": lng,
         "affected_area_ha": round(added_area, 1),
-        "recommended_pesticide": payload.recommended_pesticide or "Amistar Top 325SC",
+        "recommended_pesticide": payload.recommended_pesticide or "Amistar Top 325 SC",
         "status": status_badge,
     }
     saved = safe_db_insert("pest_map_zones", new_zone_data)
@@ -439,12 +439,12 @@ async def seed_map_zones():
                 "province": "Đồng Tháp",
                 "region": "Đồng bằng sông Cửu Long",
                 "crop": "Lúa Jasmine 85",
-                "disease": "Đạo ôn cổ bông",
+                "disease": "Bệnh đạo ôn cổ bông lúa (Rice Neck Blast)",
                 "severity": "Trung bình",
                 "lat": 10.4578,
                 "lng": 105.6322,
                 "affected_area_ha": 280.0,
-                "recommended_pesticide": "Beam 75WP (Tricyclazole)",
+                "recommended_pesticide": "Beam 75 WP (Tricyclazole)",
                 "status": "Đang theo dõi"
             }
         ]
@@ -519,13 +519,12 @@ async def create_library_article(article: LibraryArticleCreateRequest):
     summary="Cập nhật bài viết cẩm nang"
 )
 async def update_library_article(article_id: str, article: LibraryArticleUpdateRequest):
-    articles = safe_db_select("library_articles")
     update_data = {k: v for k, v in article.model_dump().items() if v is not None}
-    for a in articles:
-        if str(a.get("id")) == article_id:
-            a.update(update_data)
-            return JSONResponse({"status": "ok", "article": a})
-    return JSONResponse({"status": "ok", "id": article_id})
+    if update_data:
+        safe_db_update("library_articles", article_id, update_data)
+    articles = safe_db_select("library_articles")
+    updated = next((a for a in articles if str(a.get("id")) == article_id), {"id": article_id, **update_data})
+    return JSONResponse({"status": "ok", "article": updated})
 
 
 @router.delete(
@@ -560,13 +559,13 @@ async def score_recommendation(payload: RecommendationScoreRequest):
     profiles = safe_db_select("disease_assistant_profiles") or IN_MEMORY_STORES.get("disease_assistant_profiles", [])
     if not profiles:
         profiles = [{
-            "disease_name": "Rỉ sắt táo (Cedar Apple Rust)",
-            "crop_name": "Táo",
-            "symptoms": "Đốm màu vàng cam sáng, cháy mép lá",
-            "protocols": ["Amistar Top 325SC: 0.5ml/L"],
-            "immediate_actions": ["Cắt tỉa cành lá bệnh."],
-            "stage_plans": [{"stage": "Ngày 1", "action": "Phun dập dịch"}],
-            "recommended_pesticide": "Amistar Top 325SC"
+            "disease_name": "Bệnh đạo ôn lá lúa (Rice Leaf Blast)",
+            "crop_name": "Lúa",
+            "symptoms": "Vết bệnh hình thoi (mắt én), tâm xám tro, viền nâu đỏ",
+            "protocols": ["Beam 75WP (Tricyclazole): 20g/bình 16L", "Fuji-One 40EC: 25ml/bình 16L"],
+            "immediate_actions": ["Ngưng bón phân đạm ngay lập tức, giữ mực nước ruộng ổn định."],
+            "stage_plans": [{"stage": "Ngày 1", "action": "Phun Beam 75WP dập dịch kịp thời"}],
+            "recommended_pesticide": "Beam 75WP (Tricyclazole)"
         }]
     scored_results = []
 

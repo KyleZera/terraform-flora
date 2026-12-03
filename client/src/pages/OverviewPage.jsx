@@ -50,16 +50,16 @@ export default function OverviewPage({
             <div className="grid-2" style={{ gap: 12 }}>
               <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 14 }}>
                 <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)' }}>
-                  {new Set(Object.values(diseases).map(d => d.crop_name || '').filter(Boolean)).size || 13}
+                  {new Set(Object.values(diseases).map(d => d.crop_name || '').filter(Boolean)).size || 1}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  {lang === 'en' ? 'Key Crop Varieties Supported' : 'Loài cây trồng chủ lực hỗ trợ'}
+                  {lang === 'en' ? 'Specialized Crop (Rice)' : 'Cây trồng chuyên biệt (Lúa)'}
                 </div>
               </div>
               <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 14 }}>
                 <div style={{ fontSize: 24, fontWeight: 800, color: 'var(--neon)' }}>{Object.keys(diseases).length}</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                  {lang === 'en' ? 'AI Disease Classes Recognized' : 'Chứng bệnh nhận diện AI (YOLO11)'}
+                  {lang === 'en' ? 'Rice Leaf Classes Recognized (YOLO11n)' : 'Lớp bệnh lá lúa nhận diện (YOLO11n)'}
                 </div>
               </div>
               <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 14 }}>

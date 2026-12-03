@@ -22,6 +22,7 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY", "").strip()
 MODEL_PATH = os.getenv("MODEL_PATH", "yolo11n.pt")
 GEMINI_API_KEY = (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY") or "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-flash-lite-latest").strip()
+ENABLE_GEMINI_VISION = os.getenv("ENABLE_GEMINI_VISION", "false").strip().lower() in ("1", "true", "yes", "on")
 
 # Master Administrator
 MASTER_ADMIN_EMAIL = os.getenv("MASTER_ADMIN_EMAIL", "thanhdt.243@gmail.com").strip().lower()

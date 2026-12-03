@@ -113,7 +113,7 @@ THESIS_DESCRIPTION = """
    * Kết hợp bộ lọc cân bằng tương phản thích ứng **CLAHE (Contrast Limited Adaptive Histogram Equalization)** và bộ lọc song phương **Bilateral Filter** giúp nổi bật viền tổn thương của mô bệnh trong điều kiện ánh sáng đồng ruộng chói lóa hoặc bóng râm.
    * Đo lường chỉ số nhiễu ảnh định lượng bằng **PSNR (Peak Signal-to-Noise Ratio)** nhằm đánh giá chất lượng ảnh trước khi suy luận.
 2. **Mô hình Nhận diện Vật thể (Object Detection Engine)**:
-   * Ứng dụng kiến trúc **YOLO11 / YOLOv8** tối ưu hóa trên tập dữ liệu PlantDoc đa lớp bệnh cây trồng nông nghiệp nhiệt đới.
+   * Ứng dụng kiến trúc **YOLOv11n** tối ưu hóa trên tập dữ liệu chuyên biệt **9 lớp bệnh lá lúa** (Đạo ôn lá, Đạo ôn cổ bông, Bạc lá, Đốm nâu, Đốm nâu hẹp, Cháy lá, Than lá, Sâu gai, Lá khỏe).
    * Thuật toán **Phân cấp mức độ bệnh (Lesion Severity Staging)**: Tự động đo diện tích tổn thương mô lá (%) để xếp cấp độ dịch hại (*Nhẹ < 15%, Trung bình 15-40%, Nặng > 40%*).
 3. **Mô hình Ngôn ngữ Lớn Cố vấn Kỹ thuật (Generative AI Reasoning Engine)**:
    * Tích hợp **Google Gemini API** (`gemini-flash-lite-latest`) với bộ quy tắc 4 Đúng theo chuẩn Cục Bảo Vệ Thực Vật (Bộ NN&PTNT).

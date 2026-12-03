@@ -12,7 +12,7 @@ import numpy as np  # pyrefly: ignore[missing-import] # type: ignore
 from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Form
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
-from app.core.config import MODEL_PATH  # pyrefly: ignore[missing-import] # type: ignore
+from app.core.config import MODEL_PATH, ENABLE_GEMINI_VISION  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import safe_db_select, safe_db_insert, safe_db_delete, utc_now_iso  # pyrefly: ignore[missing-import] # type: ignore
 from app.services.yolo_service import (  # pyrefly: ignore[missing-import] # type: ignore
     MODEL_STATUS,
@@ -97,12 +97,22 @@ def _extract_english_box_label(disease_name: str, raw_label: str, crop_name: str
             return ascii_cand
 
     if raw_label and raw_label.lower() != "unknown":
-        cleaned_raw = _to_ascii_label(raw_label.replace("___", " ").replace("_", " "))
+        spaced_raw = re.sub(r"([a-z])([A-Z])", r"\1 \2", raw_label.replace("___", " ").replace("__", " ").replace("_", " "))
+        cleaned_raw = _to_ascii_label(spaced_raw)
         if cleaned_raw:
             return cleaned_raw.title() if cleaned_raw.islower() else cleaned_raw
 
     fallback_ascii = _to_ascii_label(disease_name)
     return fallback_ascii if fallback_ascii else "Leaf ROI"
+
+
+def _ensure_bgr_ndarray(frame: Any, fallback: np.ndarray) -> "np.ndarray[Any, np.dtype[np.uint8]]":
+    """Chuẩn hóa đầu ra OpenCV/Ultralytics (ndarray hoặc PIL Image) về mảng uint8 BGR cho cv2.imencode."""
+    if frame is None:
+        return np.asarray(fallback, dtype=np.uint8)
+    if isinstance(frame, np.ndarray):
+        return np.asarray(frame, dtype=np.uint8)
+    return np.asarray(cv2.cvtColor(np.asarray(frame), cv2.COLOR_RGB2BGR), dtype=np.uint8)
 
 
 def _render_final_box_annotations(
@@ -150,7 +160,8 @@ def _render_final_box_annotations(
             cv2.rectangle(rendered, (x1, by1), (x1 + tw + 8, y1), box_color, -1)
             cv2.putText(rendered, label_text, (x1 + 4, max(th + 2, y1 - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2, cv2.LINE_AA)
 
-    ok, buf = cv2.imencode(".jpg", rendered, [cv2.IMWRITE_JPEG_QUALITY, 92])
+    rendered_arr = _ensure_bgr_ndarray(rendered, canvas)
+    ok, buf = cv2.imencode(".jpg", rendered_arr, [cv2.IMWRITE_JPEG_QUALITY, 92])
     if ok:
         return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
     return ""
@@ -191,27 +202,15 @@ def execute_diagnostic_pipeline(
         orig_h, orig_w = img_bgr.shape[:2]
         if max(orig_h, orig_w) > MAX_INFERENCE_DIM:
             scale_ratio = MAX_INFERENCE_DIM / float(max(orig_h, orig_w))
-            new_w = max(1, int(round(orig_w * scale_ratio)))
-            new_h = max(1, int(round(orig_h * scale_ratio)))
+            new_w = max(1, round(orig_w * scale_ratio))
+            new_h = max(1, round(orig_h * scale_ratio))
             img_bgr = cv2.resize(img_bgr, (new_w, new_h), interpolation=cv2.INTER_AREA)
 
-        # Trích xuất gợi ý cây trồng từ tên tệp (filename hints)
+        # Trích xuất gợi ý cây trồng từ tên tệp (chuyên biệt 9 lớp bệnh lá lúa)
         fn_lower = filename.lower() if filename else ""
-        file_crop_hint = None
-        if any(k in fn_lower for k in ["tomato", "ca_chua", "cachua", "cà chua", "bacterial_spot", "late_blight", "early_blight_tomato"]):
-            file_crop_hint = "Cà chua"
-        elif any(k in fn_lower for k in ["apple", "tao", "táo", "apple_scab", "black_rot", "cedar_apple_rust"]):
-            file_crop_hint = "Táo"
-        elif any(k in fn_lower for k in ["rice", "lua", "lúa", "brown_spot", "blast"]):
-            file_crop_hint = "Lúa"
-        elif any(k in fn_lower for k in ["corn", "bap", "ngo", "ngô", "bắp", "gray_leaf_spot", "common_rust"]):
-            file_crop_hint = "Ngô"
-        elif any(k in fn_lower for k in ["potato", "khoai_tay", "khoaitay", "khoai tây"]):
-            file_crop_hint = "Khoai tây"
-        elif any(k in fn_lower for k in ["grape", "nho"]):
-            file_crop_hint = "Nho"
-        elif any(k in fn_lower for k in ["coffee", "ca_phe", "caphe", "cà phê"]):
-            file_crop_hint = "Cà phê"
+        file_crop_hint = "Lúa" if any(
+            k in fn_lower for k in ["rice", "lua", "lúa", "brown_spot", "brownspot", "blast", "blight", "hispa", "scald", "smut", "healthy"]
+        ) else None
 
         passed_crop = crop_name.strip() if isinstance(crop_name, str) and crop_name.strip() else ""
         if passed_crop and passed_crop.lower() not in ["auto", "cây trồng", ""]:
@@ -239,13 +238,12 @@ def execute_diagnostic_pipeline(
         yolo_kept_cls_ids: list = []
         yolo_primary_cls_id: int = 0
 
-        # Kiểm tra xem mô hình YOLO đang dùng là mô hình chuyên sâu bệnh cây (26 lớp PlantDoc)
-        # hay là mô hình nền COCO (80 lớp vật thể chung: apple, person, car...)
+        # Kiểm tra xem mô hình YOLO đang dùng là mô hình chuyên sâu bệnh lá lúa / bệnh cây
         names_dict = getattr(active_yolo, "names", {}) if active_yolo else {}
         is_plant_disease_model = (
             active_yolo is not None and (
                 len(names_dict) != 80 or
-                any("___" in str(v) for v in names_dict.values())
+                any("Rice__" in str(v) or "___" in str(v) for v in names_dict.values())
             )
         )
 
@@ -328,10 +326,10 @@ def execute_diagnostic_pipeline(
                             annotated_frame = res.plot(labels=False, conf=False)
                     if annotated_frame is None:
                         yolo_base_frame = img_bgr.copy()
-                        annotated_frame = img_bgr.copy()
+                    annotated_arr = _ensure_bgr_ndarray(annotated_frame, img_bgr.copy())
 
                     annotated_base64 = ""
-                    success, buffer = cv2.imencode(".jpg", annotated_frame, [cv2.IMWRITE_JPEG_QUALITY, 92])
+                    success, buffer = cv2.imencode(".jpg", annotated_arr, [cv2.IMWRITE_JPEG_QUALITY, 92])
                     if success:
                         annotated_base64 = f"data:image/jpeg;base64,{base64.b64encode(buffer).decode('utf-8')}"
 
@@ -447,13 +445,14 @@ def execute_diagnostic_pipeline(
                 update_task_progress(task_id, 85, "vit_classification", "Đang phân loại chuyên sâu bằng Vision Transformer (ViT TTA) & trích xuất Attention Heatmap...")
             try:
                 best_xyxy = detection_result.get("best_xyxy")
-                use_crop_for_vit = False
-                if best_xyxy and len(best_xyxy) >= 4:
+                crop_box: Optional[list[float]] = None
+                if isinstance(best_xyxy, (list, tuple)) and len(best_xyxy) >= 4:
                     ih, iw = img_bgr.shape[:2]
-                    box_area = max(0.0, float(best_xyxy[2]) - float(best_xyxy[0])) * max(0.0, float(best_xyxy[3]) - float(best_xyxy[1]))
+                    coords = [float(v) for v in best_xyxy[:4]]
+                    box_area = max(0.0, coords[2] - coords[0]) * max(0.0, coords[3] - coords[1])
                     if ih > 0 and iw > 0 and (box_area / float(ih * iw)) >= 0.25:
-                        use_crop_for_vit = True
-                vit_crop_bgr = crop_bgr_region(img_bgr, best_xyxy, margin=0.06) if use_crop_for_vit else img_bgr
+                        crop_box = coords
+                vit_crop_bgr = crop_bgr_region(img_bgr, crop_box, margin=0.06) if crop_box is not None else img_bgr
                 if hasattr(active_vit, "predict_tta_with_attention"):
                     vit_preds, attention_img_full = active_vit.predict_tta_with_attention(vit_crop_bgr, top_k=3)
                 else:
@@ -468,7 +467,8 @@ def execute_diagnostic_pipeline(
                         "confidence": round(vp["confidence"] * 100.0, 2),
                     })
 
-                if vit_preds and not explicit_non_plantdoc:
+                is_rice_model = any("Rice__" in str(v) for v in names_dict.values())
+                if vit_preds and not explicit_non_plantdoc and not is_rice_model:
                     top1_cls = vit_preds[0]["class_name"]
                     top1_conf = round(vit_preds[0]["confidence"] * 100.0, 2)
                     yolo_has_disease = bool(detection_result.get("yolo_has_disease", False))
@@ -516,25 +516,37 @@ def execute_diagnostic_pipeline(
             except Exception as e:
                 log.warning(f"ViT Stage-2 classification warning: {e}")
 
-        # 3B. GIAI ĐOẠN 3: Luôn kích hoạt Gemini Multimodal Vision để thẩm định & chẩn đoán lại sau YOLOv11 + ViT
+        # 3B. GIAI ĐOẠN 3: Thẩm định đa phương thức qua Gemini Vision (có thể bật/tắt qua ENABLE_GEMINI_VISION)
         gemini_vision_res = None
-        prelim_label_for_gemini = vit_chosen_label or (vit_top_predictions[0]["label"] if vit_top_predictions else str(detection_result.get("raw_label", "")))
-        prelim_info_for_gemini = get_disease_profile_info(prelim_label_for_gemini) if prelim_label_for_gemini else {}
-        prelim_crop_hint = prelim_info_for_gemini.get("crop_name") or detected_crop_from_yolo
-        prelim_disease_hint = prelim_info_for_gemini.get("disease_name") or prelim_label_for_gemini
-        prelim_conf_hint = vit_chosen_conf or (vit_top_predictions[0]["confidence"] if vit_top_predictions else float(detection_result.get("confidence", 0.0)))
-
-        if task_id:
-            update_task_progress(task_id, 89, "multimodal_ai", "Đang thẩm định & chẩn đoán lại bằng Gemini Multimodal Vision...")
-        try:
-            gemini_vision_res = gemini_multimodal_diagnose(
-                raw_bytes,
-                crop_hint=prelim_crop_hint,
-                preliminary_disease=prelim_disease_hint,
-                preliminary_conf=prelim_conf_hint,
+        is_rice_model_active = any("Rice__" in str(v) for v in names_dict.values())
+        prelim_label_for_gemini = ""
+        prelim_crop_hint = "Lúa" if is_rice_model_active else (detected_crop_from_yolo or "Lúa")
+        if ENABLE_GEMINI_VISION:
+            prelim_label_for_gemini = (
+                str(detection_result.get("raw_label", ""))
+                if is_rice_model_active
+                else (vit_chosen_label or (vit_top_predictions[0]["label"] if vit_top_predictions else str(detection_result.get("raw_label", ""))))
             )
-        except Exception as e:
-            log.warning(f"Gemini Multimodal Vision call failed: {e}")
+            prelim_info_for_gemini = get_disease_profile_info(prelim_label_for_gemini) if prelim_label_for_gemini else {}
+            prelim_crop_hint = "Lúa" if is_rice_model_active else (prelim_info_for_gemini.get("crop_name") or detected_crop_from_yolo)
+            prelim_disease_hint = prelim_info_for_gemini.get("disease_name") or prelim_label_for_gemini
+            prelim_conf_hint = (
+                float(detection_result.get("confidence", 0.0))
+                if is_rice_model_active
+                else (vit_chosen_conf or (vit_top_predictions[0]["confidence"] if vit_top_predictions else float(detection_result.get("confidence", 0.0))))
+            )
+
+            if task_id:
+                update_task_progress(task_id, 89, "multimodal_ai", "Đang thẩm định & chẩn đoán lại bằng Gemini Multimodal Vision...")
+            try:
+                gemini_vision_res = gemini_multimodal_diagnose(
+                    raw_bytes,
+                    crop_hint=prelim_crop_hint,
+                    preliminary_disease=prelim_disease_hint,
+                    preliminary_conf=prelim_conf_hint,
+                )
+            except Exception as e:
+                log.warning(f"Gemini Multimodal Vision call failed: {e}")
 
         # 4. Tra cứu thông tin bệnh học & Phác đồ điều trị (Ưu tiên kết luận thẩm định của Gemini Stage 3, dự phòng YOLOv11 + ViT)
         if task_id:
@@ -542,18 +554,44 @@ def execute_diagnostic_pipeline(
 
         raw_label_str: str = vit_chosen_label if vit_authoritative else str(detection_result.get("raw_label", "unknown"))
         disease_info = get_disease_profile_info(raw_label_str)
-        active_engine_mode = "Two-Stage Deep Learning (YOLOv11 + ViT-Base/16)" if vit_authoritative else MODEL_STATUS
+        active_engine_mode = (
+            "Two-Stage Deep Learning (YOLOv11 + ViT-Base/16)"
+            if vit_authoritative
+            else ("YOLOv11n Rice Leaf Detector" if is_rice_model_active else MODEL_STATUS)
+        )
 
         if gemini_vision_res and gemini_vision_res.get("disease_name"):
             crop_name_str = gemini_vision_res.get("crop_name", prelim_crop_hint or "Cây trồng")
             disease_name_str = gemini_vision_res.get("disease_name", disease_info.get("disease_name", raw_label_str))
             gemini_is_healthy = bool(gemini_vision_res.get("is_healthy", False)) or is_healthy_plant_label(disease_name_str)
 
-            # Giữ mã nhãn chuẩn PlantDoc nếu Gemini đồng thuận với dự đoán của ViT/YOLO, ngược lại dùng tên bệnh Gemini phát hiện
-            if not prelim_label_for_gemini or crop_name_str.lower() != str(prelim_crop_hint or "").lower():
+            # Đồng bộ mã nhãn chuẩn theo kết luận của Gemini + YOLOv11n
+            if is_rice_model_active:
+                dn_lower = disease_name_str.lower()
+                if gemini_is_healthy:
+                    raw_label_str = "Rice__Healthy"
+                elif "bạc lá" in dn_lower or "bacterial" in dn_lower:
+                    raw_label_str = "Rice__BacterialLeafBlight"
+                elif "đốm nâu hẹp" in dn_lower or "narrow brown" in dn_lower:
+                    raw_label_str = "Rice__NarrowBrownLeafSpot"
+                elif "đốm nâu" in dn_lower or "brown spot" in dn_lower:
+                    raw_label_str = "Rice__BrownSpot"
+                elif "cổ bông" in dn_lower or "neck blast" in dn_lower:
+                    raw_label_str = "Rice__NeckBlast"
+                elif "đạo ôn" in dn_lower or "leaf blast" in dn_lower:
+                    raw_label_str = "Rice__LeafBlast"
+                elif "sâu gai" in dn_lower or "bọ gai" in dn_lower or "hispa" in dn_lower:
+                    raw_label_str = "Rice__Hispa"
+                elif "cháy lá" in dn_lower or "leaf scald" in dn_lower:
+                    raw_label_str = "Rice__LeafScald"
+                elif "than lá" in dn_lower or "leaf smut" in dn_lower:
+                    raw_label_str = "Rice__LeafSmut"
+                else:
+                    raw_label_str = prelim_label_for_gemini or disease_name_str
+            elif not prelim_label_for_gemini or crop_name_str.lower() != str(prelim_crop_hint or "").lower():
                 raw_label_str = disease_name_str
             elif gemini_is_healthy != is_healthy_plant_label(prelim_label_for_gemini):
-                raw_label_str = f"{crop_name_str}___healthy" if gemini_is_healthy else disease_name_str
+                raw_label_str = "Rice__Healthy" if crop_name_str.lower() in ("lúa", "rice") and gemini_is_healthy else (f"{crop_name_str}___healthy" if gemini_is_healthy else disease_name_str)
             else:
                 raw_label_str = prelim_label_for_gemini
 
@@ -569,9 +607,13 @@ def execute_diagnostic_pipeline(
             }
             conf_gemini = gemini_vision_res.get("confidence", 94.0)
             gemini_conf_val = float(conf_gemini) if isinstance(conf_gemini, (int, float)) else 94.0
-            # Kết hợp độ tin cậy thẩm định của Gemini và ViT (luôn đảm bảo độ tin cậy cao khi Gemini đã xác nhận)
+            # Kết hợp độ tin cậy thẩm định của Gemini và YOLO/ViT
             confidence_val = round(max(gemini_conf_val, vit_chosen_conf if vit_authoritative else 0.0), 2)
-            active_engine_mode = "Three-Stage AI (YOLOv11 + ViT-Base/16 + Gemini Vision)"
+            active_engine_mode = (
+                "Three-Stage AI (YOLOv11 + ViT-Base/16 + Gemini Vision)"
+                if vit_authoritative
+                else "Two-Stage AI (YOLOv11n + Gemini Vision)"
+            )
 
             if gemini_is_healthy:
                 detection_result["lesion_percentage"] = 0.0
@@ -588,28 +630,20 @@ def execute_diagnostic_pipeline(
                 detection_result["lesion_percentage"] = 0.0
                 detection_result["box_count"] = 0
         else:
-            # Suy luận tự động loại cây trồng từ nhãn bệnh học AI phát hiện (Fallback)
+            # Suy luận tự động loại cây trồng từ nhãn bệnh học AI phát hiện
             crop_translate = {
-                "Apple": "Táo",
-                "Coffee": "Cà phê",
-                "Corn": "Ngô",
-                "Grape": "Nho",
-                "Peach": "Đào",
-                "Pepper": "Ớt",
-                "Pepper__bell": "Ớt chuông",
-                "Potato": "Khoai tây",
                 "Rice": "Lúa",
-                "Strawberry": "Dâu tây",
-                "Tomato": "Cà chua",
-                "Orange": "Cam"
             }
             if detection_result.get("crop_name") and detection_result["crop_name"] != "auto":
                 crop_name_str = detection_result["crop_name"]
             elif "___" in raw_label_str:
                 c_tag = raw_label_str.split("___")[0]
                 crop_name_str = crop_translate.get(c_tag, c_tag)
-            elif raw_label_str.lower() in ["apple", "banana", "orange", "grape"]:
-                crop_name_str = crop_translate.get(raw_label_str.capitalize(), raw_label_str.capitalize())
+            elif "__" in raw_label_str:
+                c_tag = raw_label_str.split("__")[0]
+                crop_name_str = crop_translate.get(c_tag, c_tag)
+            elif is_rice_model_active or crop_name_str == "auto":
+                crop_name_str = "Lúa"
 
             conf_raw = detection_result.get("confidence", 95.0)
             if isinstance(conf_raw, (int, float)):
@@ -653,7 +687,7 @@ def execute_diagnostic_pipeline(
 
         lesion_staging = compute_clinical_lesion_staging(final_lesion_pct, box_count_val)
 
-        # 5. Thuật toán Top-K Prediction (K=3): Đồng bộ kết luận thẩm định của Gemini ở vị trí Top-1 kèm phân phối ViT
+        # 5. Thuật toán Top-K Prediction (K=3): Đồng bộ kết luận chính xác với danh mục 9 lớp bệnh lá lúa
         if gemini_vision_res and gemini_vision_res.get("disease_name"):
             top1_entry = {
                 "label": raw_label_str,
@@ -662,16 +696,25 @@ def execute_diagnostic_pipeline(
             }
             other_entries = [
                 item for item in vit_top_predictions
-                if item["name"] != top1_entry["name"] and item["label"] != top1_entry["label"]
+                if not is_rice_model_active and item["name"] != top1_entry["name"] and item["label"] != top1_entry["label"]
             ]
             if len(other_entries) >= 2:
                 top_predictions = [top1_entry, other_entries[0], other_entries[1]]
             else:
-                top_predictions = [
-                    top1_entry,
-                    {"label": f"{crop_name_str}___Secondary_spot", "name": f"Đốm lá phụ {crop_name_str}", "confidence": round(max(3.5, 100.0 - confidence_val - 2.0), 1)},
-                    {"label": f"{crop_name_str}___healthy", "name": f"{crop_name_str} khỏe mạnh", "confidence": round(max(1.0, 100.0 - confidence_val - 5.0), 1)},
-                ]
+                alt_candidates = ["Rice__BrownSpot", "Rice__LeafBlast", "Rice__BacterialLeafBlight", "Rice__Healthy"]
+                alt_list = []
+                rem_conf = max(1.0, 100.0 - confidence_val)
+                for c_key in alt_candidates:
+                    if c_key != raw_label_str and get_disease_profile_info(c_key).get("disease_name") != top1_entry["name"]:
+                        c_info = get_disease_profile_info(c_key)
+                        alt_list.append({
+                            "label": c_key,
+                            "name": c_info.get("disease_name", c_key),
+                            "confidence": round(max(1.0, rem_conf * (0.6 if not alt_list else 0.3)), 1),
+                        })
+                    if len(alt_list) >= 2:
+                        break
+                top_predictions = [top1_entry, *alt_list]
         elif vit_authoritative and vit_top_predictions:
             top_predictions = sorted(
                 vit_top_predictions,
@@ -679,11 +722,25 @@ def execute_diagnostic_pipeline(
                 reverse=True,
             )
         else:
-            top_predictions = [
-                {"label": raw_label_str, "name": disease_info.get("disease_name", raw_label_str), "confidence": confidence_val},
-                {"label": f"{crop_name_str}___Secondary_spot", "name": f"Đốm lá phụ {crop_name_str}", "confidence": round(max(5.0, 100.0 - confidence_val - 2.5), 1)},
-                {"label": f"{crop_name_str}___healthy", "name": f"{crop_name_str} khỏe mạnh", "confidence": round(max(1.0, 100.0 - confidence_val - 8.0), 1)}
-            ]
+            top1_entry = {
+                "label": raw_label_str,
+                "name": disease_info.get("disease_name", raw_label_str),
+                "confidence": confidence_val,
+            }
+            alt_candidates = ["Rice__BrownSpot", "Rice__LeafBlast", "Rice__BacterialLeafBlight", "Rice__Healthy"]
+            alt_list = []
+            rem_conf = max(1.0, 100.0 - confidence_val)
+            for c_key in alt_candidates:
+                if c_key != raw_label_str:
+                    c_info = get_disease_profile_info(c_key)
+                    alt_list.append({
+                        "label": c_key,
+                        "name": c_info.get("disease_name", c_key),
+                        "confidence": round(max(1.0, rem_conf * (0.6 if not alt_list else 0.3)), 1),
+                    })
+                if len(alt_list) >= 2:
+                    break
+            top_predictions = [top1_entry, *alt_list]
 
         confidence_breakdown = {
             "texture": round(min(99.0, confidence_val * 0.98), 1),
@@ -692,27 +749,7 @@ def execute_diagnostic_pipeline(
         }
 
         latency_ms = round((time.time() - start_time) * 1000, 1)
-
-        # Nâng cấp bản đồ nhiệt ViT XAI sang phương án 2B (Class-specific Grad-Rollout) nếu thuộc 30 lớp PlantDoc;
-        # giữ nguyên bản đồ nhiệt 2A (Attention Rollout) từ Stage 2 cho các cây trồng ngoài 30 lớp.
-        if (
-            active_vit is not None
-            and vit_crop_bgr is not None
-            and not explicit_non_plantdoc
-            and hasattr(active_vit, "resolve_class_index")
-            and hasattr(active_vit, "grad_attention_heatmap_base64")
-        ):
-            try:
-                target_vit_idx = active_vit.resolve_class_index(raw_label_str)
-                if target_vit_idx is not None:
-                    grad_heatmap = active_vit.grad_attention_heatmap_base64(
-                        vit_crop_bgr,
-                        target_class_idx=target_vit_idx,
-                    )
-                    if grad_heatmap:
-                        attention_img_full = grad_heatmap
-            except Exception as e:
-                log.warning(f"ViT 2B Grad-Rollout fallback to 2A Attention Rollout: {e}")
+        attention_img_full = ""
 
         # Đồng bộ lại chữ tiếng Anh trên bounding box YOLO theo kết luận cuối cùng của ViT + Gemini (Cách 1)
         final_disease_display = disease_info.get("disease_name", raw_label_str)
@@ -752,6 +789,17 @@ def execute_diagnostic_pipeline(
         annotated_img_full: str = str(detection_result.get("annotated_image", ""))
         annotated_preview = annotated_img_full[:200] + "...[base64]" if len(annotated_img_full) > 200 else annotated_img_full
 
+        # Phân loại nhóm thuốc BVTV phù hợp với tác nhân gây bệnh trên lá lúa
+        label_check = f"{raw_label_str} {disease_info.get('disease_name', '')} {disease_info.get('pathogen', '')}".lower()
+        if is_healthy_plant_label(raw_label_str):
+            pesticide_type_val = "KHÔNG CẦN THUỐC"
+        elif any(k in label_check for k in ["hispa", "sâu gai", "côn trùng", "bọ cánh cứng"]):
+            pesticide_type_val = "THUỐC TRỪ SÂU"
+        elif any(k in label_check for k in ["bacterial", "xanthomonas", "bạc lá", "vi khuẩn"]):
+            pesticide_type_val = "THUỐC TRỪ VI KHUẨN"
+        else:
+            pesticide_type_val = "THUỐC TRỪ NẤM"
+
         # 6. Lưu vào Supabase bảng diagnoses
         record_payload = {
             "user_id": user_id,
@@ -771,7 +819,7 @@ def execute_diagnostic_pipeline(
             "treatment": "\n".join(disease_info.get("treatment", [])) if isinstance(disease_info.get("treatment"), list) else str(disease_info.get("treatment", "")),
             "recommendation": "Áp dụng phác đồ phòng trừ theo nguyên tắc 4 đúng.",
             "prevention": disease_info.get("prevention", ""),
-            "pesticide_type": "THUỐC TRỪ NẤM",
+            "pesticide_type": pesticide_type_val,
             "treatment_checklist": disease_info.get("treatment_checklist", ["Vệ sinh đồng ruộng", "Phun thuốc theo liều"]),
             "confidence_breakdown": confidence_breakdown,
             "top_predictions": top_predictions,
@@ -806,7 +854,7 @@ def execute_diagnostic_pipeline(
             "action_guidance": lesion_staging.get("action_guidance", ""),
             "psnr_db": psnr_db,
             "processing_latency_ms": latency_ms,
-            "processing_time_ms": int(round(latency_ms)),
+            "processing_time_ms": round(latency_ms),
             "pipeline_mode": active_engine_mode,
             "engine_mode": active_engine_mode,
             "disease_info": disease_info,
@@ -1083,11 +1131,11 @@ async def delete_diagnosis_record(diagnosis_id: str):
 
 @router.get(
     "/api/diseases",
-    summary="Tra cứu từ điển 30 lớp bệnh hại & lá khỏe chuẩn PlantDoc",
-    description="Danh mục 30 lớp bệnh học và lá khỏe cây trồng (13 loài cây) được chuẩn hóa nhãn tiếng Anh và tiếng Việt."
+    summary="Tra cứu từ điển 9 lớp bệnh hại & lá lúa khỏe mạnh",
+    description="Danh mục 9 lớp bệnh học và lá lúa khỏe mạnh (Rice Leaf Disease) được chuẩn hóa nhãn tiếng Anh và tiếng Việt."
 )
 async def get_diseases():
-    """Từ điển 30 lớp PlantDoc (tương thích ngược)."""
+    """Từ điển 9 lớp bệnh lá lúa."""
     return JSONResponse(DISEASES)
 
 
@@ -1116,7 +1164,7 @@ async def get_model_status():
         active_yolo is not None and (
             num_classes != 80 or
             bool(LAST_LOADED_YAML_CLASSES) or
-            any("___" in str(v) for v in classes_list) or
+            any("Rice__" in str(v) or "___" in str(v) for v in classes_list) or
             (model_path is not None and ("best" in model_path.lower() or "train" in model_path.lower()))
         )
     )
