@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { renderMarkdownText } from '../utils/markdown';
 
 export default function ChatbotPage({
@@ -20,6 +20,10 @@ export default function ChatbotPage({
   setChatInput,
   streamingMessage,
 }) {
+  const [dismissedScanKey, setDismissedScanKey] = useState(null);
+  const scanKey = scanResult ? (scanResult.record_id || scanResult.timestamp || scanResult.disease_name || 'active') : null;
+  const showActiveDiagnosisCard = Boolean(scanResult && scanKey !== dismissedScanKey);
+
   const samplePrompts = lang === 'en' ? [
     "Rice leaves have brown spots and yellow tips, what is the cause and treatment?",
     "My rice field has leaf blast and bacterial leaf blight, how should I spray?",
@@ -35,7 +39,7 @@ export default function ChatbotPage({
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 20 }}>
       <div className="dark-card">
-        {scanResult && (
+        {showActiveDiagnosisCard && (
           <div style={{
             marginBottom: 18,
             padding: 14,
@@ -71,7 +75,10 @@ export default function ChatbotPage({
                 justifyContent: 'center',
                 gap: 6
               }}
-              onClick={() => handleAskAdvisorFromDiagnosis(scanResult)}
+              onClick={() => {
+                setDismissedScanKey(scanKey);
+                handleAskAdvisorFromDiagnosis(scanResult);
+              }}
               title={lang === 'en' ? 'Transfer this clinical case to the conversation' : 'Hỏi phác đồ điều trị chi tiết cho ca bệnh này'}
             >
               <span>💬</span>
@@ -174,28 +181,26 @@ export default function ChatbotPage({
                     <span>{userCount} {lang === 'en' ? 'queries' : 'câu hỏi'}</span>
                   </div>
                 </div>
-                {chatSessions.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={(e) => handleDeleteChatSession(e, session.id)}
-                    title={lang === 'en' ? 'Delete this session' : 'Xóa phiên chat này'}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#9ca3af',
-                      cursor: 'pointer',
-                      fontSize: 13,
-                      padding: '2px 4px',
-                      borderRadius: 4,
-                      opacity: 0.6,
-                      transition: 'opacity 0.15s'
-                    }}
-                    onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = '#ef4444'; }}
-                    onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.6'; e.currentTarget.style.color = '#9ca3af'; }}
-                  >
+                <button
+                  type="button"
+                  onClick={(e) => handleDeleteChatSession(e, session.id)}
+                  title={lang === 'en' ? 'Delete this conversation' : 'Xóa cuộc hội thoại này'}
+                  style={{
+                    background: 'transparent',
+                    border: 'none',
+                    color: '#9ca3af',
+                    cursor: 'pointer',
+                    fontSize: 13,
+                    padding: '2px 4px',
+                    borderRadius: 4,
+                    opacity: 0.75,
+                    transition: 'opacity 0.15s'
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = '#ef4444'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.75'; e.currentTarget.style.color = '#9ca3af'; }}
+                >
                     🗑️
                   </button>
-                )}
               </div>
             );
           })}
