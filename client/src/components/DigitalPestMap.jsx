@@ -260,7 +260,7 @@ export default function DigitalPestMap({
       if (!isMounted) return;
       setWeatherLoading(true);
       try {
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${activeZone.lat}&longitude=${activeZone.lng}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&timezone=Asia%2FBangkok`;
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${activeZone.lat}&longitude=${activeZone.lng}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&forecast_days=5&timezone=Asia%2FBangkok`;
         const res = await fetch(url);
         if (res.ok) {
           const data = await res.json();
@@ -348,6 +348,30 @@ export default function DigitalPestMap({
                 : `Điều kiện khí hậu hiện tại không thuận lợi cho dịch bệnh bùng phát. Duy trì chế độ bón phân cân đối và kiểm tra định kỳ.`;
             }
 
+            const dailyRaw = data.daily || {};
+            const dailyTimes = Array.isArray(dailyRaw.time) ? dailyRaw.time : [];
+            const dailyForecast = dailyTimes.slice(0, 5).map((dateStr, idx) => {
+              const tMax = Math.round(Number(dailyRaw.temperature_2m_max?.[idx] ?? temp));
+              const tMin = Math.round(Number(dailyRaw.temperature_2m_min?.[idx] ?? temp - 4));
+              const rainSum = Number(Number(dailyRaw.precipitation_sum?.[idx] ?? 0).toFixed(1));
+              const avgT = (tMax + tMin) / 2;
+              const isHighRiskDay = avgT >= 22 && avgT <= 29 && rainSum >= 2;
+              const isDrySprayDay = rainSum < 1.0;
+              const parts = String(dateStr).split('-');
+              const shortDate = idx === 0
+                ? (lang === 'en' ? 'Today' : 'Hôm nay')
+                : (parts.length === 3 ? `${parts[2]}/${parts[1]}` : dateStr);
+              return {
+                dateStr,
+                shortDate,
+                tMin,
+                tMax,
+                rainSum,
+                isHighRiskDay,
+                isDrySprayDay,
+              };
+            });
+
             setWeatherData({
               temp,
               humidity,
@@ -362,6 +386,7 @@ export default function DigitalPestMap({
               isInsectMigration,
               favorablePathogens,
               sprayRecommendation,
+              dailyForecast,
               time: current.time ? new Date(current.time).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : 'Vừa xong'
             });
           }
@@ -639,6 +664,42 @@ export default function DigitalPestMap({
                         <div className="val">{weatherData.wind} <span style={{ fontSize: 12, fontWeight: 500 }}>km/h</span></div>
                       </div>
                     </div>
+
+                    {/* 5-Day Temperature & Rainfall Forecast */}
+                    {weatherData.dailyForecast && weatherData.dailyForecast.length > 0 && (
+                      <div style={{ background: '#fbfbf7', padding: '10px 12px', borderRadius: 10, border: '1px solid var(--border-light)', marginBottom: 12 }}>
+                        <div style={{ fontSize: 11, fontWeight: 800, color: '#047857', textTransform: 'uppercase', marginBottom: 8 }}>
+                          📅 {lang === 'en' ? '5-Day Temp & Spray Window Forecast' : 'Dự Báo Nhiệt Độ & Khung Phun 5 Ngày Tới'}
+                        </div>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, minmax(0, 1fr))', gap: 6 }}>
+                          {weatherData.dailyForecast.map((day, idx) => (
+                            <div
+                              key={day.dateStr || idx}
+                              style={{
+                                background: day.isHighRiskDay ? '#fef2f2' : (day.isDrySprayDay ? '#ecfdf5' : '#fffbeb'),
+                                border: `1px solid ${day.isHighRiskDay ? '#fecaca' : (day.isDrySprayDay ? '#a7f3d0' : '#fde68a')}`,
+                                borderRadius: 8,
+                                padding: '6px 4px',
+                                textAlign: 'center'
+                              }}
+                            >
+                              <div style={{ fontSize: 10.5, fontWeight: 800, color: '#1f2937' }}>{day.shortDate}</div>
+                              <div style={{ fontSize: 11.5, fontWeight: 800, color: '#065f46', margin: '2px 0' }}>
+                                {day.tMin}°–{day.tMax}°
+                              </div>
+                              <div style={{ fontSize: 10, color: '#4b5563' }}>
+                                {day.rainSum > 0 ? `🌧️ ${day.rainSum}mm` : '☀️ 0mm'}
+                              </div>
+                              <div style={{ fontSize: 9.5, fontWeight: 700, marginTop: 2, color: day.isHighRiskDay ? '#b91c1c' : (day.isDrySprayDay ? '#047857' : '#b45309') }}>
+                                {day.isHighRiskDay
+                                  ? (lang === 'en' ? '⚠️ Risk' : '⚠️ Dịch')
+                                  : (day.isDrySprayDay ? (lang === 'en' ? '✓ Spray' : '✓ Phun') : (lang === 'en' ? 'Rain' : 'Mưa nhẹ'))}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     {/* AI Disease Outbreak Risk Score Bar */}
                     <div style={{ background: '#fbfbf7', padding: '12px 14px', borderRadius: 10, border: '1px solid var(--border-light)', marginBottom: 12 }}>
