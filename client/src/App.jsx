@@ -2911,15 +2911,15 @@ export default function App() {
                       } else {
                         setApiBulkJson(JSON.stringify([
                           {
-                            province: "Bình Thuận",
-                            region: "Duyên hải Nam Trung Bộ",
-                            crop: "Thanh long ruột trắng",
-                            disease: "Đốm nâu (Tắc kè)",
+                            province: "Đồng Tháp",
+                            region: "Đồng bằng sông Cửu Long",
+                            crop: "Lúa",
+                            disease: "Đạo ôn lá lúa (Rice Leaf Blast)",
                             severity: "Cao",
-                            lat: 10.9333,
-                            lng: 108.1000,
+                            lat: 10.4938,
+                            lng: 105.6882,
                             affected_area_ha: 350.0,
-                            recommended_pesticide: "Score 250EC + Antracol",
+                            recommended_pesticide: "Beam 75 WP / Filia 525 SE",
                             status: "Đang theo dõi"
                           }
                         ], null, 2));

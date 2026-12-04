@@ -12,7 +12,14 @@ export default function OverviewPage({
   return (
     <div className="page-content-fade">
       {/* Hero Banner */}
-      <div className="dark-card animate-stagger-1" style={{ marginBottom: 24, padding: '36px 32px', background: 'linear-gradient(135deg, rgba(8,26,17,0.95) 0%, rgba(13,38,26,0.85) 100%)' }}>
+      <div
+        className="dark-card animate-stagger-1"
+        style={{
+          marginBottom: 24,
+          padding: '36px 32px',
+          background: "linear-gradient(135deg, rgba(6,20,13,0.84) 0%, rgba(10,28,19,0.68) 55%, rgba(6,18,12,0.84) 100%), url('/hero-bg.jpg') center/cover no-repeat",
+        }}
+      >
         <div className="grid-2" style={{ alignItems: 'center', gap: 24 }}>
           <div>
             <div className="tag-eyebrow">🌿 {t.heroBadge}</div>
@@ -33,7 +40,7 @@ export default function OverviewPage({
             </div>
           </div>
 
-          <div className="animate-stagger-2" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 20, padding: 22 }}>
+          <div className="animate-stagger-2" style={{ background: 'rgba(8, 24, 16, 0.62)', backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 20, padding: 22 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
               <div>
                 <div className="tag-eyebrow" style={{ marginBottom: 2 }}>
