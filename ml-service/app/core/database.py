@@ -16,7 +16,7 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-# ── 11 Bảng Hệ Thống Sạch ────────────────────────────────────────────────────
+# ── 8 Bảng Hệ Thống Sạch (Đang Sử Dụng Thực Tế) ───────────────────────────────
 CLEAN_TABLES = [
     "profiles",
     "admin_user_over",
@@ -24,9 +24,6 @@ CLEAN_TABLES = [
     "crops",
     "diagnoses",
     "disease_assistant_profiles",
-    "growth_cycles",
-    "growth_tasks",
-    "growth_photos",
     "pesticide_library",
     "library_articles"
 ]
@@ -187,9 +184,6 @@ IN_MEMORY_STORES: Dict[str, List[Dict[str, Any]]] = {
         }
     ],
     "disease_assistant_profiles": [],
-    "growth_cycles": [],
-    "growth_tasks": [],
-    "growth_photos": [],
     "pesticide_library": _load_initial_json("vietnam_pesticides_official.json"),
     "pest_map_zones": _load_initial_json("vietnam_pest_map_zones.json"),
     "library_articles": []
@@ -292,6 +286,41 @@ def _normalize_supabase_row(table_name: str, row: Dict[str, Any]) -> Dict[str, A
             item["details"] = meta.get("details", meta)
         if "status" not in item:
             item["status"] = meta.get("status", "success")
+    elif table_name == "diagnoses":
+        cb = item.get("confidence_breakdown") if isinstance(item.get("confidence_breakdown"), dict) else {}
+        if item.get("lesion_percentage") is None and cb.get("lesion_percentage") is not None:
+            item["lesion_percentage"] = cb["lesion_percentage"]
+        if item.get("lesion_percentage") is None:
+            bc = int(item.get("box_count") or 0)
+            is_healthy = "healthy" in str(item.get("raw_label", "")).lower()
+            item["lesion_percentage"] = 0.0 if (is_healthy or bc == 0) else round(
+                min(45.0, max(2.4, bc * 2.5 if bc <= 10 else 12.0 + bc * 0.45)), 1
+            )
+        if item.get("stage_code") is None and cb.get("stage_code") is not None:
+            item["stage_code"] = cb["stage_code"]
+        if item.get("stage_code") is None:
+            lp = float(item.get("lesion_percentage") or 0.0)
+            item["stage_code"] = 0 if lp <= 0 else (1 if lp < 5 else (2 if lp < 15 else (3 if lp < 30 else 4)))
+        if not item.get("severity_stage") and cb.get("severity_stage"):
+            item["severity_stage"] = cb["severity_stage"]
+        if not item.get("severity_stage"):
+            stage_names = {
+                0: "Cấp 0: Khỏe mạnh",
+                1: "Cấp 1: Chớm nhiễm (Nhẹ < 5%)",
+                2: "Cấp 2: Phát triển (Vừa 5% - 15%)",
+                3: "Cấp 3: Bùng phát dịch (Nặng 15% - 30%)",
+                4: "Cấp 4: Nguy kịch (Rất nặng > 30%)",
+            }
+            item["severity_stage"] = stage_names.get(int(item.get("stage_code") or 1), "Cấp 1: Chớm nhiễm (Nhẹ < 5%)")
+        if not item.get("action_guidance") and cb.get("action_guidance"):
+            item["action_guidance"] = cb["action_guidance"]
+        if not item.get("lesion_staging") and item.get("lesion_percentage") is not None:
+            item["lesion_staging"] = {
+                "lesion_percentage": item.get("lesion_percentage", 0.0),
+                "stage_code": item.get("stage_code", 1),
+                "stage_name": item.get("severity_stage", ""),
+                "action_guidance": item.get("action_guidance", ""),
+            }
     elif table_name == "profiles":
         if "display_name" not in item and item.get("full_name"):
             item["display_name"] = item["full_name"]
@@ -301,7 +330,7 @@ def _normalize_supabase_row(table_name: str, row: Dict[str, Any]) -> Dict[str, A
 def _build_supabase_insert_payload(table_name: str, record: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """Ánh xạ payload ứng dụng sang đúng các cột thực tế đang tồn tại trên Supabase PostgreSQL."""
     if table_name == "pest_map_zones":
-        # Bảng pest_map_zones chạy trực tiếp từ bộ nhớ/JSON (không tạo bảng riêng trong 11 bảng Supabase)
+        # Bảng pest_map_zones chạy trực tiếp từ bộ nhớ/JSON (không tạo bảng riêng trên Supabase)
         return None
 
     rec_id = _ensure_uuid(record.get("id"))
@@ -317,6 +346,17 @@ def _build_supabase_insert_payload(table_name: str, record: Dict[str, Any]) -> O
         }
         payload = {k: v for k, v in record.items() if k in cols}
         payload["id"] = rec_id
+        # Bảo toàn các chỉ số định lượng tổn thương bên trong JSONB confidence_breakdown
+        cb = dict(payload.get("confidence_breakdown") or {}) if isinstance(payload.get("confidence_breakdown"), dict) else {}
+        if record.get("lesion_percentage") is not None:
+            cb["lesion_percentage"] = record["lesion_percentage"]
+        if record.get("stage_code") is not None:
+            cb["stage_code"] = record["stage_code"]
+        if record.get("severity_stage"):
+            cb["severity_stage"] = record["severity_stage"]
+        if record.get("action_guidance"):
+            cb["action_guidance"] = record["action_guidance"]
+        payload["confidence_breakdown"] = cb
         raw_uid = payload.get("user_id")
         if raw_uid:
             try:
@@ -436,9 +476,6 @@ def _build_supabase_insert_payload(table_name: str, record: Dict[str, Any]) -> O
 TABLES_ORDER_CREATED_AT = {
     "diagnoses",
     "admin_audit_logs",
-    "growth_cycles",
-    "growth_tasks",
-    "growth_photos",
     "library_articles",
 }
 
@@ -537,6 +574,24 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
     return combined[:limit]
 
 
+def _persist_profile_cache_entry(record: Dict[str, Any]) -> None:
+    """Lưu thông tin hồ sơ (bao gồm password hash, avatar, bio, pronouns) vào disk cache bền vững."""
+    try:
+        user_key = str(record.get("email") or record.get("id") or "").strip().lower()
+        if not user_key:
+            return
+        cache = load_profiles_cache()
+        user_entry = cache.get(user_key, {})
+        for k in ("full_name", "display_name", "pronouns", "bio", "avatar", "avatar_url", "password", "role", "status"):
+            val = record.get(k)
+            if val is not None and val != "":
+                user_entry[k] = val
+        cache[user_key] = user_entry
+        save_profiles_cache(cache)
+    except Exception as err:
+        log.warning(f"Failed to persist profile cache to disk: {err}")
+
+
 def safe_db_insert(table_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
     inserted_record = dict(record)
     if "id" not in inserted_record or not inserted_record["id"]:
@@ -555,6 +610,8 @@ def safe_db_insert(table_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
                     normalized = _normalize_supabase_row(table_name, res.data[0])
                     merged_saved = {**inserted_record, **normalized}
                     IN_MEMORY_STORES.setdefault(table_name, []).insert(0, merged_saved)
+                    if table_name == "profiles":
+                        _persist_profile_cache_entry(merged_saved)
                     return merged_saved
             except Exception as e:
                 log.warning(f"[Supabase Insert Warning] Failed to insert into '{table_name}': {e}. Stored in-memory.")
@@ -563,6 +620,8 @@ def safe_db_insert(table_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
     store.insert(0, inserted_record)
     if table_name == "pest_map_zones":
         _persist_pest_map_zones_cache()
+    elif table_name == "profiles":
+        _persist_profile_cache_entry(inserted_record)
     return inserted_record
 
 

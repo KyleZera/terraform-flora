@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { MASTER_ADMIN_EMAIL, getLocalizedBio } from '../constants/config';
 
 export default function ProfilePage({
@@ -6,6 +6,7 @@ export default function ProfilePage({
   handleAvatarDragLeave,
   handleAvatarDragOver,
   handleAvatarDrop,
+  handleChangeUserPassword,
   handleLogout,
   handleOpenEditProfile,
   isAvatarDragging,
@@ -16,6 +17,24 @@ export default function ProfilePage({
   t,
   user,
 }) {
+  const [pwOpen, setPwOpen] = useState(false);
+  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [pwShow, setPwShow] = useState(false);
+  const [pwLoading, setPwLoading] = useState(false);
+  const [pwFeedback, setPwFeedback] = useState(null);
+
+  const onSubmitPassword = async (e) => {
+    e.preventDefault();
+    if (!handleChangeUserPassword) return;
+    setPwLoading(true);
+    setPwFeedback(null);
+    const res = await handleChangeUserPassword(pwForm);
+    setPwLoading(false);
+    setPwFeedback(res);
+    if (res && res.ok) {
+      setPwForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    }
+  };
   if (!user.loggedIn) {
     return (
       <div className="dark-card" style={{ padding: '60px 24px', textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
@@ -104,7 +123,7 @@ export default function ProfilePage({
 
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
                 <span className="profile-role-pill">
-                  {isMaster ? (t.roleMasterAdmin || '👑 Master Admin') : (user.role === 'Expert' ? (t.roleExpert || '🌿 Chuyên gia') : (t.roleUser || '👤 Người dùng'))}
+                  {isMaster ? (t.roleMasterAdmin || '👑 Master Admin') : ((user.role || '').toLowerCase() === 'expert' ? (t.roleExpert || '🌿 Chuyên gia') : (t.roleUser || '👤 Người dùng'))}
                 </span>
                 <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.75)', display: 'flex', alignItems: 'center', gap: 4 }}>
                   ✉️ {user.email} <span style={{ color: 'var(--neon)', fontWeight: 800 }}>{t.verifiedEmail || "✓ Đã xác thực"}</span>
@@ -200,12 +219,105 @@ export default function ProfilePage({
             {t.roleCard || "VAI TRÒ TRUY CẬP HỆ THỐNG"}
           </div>
           <div style={{ fontSize: 18, fontWeight: 800, marginTop: 6, color: 'var(--neon)' }}>
-            {isMaster ? 'Master Admin' : (user.role === 'Expert' ? 'Expert' : 'Farmer')}
+            {isMaster ? 'Master Admin' : ((user.role || '').toLowerCase() === 'expert' ? 'Expert' : 'Farmer')}
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
             {isMaster ? (t.roleMasterAdminDesc || 'Toàn quyền điều hành AgriTech') : (t.roleStandardDesc || 'Quyền thành viên tiêu chuẩn')}
           </div>
         </div>
+      </div>
+
+      {/* Bảo mật & Đổi mật khẩu */}
+      <div className="dark-card" style={{ padding: '20px 24px', marginBottom: 20 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <div className="tag-eyebrow" style={{ color: 'var(--neon)', margin: 0 }}>
+              🔐 {lang === 'en' ? 'ACCOUNT SECURITY' : 'BẢO MẬT TÀI KHOẢN'}
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
+              {lang === 'en' ? 'Update your account password regularly to keep your workspace secure.' : 'Đổi mật khẩu định kỳ để bảo vệ tài khoản và lịch sử chẩn đoán của bạn.'}
+            </div>
+          </div>
+          <button
+            type="button"
+            className="btn-dark"
+            style={{ fontSize: 12, padding: '8px 14px' }}
+            onClick={() => { setPwOpen(prev => !prev); setPwFeedback(null); }}
+          >
+            {pwOpen
+              ? (lang === 'en' ? '✕ Close' : '✕ Đóng')
+              : (lang === 'en' ? '🔑 Change Password' : '🔑 Đổi mật khẩu')}
+          </button>
+        </div>
+
+        {pwOpen && (
+          <form onSubmit={onSubmitPassword} style={{ marginTop: 16, display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, alignItems: 'end' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 5 }}>
+                {lang === 'en' ? 'Current Password' : 'Mật khẩu hiện tại'}
+              </label>
+              <input
+                type={pwShow ? 'text' : 'password'}
+                className="input-field"
+                value={pwForm.currentPassword}
+                onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })}
+                placeholder="••••••"
+                required
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 5 }}>
+                {lang === 'en' ? 'New Password (≥ 6 chars)' : 'Mật khẩu mới (≥ 6 ký tự)'}
+              </label>
+              <input
+                type={pwShow ? 'text' : 'password'}
+                className="input-field"
+                value={pwForm.newPassword}
+                onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })}
+                placeholder="••••••"
+                required
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 11.5, color: 'var(--text-muted)', marginBottom: 5 }}>
+                {lang === 'en' ? 'Confirm New Password' : 'Xác nhận mật khẩu mới'}
+              </label>
+              <input
+                type={pwShow ? 'text' : 'password'}
+                className="input-field"
+                value={pwForm.confirmPassword}
+                onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })}
+                placeholder="••••••"
+                required
+              />
+            </div>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', gridColumn: '1 / -1', flexWrap: 'wrap' }}>
+              <button
+                type="submit"
+                className="btn-neon"
+                disabled={pwLoading}
+                style={{ padding: '9px 18px', fontSize: 12.5, fontWeight: 800 }}
+              >
+                {pwLoading
+                  ? (lang === 'en' ? 'Saving...' : 'Đang lưu...')
+                  : (lang === 'en' ? '✅ Update Password' : '✅ Cập nhật mật khẩu')}
+              </button>
+              <button
+                type="button"
+                className="btn-dark"
+                style={{ padding: '8px 12px', fontSize: 12 }}
+                onClick={() => setPwShow(prev => !prev)}
+              >
+                {pwShow ? (lang === 'en' ? '🙈 Hide' : '🙈 Ẩn') : (lang === 'en' ? '👁️ Show' : '👁️ Hiện')}
+              </button>
+              {pwFeedback && (
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: pwFeedback.ok ? 'var(--neon)' : '#f87171' }}>
+                  {pwFeedback.message}
+                </span>
+              )}
+            </div>
+          </form>
+        )}
       </div>
 
       {/* Lối tắt phân hệ nhanh */}

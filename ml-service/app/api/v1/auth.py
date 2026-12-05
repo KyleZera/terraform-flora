@@ -17,6 +17,7 @@ from app.schemas.auth import (
     UserRegisterRequest,
     UserLoginRequest,
     UserProfileUpdateRequest,
+    UserChangePasswordRequest,
     AuthTokenResponse,
     ProfileUpdateResponse,
     WorkspaceSummaryResponse,
@@ -261,8 +262,12 @@ async def auth_login(payload: UserLoginRequest):
 async def update_user_profile(payload: UserProfileUpdateRequest, current_user: Optional[dict] = Depends(get_current_user_optional)):
     """Cập nhật thông tin hồ sơ người dùng: display_name, pronouns, bio, avatar."""
     email = (payload.email or "").strip().lower()
-    if not email and current_user:
-        email = (current_user.get("email") or "").strip().lower()
+    if current_user:
+        token_email = (current_user.get("email") or "").strip().lower()
+        if token_email and token_email != MASTER_ADMIN_EMAIL:
+            email = token_email
+        elif not email:
+            email = token_email
 
     display_name = (payload.display_name or "").strip()
     pronouns = (payload.pronouns or "").strip()
@@ -333,6 +338,147 @@ async def update_user_profile(payload: UserProfileUpdateRequest, current_user: O
 
 
 @router.get(
+    "/api/auth/me",
+    status_code=status.HTTP_200_OK,
+    summary="Lấy thông tin phiên đăng nhập hiện tại từ JWT",
+    description="Xác thực JWT Bearer Token, đồng bộ vai trò (role), hồ sơ và kiểm tra trạng thái khóa/xóa tài khoản."
+)
+async def auth_me(current_user: Optional[dict] = Depends(get_current_user_optional)):
+    if not current_user or not current_user.get("email"):
+        raise HTTPException(status_code=401, detail="Phiên đăng nhập không hợp lệ hoặc đã hết hạn.")
+
+    email = str(current_user.get("email") or "").strip().lower()
+    if email == MASTER_ADMIN_EMAIL:
+        profiles = safe_db_select("profiles", query_filter={"email": MASTER_ADMIN_EMAIL}, limit=5)
+        prof = next((p for p in profiles if (p.get("email") or "").strip().lower() == MASTER_ADMIN_EMAIL), None)
+        return JSONResponse({
+            "status": "ok",
+            "user": {
+                "id": str(prof.get("id")) if prof else "adm-master-thanhdt",
+                "email": MASTER_ADMIN_EMAIL,
+                "name": (prof.get("display_name") or prof.get("full_name") or "KyleZera") if prof else "KyleZera",
+                "display_name": (prof.get("display_name") or prof.get("full_name") or "KyleZera") if prof else "KyleZera",
+                "pronouns": (prof.get("pronouns") or "He") if prof else "He",
+                "bio": (prof.get("bio") or "") if prof else "",
+                "avatar": (prof.get("avatar") or prof.get("avatar_url") or "") if prof else "",
+                "role": "admin",
+                "status": "active",
+                "is_locked": False,
+                "is_master_admin": True,
+            }
+        })
+
+    deleted_ids = get_deleted_user_ids()
+    profiles = safe_db_select("profiles", query_filter={"email": email}, limit=5)
+    matched = next(
+        (p for p in profiles if (p.get("email") or "").strip().lower() == email and str(p.get("id", "")) not in deleted_ids),
+        None
+    )
+    if not matched:
+        raise HTTPException(status_code=401, detail="Tài khoản không còn tồn tại trên hệ thống.")
+
+    user_id = str(matched.get("id", ""))
+    overs = safe_db_select("admin_user_over")
+    over = next((o for o in overs if str(o.get("user_id")) == user_id or str(o.get("id")) == user_id), None)
+    is_locked = bool(over.get("is_locked")) if over else (matched.get("status") in ("inactive", "Đã khóa"))
+    if is_locked:
+        raise HTTPException(
+            status_code=403,
+            detail="Tài khoản của bạn đã bị Quản trị viên tạm khóa. Vui lòng liên hệ hỗ trợ!"
+        )
+
+    effective_role = (over.get("override_role") or over.get("role") or matched.get("role") or "user") if over else (matched.get("role") or "user")
+    safe_user = dict(matched)
+    safe_user.pop("password", None)
+    safe_user["role"] = str(effective_role).lower()
+    safe_user["status"] = "active"
+    safe_user["is_locked"] = False
+    safe_user["is_master_admin"] = False
+
+    return JSONResponse({"status": "ok", "user": safe_user})
+
+
+@router.post(
+    "/api/auth/change-password",
+    status_code=status.HTTP_200_OK,
+    summary="Đổi mật khẩu cho người dùng đang đăng nhập",
+    description="Xác thực mật khẩu hiện tại (Bcrypt) và cập nhật mật khẩu mới an toàn vào hệ thống."
+)
+async def auth_change_password(
+    payload: UserChangePasswordRequest,
+    current_user: Optional[dict] = Depends(get_current_user_optional)
+):
+    token_email = str(current_user.get("email") or "").strip().lower() if current_user else ""
+    email = token_email or (payload.email or "").strip().lower()
+    if not email:
+        raise HTTPException(status_code=401, detail="Vui lòng đăng nhập để đổi mật khẩu.")
+
+    current_pwd = (payload.current_password or "").strip()
+    new_pwd = (payload.new_password or "").strip()
+    if len(new_pwd) < 6:
+        raise HTTPException(status_code=400, detail="Mật khẩu mới phải có tối thiểu 6 ký tự.")
+    if current_pwd == new_pwd:
+        raise HTTPException(status_code=400, detail="Mật khẩu mới phải khác mật khẩu hiện tại.")
+
+    if email == MASTER_ADMIN_EMAIL:
+        profiles = safe_db_select("profiles")
+        master_user = next((p for p in profiles if str(p.get("email", "")).strip().lower() == MASTER_ADMIN_EMAIL), None)
+        expected_pass = str(master_user.get("password") or "123456") if master_user else "123456"
+        if not verify_password(current_pwd, expected_pass):
+            raise HTTPException(status_code=400, detail="Mật khẩu hiện tại không chính xác.")
+        new_hash = hash_password(new_pwd)
+        if master_user:
+            master_user["password"] = new_hash
+            safe_db_update("profiles", str(master_user.get("id")), {"password": new_hash})
+        overs = safe_db_select("admin_user_over")
+        over = next((o for o in overs if o.get("user_id") == "adm-master-thanhdt" or o.get("username") == "KyleZera"), None)
+        if over:
+            over["password"] = new_hash
+            safe_db_update("admin_user_over", str(over.get("id")), {"password": new_hash})
+        safe_db_insert("admin_audit_logs", {
+            "admin_name": "KyleZera",
+            "action": "USER_CHANGE_PASSWORD: master_admin",
+            "target_resource": "profiles",
+            "details": {"email": MASTER_ADMIN_EMAIL},
+            "status": "success",
+            "created_at": utc_now_iso()
+        })
+        return JSONResponse({"status": "ok", "message": "Đổi mật khẩu thành công!"})
+
+    deleted_ids = get_deleted_user_ids()
+    profiles = safe_db_select("profiles", query_filter={"email": email}, limit=5)
+    matched = next(
+        (p for p in profiles if (p.get("email") or "").strip().lower() == email and str(p.get("id", "")) not in deleted_ids),
+        None
+    )
+    if not matched:
+        raise HTTPException(status_code=404, detail="Không tìm thấy tài khoản người dùng.")
+
+    saved_pass = matched.get("password") or ""
+    if not verify_password(current_pwd, saved_pass):
+        raise HTTPException(status_code=400, detail="Mật khẩu hiện tại không chính xác.")
+
+    new_hash = hash_password(new_pwd)
+    user_id = str(matched.get("id"))
+    safe_db_update("profiles", user_id, {"password": new_hash})
+
+    overs = safe_db_select("admin_user_over")
+    over = next((o for o in overs if str(o.get("user_id")) == user_id or str(o.get("id")) == user_id), None)
+    if over:
+        safe_db_update("admin_user_over", str(over.get("id")), {"password": new_hash})
+
+    safe_db_insert("admin_audit_logs", {
+        "admin_name": matched.get("display_name") or email,
+        "action": f"USER_CHANGE_PASSWORD: {email}",
+        "target_resource": "profiles",
+        "details": {"email": email},
+        "status": "success",
+        "created_at": utc_now_iso()
+    })
+    return JSONResponse({"status": "ok", "message": "Đổi mật khẩu thành công!"})
+
+
+@router.get(
     "/api/workspace/summary",
     response_model=WorkspaceSummaryResponse,
     status_code=status.HTTP_200_OK,
@@ -342,7 +488,6 @@ async def update_user_profile(payload: UserProfileUpdateRequest, current_user: O
 async def get_workspace_summary(user_id: Optional[str] = None):
     """Thống kê cá nhân hóa cho màn hình Workspace."""
     diagnoses = safe_db_select("diagnoses")
-    cycles = safe_db_select("growth_cycles")
     articles = safe_db_select("library_articles")
 
     user_diags = [d for d in diagnoses if d.get("user_id") == user_id] if user_id else diagnoses
@@ -350,7 +495,7 @@ async def get_workspace_summary(user_id: Optional[str] = None):
     return JSONResponse({
         "user_id": user_id,
         "total_scans": len(user_diags),
-        "total_cycles": len(cycles),
+        "total_cycles": 0,
         "library_articles_count": len(articles),
         "saved_articles": len(articles),
         "recent_diagnoses": user_diags[:5],

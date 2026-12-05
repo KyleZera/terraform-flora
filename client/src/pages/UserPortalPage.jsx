@@ -129,7 +129,7 @@ export default function UserPortalPage({
             >
               {regularUsers.map(u => (
                 <option key={u.id} value={u.id}>
-                  👤 {u.name} ({u.email}) — {u.role === 'Expert' ? 'Expert' : 'User'}
+                  👤 {u.name} ({u.email}) — {(u.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User'}
                 </option>
               ))}
             </select>
@@ -178,19 +178,19 @@ export default function UserPortalPage({
               </div>
               <div style={{ fontSize: 26, fontWeight: 800 }}>{targetDisplayName}</div>
               <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                {activeTargetUser.email} · {lang === 'en' ? 'Role' : 'Vai trò'}: {activeTargetUser.role === 'Expert' ? (t.roleExpert || (lang === 'en' ? '🌿 Agricultural Expert' : '🌿 Chuyên gia Nông nghiệp')) : (t.roleUser || (lang === 'en' ? '👤 Farmer / User' : '👤 Người dùng (Nông dân)'))} · {lang === 'en' ? 'Status' : 'Trạng thái'}: {activeTargetUser.status === 'Đã khóa' ? (lang === 'en' ? 'Locked' : 'Đã khóa') : (lang === 'en' ? 'Active' : 'Hoạt động')}
+                {activeTargetUser.email} · {lang === 'en' ? 'Role' : 'Vai trò'}: {(activeTargetUser.role || '').toLowerCase() === 'expert' ? (t.roleExpert || (lang === 'en' ? '🌿 Agricultural Expert' : '🌿 Chuyên gia Nông nghiệp')) : (t.roleUser || (lang === 'en' ? '👤 Farmer / User' : '👤 Người dùng (Nông dân)'))} · {lang === 'en' ? 'Status' : 'Trạng thái'}: {activeTargetUser.status === 'Đã khóa' ? (lang === 'en' ? 'Locked' : 'Đã khóa') : (lang === 'en' ? 'Active' : 'Hoạt động')}
               </div>
               <div style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                 <span style={{
                   fontSize: 11,
                   padding: '3px 10px',
                   borderRadius: 999,
-                  background: activeTargetUser.role === 'Expert' ? 'rgba(59, 130, 246, 0.25)' : 'rgba(31, 214, 117, 0.15)',
-                  color: activeTargetUser.role === 'Expert' ? '#93c5fd' : 'var(--neon)',
-                  border: `1px solid ${activeTargetUser.role === 'Expert' ? 'rgba(59, 130, 246, 0.45)' : 'rgba(31, 214, 117, 0.4)'}`,
+                  background: (activeTargetUser.role || '').toLowerCase() === 'expert' ? 'rgba(59, 130, 246, 0.25)' : 'rgba(31, 214, 117, 0.15)',
+                  color: (activeTargetUser.role || '').toLowerCase() === 'expert' ? '#93c5fd' : 'var(--neon)',
+                  border: `1px solid ${(activeTargetUser.role || '').toLowerCase() === 'expert' ? 'rgba(59, 130, 246, 0.45)' : 'rgba(31, 214, 117, 0.4)'}`,
                   fontWeight: 800
                 }}>
-                  {activeTargetUser.role === 'Expert'
+                  {(activeTargetUser.role || '').toLowerCase() === 'expert'
                     ? (lang === 'en' ? '⚡ EXPERT PRO TIER (UNLIMITED SCANS)' : '⚡ GÓI CHUYÊN GIA EXPERT PRO (QUÉT VÔ HẠN)')
                     : (lang === 'en' ? `📊 FARMER TIER (${dailyScanCount}/10 SCANS TODAY)` : `📊 GÓI NÔNG DÂN TIÊU CHUẨN (${dailyScanCount}/10 LƯỢT QUÉT HÔM NAY)`)}
                 </span>
@@ -203,9 +203,9 @@ export default function UserPortalPage({
               <button
                 className="btn-dark"
                 style={{ padding: '8px 14px', fontSize: 12 }}
-                onClick={() => handleUpdateUserRole(activeTargetUser, activeTargetUser.role === 'Expert' ? 'User' : 'Expert')}
+                onClick={() => handleUpdateUserRole(activeTargetUser, (activeTargetUser.role || '').toLowerCase() === 'expert' ? 'User' : 'Expert')}
               >
-                {activeTargetUser.role === 'Expert' ? (t.downgradeUser || (lang === 'en' ? 'Demote to User' : 'Hạ xuống User')) : (t.upgradeExpert || (lang === 'en' ? '⚡ Promote to Expert' : '⚡ Nâng cấp thành Expert'))}
+                {(activeTargetUser.role || '').toLowerCase() === 'expert' ? (t.downgradeUser || (lang === 'en' ? 'Demote to User' : 'Hạ xuống User')) : (t.upgradeExpert || (lang === 'en' ? '⚡ Promote to Expert' : '⚡ Nâng cấp thành Expert'))}
               </button>
               <button
                 className="btn-dark"
@@ -228,63 +228,113 @@ export default function UserPortalPage({
         </div>
       </div>
 
-      {/* Thống kê hoạt động của Người dùng */}
-      <div className="grid-3" style={{ gap: 14, marginBottom: 20 }}>
-        <div className="cream-card">
-          <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{isMaster ? (t.scanCount || (lang === 'en' ? "USER DIAGNOSTIC SCANS" : "LƯỢT QUÉT CHẨN ĐOÁN CỦA USER")) : (t.scanCountSelf || (lang === 'en' ? "DIAGNOSTIC SCANS" : "LƯỢT QUÉT CHẨN ĐOÁN"))}</div>
-          <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
-            {activeTargetUser.total_diagnoses !== undefined ? activeTargetUser.total_diagnoses : (scanResult ? 1 : 2)}
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--neon-dark, #059669)', marginTop: 2 }}>{lang === 'en' ? 'AI Rice Leaf Analysis' : 'Phân tích AI Bệnh Lá Lúa'}</div>
-        </div>
-        <div className="cream-card">
-          <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.consultCount || (lang === 'en' ? "AI CONSULTATIONS" : "PHIÊN CỐ VẤN AI")}</div>
-          <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
-            {chatMessages.length > 1 ? Math.floor(chatMessages.length / 2) : 1}
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Smart advice sessions' : 'Lượt hỏi đáp cố vấn'}</div>
-        </div>
-        <div className="cream-card">
-          <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.postsCount || (lang === 'en' ? "ACTIVE REGIMENS" : "PHÁC ĐỒ ÁP DỤNG")}</div>
-          <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
-            {(diagnosisHistory && diagnosisHistory.length) || (scanResult ? 1 : 0) || 1}
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Prescribed treatment plans' : 'Quy trình phòng trừ đang theo dõi'}</div>
-        </div>
-      </div>
+      {/* Thống kê hoạt động thật của Người dùng */}
+      {(() => {
+        const allDiags = Array.isArray(diagnosisHistory) ? diagnosisHistory : [];
+        const targetDiags = isMaster && activeTargetUser?.id
+          ? allDiags.filter(d => String(d.user_id || '') === String(activeTargetUser.id))
+          : allDiags;
+        const scanTotal = targetDiags.length || (scanResult && !isMaster ? 1 : 0);
+        const userChatTurns = Array.isArray(chatMessages)
+          ? chatMessages.filter(m => m.role === 'user').length
+          : 0;
+        const activeRegimensCount = targetDiags.filter(d => {
+          const name = String(d.disease || d.disease_vi || d.disease_en || '').toLowerCase();
+          return name && !name.includes('healthy') && !name.includes('khỏe');
+        }).length;
 
-      {/* Lịch sử chẩn đoán bệnh cây của người dùng */}
-      <div className="cream-card">
-        <div className="tag-eyebrow">{t.treatmentHistoryTitle || (lang === 'en' ? "AI RICE DIAGNOSIS LOG FOR" : "NHẬT KÝ CHẨN ĐOÁN BỆNH LÚA CỦA")} {targetDisplayName.toUpperCase()}</div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 10, background: '#fcfcf9', border: '1px solid var(--border-light)' }}>
-            <div>
-              <div style={{ fontWeight: 800, fontSize: 13 }}>
-                {lang === 'en' ? '🩺 Diagnosis: Rice Blast (Pyricularia oryzae)' : '🩺 Chẩn đoán bệnh: Đạo ôn lá (Pyricularia oryzae)'}
+        return (
+          <>
+            <div className="grid-3" style={{ gap: 14, marginBottom: 20 }}>
+              <div className="cream-card">
+                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{isMaster ? (t.scanCount || (lang === 'en' ? "USER DIAGNOSTIC SCANS" : "LƯỢT QUÉT CHẨN ĐOÁN CỦA USER")) : (t.scanCountSelf || (lang === 'en' ? "DIAGNOSTIC SCANS" : "LƯỢT QUÉT CHẨN ĐOÁN"))}</div>
+                <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
+                  {scanTotal}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--neon-dark, #059669)', marginTop: 2 }}>{lang === 'en' ? 'AI Rice Leaf Analysis' : 'Phân tích AI Bệnh Lá Lúa'}</div>
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>
-                {lang === 'en' ? 'Sample: Rice leaf · AI YOLO11 Confidence: 94.2% · Regimen: Tricyclazole' : 'Mẫu chụp: Lá lúa · Độ tin cậy AI YOLO11: 94.2% · Phác đồ: Tricyclazole'}
+              <div className="cream-card">
+                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.consultCount || (lang === 'en' ? "AI CONSULTATIONS" : "PHIÊN CỐ VẤN AI")}</div>
+                <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
+                  {userChatTurns}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Smart advice questions' : 'Lượt hỏi đáp cố vấn'}</div>
+              </div>
+              <div className="cream-card">
+                <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.postsCount || (lang === 'en' ? "ACTIVE REGIMENS" : "PHÁC ĐỒ ÁP DỤNG")}</div>
+                <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
+                  {activeRegimensCount}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Prescribed treatment plans' : 'Ca bệnh cần theo dõi điều trị'}</div>
               </div>
             </div>
-            <span className="pill-badge" style={{ fontSize: 11 }}>
-              {lang === 'en' ? 'Treatment stabilized' : 'Đã điều trị ổn định'}
-            </span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 12, borderRadius: 10, background: '#fcfcf9', border: '1px solid var(--border-light)' }}>
-            <div>
-              <div style={{ fontWeight: 800, fontSize: 13 }}>
-                {lang === 'en' ? '🩺 Diagnosis: Rice Bacterial Leaf Blight (Xanthomonas oryzae)' : '🩺 Chẩn đoán bệnh: Bạc lá lúa (Xanthomonas oryzae)'}
+
+            {/* Lịch sử chẩn đoán bệnh cây thật của người dùng */}
+            <div className="cream-card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <div className="tag-eyebrow" style={{ margin: 0 }}>
+                  {t.treatmentHistoryTitle || (lang === 'en' ? "AI RICE DIAGNOSIS LOG FOR" : "NHẬT KÝ CHẨN ĐOÁN BỆNH LÚA CỦA")} {targetDisplayName.toUpperCase()}
+                </div>
+                {!isMaster && (
+                  <button
+                    className="btn-neon"
+                    style={{ fontSize: 11.5, padding: '6px 12px', fontWeight: 800 }}
+                    onClick={() => navigate('scanner')}
+                  >
+                    🔬 {lang === 'en' ? 'New AI Scan' : 'Quét lá lúa mới'}
+                  </button>
+                )}
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-dark-muted)' }}>
-                {lang === 'en' ? 'Sample: Rice leaf · AI YOLO11n Confidence: 88.7% · Regimen: Kasugamycin' : 'Mẫu chụp: Lá lúa · Độ tin cậy AI YOLO11n: 88.7% · Phác đồ: Kasugamycin'}
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
+                {targetDiags.length === 0 ? (
+                  <div style={{ padding: '22px 16px', textAlign: 'center', borderRadius: 12, background: '#fcfcf9', border: '1px dashed var(--border-light)', color: 'var(--text-dark-muted)', fontSize: 13 }}>
+                    <div style={{ fontSize: 24, marginBottom: 6 }}>🌾</div>
+                    <div style={{ fontWeight: 700, color: 'var(--text-dark)', marginBottom: 4 }}>
+                      {lang === 'en' ? 'No diagnosis records yet' : 'Chưa có lịch sử chẩn đoán nào'}
+                    </div>
+                    <div>
+                      {lang === 'en'
+                        ? 'Upload a rice leaf photo in AI Scanner to record your first diagnostic log.'
+                        : 'Hãy tải ảnh lá lúa tại phân hệ Chẩn đoán AI để lưu ca bệnh đầu tiên vào nhật ký.'}
+                    </div>
+                  </div>
+                ) : (
+                  targetDiags.slice(0, 8).map((item, idx) => {
+                    const diseaseLabel = lang === 'en'
+                      ? (item.disease_en || item.disease || 'Rice Disease')
+                      : (item.disease_vi || item.disease || 'Bệnh lá lúa');
+                    const confVal = typeof item.confidence === 'number'
+                      ? (item.confidence <= 1 ? (item.confidence * 100).toFixed(1) : item.confidence.toFixed(1))
+                      : item.confidence;
+                    const sev = item.severity || (lang === 'en' ? 'Observed' : 'Đang theo dõi');
+                    const isHealthy = /healthy|khỏe/i.test(String(diseaseLabel));
+                    const timeStr = item.created_at ? new Date(item.created_at).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN') : '';
+                    return (
+                      <div key={item.id || idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: 12, borderRadius: 10, background: '#fcfcf9', border: '1px solid var(--border-light)' }}>
+                        <div>
+                          <div style={{ fontWeight: 800, fontSize: 13 }}>
+                            {isHealthy ? '🌿' : '🩺'} {diseaseLabel}
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>
+                            {lang === 'en' ? 'Model: YOLO11n' : 'Mô hình: YOLO11n'}
+                            {confVal ? ` · ${lang === 'en' ? 'Confidence' : 'Độ tin cậy'}: ${confVal}%` : ''}
+                            {item.lesion_percentage > 0 ? ` · ${lang === 'en' ? 'Lesion' : 'Tổn thương'}: ${item.lesion_percentage}%` : ''}
+                            {timeStr ? ` · ${timeStr}` : ''}
+                          </div>
+                        </div>
+                        <span className={`pill-badge ${isHealthy ? '' : 'warn'}`} style={{ fontSize: 11 }}>
+                          {sev}
+                        </span>
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
-            <span className="pill-badge warn" style={{ fontSize: 11 }}>
-              {lang === 'en' ? 'Under observation' : 'Đang theo dõi'}
-            </span>
-          </div>
-        </div>
-      </div>
+          </>
+        );
+      })()}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 -- Terraform Flora AI Native — Supabase PostgreSQL Schema
 -- ai-pipeline/supabase_schema.sql
 --
--- 11 BẢNG HỆ THỐNG SẠCH (CHUYÊN BIỆT 9 LỚP BỆNH LÁ LÚA & VAAS)
+-- 8 BẢNG HỆ THỐNG SẠCH (CHUYÊN BIỆT 9 LỚP BỆNH LÁ LÚA & VAAS)
 -- ============================================================
 
 -- 0. Tiện ích mở rộng UUID
@@ -177,72 +177,10 @@ CREATE TRIGGER trg_disease_assistant_profiles_updated_at
 
 
 -- ============================================================
--- NHÓM 3: CHU KỲ SINH TRƯỞNG (GROWTH CYCLE)
+-- NHÓM 3: THUỐC BVTV & THƯ VIỆN (PESTICIDE & ARTICLES)
 -- ============================================================
 
--- 7. TABLE: growth_cycles
-CREATE TABLE IF NOT EXISTS public.growth_cycles (
-  id                    UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id               UUID          REFERENCES public.profiles(id) ON DELETE CASCADE,
-  crop_name             TEXT          NOT NULL,
-  variety               TEXT,
-  plot_name             TEXT          NOT NULL,
-  start_date            DATE          NOT NULL DEFAULT CURRENT_DATE,
-  expected_harvest_date DATE,
-  current_stage         TEXT          DEFAULT 'Sinh trưởng',
-  health_status         TEXT          DEFAULT 'Khỏe mạnh',
-  total_days            INTEGER       DEFAULT 100,
-  status                TEXT          NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'completed', 'cancelled')),
-  notes                 TEXT,
-  created_at            TIMESTAMPTZ   NOT NULL DEFAULT now(),
-  updated_at            TIMESTAMPTZ   NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS growth_cycles_user_idx ON public.growth_cycles (user_id);
-CREATE INDEX IF NOT EXISTS growth_cycles_status_idx ON public.growth_cycles (status);
-
-CREATE TRIGGER trg_growth_cycles_updated_at
-  BEFORE UPDATE ON public.growth_cycles
-  FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
-
--- 8. TABLE: growth_tasks
-CREATE TABLE IF NOT EXISTS public.growth_tasks (
-  id              UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-  cycle_id        UUID          REFERENCES public.growth_cycles(id) ON DELETE CASCADE,
-  task_name       TEXT          NOT NULL,
-  task_type       TEXT          NOT NULL DEFAULT 'care' CHECK (task_type IN ('watering', 'fertilizing', 'pesticide', 'pruning', 'harvesting', 'care')),
-  due_date        DATE          NOT NULL,
-  is_completed    BOOLEAN       NOT NULL DEFAULT FALSE,
-  completed_at    TIMESTAMPTZ,
-  assigned_to     TEXT,
-  priority        TEXT          NOT NULL DEFAULT 'medium' CHECK (priority IN ('low', 'medium', 'high', 'urgent')),
-  notes           TEXT,
-  created_at      TIMESTAMPTZ   NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS growth_tasks_cycle_idx ON public.growth_tasks (cycle_id);
-CREATE INDEX IF NOT EXISTS growth_tasks_due_date_idx ON public.growth_tasks (due_date);
-
--- 9. TABLE: growth_photos
-CREATE TABLE IF NOT EXISTS public.growth_photos (
-  id              UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
-  cycle_id        UUID          REFERENCES public.growth_cycles(id) ON DELETE CASCADE,
-  photo_url       TEXT          NOT NULL,
-  stage_label     TEXT,
-  diagnosis_id    UUID          REFERENCES public.diagnoses(id) ON DELETE SET NULL,
-  notes           TEXT,
-  captured_at     TIMESTAMPTZ   NOT NULL DEFAULT now(),
-  created_at      TIMESTAMPTZ   NOT NULL DEFAULT now()
-);
-
-CREATE INDEX IF NOT EXISTS growth_photos_cycle_idx ON public.growth_photos (cycle_id);
-
-
--- ============================================================
--- NHÓM 4: THUỐC BVTV & THƯ VIỆN (PESTICIDE & ARTICLES)
--- ============================================================
-
--- 10. TABLE: pesticide_library
+-- 7. TABLE: pesticide_library
 CREATE TABLE IF NOT EXISTS public.pesticide_library (
   id                  UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
   name                TEXT          NOT NULL,
@@ -262,7 +200,7 @@ CREATE TABLE IF NOT EXISTS public.pesticide_library (
 CREATE INDEX IF NOT EXISTS pesticide_name_idx ON public.pesticide_library (name);
 CREATE INDEX IF NOT EXISTS pesticide_category_idx ON public.pesticide_library (category);
 
--- 11. TABLE: library_articles
+-- 8. TABLE: library_articles
 CREATE TABLE IF NOT EXISTS public.library_articles (
   id              UUID          PRIMARY KEY DEFAULT gen_random_uuid(),
   title           TEXT          NOT NULL,
@@ -297,9 +235,6 @@ ALTER TABLE public.admin_audit_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.crops ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.diagnoses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.disease_assistant_profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.growth_cycles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.growth_tasks ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.growth_photos ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.pesticide_library ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.library_articles ENABLE ROW LEVEL SECURITY;
 
@@ -310,7 +245,6 @@ DECLARE
   tables text[] := ARRAY[
     'profiles', 'admin_user_over', 'admin_audit_logs',
     'crops', 'diagnoses', 'disease_assistant_profiles',
-    'growth_cycles', 'growth_tasks', 'growth_photos',
     'pesticide_library', 'library_articles'
   ];
 BEGIN
@@ -457,32 +391,7 @@ VALUES
 )
 ON CONFLICT (slug) DO NOTHING;
 
--- Seed 8: growth_cycles
-INSERT INTO public.growth_cycles (
-  id, user_id, crop_name, variety, plot_name, start_date, expected_harvest_date, current_stage, health_status, notes
-) VALUES
-(
-  'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
-  '1623f4af-fcfc-52c8-abaa-fc965293ce76',
-  'Lúa',
-  'ST25',
-  'Ruộng số 1 (Vùng gieo sạ mẫu)',
-  CURRENT_DATE - INTERVAL '25 days',
-  CURRENT_DATE + INTERVAL '80 days',
-  'Đẻ nhánh rộ',
-  'Khỏe mạnh',
-  'Lá xanh đậm, phát triển đều, đã bón thúc đợt 1.'
-)
-ON CONFLICT (id) DO NOTHING;
-
--- Seed 9: growth_tasks
-INSERT INTO public.growth_tasks (cycle_id, task_name, task_type, due_date, is_completed, priority, notes)
-VALUES
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Bón thúc Kali đợt 2 & rút nước phơi ruộng nứt chân chim', 'fertilizing', CURRENT_DATE + INTERVAL '5 days', false, 'high', 'Hạn chế chồi vô hiệu và kích thích rễ ăn sâu.'),
-  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Phun phòng ngừa đạo ôn cổ bông theo VAAS', 'pesticide', CURRENT_DATE + INTERVAL '12 days', false, 'medium', 'Sử dụng Beam 75 WP liều 15-20g/bình 16L hoặc Filia 525 SE.')
-ON CONFLICT DO NOTHING;
-
--- Seed 10: sample diagnoses
+-- Seed 8: sample diagnoses
 INSERT INTO public.diagnoses (
   user_id, crop_name, raw_label, disease_name, confidence, severity, pathogen, spread_speed,
   treatment, prevention, top_predictions, confidence_breakdown
@@ -499,7 +408,7 @@ INSERT INTO public.diagnoses (
   'Beam 75 WP (15-20g/bình 16L) hoặc Filia 525 SE (15-20ml/bình 16L)',
   'Gieo sạ mật độ hợp lý, ngưng bón đạm Urê và giữ nước ruộng 3-5cm',
   '[{"label": "Rice__LeafBlast", "confidence": 93.5}, {"label": "Rice__BrownSpot", "confidence": 4.2}]'::jsonb,
-  '{"color": 91, "texture": 93, "morphology": 90}'::jsonb
+  '{"color": 91, "texture": 93, "morphology": 90, "lesion_percentage": 16.5, "stage_code": 3, "severity_stage": "Cấp 3: Bùng phát dịch (Nặng 15% - 30%)"}'::jsonb
 ),
 (
   '1623f4af-fcfc-52c8-abaa-fc965293ce76',
@@ -513,10 +422,10 @@ INSERT INTO public.diagnoses (
   'Amistar Top 325 SC (15-20ml/bình 16L) hoặc Tilt Super 300 EC (10-15ml/bình 16L)',
   'Cải tạo đất phèn, bổ sung Kali và Silic',
   '[{"label": "Rice__BrownSpot", "confidence": 88.4}, {"label": "Rice__NarrowBrownLeafSpot", "confidence": 6.8}]'::jsonb,
-  '{"color": 87, "texture": 85, "morphology": 84}'::jsonb
+  '{"color": 87, "texture": 85, "morphology": 84, "lesion_percentage": 11.2, "stage_code": 2, "severity_stage": "Cấp 2: Phát triển (Vừa 5% - 15%)"}'::jsonb
 )
 ON CONFLICT DO NOTHING;
 
 -- ============================================================
--- HOÀN TẤT: 11 BẢNG SẠCH SẴN SÀNG TRÊN SUPABASE POSTGRESQL!
+-- HOÀN TẤT: 8 BẢNG SẠCH SẴN SÀNG TRÊN SUPABASE POSTGRESQL!
 -- ============================================================

@@ -129,7 +129,7 @@ async def get_admin_overview():
         "overview": {
             "total_users": len(users),
             "total_diagnoses": safe_db_count("diagnoses"),
-            "total_growth_cycles": safe_db_count("growth_cycles"),
+            "total_growth_cycles": 0,
             "total_pesticides": safe_db_count("pesticide_library"),
             "total_articles": safe_db_count("library_articles"),
             "system_status": "Online Healthy",

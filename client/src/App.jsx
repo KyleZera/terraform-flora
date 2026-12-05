@@ -108,9 +108,9 @@ export default function App() {
   const [authForm, setAuthForm] = useState(() => {
     try {
       const remembered = localStorage.getItem('agritech_remembered_email') || '';
-      return { name: '', email: remembered, pass: '' };
+      return { name: '', email: remembered, pass: '', confirmPass: '' };
     } catch {
-      return { name: '', email: '', pass: '' };
+      return { name: '', email: '', pass: '', confirmPass: '' };
     }
   });
   const [authError, setAuthError] = useState(null);
@@ -179,9 +179,13 @@ export default function App() {
       });
 
       try {
+        const token = localStorage.getItem('agritech_access_token') || '';
         await fetch(`${API_BASE_URL}/api/profile/update`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {})
+          },
           body: JSON.stringify({
             email: user.email,
             display_name: user.displayName || user.name,
@@ -796,12 +800,18 @@ export default function App() {
             const currentEmail = (prev.email || '').trim().toLowerCase();
             const currentInMapped = mapped.find(u => (u.email || '').trim().toLowerCase() === currentEmail);
             if (currentInMapped) {
+              if (!currentInMapped.is_master_admin && currentInMapped.status === 'Đã khóa') {
+                setTimeout(() => handleLogoutRef.current('locked'), 0);
+                return prev;
+              }
               const updated = {
                 ...prev,
                 name: currentInMapped.displayName || currentInMapped.name || prev.name,
                 displayName: currentInMapped.displayName || prev.displayName,
                 pronouns: currentInMapped.pronouns || prev.pronouns,
                 bio: currentInMapped.bio || prev.bio,
+                role: currentInMapped.role || prev.role,
+                status: currentInMapped.status || prev.status,
                 avatar: currentInMapped.avatar || prev.avatar || localStorage.getItem(`agritech_avatar_${currentEmail}`) || ''
               };
               try { localStorage.setItem('agritech_current_user', JSON.stringify(updated)); } catch { }
@@ -901,7 +911,49 @@ export default function App() {
               active_model_path: data.active_model_path
             });
           }
-          fetchAdminUsers();
+          try {
+            const savedRaw = localStorage.getItem('agritech_current_user');
+            const savedParsed = savedRaw ? JSON.parse(savedRaw) : null;
+            if (savedParsed && savedParsed.loggedIn) {
+              if ((savedParsed.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL) {
+                fetchAdminUsers();
+              } else {
+                const token = localStorage.getItem('agritech_access_token') || '';
+                if (token) {
+                  const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, {
+                    headers: { Authorization: `Bearer ${token}` }
+                  });
+                  if (meRes.status === 403) {
+                    handleLogoutRef.current('locked');
+                  } else if (meRes.status === 401) {
+                    handleLogoutRef.current(true);
+                  } else if (meRes.ok) {
+                    const meData = await meRes.json();
+                    const meUser = meData?.user;
+                    if (meUser) {
+                      const normRole = (meUser.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User';
+                      setUser(prev => {
+                        if (!prev.loggedIn) return prev;
+                        const synced = {
+                          ...prev,
+                          id: meUser.id || prev.id,
+                          name: meUser.display_name || meUser.full_name || prev.name,
+                          displayName: meUser.display_name || meUser.full_name || prev.displayName,
+                          pronouns: meUser.pronouns || prev.pronouns,
+                          bio: meUser.bio || prev.bio,
+                          avatar: meUser.avatar || meUser.avatar_url || prev.avatar,
+                          role: normRole,
+                          status: 'Hoạt động'
+                        };
+                        try { localStorage.setItem('agritech_current_user', JSON.stringify(synced)); } catch { }
+                        return synced;
+                      });
+                    }
+                  }
+                }
+              }
+            }
+          } catch { }
         } else {
           setApiOnline(false);
         }
@@ -1007,10 +1059,19 @@ export default function App() {
   }, [currentPage, mapRegion]);
 
   // ── Diagnosis History Handlers & Sync ──────────────────────────────────────
-  const fetchDiagnosisHistory = async () => {
+  const fetchDiagnosisHistory = async (targetUser = user) => {
+    if (!targetUser || !targetUser.loggedIn) {
+      setDiagnosisHistory([]);
+      return;
+    }
     setIsHistoryLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/diagnoses?limit=50`);
+      const isMaster = (targetUser.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
+      const uid = targetUser.id || '';
+      const url = (!isMaster && uid)
+        ? `${API_BASE_URL}/api/diagnoses?limit=50&user_id=${encodeURIComponent(uid)}`
+        : `${API_BASE_URL}/api/diagnoses?limit=50`;
+      const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
         const records = data.history || data.diagnoses || [];
@@ -1025,18 +1086,20 @@ export default function App() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      fetchDiagnosisHistory();
+      fetchDiagnosisHistory(user);
     }, 0);
     return () => clearTimeout(timer);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user.loggedIn, user.id, user.email]);
 
   useEffect(() => {
-    if (currentPage === 'scanner') {
+    if (currentPage === 'scanner' || currentPage === 'user') {
       const timer = setTimeout(() => {
-        fetchDiagnosisHistory();
+        fetchDiagnosisHistory(user);
       }, 0);
       return () => clearTimeout(timer);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentPage]);
 
   const formatHistoryTime = (isoStr) => {
@@ -1571,9 +1634,13 @@ export default function App() {
 
     // Gửi cập nhật tới Backend / Supabase
     try {
+      const token = localStorage.getItem('agritech_access_token') || '';
       await fetch(`${API_BASE_URL}/api/profile/update`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
         body: JSON.stringify({
           email: user.email,
           display_name: cleanDisplayName,
@@ -1590,6 +1657,51 @@ export default function App() {
     showToast(lang === 'en' ? "✅ Profile updated successfully!" : "✅ Đã cập nhật hồ sơ cá nhân thành công!");
   };
 
+  // ── Handle Change Password for Logged-in User ──────────────────────────────
+  const handleChangeUserPassword = async ({ currentPassword, newPassword, confirmPassword }) => {
+    const cur = (currentPassword || '').trim();
+    const next = (newPassword || '').trim();
+    const conf = (confirmPassword || '').trim();
+
+    if (!cur) {
+      return { ok: false, message: lang === 'en' ? 'Please enter your current password.' : 'Vui lòng nhập mật khẩu hiện tại.' };
+    }
+    if (next.length < 6) {
+      return { ok: false, message: lang === 'en' ? 'New password must be at least 6 characters.' : 'Mật khẩu mới phải có tối thiểu 6 ký tự.' };
+    }
+    if (next !== conf) {
+      return { ok: false, message: lang === 'en' ? 'Confirm password does not match.' : 'Mật khẩu xác nhận không khớp.' };
+    }
+    try {
+      const token = localStorage.getItem('agritech_access_token') || '';
+      const res = await fetch(`${API_BASE_URL}/api/auth/change-password`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          email: user.email,
+          current_password: cur,
+          new_password: next
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const errMsg = data.detail || data.message || (lang === 'en' ? 'Failed to change password.' : 'Đổi mật khẩu thất bại.');
+        showToast(errMsg);
+        return { ok: false, message: errMsg };
+      }
+      const okMsg = lang === 'en' ? '✅ Password updated successfully!' : '✅ Đổi mật khẩu thành công!';
+      showToast(okMsg);
+      return { ok: true, message: okMsg };
+    } catch {
+      const netMsg = lang === 'en' ? 'Cannot connect to server.' : 'Không thể kết nối máy chủ.';
+      showToast(netMsg);
+      return { ok: false, message: netMsg };
+    }
+  };
+
   // ── Handle Auth Register / Login ───────────────────────────────────────────
   const handleAuthSubmit = async (e) => {
     e.preventDefault();
@@ -1598,6 +1710,7 @@ export default function App() {
     const endpoint = isRegister ? `${API_BASE_URL}/api/auth/register` : `${API_BASE_URL}/api/auth/login`;
     const cleanEmail = (authForm.email || '').trim().toLowerCase();
     const cleanPass = (authForm.pass || '').trim();
+    const cleanConfirmPass = (authForm.confirmPass || '').trim();
     const cleanName = (authForm.name || '').trim();
 
     if (!cleanEmail) {
@@ -1612,8 +1725,12 @@ export default function App() {
       setAuthError(lang === 'en' ? "Please enter your full name." : "Vui lòng nhập họ và tên của bạn.");
       return;
     }
-    if (isRegister && cleanPass.length < 4) {
-      setAuthError(lang === 'en' ? "Registration password must have at least 4 characters." : "Mật khẩu đăng ký phải có tối thiểu 4 ký tự.");
+    if (isRegister && cleanPass.length < 6) {
+      setAuthError(lang === 'en' ? "Registration password must have at least 6 characters." : "Mật khẩu đăng ký phải có tối thiểu 6 ký tự.");
+      return;
+    }
+    if (isRegister && cleanPass !== cleanConfirmPass) {
+      setAuthError(lang === 'en' ? "Passwords do not match. Please re-enter!" : "Mật khẩu xác nhận không khớp. Vui lòng kiểm tra lại!");
       return;
     }
 
@@ -1674,6 +1791,9 @@ export default function App() {
       }
 
       const finalName = existingDisplayName || (finalIsMaster ? 'KyleZera' : (resUser.full_name || payload.name));
+      const normalizedRole = finalIsMaster
+        ? 'Admin'
+        : ((resUser.role || data.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User');
 
       const finalUser = {
         id: resUser.id || (finalIsMaster ? 'usr-master' : String(Date.now())),
@@ -1683,7 +1803,7 @@ export default function App() {
         bio: existingBio || (finalIsMaster ? DEFAULT_MASTER_BIO_VI : DEFAULT_FARMER_BIO_VI),
         avatar: existingAvatar,
         email: resUser.email || cleanEmail,
-        role: finalIsMaster ? 'Admin' : (resUser.role || 'User'),
+        role: normalizedRole,
         status: 'Hoạt động',
         is_master_admin: finalIsMaster,
         loggedIn: true
@@ -1696,12 +1816,16 @@ export default function App() {
         } catch { }
       }
 
-      // 1. Cập nhật thông tin đăng nhập người dùng hiện tại
+      // 1. Cập nhật thông tin đăng nhập người dùng hiện tại & lưu JWT token
       setUser(finalUser);
       try {
         localStorage.setItem('agritech_current_user', JSON.stringify(finalUser));
         localStorage.setItem('agritech_remembered_email', finalUser.email);
         localStorage.setItem('agritech_last_activity', Date.now().toString());
+        const jwtToken = data.access_token || data.token || '';
+        if (jwtToken) {
+          localStorage.setItem('agritech_access_token', jwtToken);
+        }
       } catch { }
 
       // 2. Kích hoạt hiệu ứng chuyển cảnh đăng nhập thành công
@@ -1719,24 +1843,24 @@ export default function App() {
         setLoginAnim(null);
       }, 1550);
 
-      // 3. Thêm ngay vào usersList ở phía client để hiển thị trên bảng Admin
-      setUsersList(prev => {
-        const exists = prev.some(u => (u.email || '').trim().toLowerCase() === finalUser.email);
-        const updated = exists
-          ? prev.map(u => (u.email || '').trim().toLowerCase() === finalUser.email ? { ...u, ...finalUser } : u)
-          : [finalUser, ...prev];
-        try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch { }
-        return updated;
-      });
-
-      // 4. Tải lại danh sách mới nhất từ Backend Supabase sau khi hiệu ứng kết thúc hoàn toàn
-      setTimeout(fetchAdminUsers, 1600);
+      // 3. Nếu là Admin, đồng bộ danh sách user hệ thống
+      if (finalIsMaster) {
+        setUsersList(prev => {
+          const exists = prev.some(u => (u.email || '').trim().toLowerCase() === finalUser.email);
+          const updated = exists
+            ? prev.map(u => (u.email || '').trim().toLowerCase() === finalUser.email ? { ...u, ...finalUser } : u)
+            : [finalUser, ...prev];
+          try { localStorage.setItem('agritech_users', JSON.stringify(updated)); } catch { }
+          return updated;
+        });
+        setTimeout(fetchAdminUsers, 1600);
+      }
 
       setAuthModalOpen(false);
-      setAuthForm({ name: '', email: '', pass: '' });
+      setAuthForm({ name: '', email: '', pass: '', confirmPass: '' });
       setAuthError(null);
       showToast(isRegister
-        ? (lang === 'en' ? `Registration successful! Welcome notification sent to ${finalUser.email}.` : `Đăng ký thành công! Đã gửi thông báo đến email ${finalUser.email} và kích hoạt tài khoản.`)
+        ? (lang === 'en' ? `Registration successful! Welcome ${finalUser.name}.` : `Đăng ký thành công! Tài khoản ${finalUser.email} đã được kích hoạt.`)
         : (lang === 'en' ? `Sign in successful! Welcome ${finalUser.name}` : `Đăng nhập thành công! Xin chào ${finalUser.name}`));
     } catch (err) {
       console.log("Auth API error:", err);
@@ -1749,10 +1873,11 @@ export default function App() {
   };
 
   // ── Handle Logout ─────────────────────────────────────────────────────────
-  const handleLogout = (isAuto = false) => {
+  const handleLogout = (reason = false) => {
     try {
       localStorage.removeItem('agritech_current_user');
       localStorage.removeItem('agritech_last_activity');
+      localStorage.removeItem('agritech_access_token');
     } catch { }
     setUser({
       name: "",
@@ -1764,13 +1889,23 @@ export default function App() {
       role: "Guest",
       loggedIn: false,
     });
-    setAuthForm({ name: '', email: '', pass: '' });
+    setScanResult(null);
+    setSelectedFile(null);
+    setPreviewUrl(null);
+    setClinicalModalOpen(false);
+    setDiagnosisHistory([]);
+    setInspectingUser(null);
+    setAuthForm({ name: '', email: '', pass: '', confirmPass: '' });
     setAuthError(null);
     setAuthModalOpen(false);
-    if (isAuto === true) {
+    if (reason === 'locked') {
       showToast(lang === 'en'
-        ? "Session expired due to 30 minutes of inactivity. Please sign in again!"
-        : "Phiên làm việc đã hết hạn do bạn không thao tác trong 30 phút. Vui lòng đăng nhập lại!");
+        ? "Your account has been locked by an Administrator."
+        : "Tài khoản của bạn đã bị Quản trị viên tạm khóa. Vui lòng liên hệ hỗ trợ!");
+    } else if (reason === true) {
+      showToast(lang === 'en'
+        ? "Session expired due to inactivity. Please sign in again!"
+        : "Phiên làm việc đã hết hạn. Vui lòng đăng nhập lại!");
     } else {
       showToast(lang === 'en' ? "Signed out of the system!" : "Đã đăng xuất khỏi hệ thống!");
     }
@@ -1857,11 +1992,18 @@ export default function App() {
       loggedIn: true
     };
     try {
-      await fetch(`${API_BASE_URL}/api/auth/login`, {
+      const quickRes = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: MASTER_ADMIN_EMAIL, password: '123456', name: 'KyleZera', role: 'admin', is_quick_admin: true })
       });
+      if (quickRes.ok) {
+        const quickData = await quickRes.json().catch(() => ({}));
+        const jwtToken = quickData.access_token || quickData.token || '';
+        if (jwtToken) {
+          localStorage.setItem('agritech_access_token', jwtToken);
+        }
+      }
     } catch { }
 
     setUser(adminUser);
@@ -2323,6 +2465,7 @@ export default function App() {
             handleAvatarDragLeave={handleAvatarDragLeave}
             handleAvatarDragOver={handleAvatarDragOver}
             handleAvatarDrop={handleAvatarDrop}
+            handleChangeUserPassword={handleChangeUserPassword}
             handleLogout={handleLogout}
             handleOpenEditProfile={handleOpenEditProfile}
             isAvatarDragging={isAvatarDragging}

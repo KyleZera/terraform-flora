@@ -65,6 +65,13 @@ class UserProfileUpdateRequest(BaseModel):
         return data
 
 
+class UserChangePasswordRequest(BaseModel):
+    """Schema đổi mật khẩu cho người dùng đã đăng nhập."""
+    email: Optional[str] = Field(None, pattern=EMAIL_REGEX, description="Email người dùng (nếu không lấy từ JWT)")
+    current_password: str = Field(..., min_length=1, description="Mật khẩu hiện tại")
+    new_password: str = Field(..., min_length=6, description="Mật khẩu mới (tối thiểu 6 ký tự)")
+
+
 class UserPublicProfile(BaseModel):
     """Thông tin hồ sơ công khai của người dùng (loại trừ mật khẩu bảo mật)."""
     id: str = Field(..., description="Định danh duy nhất UUID", examples=["usr-89a1c-1234"])

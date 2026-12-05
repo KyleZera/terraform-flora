@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CURRENT_YEAR } from '../constants/config';
 
 export default function AuthGatePage({
   authError, authForm, authLoading, authTab, changeLang, handleAuthSubmit, handleQuickAdminLogin, lang, setAuthError, setAuthForm, setAuthTab, toast,
 }) {
+  const [showPass, setShowPass] = useState(false);
   return (
       <div className="auth-fullscreen-page">
         {/* Nút chuyển đổi ngôn ngữ ở góc trên màn hình */}
@@ -99,22 +100,65 @@ export default function AuthGatePage({
             <div>
               <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>
                 {lang === 'en' ? 'Password' : 'Mật khẩu'}
+                {authTab === 'register' && (
+                  <span style={{ color: 'var(--text-muted)', fontWeight: 400, marginLeft: 6 }}>
+                    ({lang === 'en' ? 'min 6 characters' : 'tối thiểu 6 ký tự'})
+                  </span>
+                )}
               </label>
-              <input
-                className="input-field"
-                type="password"
-                placeholder={lang === 'en' ? "Enter password..." : "Nhập mật khẩu..."}
-                value={authForm.pass}
-                onChange={(e) => { setAuthForm({ ...authForm, pass: e.target.value }); setAuthError(null); }}
-                required
-              />
+              <div style={{ position: 'relative' }}>
+                <input
+                  className="input-field"
+                  style={{ paddingRight: 42 }}
+                  type={showPass ? 'text' : 'password'}
+                  placeholder={lang === 'en' ? "Enter password..." : "Nhập mật khẩu..."}
+                  value={authForm.pass}
+                  onChange={(e) => { setAuthForm({ ...authForm, pass: e.target.value }); setAuthError(null); }}
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPass(prev => !prev)}
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                  style={{
+                    position: 'absolute',
+                    right: 10,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--text-muted)',
+                    cursor: 'pointer',
+                    fontSize: 15,
+                    padding: 4
+                  }}
+                >
+                  {showPass ? '🙈' : '👁️'}
+                </button>
+              </div>
             </div>
+
+            {authTab === 'register' && (
+              <div>
+                <label style={{ fontSize: 12, color: 'var(--text-muted)', display: 'block', marginBottom: 6 }}>
+                  {lang === 'en' ? 'Confirm Password' : 'Xác nhận mật khẩu'}
+                </label>
+                <input
+                  className="input-field"
+                  type={showPass ? 'text' : 'password'}
+                  placeholder={lang === 'en' ? "Re-enter password..." : "Nhập lại mật khẩu..."}
+                  value={authForm.confirmPass || ''}
+                  onChange={(e) => { setAuthForm({ ...authForm, confirmPass: e.target.value }); setAuthError(null); }}
+                  required
+                />
+              </div>
+            )}
 
             {authTab === 'register' && (
               <div style={{ background: 'rgba(31, 214, 117, 0.08)', border: '1px solid rgba(31, 214, 117, 0.25)', borderRadius: 10, padding: '10px 12px', fontSize: 12, color: 'var(--text-light)', lineHeight: 1.45 }}>
                 {lang === 'en'
-                  ? <>📧 <strong>Automated Notice:</strong> Upon registration, AgriTech will immediately dispatch a welcome email and agronomy guide to your inbox.</>
-                  : <>📧 <strong>Thông báo tự động:</strong> Khi đăng ký, hệ thống AgriTech sẽ lập tức gửi email chào mừng kèm phác đồ canh tác về hòm thư của bạn.</>}
+                  ? <>🔒 <strong>Account Security:</strong> Your password is encrypted with Bcrypt and your personal workspace is activated immediately upon sign-up.</>
+                  : <>🔒 <strong>Bảo mật tài khoản:</strong> Mật khẩu được mã hóa an toàn bằng Bcrypt và tài khoản của bạn sẽ được kích hoạt ngay sau khi đăng ký.</>}
               </div>
             )}
 
