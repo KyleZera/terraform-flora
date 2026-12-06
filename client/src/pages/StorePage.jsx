@@ -20,7 +20,6 @@ export default function StorePage({
   const [quickFilter, setQuickFilter] = useState('all');
   const [diseaseFilter, setDiseaseFilter] = useState('');
 
-  // Cart state persisted per user in localStorage
   const cartKey = `agritech_cart_${(user?.email || 'guest').toLowerCase()}`;
   const [cart, setCart] = useState(() => {
     try {
@@ -32,7 +31,6 @@ export default function StorePage({
   });
   const [cartOpen, setCartOpen] = useState(false);
 
-  // COD Order Modal (tạm thời bỏ qua cổng thanh toán trực tuyến)
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [orderForm, setOrderForm] = useState({
@@ -70,7 +68,8 @@ export default function StorePage({
   }, [category, search, quickFilter, diseaseFilter]);
 
   useEffect(() => {
-    fetchProducts();
+    const t = setTimeout(() => { fetchProducts(); }, 0);
+    return () => clearTimeout(t);
   }, [fetchProducts]);
 
   const categories = [
@@ -177,15 +176,15 @@ export default function StorePage({
   const detectedDisease = scanResult?.disease_vi || scanResult?.disease || '';
 
   return (
-    <div style={{ maxWidth: 1180, margin: '0 auto', position: 'relative' }}>
-      {/* Hero Banner */}
+    <div className="cream-shell" style={{ maxWidth: 1180, margin: '0 auto', position: 'relative' }}>
+      {/* Hero Banner Sáng */}
       <div
-        className="dark-card"
+        className="cream-card"
         style={{
           padding: '26px 28px',
           marginBottom: 18,
-          background: 'linear-gradient(125deg, #0d261b 0%, #163a2a 60%, #102a1f 100%)',
-          border: '1px solid rgba(31, 214, 117, 0.25)',
+          background: 'linear-gradient(125deg, #ffffff 0%, #f0fdf4 65%, #ecfdf5 100%)',
+          border: '1px solid #d1fae5',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
@@ -194,15 +193,15 @@ export default function StorePage({
         }}
       >
         <div style={{ maxWidth: 660 }}>
-          <div className="tag-eyebrow" style={{ color: 'var(--neon)', marginBottom: 4 }}>
+          <div style={{ fontSize: 11, fontWeight: 800, color: '#047857', letterSpacing: '0.06em', marginBottom: 4 }}>
             🌾 {lang === 'en' ? 'AGRITECH RICE SUPPLY STOREFRONT' : 'CỬA HÀNG VẬT TƯ NÔNG NGHIỆP CHUYÊN LÚA'}
           </div>
-          <h2 style={{ fontSize: 28, fontWeight: 900, margin: '0 0 6px', color: '#fff' }}>
+          <h2 style={{ fontSize: 28, fontWeight: 900, margin: '0 0 6px', color: '#0f172a' }}>
             {lang === 'en'
               ? 'Rice Pesticides, Fertilizers & Certified Seeds'
               : 'Vật tư & Thuốc BVTV chuẩn phác đồ cho cây lúa'}
           </h2>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0, lineHeight: 1.55 }}>
+          <p style={{ fontSize: 13, color: '#475569', margin: 0, lineHeight: 1.55 }}>
             {lang === 'en'
               ? 'Order rice-specific treatments, fertilizers, seeds and sprayers individually based on your field needs. Free shipping on orders from 500,000đ (COD).'
               : 'Đặt mua lẻ từng loại thuốc đặc trị chuẩn VAAS, phân bón, giống lúa xác nhận và bình phun theo đúng nhu cầu ruộng lúa của bạn. Miễn phí vận chuyển cho đơn từ 500.000đ (COD).'}
@@ -210,9 +209,9 @@ export default function StorePage({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div style={{ textAlign: 'right', padding: '10px 14px', borderRadius: 12, background: 'rgba(255,255,255,0.04)', border: '1px solid var(--border-dark)' }}>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{lang === 'en' ? 'IN STOCK' : 'ĐANG MỞ BÁN'}</div>
-            <div style={{ fontSize: 20, fontWeight: 900, color: 'var(--neon)' }}>{products.length} {lang === 'en' ? 'items' : 'sản phẩm'}</div>
+          <div style={{ textAlign: 'right', padding: '10px 14px', borderRadius: 12, background: '#ffffff', border: '1px solid #d1fae5' }}>
+            <div style={{ fontSize: 11, color: '#64748b', fontWeight: 700 }}>{lang === 'en' ? 'IN STOCK' : 'ĐANG MỞ BÁN'}</div>
+            <div style={{ fontSize: 20, fontWeight: 900, color: '#059669' }}>{products.length} {lang === 'en' ? 'items' : 'sản phẩm'}</div>
           </div>
 
           <button
@@ -223,7 +222,7 @@ export default function StorePage({
             <span>🛒</span>
             <span>{lang === 'en' ? 'Cart' : 'Giỏ hàng'}</span>
             {cartCount > 0 && (
-              <span style={{ background: '#0b1c14', color: 'var(--neon)', padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 900 }}>
+              <span style={{ background: '#064e3b', color: '#fff', padding: '2px 8px', borderRadius: 999, fontSize: 12, fontWeight: 900 }}>
                 {cartCount}
               </span>
             )}
@@ -231,15 +230,15 @@ export default function StorePage({
         </div>
       </div>
 
-      {/* Banner gợi ý theo kết quả chẩn đoán AI gần nhất */}
+      {/* Banner gợi ý theo kết quả chẩn đoán AI */}
       {detectedDisease && (
         <div
           style={{
             marginBottom: 16,
             padding: '12px 16px',
             borderRadius: 14,
-            background: 'rgba(31, 214, 117, 0.1)',
-            border: '1px solid rgba(31, 214, 117, 0.35)',
+            background: '#ecfdf5',
+            border: '1px solid #a7f3d0',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -247,9 +246,9 @@ export default function StorePage({
             gap: 10,
           }}
         >
-          <div style={{ fontSize: 13, color: '#ecfdf5' }}>
+          <div style={{ fontSize: 13, color: '#065f46' }}>
             🩺 <strong>{lang === 'en' ? 'AI Diagnosis Match:' : 'Gợi ý theo kết quả AI vừa quét:'}</strong>{' '}
-            <span style={{ color: 'var(--neon)', fontWeight: 800 }}>{detectedDisease}</span>
+            <span style={{ color: '#047857', fontWeight: 800 }}>{detectedDisease}</span>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <button
@@ -264,8 +263,7 @@ export default function StorePage({
             </button>
             {diseaseFilter && (
               <button
-                className="btn-dark"
-                style={{ fontSize: 12, padding: '6px 10px' }}
+                style={{ fontSize: 12, padding: '6px 10px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', color: '#334155', cursor: 'pointer', fontWeight: 700 }}
                 onClick={() => setDiseaseFilter('')}
               >
                 ✕ {lang === 'en' ? 'Clear' : 'Bỏ lọc'}
@@ -275,15 +273,15 @@ export default function StorePage({
         </div>
       )}
 
-      {/* Thông báo đơn hàng vừa đặt thành công */}
+      {/* Thông báo đơn hàng vừa đặt */}
       {lastOrder && (
         <div
           style={{
             marginBottom: 16,
             padding: '14px 18px',
             borderRadius: 14,
-            background: 'rgba(16, 185, 129, 0.14)',
-            border: '1px solid rgba(16, 185, 129, 0.45)',
+            background: '#ecfdf5',
+            border: '1px solid #6ee7b7',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -291,23 +289,23 @@ export default function StorePage({
             gap: 10,
           }}
         >
-          <div style={{ fontSize: 13, color: '#ecfdf5' }}>
+          <div style={{ fontSize: 13, color: '#065f46' }}>
             ✅ <strong>{lang === 'en' ? 'Order Confirmed!' : 'Đặt hàng thành công!'}</strong>{' '}
-            {lang === 'en' ? 'Order code:' : 'Mã đơn:'} <strong style={{ color: 'var(--neon)' }}>{lastOrder.order_code}</strong> ·{' '}
+            {lang === 'en' ? 'Order code:' : 'Mã đơn:'} <strong style={{ color: '#047857' }}>{lastOrder.order_code}</strong> ·{' '}
             {lang === 'en' ? 'Total:' : 'Tổng tiền:'} <strong>{formatVND(lastOrder.total_amount)}</strong> (COD)
           </div>
-          <button className="btn-dark" style={{ fontSize: 11.5, padding: '5px 10px' }} onClick={() => setLastOrder(null)}>
+          <button style={{ fontSize: 12, padding: '4px 10px', borderRadius: 8, border: '1px solid #cbd5e1', background: '#fff', color: '#334155', cursor: 'pointer' }} onClick={() => setLastOrder(null)}>
             ✕
           </button>
         </div>
       )}
 
-      {/* Thanh tìm kiếm & Bộ lọc */}
-      <div className="dark-card" style={{ padding: 16, marginBottom: 18 }}>
+      {/* Thanh tìm kiếm & Bộ lọc Sáng */}
+      <div className="cream-card" style={{ padding: 16, marginBottom: 18, background: '#ffffff' }}>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
           <input
             className="input-field"
-            style={{ flex: 1, minWidth: 220, padding: '10px 14px' }}
+            style={{ flex: 1, minWidth: 220, padding: '10px 14px', background: '#f8fafc', color: '#0f172a', border: '1px solid #e2e8f0' }}
             placeholder={lang === 'en' ? '🔍 Search rice pesticides, seeds, fertilizers, diseases...' : '🔍 Tìm thuốc đặc trị, phân bón, giống lúa, tên bệnh...'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -322,9 +320,17 @@ export default function StorePage({
               <button
                 key={f.id}
                 type="button"
-                className={quickFilter === f.id ? 'btn-neon' : 'btn-dark'}
-                style={{ fontSize: 12, padding: '7px 12px', fontWeight: 700 }}
                 onClick={() => setQuickFilter(f.id)}
+                style={{
+                  fontSize: 12,
+                  padding: '7px 12px',
+                  borderRadius: 10,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: quickFilter === f.id ? '#10b981' : '#f1f5f9',
+                  color: quickFilter === f.id ? '#ffffff' : '#334155',
+                  border: quickFilter === f.id ? '1px solid #059669' : '1px solid #e2e8f0',
+                }}
               >
                 {f.label}
               </button>
@@ -337,9 +343,17 @@ export default function StorePage({
             <button
               key={cat}
               type="button"
-              className={category === cat ? 'btn-neon' : 'btn-dark'}
-              style={{ fontSize: 12, padding: '6px 12px', borderRadius: 999, fontWeight: 700 }}
               onClick={() => setCategory(cat)}
+              style={{
+                fontSize: 12,
+                padding: '6px 14px',
+                borderRadius: 999,
+                fontWeight: 700,
+                cursor: 'pointer',
+                background: category === cat ? '#0f172a' : '#f8fafc',
+                color: category === cat ? '#ffffff' : '#475569',
+                border: category === cat ? '1px solid #0f172a' : '1px solid #e2e8f0',
+              }}
             >
               {cat}
             </button>
@@ -347,38 +361,40 @@ export default function StorePage({
         </div>
       </div>
 
-      {/* Danh sách sản phẩm */}
+      {/* Danh sách sản phẩm Sáng */}
       {loading ? (
-        <div className="dark-card" style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
+        <div className="cream-card" style={{ padding: 40, textAlign: 'center', color: '#64748b', background: '#fff' }}>
           ⏳ {lang === 'en' ? 'Loading store catalog...' : 'Đang tải danh mục vật tư...'}
         </div>
       ) : products.length === 0 ? (
-        <div className="dark-card" style={{ padding: 40, textAlign: 'center', color: 'var(--text-muted)' }}>
+        <div className="cream-card" style={{ padding: 40, textAlign: 'center', color: '#64748b', background: '#fff' }}>
           <div style={{ fontSize: 32, marginBottom: 8 }}>📦</div>
           <div>{lang === 'en' ? 'No matching products found.' : 'Không tìm thấy sản phẩm phù hợp.'}</div>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(275px, 1fr))', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(265px, 1fr))', gap: 16 }}>
           {products.map((prod) => (
             <div
               key={prod.id}
-              className="dark-card"
+              className="cream-card"
               style={{
                 padding: 18,
+                background: '#ffffff',
+                border: '1px solid #e2e8f0',
+                boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 gap: 12,
-                border: '1px solid var(--border-dark)',
               }}
             >
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 999, background: 'rgba(31, 214, 117, 0.14)', color: 'var(--neon)' }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 999, background: '#ecfdf5', color: '#047857', border: '1px solid #d1fae5' }}>
                     {prod.category}
                   </span>
                   {prod.badge && (
-                    <span style={{ fontSize: 10.5, fontWeight: 800, padding: '2px 8px', borderRadius: 6, background: 'rgba(245, 158, 11, 0.18)', color: '#fbbf24' }}>
+                    <span style={{ fontSize: 10.5, fontWeight: 800, padding: '2px 8px', borderRadius: 6, background: '#fef3c7', color: '#b45309' }}>
                       {prod.badge}
                     </span>
                   )}
@@ -386,28 +402,28 @@ export default function StorePage({
 
                 <div
                   style={{
-                    height: 92,
+                    height: 88,
                     borderRadius: 12,
-                    background: 'linear-gradient(135deg, rgba(31,214,117,0.12), rgba(16,42,30,0.8))',
-                    border: '1px solid rgba(31,214,117,0.18)',
+                    background: 'linear-gradient(135deg, #f0fdf4, #ecfdf5)',
+                    border: '1px solid #d1fae5',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    fontSize: 42,
+                    fontSize: 40,
                     marginBottom: 12,
                   }}
                 >
                   {prod.image_emoji || '🧪'}
                 </div>
 
-                <h3 style={{ fontSize: 15, fontWeight: 800, color: '#fff', margin: '0 0 10px', lineHeight: 1.35 }}>
+                <h3 style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', margin: '0 0 10px', lineHeight: 1.35 }}>
                   {prod.name}
                 </h3>
 
                 {Array.isArray(prod.target_diseases) && prod.target_diseases.length > 0 && (
                   <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 10 }}>
                     {prod.target_diseases.slice(0, 3).map((d, idx) => (
-                      <span key={idx} style={{ fontSize: 10.5, padding: '2px 7px', borderRadius: 6, background: 'rgba(255,255,255,0.06)', color: 'var(--text-light)' }}>
+                      <span key={idx} style={{ fontSize: 10.5, padding: '2px 7px', borderRadius: 6, background: '#f1f5f9', color: '#334155', fontWeight: 600 }}>
                         🎯 {d}
                       </span>
                     ))}
@@ -418,19 +434,19 @@ export default function StorePage({
               <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
                   <div>
-                    <span style={{ fontSize: 18, fontWeight: 900, color: 'var(--neon)' }}>{formatVND(prod.price)}</span>
+                    <span style={{ fontSize: 18, fontWeight: 900, color: '#059669' }}>{formatVND(prod.price)}</span>
                     {prod.original_price > prod.price && (
-                      <span style={{ fontSize: 11.5, color: 'var(--text-muted)', textDecoration: 'line-through', marginLeft: 8 }}>
+                      <span style={{ fontSize: 11.5, color: '#94a3b8', textDecoration: 'line-through', marginLeft: 8 }}>
                         {formatVND(prod.original_price)}
                       </span>
                     )}
                   </div>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  <span style={{ fontSize: 11, color: '#64748b' }}>
                     ⭐ {prod.rating || 4.9} · {lang === 'en' ? `${prod.sold_count || 0} sold` : `Đã bán ${prod.sold_count || 0}`}
                   </span>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, fontSize: 11.5, color: (prod.stock || 0) <= 15 ? '#fbbf24' : 'var(--text-muted)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, fontSize: 11.5, color: (prod.stock || 0) <= 15 ? '#d97706' : '#64748b' }}>
                   <span>📦 {prod.unit}</span>
                   <span>{(prod.stock || 0) > 0 ? (lang === 'en' ? `Stock: ${prod.stock}` : `Còn ${prod.stock} sản phẩm`) : (lang === 'en' ? 'Out of stock' : 'Hết hàng')}</span>
                 </div>
@@ -450,7 +466,7 @@ export default function StorePage({
         </div>
       )}
 
-      {/* Drawer Giỏ hàng */}
+      {/* Drawer Giỏ hàng Sáng */}
       {cartOpen && (
         <div
           className="modal-backdrop"
@@ -462,8 +478,9 @@ export default function StorePage({
               width: '100%',
               maxWidth: 420,
               height: '100vh',
-              background: '#0d1a14',
-              borderLeft: '1px solid var(--border-dark)',
+              background: '#ffffff',
+              color: '#0f172a',
+              borderLeft: '1px solid #e2e8f0',
               padding: 22,
               display: 'flex',
               flexDirection: 'column',
@@ -473,40 +490,40 @@ export default function StorePage({
           >
             <div style={{ overflowY: 'auto', flex: 1 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                <h3 style={{ margin: 0, fontSize: 20, fontWeight: 900, color: '#fff' }}>
+                <h3 style={{ margin: 0, fontSize: 20, fontWeight: 900, color: '#0f172a' }}>
                   🛒 {lang === 'en' ? 'Your Cart' : 'Giỏ hàng của bạn'} ({cartCount})
                 </h3>
-                <button className="btn-dark" style={{ padding: '4px 10px' }} onClick={() => setCartOpen(false)}>✕</button>
+                <button style={{ padding: '4px 10px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#f8fafc', color: '#334155', cursor: 'pointer', fontWeight: 700 }} onClick={() => setCartOpen(false)}>✕</button>
               </div>
 
               {cart.length === 0 ? (
-                <div style={{ textAlign: 'center', padding: '50px 16px', color: 'var(--text-muted)' }}>
+                <div style={{ textAlign: 'center', padding: '50px 16px', color: '#64748b' }}>
                   <div style={{ fontSize: 36, marginBottom: 8 }}>🛒</div>
                   <div>{lang === 'en' ? 'Your cart is empty.' : 'Giỏ hàng đang trống.'}</div>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {cart.map((item) => (
-                    <div key={item.id} style={{ padding: 12, borderRadius: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)' }}>
+                    <div key={item.id} style={{ padding: 12, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                        <div style={{ fontWeight: 700, fontSize: 13, color: '#fff' }}>
+                        <div style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>
                           {item.image_emoji || '🧪'} {item.name}
                         </div>
                         <button
                           type="button"
                           onClick={() => removeFromCart(item.id)}
-                          style={{ background: 'transparent', border: 'none', color: '#f87171', cursor: 'pointer', fontSize: 13 }}
+                          style={{ background: 'transparent', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 13 }}
                         >
                           🗑️
                         </button>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <button type="button" className="btn-dark" style={{ padding: '3px 10px' }} onClick={() => updateCartQty(item.id, -1)}>−</button>
-                          <span style={{ fontWeight: 800, color: '#fff', minWidth: 20, textAlign: 'center' }}>{item.quantity}</span>
-                          <button type="button" className="btn-dark" style={{ padding: '3px 10px' }} onClick={() => updateCartQty(item.id, 1)}>+</button>
+                          <button type="button" style={{ padding: '3px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', color: '#0f172a', cursor: 'pointer', fontWeight: 800 }} onClick={() => updateCartQty(item.id, -1)}>−</button>
+                          <span style={{ fontWeight: 800, color: '#0f172a', minWidth: 20, textAlign: 'center' }}>{item.quantity}</span>
+                          <button type="button" style={{ padding: '3px 10px', borderRadius: 6, border: '1px solid #cbd5e1', background: '#fff', color: '#0f172a', cursor: 'pointer', fontWeight: 800 }} onClick={() => updateCartQty(item.id, 1)}>+</button>
                         </div>
-                        <div style={{ fontWeight: 800, color: 'var(--neon)' }}>
+                        <div style={{ fontWeight: 800, color: '#059669' }}>
                           {formatVND(Number(item.price || 0) * item.quantity)}
                         </div>
                       </div>
@@ -517,20 +534,20 @@ export default function StorePage({
             </div>
 
             {cart.length > 0 && (
-              <div style={{ borderTop: '1px solid var(--border-dark)', paddingTop: 14, marginTop: 12 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)', marginBottom: 6 }}>
+              <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: 14, marginTop: 12 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#64748b', marginBottom: 6 }}>
                   <span>{lang === 'en' ? 'Subtotal' : 'Tạm tính'}</span>
                   <span>{formatVND(subtotal)}</span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-muted)', marginBottom: 8 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#64748b', marginBottom: 8 }}>
                   <span>{lang === 'en' ? 'Shipping (Free ≥ 500k)' : 'Phí vận chuyển (Freeship ≥ 500k)'}</span>
-                  <span style={{ color: shippingFee === 0 ? 'var(--neon)' : 'inherit' }}>
+                  <span style={{ color: shippingFee === 0 ? '#059669' : 'inherit', fontWeight: 700 }}>
                     {shippingFee === 0 ? (lang === 'en' ? 'FREE' : 'Miễn phí') : formatVND(shippingFee)}
                   </span>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 900, color: '#fff', marginBottom: 14 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 16, fontWeight: 900, color: '#0f172a', marginBottom: 14 }}>
                   <span>{lang === 'en' ? 'Total' : 'Tổng cộng'}</span>
-                  <span style={{ color: 'var(--neon)' }}>{formatVND(grandTotal)}</span>
+                  <span style={{ color: '#059669' }}>{formatVND(grandTotal)}</span>
                 </div>
                 <button
                   type="button"
@@ -552,25 +569,26 @@ export default function StorePage({
         </div>
       )}
 
-      {/* Modal Xác nhận đặt hàng (COD - chưa tích hợp cổng thanh toán) */}
+      {/* Modal Xác nhận đặt hàng COD Sáng */}
       {checkoutOpen && (
         <div className="modal-backdrop" onClick={() => !orderSubmitting && setCheckoutOpen(false)}>
-          <div className="modal-box" style={{ maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
-            <button className="close-x" onClick={() => setCheckoutOpen(false)} disabled={orderSubmitting}>✕</button>
-            <div className="tag-eyebrow" style={{ color: 'var(--neon)' }}>
+          <div style={{ background: '#ffffff', color: '#0f172a', borderRadius: 20, padding: 26, maxWidth: 520, width: '92%', position: 'relative', boxShadow: '0 20px 50px rgba(0,0,0,0.25)' }} onClick={(e) => e.stopPropagation()}>
+            <button style={{ position: 'absolute', top: 16, right: 16, background: '#f1f5f9', border: 'none', borderRadius: 8, width: 32, height: 32, cursor: 'pointer', fontWeight: 700, color: '#334155' }} onClick={() => setCheckoutOpen(false)} disabled={orderSubmitting}>✕</button>
+            <div style={{ fontSize: 11, fontWeight: 800, color: '#047857' }}>
               📦 {lang === 'en' ? 'ORDER CONFIRMATION (COD)' : 'XÁC NHẬN ĐẶT HÀNG (COD)'}
             </div>
-            <h3 style={{ fontSize: 22, fontWeight: 800, margin: '4px 0 12px', color: '#fff' }}>
+            <h3 style={{ fontSize: 22, fontWeight: 800, margin: '4px 0 14px', color: '#0f172a' }}>
               {lang === 'en' ? 'Shipping Information' : 'Thông tin nhận hàng'}
             </h3>
 
             <form onSubmit={handlePlaceOrder} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
+                <label style={{ display: 'block', fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 4 }}>
                   {lang === 'en' ? 'Recipient Name *' : 'Họ tên người nhận *'}
                 </label>
                 <input
                   className="input-field"
+                  style={{ background: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1' }}
                   required
                   value={orderForm.customer_name}
                   onChange={(e) => setOrderForm({ ...orderForm, customer_name: e.target.value })}
@@ -578,11 +596,12 @@ export default function StorePage({
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
+                <label style={{ display: 'block', fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 4 }}>
                   {lang === 'en' ? 'Phone Number *' : 'Số điện thoại *'}
                 </label>
                 <input
                   className="input-field"
+                  style={{ background: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1' }}
                   required
                   value={orderForm.customer_phone}
                   onChange={(e) => setOrderForm({ ...orderForm, customer_phone: e.target.value })}
@@ -590,11 +609,12 @@ export default function StorePage({
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
+                <label style={{ display: 'block', fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 4 }}>
                   {lang === 'en' ? 'Delivery Address *' : 'Địa chỉ giao hàng *'}
                 </label>
                 <input
                   className="input-field"
+                  style={{ background: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1' }}
                   required
                   value={orderForm.shipping_address}
                   onChange={(e) => setOrderForm({ ...orderForm, shipping_address: e.target.value })}
@@ -602,20 +622,21 @@ export default function StorePage({
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: 12, color: 'var(--text-muted)', marginBottom: 4 }}>
+                <label style={{ display: 'block', fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 4 }}>
                   {lang === 'en' ? 'Note (Optional)' : 'Ghi chú giao hàng (Tùy chọn)'}
                 </label>
                 <input
                   className="input-field"
+                  style={{ background: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1' }}
                   value={orderForm.note}
                   onChange={(e) => setOrderForm({ ...orderForm, note: e.target.value })}
                   placeholder={lang === 'en' ? 'Delivery time, packing note...' : 'Giao giờ hành chính, gọi trước khi giao...'}
                 />
               </div>
 
-              <div style={{ padding: 12, borderRadius: 10, background: 'rgba(31,214,117,0.08)', border: '1px solid rgba(31,214,117,0.25)', fontSize: 12.5, color: '#ecfdf5' }}>
+              <div style={{ padding: 12, borderRadius: 10, background: '#ecfdf5', border: '1px solid #a7f3d0', fontSize: 12.5, color: '#065f46' }}>
                 <div><strong>🚚 {lang === 'en' ? 'Payment Method:' : 'Phương thức:'}</strong> {lang === 'en' ? 'Cash on Delivery (COD)' : 'Thanh toán khi nhận hàng (COD)'}</div>
-                <div style={{ marginTop: 4 }}><strong>💰 {lang === 'en' ? 'Total Amount:' : 'Tổng thanh toán:'}</strong> <span style={{ color: 'var(--neon)', fontWeight: 900 }}>{formatVND(grandTotal)}</span></div>
+                <div style={{ marginTop: 4 }}><strong>💰 {lang === 'en' ? 'Total Amount:' : 'Tổng thanh toán:'}</strong> <span style={{ color: '#047857', fontWeight: 900 }}>{formatVND(grandTotal)}</span></div>
               </div>
 
               <button

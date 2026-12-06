@@ -477,3 +477,30 @@ CREATE TABLE IF NOT EXISTS public.shop_orders (
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+-- ============================================================================
+-- 10. BẢNG CỘNG ĐỒNG THẢO LUẬN NÔNG NGHIỆP (COMMUNITY_POSTS & COMMENTS)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.community_posts (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    content TEXT NOT NULL,
+    topic TEXT DEFAULT 'Hỏi đáp',
+    tags JSONB DEFAULT '[]'::jsonb,
+    author_name TEXT NOT NULL,
+    author_email TEXT,
+    author_role TEXT DEFAULT 'User',
+    upvotes INTEGER DEFAULT 0,
+    upvoted_by JSONB DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.community_comments (
+    id TEXT PRIMARY KEY,
+    post_id TEXT REFERENCES public.community_posts(id) ON DELETE CASCADE,
+    author_name TEXT NOT NULL,
+    author_email TEXT,
+    author_role TEXT DEFAULT 'User',
+    content TEXT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);

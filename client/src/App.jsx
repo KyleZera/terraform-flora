@@ -12,6 +12,8 @@ import ChatbotPage from './pages/ChatbotPage';
 import RecommendPage from './pages/RecommendPage';
 import PesticidePage from './pages/PesticidePage';
 import StorePage from './pages/StorePage';
+import CommunityPage from './pages/CommunityPage';
+import { AboutPage, TechnologyPage, ContactPage } from './pages/InfoPages';
 import ProfilePage from './pages/ProfilePage';
 import UserPortalPage from './pages/UserPortalPage';
 import AdminPage from './pages/AdminPage';
@@ -2557,6 +2559,14 @@ export default function App() {
             showToast={showToast}
           />
         );
+      case 'community':
+        return (
+          <CommunityPage
+            lang={lang}
+            user={user}
+            showToast={showToast}
+          />
+        );
       case 'analytics':
       case 'metrics':
         return (
@@ -2568,6 +2578,12 @@ export default function App() {
             onNavigate={(dest) => navigate(dest)}
           />
         );
+      case 'about':
+        return <AboutPage lang={lang} navigate={navigate} />;
+      case 'technology':
+        return <TechnologyPage lang={lang} />;
+      case 'contact':
+        return <ContactPage lang={lang} user={user} showToast={showToast} />;
       case 'profile':
         return (
           <ProfilePage
@@ -2714,26 +2730,39 @@ export default function App() {
             <div className="brand-logo" style={{ background: 'transparent', border: 'none', padding: 0, overflow: 'visible' }}>
               <img src="/logo-icon.png?v=2" alt="AgriTech Logo" style={{ width: 34, height: 34, objectFit: 'contain', display: 'block', borderRadius: '50%' }} />
             </div>
-            <span className="brand-name">AgriTech</span>
+            <span className="brand-name" style={{ letterSpacing: '-0.02em' }}>
+              <span style={{ color: '#45b633' }}>Agri</span>
+              <span style={{ color: '#2996e8' }}>Tech</span>
+            </span>
           </div>
 
-          <button
-            type="button"
-            onClick={() => navigate('overview')}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              outline: 'none',
-              boxShadow: 'none',
-              color: currentPage === 'overview' ? '#ffffff' : 'var(--text-muted)',
-              padding: '4px 6px',
-              fontSize: 13.5,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            {lang === 'en' ? 'Home' : 'Trang Chủ'}
-          </button>
+          <nav style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+            {[
+              { id: 'overview', vi: 'Trang Chủ', en: 'Home' },
+              { id: 'about', vi: 'Giới thiệu', en: 'About' },
+              { id: 'technology', vi: 'Công nghệ', en: 'Technology' },
+              { id: 'contact', vi: 'Liên hệ', en: 'Contact' },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigate(item.id)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  outline: 'none',
+                  boxShadow: 'none',
+                  color: currentPage === item.id ? '#ffffff' : 'var(--text-muted)',
+                  padding: '4px 4px',
+                  fontSize: 13.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                {lang === 'en' ? item.en : item.vi}
+              </button>
+            ))}
+          </nav>
         </div>
 
         <div className="nav-right">
@@ -2826,6 +2855,7 @@ export default function App() {
                 {k === 'recommend' && '🩺 '}
                 {k === 'pesticide' && '🧪 '}
                 {k === 'store' && '🛒 '}
+                {k === 'community' && '🗣️ '}
                 {k === 'analytics' && '📊 '}
                 {t.tabs[k]}
               </button>

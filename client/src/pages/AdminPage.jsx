@@ -1,6 +1,7 @@
 import React from 'react';
 import { MASTER_ADMIN_EMAIL } from '../constants/config';
 import AdminStorePanel from '../components/AdminStorePanel';
+import AdminCommunityPanel from '../components/AdminCommunityPanel';
 
 export default function AdminPage({
   activeModelInfo,
@@ -109,6 +110,13 @@ export default function AdminPage({
                   style={adminTab === 'store_orders' ? {} : { borderColor: 'rgba(245, 158, 11, 0.45)', color: '#fbbf24' }}
                 >
                   🛒 {lang === 'en' ? 'Store & Orders' : 'Cửa hàng & Đơn hàng'}
+                </button>
+                <button
+                  className={adminTab === 'community_mod' ? 'btn-neon' : 'btn-dark'}
+                  onClick={() => setAdminTab('community_mod')}
+                  style={adminTab === 'community_mod' ? {} : { borderColor: 'rgba(96, 165, 250, 0.45)', color: '#93c5fd' }}
+                >
+                  🗣️ {lang === 'en' ? 'Community' : 'Cộng đồng'}
                 </button>
                 <button
                   className={adminTab === 'data_hub' ? 'btn-neon' : 'btn-dark'}
@@ -687,6 +695,11 @@ export default function AdminPage({
             {/* ── TAB 5: QUẢN LÝ CỬA HÀNG & ĐƠN HÀNG ── */}
             {adminTab === 'store_orders' && (
               <AdminStorePanel lang={lang} showToast={showToast} />
+            )}
+
+            {/* ── TAB 6: KIỂM DUYỆT CỘNG ĐỒNG ── */}
+            {adminTab === 'community_mod' && (
+              <AdminCommunityPanel lang={lang} showToast={showToast} />
             )}
           </div>
         );
