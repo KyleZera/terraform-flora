@@ -1,9 +1,9 @@
 import logging
 from typing import Optional
-from fastapi import APIRouter, HTTPException, Body
+from fastapi import APIRouter, HTTPException, Body, Depends
 from fastapi.responses import JSONResponse
 from app.core.config import MASTER_ADMIN_EMAIL  # pyrefly: ignore[missing-import] # type: ignore
-from app.core.security import hash_password  # pyrefly: ignore[missing-import] # type: ignore
+from app.core.security import hash_password, require_admin_user  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import (  # pyrefly: ignore[missing-import] # type: ignore
     safe_db_select,
     safe_db_insert,
@@ -30,7 +30,10 @@ from app.schemas.admin import (
 )
 
 log = logging.getLogger("agritech.admin")
-router = APIRouter(tags=["5. System Administration & Auditing"])
+router = APIRouter(
+    tags=["5. System Administration & Auditing"],
+    dependencies=[Depends(require_admin_user)],
+)
 
 
 def ensure_master_admin_seeded():

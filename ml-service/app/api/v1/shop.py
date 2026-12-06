@@ -3,10 +3,12 @@ import os
 import random
 import uuid
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Depends, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from app.core.security import require_admin_user  # pyrefly: ignore[missing-import] # type: ignore
+from app.core import database as db  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import (  # pyrefly: ignore[missing-import] # type: ignore
     safe_db_select,
     safe_db_insert,
@@ -177,7 +179,40 @@ def _build_default_products() -> List[Dict[str, Any]]:
     return pesticide_products + list(SEED_EXTRA_SUPPLIES)
 
 
+def _sync_product_to_supabase(prod: Dict[str, Any]) -> None:
+    if db.is_supabase_connected and db.supabase_client:
+        try:
+            row = {k: prod.get(k) for k in ("id", "name", "category", "price", "original_price", "unit", "stock", "sold_count", "rating", "badge", "is_featured", "target_diseases", "description", "image_emoji") if k in prod}
+            row["updated_at"] = utc_now_iso()
+            db.supabase_client.table("shop_products").upsert(row).execute()
+        except Exception:
+            pass
+
+
+def _sync_order_to_supabase(order: Dict[str, Any]) -> None:
+    if db.is_supabase_connected and db.supabase_client:
+        try:
+            row = {k: order.get(k) for k in ("id", "order_code", "user_id", "user_email", "customer_name", "customer_phone", "shipping_address", "note", "payment_method", "payment_status", "status", "subtotal", "shipping_fee", "total_amount", "items", "created_at") if k in order}
+            row["updated_at"] = utc_now_iso()
+            db.supabase_client.table("shop_orders").upsert(row).execute()
+        except Exception:
+            pass
+
+
 def _load_products() -> List[Dict[str, Any]]:
+    if db.is_supabase_connected and db.supabase_client:
+        try:
+            res = db.supabase_client.table("shop_products").select("*").limit(200).execute()
+            if res and isinstance(res.data, list) and len(res.data) > 0:
+                return res.data
+            if res and isinstance(res.data, list) and len(res.data) == 0:
+                items = _build_default_products()
+                for item in items:
+                    _sync_product_to_supabase(item)
+                _save_json_list(PRODUCTS_CACHE_FILE, items)
+                return items
+        except Exception:
+            pass
     if os.path.exists(PRODUCTS_CACHE_FILE):
         try:
             with open(PRODUCTS_CACHE_FILE, "r", encoding="utf-8") as f:
@@ -307,7 +342,7 @@ async def list_shop_products(
     })
 
 
-@router.post("/api/shop/products", status_code=status.HTTP_201_CREATED, summary="Admin thêm sản phẩm mới")
+@router.post("/api/shop/products", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_admin_user)], summary="Admin thêm sản phẩm mới")
 async def create_shop_product(payload: ProductCreateRequest):
     products = _load_products()
     new_prod = {
@@ -329,6 +364,7 @@ async def create_shop_product(payload: ProductCreateRequest):
     }
     products.insert(0, new_prod)
     _save_json_list(PRODUCTS_CACHE_FILE, products)
+    _sync_product_to_supabase(new_prod)
     safe_db_insert("admin_audit_logs", {
         "admin_name": "Admin Store",
         "action": f"SHOP_CREATE_PRODUCT: {new_prod['name']}",
@@ -340,7 +376,7 @@ async def create_shop_product(payload: ProductCreateRequest):
     return JSONResponse({"status": "ok", "product": new_prod}, status_code=201)
 
 
-@router.put("/api/shop/products/{product_id}", summary="Admin cập nhật sản phẩm")
+@router.put("/api/shop/products/{product_id}", dependencies=[Depends(require_admin_user)], summary="Admin cập nhật sản phẩm")
 async def update_shop_product(product_id: str, payload: ProductUpdateRequest):
     products = _load_products()
     target = next((p for p in products if str(p.get("id")) == product_id), None)
@@ -350,16 +386,22 @@ async def update_shop_product(product_id: str, payload: ProductUpdateRequest):
     updates = payload.model_dump(exclude_none=True)
     target.update(updates)
     _save_json_list(PRODUCTS_CACHE_FILE, products)
+    _sync_product_to_supabase(target)
     return JSONResponse({"status": "ok", "product": target})
 
 
-@router.delete("/api/shop/products/{product_id}", summary="Admin xóa sản phẩm")
+@router.delete("/api/shop/products/{product_id}", dependencies=[Depends(require_admin_user)], summary="Admin xóa sản phẩm")
 async def delete_shop_product(product_id: str):
     products = _load_products()
     new_list = [p for p in products if str(p.get("id")) != product_id]
     if len(new_list) == len(products):
         raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm.")
     _save_json_list(PRODUCTS_CACHE_FILE, new_list)
+    if db.is_supabase_connected and db.supabase_client:
+        try:
+            db.supabase_client.table("shop_products").delete().eq("id", product_id).execute()
+        except Exception:
+            pass
     return JSONResponse({"status": "ok", "deleted_id": product_id})
 
 
@@ -371,6 +413,13 @@ async def list_shop_orders(
     q: Optional[str] = None,
 ):
     orders = _load_json_list(ORDERS_CACHE_FILE, [])
+    if db.is_supabase_connected and db.supabase_client:
+        try:
+            res = db.supabase_client.table("shop_orders").select("*").order("created_at", desc=True).limit(200).execute()
+            if res and isinstance(res.data, list):
+                orders = res.data
+        except Exception:
+            pass
     result = list(orders)
 
     if user_id or user_email:
@@ -442,6 +491,7 @@ async def create_shop_order(payload: CreateOrderRequest):
         prod = prod_map[item["product_id"]]
         prod["stock"] = max(0, int(prod.get("stock", 0)) - item["quantity"])
         prod["sold_count"] = int(prod.get("sold_count", 0)) + item["quantity"]
+        _sync_product_to_supabase(prod)
     _save_json_list(PRODUCTS_CACHE_FILE, products)
 
     shipping_fee = 0 if subtotal >= 500000 else 30000
@@ -470,6 +520,7 @@ async def create_shop_order(payload: CreateOrderRequest):
     orders = _load_json_list(ORDERS_CACHE_FILE, [])
     orders.insert(0, new_order)
     _save_json_list(ORDERS_CACHE_FILE, orders)
+    _sync_order_to_supabase(new_order)
 
     safe_db_insert("admin_audit_logs", {
         "admin_name": payload.customer_name.strip(),
@@ -483,7 +534,7 @@ async def create_shop_order(payload: CreateOrderRequest):
     return JSONResponse({"status": "ok", "order": new_order}, status_code=201)
 
 
-@router.patch("/api/shop/orders/{order_id}/status", summary="Admin cập nhật trạng thái đơn hàng")
+@router.patch("/api/shop/orders/{order_id}/status", dependencies=[Depends(require_admin_user)], summary="Admin cập nhật trạng thái đơn hàng")
 async def update_order_status(order_id: str, payload: OrderStatusUpdateRequest):
     allowed = {"pending", "processing", "shipping", "completed", "cancelled"}
     new_status = payload.status.strip().lower()
@@ -503,6 +554,7 @@ async def update_order_status(order_id: str, payload: OrderStatusUpdateRequest):
     target["updated_at"] = utc_now_iso()
 
     _save_json_list(ORDERS_CACHE_FILE, orders)
+    _sync_order_to_supabase(target)
 
     safe_db_insert("admin_audit_logs", {
         "admin_name": "Admin Store",

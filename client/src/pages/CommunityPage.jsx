@@ -138,7 +138,11 @@ export default function CommunityPage({ lang, user, showToast }) {
 
   const handleDeletePost = async (postId) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/community/posts/${postId}`, { method: 'DELETE' });
+      const token = localStorage.getItem('agritech_access_token') || '';
+      const res = await fetch(`${API_BASE_URL}/api/community/posts/${postId}`, {
+        method: 'DELETE',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (res.ok) {
         setPosts((prev) => prev.filter((p) => p.id !== postId));
         showToast?.(isEn ? '🗑️ Post deleted' : '🗑️ Đã xóa bài viết');

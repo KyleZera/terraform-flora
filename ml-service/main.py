@@ -82,15 +82,23 @@ OPENAPI_TAGS = [
     },
     {
         "name": "4. Agronomy Knowledge & Digital Pest Map",
-        "description": "Phân hệ Cơ sở dữ liệu Nông học & Bản đồ dịch tễ: Danh mục 39 chế phẩm thuốc BVTV chuẩn Cục Bảo Vệ Thực Vật (Bộ NN&PTNT), Bản đồ dịch tễ GPS tại 21 trạm quan trắc 7 vùng sinh thái, phác đồ điều trị 4 Đúng và cẩm nang kỹ thuật canh tác.",
+        "description": "Phân hệ Cơ sở dữ liệu Nông học & Bản đồ dịch tễ: Danh mục 28 chế phẩm thuốc BVTV lúa chuẩn VAAS (Bộ NN&PTNT), Bản đồ dịch tễ GPS tại 21 trạm quan trắc 7 vùng sinh thái, phác đồ điều trị 4 Đúng và cẩm nang kỹ thuật canh tác.",
     },
     {
         "name": "5. System Administration & Auditing",
-        "description": "Trung tâm điều hành Quản trị viên (Master Admin): Thống kê số liệu toàn hệ sinh thái, phân quyền người dùng (Master Admin / Farmer), nạp nóng lại mô hình AI (Model Hot-Reload) và nhật ký kiểm toán (**Audit Logs**).",
+        "description": "Trung tâm điều hành Quản trị viên (Master Admin): Thống kê số liệu toàn hệ sinh thái, phân quyền người dùng (Master Admin / Expert / Farmer), nạp nóng lại mô hình AI (Model Hot-Reload) và nhật ký kiểm toán (**Audit Logs**).",
     },
     {
         "name": "6. System Health & Infrastructure Diagnostics",
         "description": "Kiểm tra tình trạng toàn diện máy chủ: Trạng thái nạp mô hình AI YOLO11, kết nối cơ sở dữ liệu Supabase PostgreSQL Cloud, tài nguyên và thời gian hoạt động (Health Check).",
+    },
+    {
+        "name": "7. Agricultural Storefront & Order Management",
+        "description": "Phân hệ Cửa hàng vật tư nông nghiệp chuyên lúa: Đồng bộ 28 thuốc đặc trị chuẩn VAAS + vật tư canh tác, đặt hàng COD trừ tồn kho tự động và quản trị trạng thái đơn hàng.",
+    },
+    {
+        "name": "8. Agricultural Community & Discussion Forum",
+        "description": "Phân hệ Diễn đàn Cộng đồng Nông nghiệp: Đăng bài hỏi đáp sâu bệnh/kỹ thuật, bình luận gắn huy hiệu Chuyên gia/Admin, bình chọn hữu ích và kiểm duyệt nội dung.",
     },
 ]
 

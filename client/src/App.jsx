@@ -822,10 +822,20 @@ export default function App() {
     }
   };
 
+  const getAuthHeaders = (includeJson = false) => {
+    const token = localStorage.getItem('agritech_access_token') || '';
+    return {
+      ...(includeJson ? { 'Content-Type': 'application/json' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    };
+  };
+
   // ── Fetch Admin Users from Backend / Supabase ─────────────────────────────
   const fetchAdminUsers = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/users`);
+      const res = await fetch(`${API_BASE_URL}/api/admin/users`, {
+        headers: getAuthHeaders(false)
+      });
       if (res.ok) {
         const data = await res.json();
         if (data && Array.isArray(data.users)) {
@@ -900,7 +910,9 @@ export default function App() {
   // ── Fetch Admin Audit Logs ────────────────────────────────────────────────
   const fetchAuditLogs = async () => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/admin/audit-logs`);
+      const res = await fetch(`${API_BASE_URL}/api/admin/audit-logs`, {
+        headers: getAuthHeaders(false)
+      });
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data.audit_logs)) {
@@ -925,7 +937,7 @@ export default function App() {
     try {
       const res = await fetch(`${API_BASE_URL}/api/admin/change-password`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({ new_password: adminNewPass.trim() })
       });
       const data = await res.json().catch(() => ({}));
@@ -948,7 +960,10 @@ export default function App() {
   const handleReloadModel = async () => {
     try {
       showToast(lang === 'en' ? "🔍 Scanning for trained model file (best.pt)..." : "🔍 Đang quét tìm file trained model (best.pt)...");
-      const res = await fetch(`${API_BASE_URL}/api/ai/reload-model`, { method: 'POST' });
+      const res = await fetch(`${API_BASE_URL}/api/ai/reload-model`, {
+        method: 'POST',
+        headers: getAuthHeaders(false)
+      });
       if (res.ok) {
         const data = await res.json();
         setActiveModelInfo({
@@ -1583,7 +1598,7 @@ export default function App() {
     try {
       await fetch(`${API_BASE_URL}/api/admin/users/${userObj.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({ action: "TOGGLE_STATUS", status: newStatus === 'Đã khóa' ? 'inactive' : 'active', is_locked: newStatus === 'Đã khóa' })
       });
     } catch (e) {
@@ -1608,7 +1623,7 @@ export default function App() {
     try {
       await fetch(`${API_BASE_URL}/api/admin/users/${userObj.id}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(true),
         body: JSON.stringify({ action: "UPDATE_ROLE", role: newRole.toLowerCase() })
       });
     } catch (e) {
@@ -1643,7 +1658,8 @@ export default function App() {
 
         try {
           await fetch(`${API_BASE_URL}/api/admin/users/${userObj.id}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: getAuthHeaders(false)
           });
           fetchAuditLogs();
         } catch (e) {

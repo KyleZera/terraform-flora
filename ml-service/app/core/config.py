@@ -32,11 +32,11 @@ JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "agritech-enterprise-super-secure-j
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 days for development convenience
 
-# SMTP Email Configuration
+# SMTP Email Configuration (chỉ đọc từ .env, không hardcode mật khẩu trong source)
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")
 SMTP_PORT = int(os.getenv("SMTP_PORT", 587))
-SMTP_USER = os.getenv("SMTP_USER", "thanhdt.243@gmail.com")
-SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "pztp uqnm jbid jjpf")
+SMTP_USER = os.getenv("SMTP_USER", "").strip()
+SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "").strip()
 SMTP_FROM_EMAIL = os.getenv("SMTP_FROM_EMAIL", SMTP_USER)
 SMTP_FROM_NAME = os.getenv("SMTP_FROM_NAME", "AgriTech - TLA Group")
 

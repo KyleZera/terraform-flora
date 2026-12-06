@@ -16,7 +16,7 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-# ── 8 Bảng Hệ Thống Sạch (Đang Sử Dụng Thực Tế) ───────────────────────────────
+# ── 13 Bảng Hệ Thống Sạch (Đang Sử Dụng Thực Tế) ──────────────────────────────
 CLEAN_TABLES = [
     "profiles",
     "admin_user_over",
@@ -25,7 +25,13 @@ CLEAN_TABLES = [
     "diagnoses",
     "disease_assistant_profiles",
     "pesticide_library",
-    "library_articles"
+    "library_articles",
+    "pest_map_zones",
+    "shop_products",
+    "shop_carts",
+    "shop_orders",
+    "community_posts",
+    "community_comments",
 ]
 
 # ── In-Memory Fallback Stores (Đảm bảo chạy offline không bao giờ bị sập) ─────────

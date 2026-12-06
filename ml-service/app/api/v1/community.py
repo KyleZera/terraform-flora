@@ -2,10 +2,13 @@ import json
 import os
 import uuid
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, HTTPException, Depends, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
+from app.core.config import MASTER_ADMIN_EMAIL  # pyrefly: ignore[missing-import] # type: ignore
+from app.core.security import require_authenticated_user  # pyrefly: ignore[missing-import] # type: ignore
+from app.core import database as db  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import (  # pyrefly: ignore[missing-import] # type: ignore
     safe_db_insert,
     utc_now_iso,
@@ -103,7 +106,55 @@ SEED_COMMUNITY_POSTS: List[Dict[str, Any]] = [
 ]
 
 
+def _sync_post_to_supabase(post: Dict[str, Any]) -> None:
+    if db.is_supabase_connected and db.supabase_client:
+        try:
+            row = {k: post.get(k) for k in ("id", "title", "content", "topic", "tags", "author_name", "author_email", "author_role", "upvotes", "upvoted_by", "created_at") if k in post}
+            db.supabase_client.table("community_posts").upsert(row).execute()
+        except Exception:
+            pass
+
+
+def _sync_comment_to_supabase(post_id: str, cmt: Dict[str, Any]) -> None:
+    if db.is_supabase_connected and db.supabase_client:
+        try:
+            row = {
+                "id": cmt.get("id"),
+                "post_id": post_id,
+                "author_name": cmt.get("author_name"),
+                "author_email": cmt.get("author_email"),
+                "author_role": cmt.get("author_role"),
+                "content": cmt.get("content"),
+                "created_at": cmt.get("created_at"),
+            }
+            db.supabase_client.table("community_comments").upsert(row).execute()
+        except Exception:
+            pass
+
+
 def _load_posts() -> List[Dict[str, Any]]:
+    if db.is_supabase_connected and db.supabase_client:
+        try:
+            p_res = db.supabase_client.table("community_posts").select("*").order("created_at", desc=True).limit(100).execute()
+            if p_res and isinstance(p_res.data, list):
+                if len(p_res.data) == 0:
+                    for seed in SEED_COMMUNITY_POSTS:
+                        _sync_post_to_supabase(seed)
+                        for c in (seed.get("comments") or []):
+                            _sync_comment_to_supabase(seed["id"], c)
+                    return list(SEED_COMMUNITY_POSTS)
+                c_res = db.supabase_client.table("community_comments").select("*").order("created_at", desc=False).limit(500).execute()
+                cmt_by_post: Dict[str, List[Dict[str, Any]]] = {}
+                for c in (c_res.data if c_res and isinstance(c_res.data, list) else []):
+                    cmt_by_post.setdefault(str(c.get("post_id")), []).append(c)
+                merged = []
+                for p in p_res.data:
+                    item = dict(p)
+                    item["comments"] = cmt_by_post.get(str(p.get("id")), [])
+                    merged.append(item)
+                return merged
+        except Exception:
+            pass
     if os.path.exists(POSTS_CACHE_FILE):
         try:
             with open(POSTS_CACHE_FILE, "r", encoding="utf-8") as f:
@@ -195,6 +246,7 @@ async def create_community_post(payload: CreatePostRequest):
     }
     posts.insert(0, new_post)
     _save_posts(posts)
+    _sync_post_to_supabase(new_post)
     return JSONResponse({"status": "ok", "post": new_post}, status_code=201)
 
 
@@ -215,6 +267,7 @@ async def toggle_vote_post(post_id: str, payload: VotePostRequest):
         target["upvotes"] = int(target.get("upvotes", 0)) + 1
     target["upvoted_by"] = voters
     _save_posts(posts)
+    _sync_post_to_supabase(target)
     return JSONResponse({"status": "ok", "post": target})
 
 
@@ -235,18 +288,33 @@ async def add_comment_to_post(post_id: str, payload: CreateCommentRequest):
     }
     target.setdefault("comments", []).append(new_cmt)
     _save_posts(posts)
+    _sync_comment_to_supabase(post_id, new_cmt)
     return JSONResponse({"status": "ok", "comment": new_cmt, "post": target}, status_code=201)
 
 
-@router.delete("/api/community/posts/{post_id}", summary="Xóa bài viết cộng đồng")
-async def delete_community_post(post_id: str):
+@router.delete("/api/community/posts/{post_id}", summary="Xóa bài viết cộng đồng (Tác giả hoặc Admin)")
+async def delete_community_post(
+    post_id: str,
+    current_user: Dict[str, Any] = Depends(require_authenticated_user),
+):
     posts = _load_posts()
     target = next((p for p in posts if str(p.get("id")) == post_id), None)
     if not target:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài viết.")
 
+    caller_email = str(current_user.get("email") or "").strip().lower()
+    caller_role = str(current_user.get("role") or "").strip().lower()
+    author_email = str(target.get("author_email") or "").strip().lower()
+    if caller_email != MASTER_ADMIN_EMAIL and caller_role != "admin" and caller_email != author_email:
+        raise HTTPException(status_code=403, detail="Bạn chỉ có thể xóa bài viết do chính mình đăng.")
+
     new_list = [p for p in posts if str(p.get("id")) != post_id]
     _save_posts(new_list)
+    if db.is_supabase_connected and db.supabase_client:
+        try:
+            db.supabase_client.table("community_posts").delete().eq("id", post_id).execute()
+        except Exception:
+            pass
     safe_db_insert("admin_audit_logs", {
         "admin_name": "Community Moderation",
         "action": f"DELETE_COMMUNITY_POST: {target.get('title', '')[:60]}",

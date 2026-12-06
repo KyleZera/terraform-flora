@@ -52,9 +52,13 @@ export default function AdminStorePanel({ lang, showToast }) {
 
   const handleStatusChange = async (orderId, nextStatus) => {
     try {
+      const token = localStorage.getItem('agritech_access_token') || '';
       const res = await fetch(`${API_BASE_URL}/api/shop/orders/${orderId}/status`, {
         method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({ status: nextStatus }),
       });
       if (res.ok) {
@@ -71,9 +75,13 @@ export default function AdminStorePanel({ lang, showToast }) {
     if (!newProd.name.trim() || !newProd.price) return;
     setCreating(true);
     try {
+      const token = localStorage.getItem('agritech_access_token') || '';
       const res = await fetch(`${API_BASE_URL}/api/shop/products`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify({
           name: newProd.name.trim(),
           category: newProd.category,
@@ -95,7 +103,11 @@ export default function AdminStorePanel({ lang, showToast }) {
 
   const handleDeleteProduct = async (id) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/api/shop/products/${id}`, { method: 'DELETE' });
+      const token = localStorage.getItem('agritech_access_token') || '';
+      const res = await fetch(`${API_BASE_URL}/api/shop/products/${id}`, {
+        method: 'DELETE',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       if (res.ok) {
         fetchProducts();
         if (showToast) showToast(lang === 'en' ? 'Deleted product' : 'Đã xóa sản phẩm');

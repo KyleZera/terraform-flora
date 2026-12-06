@@ -12,9 +12,9 @@ import jwt
 from fastapi import Header, HTTPException, status
 
 try:
-    from app.core.config import JWT_SECRET_KEY, JWT_ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES  # pyrefly: ignore[missing-import] # type: ignore
+    from app.core.config import JWT_SECRET_KEY, JWT_ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, MASTER_ADMIN_EMAIL  # pyrefly: ignore[missing-import] # type: ignore
 except ImportError:
-    from .config import JWT_SECRET_KEY, JWT_ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES  # pyrefly: ignore[missing-import] # type: ignore
+    from .config import JWT_SECRET_KEY, JWT_ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, MASTER_ADMIN_EMAIL  # pyrefly: ignore[missing-import] # type: ignore
 
 
 def hash_password(plain_password: str) -> str:
@@ -88,4 +88,28 @@ def get_current_user_optional(authorization: Optional[str] = Header(None)) -> Op
     except Exception:
         pass
     return None
+
+
+def require_authenticated_user(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
+    """Dependency bắt buộc có JWT Bearer Token hợp lệ."""
+    user = get_current_user_optional(authorization)
+    if not user or not user.get("email"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Vui lòng đăng nhập để thực hiện thao tác này.",
+        )
+    return user
+
+
+def require_admin_user(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
+    """Dependency bắt buộc tài khoản Quản trị viên (Admin JWT)."""
+    user = require_authenticated_user(authorization)
+    email = str(user.get("email") or "").strip().lower()
+    role = str(user.get("role") or "").strip().lower()
+    if email != MASTER_ADMIN_EMAIL and role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Chỉ Quản trị viên (Admin) mới có quyền truy cập chức năng này.",
+        )
+    return user
 
