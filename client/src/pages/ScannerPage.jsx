@@ -326,25 +326,6 @@ export default function ScannerPage({
                       display: 'flex',
                       alignItems: 'center',
                       gap: 6,
-                      background: 'linear-gradient(135deg, #d97706 0%, #b45309 100%)',
-                      borderColor: '#92400e',
-                      color: '#ffffff',
-                      fontWeight: 800,
-                      boxShadow: '0 2px 8px rgba(217, 119, 6, 0.3)'
-                    }}
-                    onClick={() => handleOpenDosingCalculator(scanResult)}
-                    title={lang === 'en' ? 'Open pesticide dosing and tank mix calculator' : 'Mở máy tính tính liều lượng pha bình thuốc BVTV chính xác'}
-                  >
-                    <span>🧮</span> {lang === 'en' ? 'Tank Mix Dosing' : 'Tính Liều Pha Bình'}
-                  </button>
-                  <button
-                    className="btn-dark"
-                    style={{
-                      fontSize: 11,
-                      padding: '9px 14px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
                       background: 'rgba(16, 185, 129, 0.12)',
                       borderColor: 'rgba(52, 211, 153, 0.35)',
                       color: '#a7f3d0'
@@ -353,24 +334,6 @@ export default function ScannerPage({
                     title={lang === 'en' ? 'Transfer this diagnosis to AgroPro AI for advice' : 'Chuyển dữ liệu bệnh án này sang Cố vấn AI để được tư vấn phác đồ'}
                   >
                     <span>💬</span> {lang === 'en' ? 'Ask AI Advisor' : 'Hỏi Cố Vấn AI'}
-                  </button>
-                  <button
-                    className="btn-dark"
-                    style={{
-                      fontSize: 11,
-                      padding: '9px 14px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 6,
-                      background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.28) 0%, rgba(29, 78, 216, 0.42) 100%)',
-                      borderColor: 'rgba(96, 165, 250, 0.5)',
-                      color: '#bfdbfe',
-                      fontWeight: 700
-                    }}
-                    onClick={() => handleOpenMapReportModal(scanResult)}
-                    title={lang === 'en' ? 'Pin & report this AI diagnosis to the Digital Pest Outbreak Map' : 'Ghim & báo cáo ca bệnh vừa quét lên Bản đồ dịch tễ số'}
-                  >
-                    <span>🗺️</span> {lang === 'en' ? 'Report to Pest Map' : 'Báo Lên Bản Đồ Dịch Tễ'}
                   </button>
                 </div>
               </div>
