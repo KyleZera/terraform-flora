@@ -11,7 +11,6 @@ export default function ThesisAnalyticsDashboard({
   lang = 'vi'
 }) {
   const isEn = lang === 'en';
-  const [selectedRegionFilter, setSelectedRegionFilter] = useState('ALL');
 
   // Tính toán số liệu tổng hợp thực tế từ lịch sử chẩn đoán & trạm quan trắc
   const metrics = useMemo(() => {
@@ -178,14 +177,9 @@ export default function ThesisAnalyticsDashboard({
               <span>📊</span>
               <span>{isEn ? 'GRADUATION THESIS EXPERIMENTAL HUB' : 'TRUNG TÂM PHÂN TÍCH & BÁO CÁO THỰC NGHIỆM ĐỀ TÀI'}</span>
             </div>
-            <h1 style={{ fontSize: 32, fontWeight: 800, margin: '6px 0 8px', letterSpacing: '-0.02em' }}>
+            <h1 style={{ fontSize: 32, fontWeight: 800, margin: '6px 0 0', letterSpacing: '-0.02em' }}>
               {isEn ? 'Rice Leaf Pathology & Surveillance Dashboard' : 'Bảng Điều Khiển Thống Kê Bệnh Lá Lúa & Dịch Tễ'}
             </h1>
-            <p style={{ fontSize: 13.5, color: 'var(--text-muted)', margin: 0, maxWidth: 640, lineHeight: 1.6 }}>
-              {isEn
-                ? 'Real-time quantitative metrics from 9-class YOLOv11n Rice Leaf Scanner, lesion severity staging, and 21 national rice monitoring stations.'
-                : 'Tổng hợp số liệu thực tế từ mô hình YOLOv11n 9 lớp bệnh lá lúa, phân cấp tổn thương mô lá và 21 trạm quan trắc dịch tễ toàn quốc.'}
-            </p>
           </div>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -236,9 +230,6 @@ export default function ThesisAnalyticsDashboard({
           <div style={{ fontSize: 28, fontWeight: 900, color: '#ffffff' }}>
             {metrics.totalCount} <span style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 500 }}>{isEn ? 'cases' : 'ca bệnh'}</span>
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? 'Verified Rice Leaf samples' : 'Tiêu bản lá lúa thực nghiệm'}
-          </div>
         </div>
 
         {/* KPI 2 */}
@@ -249,62 +240,15 @@ export default function ThesisAnalyticsDashboard({
           <div style={{ fontSize: 28, fontWeight: 900, color: '#ffffff' }}>
             {metrics.avgConf}{metrics.avgConf !== '—' ? '%' : ''}
           </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? 'YOLOv11n Rice 9 classes' : 'Mô hình YOLOv11n 9 lớp lúa'}
-          </div>
         </div>
 
-        {/* KPI 3 */}
-        <div className="dark-card" style={{ padding: 18, borderLeft: '4px solid #f59e0b' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: '#fbbf24', textTransform: 'uppercase', marginBottom: 4 }}>
-            ⏱️ {isEn ? 'Mean Inference Latency' : 'Tốc Độ Suy Luận TB'}
-          </div>
-          <div style={{ fontSize: 28, fontWeight: 900, color: '#ffffff' }}>
-            {metrics.avgLatency} {metrics.avgLatency !== '—' && <span style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 500 }}>ms</span>}
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? 'OpenCV CLAHE + YOLOv11n' : 'OpenCV CLAHE + YOLOv11n'}
-          </div>
-        </div>
-
-        {/* KPI 4 */}
+        {/* KPI 3: Tổn Thương Mô TB */}
         <div className="dark-card" style={{ padding: 18, borderLeft: '4px solid #a855f7' }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: '#c084fc', textTransform: 'uppercase', marginBottom: 4 }}>
             📐 {isEn ? 'Mean Lesion Area' : 'Tổn Thương Mô TB'}
           </div>
           <div style={{ fontSize: 28, fontWeight: 900, color: '#ffffff' }}>
             {metrics.avgLesion}%
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? 'Lesion Staging Algorithm' : 'Thuật toán phân cấp lâm sàng'}
-          </div>
-        </div>
-
-        {/* KPI 5 */}
-        <div className="dark-card" style={{ padding: 18, borderLeft: '4px solid #ef4444' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: '#f87171', textTransform: 'uppercase', marginBottom: 4 }}>
-            🗺️ {isEn ? 'Monitored Outbreak Area' : 'Diện Tích Cảnh Báo'}
-          </div>
-          <div style={{ fontSize: 28, fontWeight: 900, color: '#ffffff' }}>
-            {metrics.displayHa} <span style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 500 }}>ha</span>
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? '21 stations in Vietnam' : '21 trạm quan trắc 7 vùng'}
-          </div>
-        </div>
-
-        {/* KPI 6 */}
-        <div className="dark-card" style={{ padding: 18, borderLeft: '4px solid #14b8a6' }}>
-          <div style={{ fontSize: 11, fontWeight: 800, color: '#2dd4bf', textTransform: 'uppercase', marginBottom: 4 }}>
-            🛡️ {isEn ? 'PHI Safety Adherence' : 'An Toàn Cách Ly (PHI)'}
-          </div>
-          <div style={{ fontSize: 28, fontWeight: 900, color: '#ffffff' }}>
-            100%
-          </div>
-          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn
-              ? `${_pesticides.length || 28} VAAS rice formulations`
-              : `${_pesticides.length || 28} chế phẩm lúa chuẩn VAAS`}
           </div>
         </div>
       </div>
@@ -313,8 +257,7 @@ export default function ThesisAnalyticsDashboard({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: 16 }}>
         {/* Biểu đồ 1: Phân bố theo cây trồng chủ lực */}
         <div className="dark-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <div>
+            <div style={{ marginBottom: 16 }}>
               <div className="tag-eyebrow" style={{ margin: 0 }}>
                 {isEn ? 'RICE DISEASE BREAKDOWN' : 'PHÂN BỐ THEO NHÓM BỆNH LÁ LÚA'}
               </div>
@@ -322,10 +265,6 @@ export default function ThesisAnalyticsDashboard({
                 {isEn ? 'Target Rice Leaf Diseases' : 'Tỷ Lệ Ca Quét Theo Bệnh Lá Lúa'}
               </h3>
             </div>
-            <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 999, background: 'rgba(255,255,255,0.06)', color: 'var(--text-muted)' }}>
-              Rice Leaf Dataset (9 Classes)
-            </span>
-          </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {metrics.cropDistribution.map((item, idx) => (
@@ -350,9 +289,6 @@ export default function ThesisAnalyticsDashboard({
                     }}
                   />
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                  {isEn ? 'Key pathogens:' : 'Mầm bệnh chủ lực:'} <em>{item.topDiseases}</em>
-                </div>
               </div>
             ))}
           </div>
@@ -360,8 +296,7 @@ export default function ThesisAnalyticsDashboard({
 
         {/* Biểu đồ 2: Phân cấp mức độ nghiêm trọng (Severity Staging) */}
         <div className="dark-card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <div>
+            <div style={{ marginBottom: 16 }}>
               <div className="tag-eyebrow" style={{ margin: 0 }}>
                 {isEn ? 'CLINICAL SEVERITY STAGING' : 'PHÂN CẤP MỨC ĐỘ TỔN THƯƠNG MÔ'}
               </div>
@@ -369,10 +304,6 @@ export default function ThesisAnalyticsDashboard({
                 {isEn ? 'Lesion Staging Distribution' : 'Tỷ Lệ Mức Độ Nghiêm Trọng'}
               </h3>
             </div>
-            <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 999, background: 'rgba(255,255,255,0.06)', color: 'var(--text-muted)' }}>
-              FAO & VN-EPPO Standard
-            </span>
-          </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {/* Cấp nhẹ */}
@@ -385,9 +316,6 @@ export default function ThesisAnalyticsDashboard({
               </div>
               <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 999, overflow: 'hidden' }}>
                 <div style={{ width: `${metrics.mildPct}%`, height: '100%', background: '#10b981', borderRadius: 999 }} />
-              </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                {isEn ? 'Protocol: Field inspection, biocontrol, balanced NPK fertilization' : 'Xử lý: Thăm đồng định kỳ, chế phẩm sinh học, bón phân cân đối N-P-K'}
               </div>
             </div>
 
@@ -402,9 +330,6 @@ export default function ThesisAnalyticsDashboard({
               <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 999, overflow: 'hidden' }}>
                 <div style={{ width: `${metrics.modPct}%`, height: '100%', background: '#f59e0b', borderRadius: 999 }} />
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                {isEn ? 'Protocol: Apply VAAS-registered pesticides per 4 Rights, stop Urea' : 'Xử lý: Phun thuốc lúa VAAS theo 4 đúng, ngưng bón phân đạm Urê'}
-              </div>
             </div>
 
             {/* Cấp nặng */}
@@ -418,112 +343,8 @@ export default function ThesisAnalyticsDashboard({
               <div style={{ width: '100%', height: 6, background: 'rgba(255,255,255,0.08)', borderRadius: 999, overflow: 'hidden' }}>
                 <div style={{ width: `${metrics.severePct}%`, height: '100%', background: '#ef4444', borderRadius: 999 }} />
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
-                {isEn ? 'Protocol: Immediate isolation, emergency curative application, rogueing' : 'Xử lý: Tiêu hủy bộ phận hoại tử, cách ly nguồn bệnh, phun dập dịch'}
-              </div>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* ── Bảng Giám Sát Dịch Tễ 21 Trạm Toàn Quốc ───────────────────────── */}
-      <div className="dark-card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
-          <div>
-            <div className="tag-eyebrow" style={{ margin: 0 }}>
-              {isEn ? 'EPIDEMIOLOGICAL SURVEILLANCE MATRIX' : 'BẢNG QUAN TRẮC DỊCH BỆNH NÔNG NGHIỆP'}
-            </div>
-            <h3 style={{ fontSize: 18, fontWeight: 800, margin: '4px 0 0' }}>
-              {isEn ? '21 Monitoring Stations Across 7 Eco-Agricultural Regions' : '21 Trạm Điểm Nóng Tại 7 Vùng Sinh Thái Nông Nghiệp'}
-            </h3>
-          </div>
-
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{isEn ? 'Filter region:' : 'Lọc vùng:'}</span>
-            <select
-              value={selectedRegionFilter}
-              onChange={(e) => setSelectedRegionFilter(e.target.value)}
-              className="input-field"
-              style={{ padding: '4px 10px', fontSize: 12, borderRadius: 8, background: '#10241a', color: 'var(--neon)', border: '1px solid rgba(16,185,129,0.3)' }}
-            >
-              <option value="ALL">{isEn ? 'All 7 Rice Regions' : 'Tất Cả 7 Vùng Lúa'}</option>
-              <option value="Đồng bằng sông Cửu Long">{isEn ? 'Mekong Delta' : 'Đồng bằng sông Cửu Long'}</option>
-              <option value="Đồng bằng Bắc Bộ">{isEn ? 'Red River Delta' : 'Đồng bằng Bắc Bộ'}</option>
-              <option value="Tây Nguyên">{isEn ? 'Central Highlands' : 'Tây Nguyên'}</option>
-              <option value="Bắc Trung Bộ">{isEn ? 'North Central' : 'Bắc Trung Bộ'}</option>
-              <option value="Duyên hải Nam Trung Bộ">{isEn ? 'South Central Coast' : 'Duyên hải Nam Trung Bộ'}</option>
-              <option value="Đông Nam Bộ">{isEn ? 'Southeast' : 'Đông Nam Bộ'}</option>
-              <option value="Trung du & Miền núi phía Bắc">{isEn ? 'Northern Midlands' : 'Trung du & MN phía Bắc'}</option>
-            </select>
-          </div>
-        </div>
-
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, textAlign: 'left' }}>
-            <thead>
-              <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.12)', color: 'var(--text-muted)' }}>
-                <th style={{ padding: '10px 12px' }}>{isEn ? 'Province / Station' : 'Tỉnh / Trạm Điểm'}</th>
-                <th style={{ padding: '10px 12px' }}>{isEn ? 'Eco-Region' : 'Vùng Sinh Thái'}</th>
-                <th style={{ padding: '10px 12px' }}>{isEn ? 'Crop' : 'Cây Trồng'}</th>
-                <th style={{ padding: '10px 12px' }}>{isEn ? 'Active Pathogen / Disease' : 'Dịch Bệnh Ghi Nhận'}</th>
-                <th style={{ padding: '10px 12px' }}>{isEn ? 'Area (ha)' : 'Diện Tích (ha)'}</th>
-                <th style={{ padding: '10px 12px' }}>{isEn ? 'Alert Level' : 'Mức Cảnh Báo'}</th>
-                <th style={{ padding: '10px 12px' }}>{isEn ? 'Prescribed Treatment' : 'Thuốc Đặc Trị'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {mapZones
-                .filter(z => selectedRegionFilter === 'ALL' || (z.region || '').toLowerCase().includes(selectedRegionFilter.toLowerCase()))
-                .slice(0, 10)
-                .map((z, idx) => {
-                  const isSevere = (z.severity || '').includes('Báo động') || (z.severity || '').includes('Nặng');
-                  const isMed = (z.severity || '').includes('Trung bình');
-                  return (
-                    <tr
-                      key={z.id || idx}
-                      style={{
-                        borderBottom: '1px solid rgba(255,255,255,0.05)',
-                        background: idx % 2 === 0 ? 'rgba(255,255,255,0.015)' : 'transparent'
-                      }}
-                    >
-                      <td style={{ padding: '10px 12px', fontWeight: 700, color: '#ffffff' }}>
-                        📍 {z.province}
-                      </td>
-                      <td style={{ padding: '10px 12px', color: 'var(--text-muted)' }}>
-                        {z.region}
-                      </td>
-                      <td style={{ padding: '10px 12px', color: 'var(--neon)', fontWeight: 600 }}>
-                        {z.crop}
-                      </td>
-                      <td style={{ padding: '10px 12px', color: isSevere ? '#f87171' : '#fcd34d', fontWeight: 600 }}>
-                        {z.disease}
-                      </td>
-                      <td style={{ padding: '10px 12px', fontWeight: 700 }}>
-                        {(z.affected_area_ha || 0).toLocaleString()} ha
-                      </td>
-                      <td style={{ padding: '10px 12px' }}>
-                        <span
-                          style={{
-                            fontSize: 10,
-                            padding: '2px 8px',
-                            borderRadius: 6,
-                            background: isSevere ? 'rgba(239, 68, 68, 0.2)' : isMed ? 'rgba(245, 158, 11, 0.2)' : 'rgba(16, 185, 129, 0.2)',
-                            color: isSevere ? '#fca5a5' : isMed ? '#fcd34d' : '#86efac',
-                            border: `1px solid ${isSevere ? '#ef4444' : isMed ? '#f59e0b' : '#10b981'}40`,
-                            fontWeight: 700
-                          }}
-                        >
-                          {z.severity || 'Theo dõi'}
-                        </span>
-                      </td>
-                      <td style={{ padding: '10px 12px', color: '#93c5fd' }}>
-                        🧪 {z.recommended_pesticide || 'Beam 75 WP / Starner 20 WP'}
-                      </td>
-                    </tr>
-                  );
-                })}
-            </tbody>
-          </table>
         </div>
       </div>
     </div>

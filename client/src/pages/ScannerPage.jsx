@@ -62,37 +62,9 @@ export default function ScannerPage({
         <div className="tag-eyebrow">
           {lang === 'en' ? 'AI DIAGNOSTIC MODULE' : 'MODULE CHẨN ĐOÁN AI'}
         </div>
-        <h2 style={{ fontSize: 28, fontWeight: 800, marginBottom: 6 }}>
+        <h2 style={{ fontSize: 28, fontWeight: 800, marginBottom: 18 }}>
           {lang === 'en' ? 'Rice Leaf Disease Diagnosis' : 'Chẩn đoán bệnh lá lúa'}
         </h2>
-        <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 20 }}>
-          {lang === 'en'
-            ? 'Upload rice leaf images to detect 9 key rice diseases, segment lesions, and receive clinical treatment protocols.'
-            : 'Tải lên ảnh lá lúa để phát hiện 9 nhóm bệnh phổ biến, khoanh vùng vết bệnh và nhận phác đồ điều trị 4 đúng.'}
-        </p>
-
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 18, background: 'rgba(255,255,255,0.03)', padding: '10px 14px', borderRadius: 12, border: '1px solid rgba(255,255,255,0.08)' }}>
-          <div style={{ fontSize: 13, color: 'var(--text-light)', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-            <span>🤖 <strong>{lang === 'en' ? 'AI Engine:' : 'Động cơ AI:'}</strong></span>
-            <span
-              title={activeModelInfo.active_model}
-              style={{ fontSize: 11.5, padding: '3px 10px', borderRadius: 999, background: activeModelInfo.has_custom_model ? 'rgba(31, 214, 117, 0.15)' : 'rgba(255, 255, 255, 0.05)', border: `1px solid ${activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--border-dark)'}`, color: activeModelInfo.has_custom_model ? 'var(--neon)' : 'var(--text-muted)' }}
-            >
-              {activeModelInfo.has_custom_model
-                ? '🎯 YOLOv11n Rice'
-                : '📦 YOLO11n'}
-            </span>
-          </div>
-          <button
-            type="button"
-            className="btn-dark"
-            style={{ fontSize: 11, padding: '4px 10px', borderRadius: 999 }}
-            onClick={handleReloadModel}
-            title={lang === 'en' ? 'Rescan for newly dropped best.pt weight file in ml-service' : 'Tự động quét nạp lại khi bạn vừa thả file best.pt mới vào thư mục ml-service'}
-          >
-            {lang === 'en' ? '🔄 Rescan Model' : '🔄 Quét lại Model'}
-          </button>
-        </div>
 
         <div className="grid-2" style={{ gap: 20, alignItems: 'start' }}>
           {/* Upload & Preview Column */}

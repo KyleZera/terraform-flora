@@ -197,9 +197,6 @@ export default function ProfilePage({
           <div style={{ fontSize: 18, fontWeight: 800, marginTop: 6, color: '#fff' }}>
             {currentDisplayName}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--neon)', marginTop: 4 }}>
-            {t.displayNameDesc || "Tên được hiển thị trên hệ thống"}
-          </div>
         </div>
 
         <div className="dark-card" style={{ padding: 20 }}>
@@ -209,9 +206,6 @@ export default function ProfilePage({
           <div style={{ fontSize: 18, fontWeight: 800, marginTop: 6, color: '#fff' }}>
             {user.pronouns || (t.pronounsNotSet || 'Chưa thiết lập')}
           </div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-            {user.pronouns ? (t.pronounsSet || 'Đã cài đặt danh xưng xưng hô') : (t.pronounsHint || 'Nhấn Edit Profile để thêm')}
-          </div>
         </div>
 
         <div className="dark-card" style={{ padding: 20 }}>
@@ -220,9 +214,6 @@ export default function ProfilePage({
           </div>
           <div style={{ fontSize: 18, fontWeight: 800, marginTop: 6, color: 'var(--neon)' }}>
             {isMaster ? 'Master Admin' : ((user.role || '').toLowerCase() === 'expert' ? 'Expert' : 'Farmer')}
-          </div>
-          <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isMaster ? (t.roleMasterAdminDesc || 'Toàn quyền điều hành AgriTech') : (t.roleStandardDesc || 'Quyền thành viên tiêu chuẩn')}
           </div>
         </div>
       </div>

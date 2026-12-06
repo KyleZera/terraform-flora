@@ -1,5 +1,5 @@
-import React from 'react';
-import { MASTER_ADMIN_EMAIL } from '../constants/config';
+import React, { useState, useEffect } from 'react';
+import { API_BASE_URL, MASTER_ADMIN_EMAIL } from '../constants/config';
 
 export default function UserPortalPage({
   chatMessages,
@@ -20,6 +20,23 @@ export default function UserPortalPage({
   user,
   usersList,
 }) {
+  const [userOrders, setUserOrders] = useState([]);
+  const targetOrderEmail = inspectingUser?.email || user?.email || '';
+  const targetOrderId = inspectingUser?.id || user?.id || '';
+
+  useEffect(() => {
+    if (!user?.loggedIn || (!targetOrderEmail && !targetOrderId)) return;
+    const params = new URLSearchParams();
+    if (targetOrderId) params.set('user_id', targetOrderId);
+    if (targetOrderEmail) params.set('user_email', targetOrderEmail);
+    fetch(`${API_BASE_URL}/api/shop/orders?${params.toString()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && Array.isArray(data.orders)) setUserOrders(data.orders);
+      })
+      .catch(() => { });
+  }, [user?.loggedIn, targetOrderId, targetOrderEmail]);
+
   if (!user.loggedIn) {
     return (
       <div className="dark-card" style={{ padding: '60px 24px', textAlign: 'center', maxWidth: 520, margin: '40px auto' }}>
@@ -251,21 +268,18 @@ export default function UserPortalPage({
                 <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
                   {scanTotal}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--neon-dark, #059669)', marginTop: 2 }}>{lang === 'en' ? 'AI Rice Leaf Analysis' : 'Phân tích AI Bệnh Lá Lúa'}</div>
               </div>
               <div className="cream-card">
                 <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.consultCount || (lang === 'en' ? "AI CONSULTATIONS" : "PHIÊN CỐ VẤN AI")}</div>
                 <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
                   {userChatTurns}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Smart advice questions' : 'Lượt hỏi đáp cố vấn'}</div>
               </div>
               <div className="cream-card">
                 <div style={{ fontSize: 10, fontWeight: 700, color: 'var(--text-dark-muted)' }}>{t.postsCount || (lang === 'en' ? "ACTIVE REGIMENS" : "PHÁC ĐỒ ÁP DỤNG")}</div>
                 <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
                   {activeRegimensCount}
                 </div>
-                <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>{lang === 'en' ? 'Prescribed treatment plans' : 'Ca bệnh cần theo dõi điều trị'}</div>
               </div>
             </div>
 
@@ -329,6 +343,49 @@ export default function UserPortalPage({
                       </div>
                     );
                   })
+                )}
+              </div>
+            </div>
+
+            {/* Đơn hàng vật tư gần đây của người dùng */}
+            <div className="cream-card" style={{ marginTop: 16 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <div className="tag-eyebrow" style={{ margin: 0 }}>
+                  🛒 {lang === 'en' ? `RECENT ORDERS (${userOrders.length})` : `ĐƠN HÀNG VẬT TƯ GẦN ĐÂY (${userOrders.length})`}
+                </div>
+                <button
+                  className="btn-neon"
+                  style={{ fontSize: 11.5, padding: '6px 12px', fontWeight: 800 }}
+                  onClick={() => navigate('store')}
+                >
+                  🛒 {lang === 'en' ? 'Open Store' : 'Mở Cửa Hàng'}
+                </button>
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 12 }}>
+                {userOrders.length === 0 ? (
+                  <div style={{ padding: '18px 14px', textAlign: 'center', borderRadius: 10, background: '#fcfcf9', border: '1px dashed var(--border-light)', color: 'var(--text-dark-muted)', fontSize: 12.5 }}>
+                    {lang === 'en' ? 'No orders placed yet. Visit Agri Store to order rice supplies.' : 'Chưa có đơn hàng nào. Vào Cửa Hàng Vật Tư để đặt mua vật tư cho lúa.'}
+                  </div>
+                ) : (
+                  userOrders.slice(0, 5).map((ord) => (
+                    <div key={ord.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', padding: 12, borderRadius: 10, background: '#fcfcf9', border: '1px solid var(--border-light)' }}>
+                      <div>
+                        <div style={{ fontWeight: 800, fontSize: 13 }}>
+                          📦 {ord.order_code} · {(ord.items || []).length} {lang === 'en' ? 'item(s)' : 'sản phẩm'}
+                        </div>
+                        <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginTop: 2 }}>
+                          {Number(ord.total_amount || 0).toLocaleString('vi-VN')}đ · {ord.payment_method || 'COD'}
+                        </div>
+                      </div>
+                      <span className="pill-badge" style={{ fontSize: 11 }}>
+                        {ord.status === 'pending' ? (lang === 'en' ? 'Pending' : 'Chờ xác nhận')
+                          : ord.status === 'processing' ? (lang === 'en' ? 'Processing' : 'Đang chuẩn bị')
+                          : ord.status === 'shipping' ? (lang === 'en' ? 'Shipping' : 'Đang giao')
+                          : ord.status === 'completed' ? (lang === 'en' ? 'Completed' : 'Hoàn thành')
+                          : (lang === 'en' ? 'Cancelled' : 'Đã hủy')}
+                      </span>
+                    </div>
+                  ))
                 )}
               </div>
             </div>

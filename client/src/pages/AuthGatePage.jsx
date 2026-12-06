@@ -17,7 +17,9 @@ export default function AuthGatePage({
 
         <div className="auth-card-box">
           <div className="auth-brand-header">
-            <div className="auth-brand-logo">🌿</div>
+            <div className="auth-brand-logo" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: 0, width: 68, height: 68 }}>
+              <img src="/logo-icon.png?v=2" alt="AgriTech Logo" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', borderRadius: '50%' }} />
+            </div>
             <h1 className="auth-brand-title">AgriTech</h1>
             <div className="auth-brand-sub">
               {lang === 'en' ? 'SMART AGRI OPERATING SYSTEM' : 'HỆ THỐNG NÔNG NGHIỆP THÔNG MINH'}

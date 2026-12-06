@@ -11,18 +11,42 @@ export default function ChatbotPage({
   handleAskAdvisorFromDiagnosis,
   handleCreateNewChatSession,
   handleDeleteChatSession,
+  handleRegenerateLastReply,
+  handleRenameChatSession,
   handleSendChat,
   handleSendChatMessage,
+  handleStopChat,
   isChatLoading,
   lang,
   scanResult,
   setActiveSessionId,
   setChatInput,
+  showToast,
   streamingMessage,
 }) {
   const [dismissedScanKey, setDismissedScanKey] = useState(null);
+  const [sessionSearch, setSessionSearch] = useState('');
+  const [editingSessionId, setEditingSessionId] = useState(null);
+  const [editingTitle, setEditingTitle] = useState('');
+  const [copiedIdx, setCopiedIdx] = useState(null);
+
   const scanKey = scanResult ? (scanResult.record_id || scanResult.timestamp || scanResult.disease_name || 'active') : null;
   const showActiveDiagnosisCard = Boolean(scanResult && scanKey !== dismissedScanKey);
+
+  const filteredSessions = chatSessions.filter((s) => {
+    if (!sessionSearch.trim()) return true;
+    const kw = sessionSearch.trim().toLowerCase();
+    return (s.title || '').toLowerCase().includes(kw);
+  });
+
+  const handleCopyReply = (text, idx) => {
+    if (!text) return;
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopiedIdx(idx);
+      if (showToast) showToast(lang === 'en' ? '📋 Copied reply to clipboard!' : '📋 Đã sao chép câu trả lời!');
+      setTimeout(() => setCopiedIdx((prev) => (prev === idx ? null : prev)), 1800);
+    }).catch(() => { });
+  };
 
   const samplePrompts = lang === 'en' ? [
     "Rice leaves have brown spots and yellow tips, what is the cause and treatment?",
@@ -125,15 +149,25 @@ export default function ChatbotPage({
           </span>
         </div>
 
+        {/* Tìm kiếm nhanh phiên chat */}
+        <input
+          className="input-field"
+          style={{ width: '100%', padding: '7px 10px', fontSize: 12, marginBottom: 10 }}
+          placeholder={lang === 'en' ? '🔍 Search chats...' : '🔍 Tìm đoạn chat...'}
+          value={sessionSearch}
+          onChange={(e) => setSessionSearch(e.target.value)}
+        />
+
         {/* Danh sách các phiên hội thoại cuộn dọc */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, overflowY: 'auto', maxHeight: 360, paddingRight: 4 }}>
-          {chatSessions.map((session) => {
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, overflowY: 'auto', maxHeight: 340, paddingRight: 4 }}>
+          {filteredSessions.map((session) => {
             const isActive = session.id === activeSessionId;
             const userCount = (session.messages || []).filter(m => m.role === 'user').length;
+            const isEditing = editingSessionId === session.id;
             return (
               <div
                 key={session.id}
-                onClick={() => setActiveSessionId(session.id)}
+                onClick={() => !isEditing && setActiveSessionId(session.id)}
                 style={{
                   padding: '10px 12px',
                   borderRadius: 10,
@@ -143,34 +177,45 @@ export default function ChatbotPage({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 8,
+                  gap: 6,
                   transition: 'all 0.15s ease'
-                }}
-                onMouseEnter={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
-                    e.currentTarget.style.borderColor = 'rgba(52, 211, 153, 0.3)';
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!isActive) {
-                    e.currentTarget.style.background = 'rgba(255,255,255,0.03)';
-                    e.currentTarget.style.borderColor = 'rgba(255,255,255,0.07)';
-                  }
                 }}
               >
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <div style={{
-                    fontSize: 12.5,
-                    fontWeight: isActive ? 800 : 600,
-                    color: isActive ? '#fff' : '#d1d5db',
-                    whiteSpace: 'nowrap',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis'
-                  }}>
-                    {isActive ? '💬 ' : '🗨️ '}
-                    {session.title || (lang === 'en' ? 'New Chat' : 'Đoạn chat mới')}
-                  </div>
+                  {isEditing ? (
+                    <input
+                      autoFocus
+                      className="input-field"
+                      style={{ width: '100%', padding: '3px 6px', fontSize: 12 }}
+                      value={editingTitle}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => setEditingTitle(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          handleRenameChatSession?.(session.id, editingTitle);
+                          setEditingSessionId(null);
+                        } else if (e.key === 'Escape') {
+                          setEditingSessionId(null);
+                        }
+                      }}
+                      onBlur={() => {
+                        handleRenameChatSession?.(session.id, editingTitle);
+                        setEditingSessionId(null);
+                      }}
+                    />
+                  ) : (
+                    <div style={{
+                      fontSize: 12.5,
+                      fontWeight: isActive ? 800 : 600,
+                      color: isActive ? '#fff' : '#d1d5db',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis'
+                    }}>
+                      {isActive ? '💬 ' : '🗨️ '}
+                      {session.title || (lang === 'en' ? 'New Chat' : 'Đoạn chat mới')}
+                    </div>
+                  )}
                   <div style={{ fontSize: 10, color: '#9ca3af', marginTop: 2, display: 'flex', gap: 6, alignItems: 'center' }}>
                     <span>
                       {session.updatedAt
@@ -181,26 +226,28 @@ export default function ChatbotPage({
                     <span>{userCount} {lang === 'en' ? 'queries' : 'câu hỏi'}</span>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={(e) => handleDeleteChatSession(e, session.id)}
-                  title={lang === 'en' ? 'Delete this conversation' : 'Xóa cuộc hội thoại này'}
-                  style={{
-                    background: 'transparent',
-                    border: 'none',
-                    color: '#9ca3af',
-                    cursor: 'pointer',
-                    fontSize: 13,
-                    padding: '2px 4px',
-                    borderRadius: 4,
-                    opacity: 0.75,
-                    transition: 'opacity 0.15s'
-                  }}
-                  onMouseEnter={(e) => { e.currentTarget.style.opacity = '1'; e.currentTarget.style.color = '#ef4444'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.opacity = '0.75'; e.currentTarget.style.color = '#9ca3af'; }}
-                >
+                <div style={{ display: 'flex', gap: 2, alignItems: 'center' }}>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditingSessionId(session.id);
+                      setEditingTitle(session.title || '');
+                    }}
+                    title={lang === 'en' ? 'Rename chat' : 'Đổi tên đoạn chat'}
+                    style={{ background: 'transparent', border: 'none', color: '#9ca3af', cursor: 'pointer', fontSize: 12, padding: '2px 4px', opacity: 0.75 }}
+                  >
+                    ✏️
+                  </button>
+                  <button
+                    type="button"
+                    onClick={(e) => handleDeleteChatSession(e, session.id)}
+                    title={lang === 'en' ? 'Delete this conversation' : 'Xóa cuộc hội thoại này'}
+                    style={{ background: 'transparent', border: 'none', color: '#9ca3af', cursor: 'pointer', fontSize: 13, padding: '2px 4px', opacity: 0.75 }}
+                  >
                     🗑️
                   </button>
+                </div>
               </div>
             );
           })}
@@ -292,7 +339,29 @@ export default function ChatbotPage({
                 {m.role === 'user' ? (
                   <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>{m.text}</div>
                 ) : (
-                  renderMarkdownText(m.text)
+                  <>
+                    {renderMarkdownText(m.text)}
+                    {i > 0 && (
+                      <div style={{ display: 'flex', gap: 8, marginTop: 8, paddingTop: 6, borderTop: '1px solid rgba(0,0,0,0.06)' }}>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyReply(m.text, i)}
+                          style={{ background: 'transparent', border: '1px solid rgba(0,0,0,0.1)', borderRadius: 6, padding: '3px 8px', fontSize: 11, color: '#4b5563', cursor: 'pointer', fontWeight: 600 }}
+                        >
+                          {copiedIdx === i ? (lang === 'en' ? '✅ Copied' : '✅ Đã chép') : (lang === 'en' ? '📋 Copy' : '📋 Sao chép')}
+                        </button>
+                        {i === chatMessages.length - 1 && !isChatLoading && !streamingMessage && (
+                          <button
+                            type="button"
+                            onClick={handleRegenerateLastReply}
+                            style={{ background: 'transparent', border: '1px solid rgba(0,0,0,0.1)', borderRadius: 6, padding: '3px 8px', fontSize: 11, color: '#047857', cursor: 'pointer', fontWeight: 600 }}
+                          >
+                            🔄 {lang === 'en' ? 'Regenerate' : 'Tạo lại'}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             </div>
@@ -405,20 +474,39 @@ export default function ChatbotPage({
           )}
         </div>
 
-        {/* Chat Input Form */}
-        <form onSubmit={handleSendChat} style={{ display: 'flex', gap: 10, background: '#fff', padding: '8px 10px', borderRadius: 16, border: '1px solid var(--border-light)', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
-          <input
+        {/* Chat Input Form (Multiline textarea: Enter gửi, Shift+Enter xuống dòng + nút Dừng) */}
+        <form onSubmit={handleSendChat} style={{ display: 'flex', gap: 10, alignItems: 'flex-end', background: '#fff', padding: '8px 10px', borderRadius: 16, border: '1px solid var(--border-light)', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
+          <textarea
             className="input-field"
-            style={{ border: 'none', background: 'transparent', fontSize: 13.5, flex: 1 }}
-            placeholder={lang === 'en' ? "Ask AgriTech AI anything about crops, diseases, dosages, or cultivation..." : "Hỏi AgriTech AI bất kỳ điều gì về sâu bệnh, liều lượng phân thuốc, kỹ thuật canh tác..."}
+            rows={1}
+            style={{ border: 'none', background: 'transparent', fontSize: 13.5, flex: 1, resize: 'none', maxHeight: 110, lineHeight: 1.45, padding: '6px 4px', color: 'var(--text-dark)' }}
+            placeholder={lang === 'en' ? "Ask AgriTech AI... (Enter to send, Shift+Enter for new line)" : "Hỏi AgriTech AI... (Enter gửi, Shift+Enter xuống dòng)"}
             value={chatInput}
             onChange={(e) => setChatInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!isChatLoading && !streamingMessage && chatInput.trim()) {
+                  handleSendChat(e);
+                }
+              }
+            }}
             disabled={isChatLoading || !!streamingMessage}
             required
           />
-          <button type="submit" className="btn-neon" style={{ padding: '0 20px', borderRadius: 12, fontWeight: 700 }} disabled={isChatLoading || !!streamingMessage}>
-            {isChatLoading ? (lang === 'en' ? 'Thinking...' : 'Đang xử lý...') : streamingMessage ? (lang === 'en' ? 'Typing...' : 'Đang trả lời...') : (lang === 'en' ? 'Send ➔' : 'Gửi ➔')}
-          </button>
+          {isChatLoading || !!streamingMessage ? (
+            <button
+              type="button"
+              onClick={handleStopChat}
+              style={{ padding: '9px 18px', borderRadius: 12, fontWeight: 800, fontSize: 13, background: '#ef4444', color: '#fff', border: 'none', cursor: 'pointer' }}
+            >
+              ⏹ {lang === 'en' ? 'Stop' : 'Dừng'}
+            </button>
+          ) : (
+            <button type="submit" className="btn-neon" style={{ padding: '9px 20px', borderRadius: 12, fontWeight: 700 }} disabled={!chatInput.trim()}>
+              {lang === 'en' ? 'Send ➔' : 'Gửi ➔'}
+            </button>
+          )}
         </form>
       </div>
     </div>

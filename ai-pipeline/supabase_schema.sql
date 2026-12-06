@@ -429,3 +429,51 @@ ON CONFLICT DO NOTHING;
 -- ============================================================
 -- HOÀN TẤT: 8 BẢNG SẠCH SẴN SÀNG TRÊN SUPABASE POSTGRESQL!
 -- ============================================================
+
+-- ============================================================================
+-- 9. BẢNG CỬA HÀNG VẬT TƯ NÔNG NGHIỆP (SHOP_PRODUCTS, SHOP_CARTS, SHOP_ORDERS)
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.shop_products (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL DEFAULT 'Thuốc đặc trị lúa',
+    price INTEGER NOT NULL DEFAULT 0,
+    original_price INTEGER,
+    unit TEXT DEFAULT 'Gói / Chai',
+    stock INTEGER NOT NULL DEFAULT 0,
+    sold_count INTEGER NOT NULL DEFAULT 0,
+    rating REAL DEFAULT 5.0,
+    badge TEXT,
+    is_featured BOOLEAN DEFAULT FALSE,
+    target_diseases JSONB DEFAULT '[]'::jsonb,
+    description TEXT,
+    image_emoji TEXT DEFAULT '🧪',
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.shop_carts (
+    user_id UUID PRIMARY KEY,
+    items JSONB DEFAULT '[]'::jsonb,
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.shop_orders (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    order_code TEXT UNIQUE NOT NULL,
+    user_id UUID,
+    user_email TEXT,
+    customer_name TEXT NOT NULL,
+    customer_phone TEXT NOT NULL,
+    shipping_address TEXT NOT NULL,
+    note TEXT,
+    payment_method TEXT DEFAULT 'COD',
+    payment_status TEXT DEFAULT 'unpaid',
+    status TEXT DEFAULT 'pending',
+    subtotal INTEGER NOT NULL DEFAULT 0,
+    shipping_fee INTEGER NOT NULL DEFAULT 0,
+    total_amount INTEGER NOT NULL DEFAULT 0,
+    items JSONB DEFAULT '[]'::jsonb,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);

@@ -63,14 +63,9 @@ export default function RecommendPage({
       <div className="tag-eyebrow">
         {lang === 'en' ? 'TREATMENT PROTOCOL CENTER' : 'TRUNG TÂM PHÁC ĐỒ ĐIỀU TRỊ'}
       </div>
-      <h2 style={{ fontSize: 28, fontWeight: 800, marginBottom: 6 }}>
+      <h2 style={{ fontSize: 28, fontWeight: 800, marginBottom: 18 }}>
         {lang === 'en' ? 'Rice Leaf Disease Management Protocols' : 'Phác đồ xử lý bệnh lá lúa'}
       </h2>
-      <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 18 }}>
-        {lang === 'en'
-          ? 'Select any of the 9 standardized rice leaf conditions on the left to inspect symptoms, VAAS treatment regimens, and preventive measures.'
-          : 'Chọn nhanh 1 trong 9 trạng thái lá lúa chuẩn hóa ở cột trái để xem phác đồ điều trị chuẩn VAAS và biện pháp phòng ngừa.'}
-      </p>
 
       {diseaseKeys.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '56px 20px', background: 'rgba(255,255,255,0.02)', borderRadius: 16, border: '1px dashed var(--border-dark)' }}>

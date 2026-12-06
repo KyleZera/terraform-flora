@@ -11,6 +11,7 @@ import ScannerPage from './pages/ScannerPage';
 import ChatbotPage from './pages/ChatbotPage';
 import RecommendPage from './pages/RecommendPage';
 import PesticidePage from './pages/PesticidePage';
+import StorePage from './pages/StorePage';
 import ProfilePage from './pages/ProfilePage';
 import UserPortalPage from './pages/UserPortalPage';
 import AdminPage from './pages/AdminPage';
@@ -293,42 +294,50 @@ export default function App() {
   const chatListRef = useRef(null);
   const chatbotWorkspaceRef = useRef(null);
 
-  // Quản lý danh sách các phiên hội thoại (Chat Sessions History) lưu vào localStorage
-  const [chatSessions, setChatSessions] = useState(() => {
-    try {
-      const saved = localStorage.getItem('agritech_chat_sessions');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch { }
+  const chatUserKey = (user?.loggedIn && user?.email ? user.email : 'guest').trim().toLowerCase();
+  const buildWelcomeChatSessions = useCallback((targetLang) => {
     const defaultId = 'session_' + Date.now();
     return [
       {
         id: defaultId,
-        title: (localStorage.getItem('agritech_lang') === 'en') ? 'Welcome Session' : '🌾 Chào mừng AgriTech AI',
+        title: targetLang === 'en' ? 'Welcome Session' : '🌾 Chào mừng AgriTech AI',
         updatedAt: Date.now(),
         messages: [
           {
             role: "ai",
             time: "AI",
             provider: "AgriTech AI",
-            text: (localStorage.getItem('agritech_lang') === 'en')
+            text: targetLang === 'en'
               ? "🌾 **Hello! I am AgriTech AI Advisor**, your intelligent agronomic consultant.\n\nI can converse naturally about your crops, diagnose leaf symptoms, advise on the 4 Rights pesticide principles, formulate NPK and organic fertilization, or answer any farm management questions.\n\nWhat would you like to explore today?"
               : "🌾 **Kính chào bà con! Tôi là AgriTech AI Advisor** — Cố vấn Nông nghiệp Thông minh của nền tảng AgriTech.\n\nTôi đồng hành cùng bà con trong mọi mùa vụ: tư vấn phòng trừ sâu bệnh, hướng dẫn dùng thuốc BVTV 4 đúng, kỹ thuật bón phân NPK/hữu cơ, cân chỉnh dinh dưỡng và thời tiết nông học.\n\nHôm nay ruộng vườn của bà con đang gặp vấn đề gì cần tư vấn?"
           }
         ]
       }
     ];
+  }, []);
+
+  // Quản lý danh sách các phiên hội thoại tách riêng theo từng tài khoản User
+  const [chatSessions, setChatSessions] = useState(() => {
+    const initKey = `agritech_chat_sessions_${chatUserKey}`;
+    try {
+      const saved = localStorage.getItem(initKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch { }
+    return buildWelcomeChatSessions(localStorage.getItem('agritech_lang') || 'vi');
   });
 
   const [activeSessionId, setActiveSessionId] = useState(() => {
     try {
-      const saved = localStorage.getItem('agritech_active_chat_session');
+      const saved = localStorage.getItem(`agritech_active_chat_session_${chatUserKey}`);
       if (saved) return saved;
     } catch { }
     return 'session_default';
   });
+  const chatAbortControllerRef = useRef(null);
+  const prevChatUserKeyRef = useRef(chatUserKey);
   const [chatInput, setChatInput] = useState('');
   const [currentChatContext, setCurrentChatContext] = useState(null);
   const [isChatLoading, setIsChatLoading] = useState(false);
@@ -345,18 +354,40 @@ export default function App() {
   }, [chatSessions, activeSessionId]);
   const resolvedActiveSessionId = activeSession?.id || activeSessionId;
 
-  // Tự động lưu chat sessions và activeSessionId vào localStorage
+  // Chuyển danh sách lịch sử chat khi đổi tài khoản đăng nhập (cô lập từng User)
+  useEffect(() => {
+    if (prevChatUserKeyRef.current === chatUserKey) return;
+    prevChatUserKeyRef.current = chatUserKey;
+    const storageKey = `agritech_chat_sessions_${chatUserKey}`;
+    const activeKey = `agritech_active_chat_session_${chatUserKey}`;
+    try {
+      const saved = localStorage.getItem(storageKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setChatSessions(parsed);
+          setActiveSessionId(localStorage.getItem(activeKey) || parsed[0].id);
+          return;
+        }
+      }
+    } catch { }
+    const fresh = buildWelcomeChatSessions(lang);
+    setChatSessions(fresh);
+    setActiveSessionId(fresh[0].id);
+  }, [chatUserKey, lang, buildWelcomeChatSessions]);
+
+  // Tự động lưu chat sessions và activeSessionId theo từng User vào localStorage
   useEffect(() => {
     try {
-      localStorage.setItem('agritech_chat_sessions', JSON.stringify(chatSessions));
+      localStorage.setItem(`agritech_chat_sessions_${chatUserKey}`, JSON.stringify(chatSessions));
     } catch { }
-  }, [chatSessions]);
+  }, [chatSessions, chatUserKey]);
 
   useEffect(() => {
     try {
-      localStorage.setItem('agritech_active_chat_session', resolvedActiveSessionId);
+      localStorage.setItem(`agritech_active_chat_session_${chatUserKey}`, resolvedActiveSessionId);
     } catch { }
-  }, [resolvedActiveSessionId]);
+  }, [resolvedActiveSessionId, chatUserKey]);
 
   const chatMessages = useMemo(() => {
     return activeSession?.messages || [];
@@ -447,6 +478,44 @@ export default function App() {
     if (nextActiveId) {
       setActiveSessionId(nextActiveId);
     }
+  };
+
+  // Đổi tên phiên chat
+  const handleRenameChatSession = (sessionId, newTitle) => {
+    const clean = (newTitle || '').trim();
+    if (!clean) return;
+    setChatSessions((prev) =>
+      prev.map((s) => (s.id === sessionId ? { ...s, title: clean, updatedAt: Date.now() } : s))
+    );
+  };
+
+  // Dừng câu trả lời AI đang chạy (Abort fetch hoặc dừng typewriter)
+  const handleStopChat = () => {
+    if (chatAbortControllerRef.current) {
+      try { chatAbortControllerRef.current.abort(); } catch { }
+      chatAbortControllerRef.current = null;
+    }
+    if (typingTimerRef.current) {
+      clearInterval(typingTimerRef.current);
+      typingTimerRef.current = null;
+    }
+    if (streamingMessage && streamingMessage.text && streamingSessionRef.current) {
+      const targetId = streamingSessionRef.current;
+      const partialText = streamingMessage.text;
+      const timeStr = streamingMessage.time || 'AI';
+      const provider = streamingMessage.provider || 'AgriTech AI Advisor';
+      setChatSessions((prev) => prev.map((s) => (
+        s.id === targetId
+          ? { ...s, updatedAt: Date.now(), messages: [...(s.messages || []), { role: 'ai', time: timeStr, text: partialText, provider }] }
+          : s
+      )));
+    }
+    streamingSessionRef.current = null;
+    streamingFullTextRef.current = null;
+    streamingTimeStrRef.current = null;
+    streamingProviderRef.current = null;
+    setStreamingMessage(null);
+    setIsChatLoading(false);
   };
 
   // Chốt dứt điểm tin nhắn streaming vào lịch sử session nếu người dùng chuyển tab hoặc thoát
@@ -2174,12 +2243,15 @@ export default function App() {
 
     // Đảm bảo hiển thị hiệu ứng 3 chấm nhảy soạn câu trả lời tối thiểu 1.2 giây
     const minTypingDelay = new Promise((resolve) => setTimeout(resolve, 1200));
+    const controller = new AbortController();
+    chatAbortControllerRef.current = controller;
 
     try {
       const [res] = await Promise.all([
         fetch(`${API_BASE_URL}/api/ai/chat`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             message: userText,
             context: customContext || currentChatContext || (lang === 'en' ? "Rice Cultivation & Pathology in Vietnam" : "Canh tác và Bảo vệ Thực vật Cây Lúa Việt Nam"),
@@ -2190,6 +2262,7 @@ export default function App() {
         }),
         minTypingDelay
       ]);
+      chatAbortControllerRef.current = null;
 
       if (res.ok) {
         const data = await res.json();
@@ -2199,6 +2272,11 @@ export default function App() {
         return;
       }
     } catch (err) {
+      chatAbortControllerRef.current = null;
+      if (err && err.name === 'AbortError') {
+        setIsChatLoading(false);
+        return;
+      }
       console.warn("API AI Chat failed, falling back to local KB:", err);
       await minTypingDelay;
     }
@@ -2237,6 +2315,25 @@ export default function App() {
   const handleSendChat = (e) => {
     if (e && e.preventDefault) e.preventDefault();
     handleSendChatMessage();
+  };
+
+  // Tạo lại câu trả lời AI gần nhất (Regenerate)
+  const handleRegenerateLastReply = () => {
+    if (isChatLoading || !!streamingMessage) return;
+    const msgs = chatMessages || [];
+    let lastUserIdx = -1;
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      if (msgs[i].role === 'user') {
+        lastUserIdx = i;
+        break;
+      }
+    }
+    if (lastUserIdx === -1) return;
+    const lastUserText = msgs[lastUserIdx].text;
+    setChatMessages(msgs.slice(0, lastUserIdx));
+    setTimeout(() => {
+      handleSendChatMessage(lastUserText);
+    }, 30);
   };
 
   // ── Chuyển tiếp ngữ cảnh bệnh án từ Chẩn Đoán sang Cố Vấn AI Chatbot ─────
@@ -2384,13 +2481,17 @@ export default function App() {
             handleAskAdvisorFromDiagnosis={handleAskAdvisorFromDiagnosis}
             handleCreateNewChatSession={handleCreateNewChatSession}
             handleDeleteChatSession={handleDeleteChatSession}
+            handleRegenerateLastReply={handleRegenerateLastReply}
+            handleRenameChatSession={handleRenameChatSession}
             handleSendChat={handleSendChat}
             handleSendChatMessage={handleSendChatMessage}
+            handleStopChat={handleStopChat}
             isChatLoading={isChatLoading}
             lang={lang}
             scanResult={scanResult}
             setActiveSessionId={setActiveSessionId}
             setChatInput={setChatInput}
+            showToast={showToast}
             streamingMessage={streamingMessage}
           />
         );
@@ -2444,6 +2545,15 @@ export default function App() {
             setPesticideSubTab={setPesticideSubTab}
             setPesticideTypeFilter={setPesticideTypeFilter}
             setSelectedPesticideDetail={setSelectedPesticideDetail}
+            showToast={showToast}
+          />
+        );
+      case 'store':
+        return (
+          <StorePage
+            lang={lang}
+            user={user}
+            scanResult={scanResult}
             showToast={showToast}
           />
         );
@@ -2537,6 +2647,7 @@ export default function App() {
             setInspectingUser={setInspectingUser}
             setShowAdminPass={setShowAdminPass}
             showAdminPass={showAdminPass}
+            showToast={showToast}
             t={t}
             user={user}
             usersList={usersList}
@@ -2598,12 +2709,60 @@ export default function App() {
 
       {/* ── Top Navigation Bar ────────────────────────────────────────────────── */}
       <header className="top-nav">
-        <div className="brand-wrap" onClick={() => navigate('overview')}>
-          <div className="brand-logo">🌿</div>
-          <span className="brand-name">AgriTech</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
+          <div className="brand-wrap" onClick={() => navigate('overview')}>
+            <div className="brand-logo" style={{ background: 'transparent', border: 'none', padding: 0, overflow: 'visible' }}>
+              <img src="/logo-icon.png?v=2" alt="AgriTech Logo" style={{ width: 34, height: 34, objectFit: 'contain', display: 'block', borderRadius: '50%' }} />
+            </div>
+            <span className="brand-name">AgriTech</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => navigate('overview')}
+            style={{
+              background: 'transparent',
+              border: 'none',
+              outline: 'none',
+              boxShadow: 'none',
+              color: currentPage === 'overview' ? '#ffffff' : 'var(--text-muted)',
+              padding: '4px 6px',
+              fontSize: 13.5,
+              fontWeight: 600,
+              cursor: 'pointer',
+            }}
+          >
+            {lang === 'en' ? 'Home' : 'Trang Chủ'}
+          </button>
         </div>
 
         <div className="nav-right">
+          {/* Cụm chuyển đổi Workspace: Người dùng | Admin */}
+          {user.loggedIn && (
+            <div className="lang-pill-group" style={{ gap: 2 }}>
+              <button
+                className={`lang-btn ${currentPage === 'user' ? 'active' : ''}`}
+                style={{ padding: '4px 10px', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                onClick={() => navigate('user')}
+                title={lang === 'en' ? 'Personal Workspace' : 'Không gian Người dùng'}
+              >
+                <span>👤</span>
+                <span>{lang === 'en' ? 'User' : 'Người dùng'}</span>
+              </button>
+              {(user.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL && (
+                <button
+                  className={`lang-btn ${currentPage === 'admin' ? 'active' : ''}`}
+                  style={{ padding: '4px 10px', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                  onClick={() => navigate('admin')}
+                  title={lang === 'en' ? 'Admin Dashboard' : 'Bảng quản trị Admin'}
+                >
+                  <span>⊞</span>
+                  <span>Admin</span>
+                </button>
+              )}
+            </div>
+          )}
+
           <div className="lang-pill-group">
             <button className={`lang-btn ${lang === 'vi' ? 'active' : ''}`} onClick={() => changeLang('vi')}>VI</button>
             <button className={`lang-btn ${lang === 'en' ? 'active' : ''}`} onClick={() => changeLang('en')}>EN</button>
@@ -2650,13 +2809,10 @@ export default function App() {
 
       {/* ── Main Page Shell ──────────────────────────────────────────────────── */}
       <main className="page-shell">
-        {/* Quick Module Strip */}
+        {/* Quick Module Strip — 6 phân hệ nghiệp vụ thuần túy */}
         <div className="quick-module-strip animate-stagger-1">
           {Object.keys(t.tabs).map(k => {
-            if (k === 'admin' && (user.email || '').trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
-              return null;
-            }
-            if (k === 'profile') {
+            if (k === 'overview' || k === 'admin' || k === 'user' || k === 'profile') {
               return null;
             }
             return (
@@ -2665,23 +2821,16 @@ export default function App() {
                 className={`quick-tab ${currentPage === k ? 'active' : ''}`}
                 onClick={() => navigate(k)}
               >
-                {k === 'overview' && '🏠 '}
                 {k === 'scanner' && '🔬 '}
                 {k === 'chatbot' && '💬 '}
                 {k === 'recommend' && '🩺 '}
                 {k === 'pesticide' && '🧪 '}
+                {k === 'store' && '🛒 '}
                 {k === 'analytics' && '📊 '}
-                {k === 'user' && '👤 '}
-                {k === 'admin' && '⊞ '}
                 {t.tabs[k]}
               </button>
             );
           })}
-          {currentPage === 'profile' && (
-            <button className="quick-tab active" onClick={() => navigate('profile')}>
-              🪪 {t.tabs.profile || (lang === 'en' ? 'Personal Profile' : 'Hồ Sơ Cá Nhân')}
-            </button>
-          )}
         </div>
 
         {/* Dynamic Page Content (Hiệu ứng chuyển động mượt mà vào vị trí khi đăng nhập hoặc chuyển tab) */}

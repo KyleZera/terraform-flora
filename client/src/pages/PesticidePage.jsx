@@ -201,7 +201,7 @@ export default function PesticidePage({
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 20, alignItems: 'start' }}>
+          <div>
             <div>
               {filteredPest.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '56px 20px', background: '#fff', borderRadius: 16, border: '1px dashed var(--border-light)' }}>
@@ -231,7 +231,7 @@ export default function PesticidePage({
                   )}
                 </div>
               ) : (
-                <div className="grid-2" style={{ gap: 14 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
                   {filteredPest.map(item => (
                     <div key={item.id} className="cream-card">
                       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
@@ -277,36 +277,6 @@ export default function PesticidePage({
                   ))}
                 </div>
               )}
-            </div>
-
-            {/* Sidebar Guide & Add Form */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div className="cream-card">
-                <div className="tag-eyebrow">
-                  {lang === 'en' ? 'THE 4 RIGHTS PRINCIPLE' : 'NGUYÊN TẮC 4 ĐÚNG'}
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-dark-muted)', display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div>{lang === 'en' ? <>1. <strong>Right product:</strong> Correct formulation for target pathogen.</> : <>1. <strong>Đúng thuốc:</strong> Lựa chọn đúng loại thuốc đặc trị đối tượng dịch hại.</>}</div>
-                  <div>{lang === 'en' ? <>2. <strong>Right time:</strong> Spray when young larvae hatch or lesions appear.</> : <>2. <strong>Đúng lúc:</strong> Phun khi sâu non mới nở hoặc vết bệnh chớm phát sinh.</>}</div>
-                  <div>{lang === 'en' ? <>3. <strong>Right dosage:</strong> Dilute per manufacturer recommendations.</> : <>3. <strong>Đúng liều lượng:</strong> Pha chuẩn theo khuyến cáo nhà sản xuất.</>}</div>
-                  <div>{lang === 'en' ? <>4. <strong>Right method:</strong> Thorough foliage spray, avoid blazing sun.</> : <>4. <strong>Đúng cách:</strong> Phun ướt đều tán lá, tránh phun lúc trưa nắng gắt.</>}</div>
-                </div>
-              </div>
-
-              <div className="cream-card">
-                <div className="tag-eyebrow">
-                  {lang === 'en' ? 'ADD PESTICIDE VIA API' : 'THÊM THUỐC MỚI VÀO DANH MỤC (API)'}
-                </div>
-                <form onSubmit={handleCreatePesticide} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <input className="input-field" placeholder={lang === 'en' ? "Pesticide name (e.g. Beam 75 WP)" : "Tên thuốc (VD: Beam 75 WP)"} value={newPestForm.name} onChange={(e) => setNewPestForm({ ...newPestForm, name: e.target.value })} required />
-                  <input className="input-field" placeholder={lang === 'en' ? "Active ingredient (e.g. Tricyclazole)" : "Hoạt chất (VD: Tricyclazole)"} value={newPestForm.ingredient} onChange={(e) => setNewPestForm({ ...newPestForm, ingredient: e.target.value })} required />
-                  <input className="input-field" placeholder={lang === 'en' ? "Target crops (e.g. Rice)" : "Cây áp dụng (VD: Lúa)"} value={newPestForm.crops} onChange={(e) => setNewPestForm({ ...newPestForm, crops: e.target.value })} required />
-                  <input className="input-field" placeholder={lang === 'en' ? "Target pest/disease" : "Đối tượng phòng trừ (VD: Đạo ôn)"} value={newPestForm.target} onChange={(e) => setNewPestForm({ ...newPestForm, target: e.target.value })} required />
-                  <button type="submit" className="btn-neon" style={{ marginTop: 4 }}>
-                    {lang === 'en' ? '+ Add Pesticide (POST /api/pesticides)' : '+ Thêm Thuốc (Gửi API)'}
-                  </button>
-                </form>
-              </div>
             </div>
           </div>
         </>
@@ -399,7 +369,7 @@ export default function PesticidePage({
                   </button>
                 </div>
               ) : (
-                <div className="grid-2" style={{ gap: 14 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
                   {filteredMapZones.map(zone => {
                     const sevLower = (zone.severity || '').toLowerCase();
                     const sevClass = sevLower.includes('cảnh báo') ? 'alert' : (sevLower.includes('cao') ? 'high' : (sevLower.includes('trung bình') ? 'medium' : 'low'));

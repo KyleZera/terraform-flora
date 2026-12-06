@@ -1,5 +1,6 @@
 import React from 'react';
 import { MASTER_ADMIN_EMAIL } from '../constants/config';
+import AdminStorePanel from '../components/AdminStorePanel';
 
 export default function AdminPage({
   activeModelInfo,
@@ -37,6 +38,7 @@ export default function AdminPage({
   setInspectingUser,
   setShowAdminPass: _setShowAdminPass,
   showAdminPass: _showAdminPass,
+  showToast,
   t,
   user,
   usersList,
@@ -100,6 +102,13 @@ export default function AdminPage({
                   onClick={() => setAdminTab('users')}
                 >
                   👥 {lang === 'en' ? 'Users' : 'Người dùng'}
+                </button>
+                <button
+                  className={adminTab === 'store_orders' ? 'btn-neon' : 'btn-dark'}
+                  onClick={() => setAdminTab('store_orders')}
+                  style={adminTab === 'store_orders' ? {} : { borderColor: 'rgba(245, 158, 11, 0.45)', color: '#fbbf24' }}
+                >
+                  🛒 {lang === 'en' ? 'Store & Orders' : 'Cửa hàng & Đơn hàng'}
                 </button>
                 <button
                   className={adminTab === 'data_hub' ? 'btn-neon' : 'btn-dark'}
@@ -170,17 +179,14 @@ export default function AdminPage({
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'RICE LEAF CLASSES' : 'LỚP BỆNH LÁ LÚA'}</div>
                     <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>{Object.keys(diseases).length}</div>
-                    <div style={{ fontSize: 11, color: 'var(--neon)', marginTop: 4 }}>{lang === 'en' ? 'Ready in catalog' : 'Đã nạp sẵn sàng'}</div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'USER ACCOUNTS' : 'TÀI KHOẢN NGƯỜI DÙNG'}</div>
                     <div style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>{usersList.filter(u => !u.is_master_admin).length}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'Excluding Master Admin' : 'Chưa tính Master Admin'}</div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'AI VISION ENGINE' : 'MÔ HÌNH NHẬN DIỆN AI'}</div>
                     <div style={{ fontSize: 16, fontWeight: 800, marginTop: 6, color: 'var(--neon)' }}>{activeModelInfo.active_model}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'YOLOv11n Rice Engine' : 'Động cơ YOLOv11n Lá Lúa'}</div>
                   </div>
                 </div>
               </div>
@@ -677,6 +683,10 @@ export default function AdminPage({
                   </div>
                 )}
               </div>
+            )}
+            {/* ── TAB 5: QUẢN LÝ CỬA HÀNG & ĐƠN HÀNG ── */}
+            {adminTab === 'store_orders' && (
+              <AdminStorePanel lang={lang} showToast={showToast} />
             )}
           </div>
         );

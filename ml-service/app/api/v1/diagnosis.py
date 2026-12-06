@@ -167,6 +167,47 @@ def _render_final_box_annotations(
     return ""
 
 
+def _validate_rice_leaf_image(img_bgr: np.ndarray) -> tuple[bool, str, Dict[str, float]]:
+    """
+    Bộ lọc tiền kiểm tra ảnh lá cây (OpenCV HSV Leaf Gatekeeper):
+    Chặn ảnh không phải lá lúa / thực vật (ảnh chụp màn hình game, chân dung, đồ họa đỏ/xanh dương, văn bản...)
+    trước khi đưa vào mô hình YOLOv11n 9 lớp (vốn là bài toán tập đóng).
+    """
+    small = cv2.resize(img_bgr, (256, 256), interpolation=cv2.INTER_AREA)
+    hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
+    h, s, v = cv2.split(hsv)
+
+    # 1. Sắc tố diệp lục & lá lúa tự nhiên (xanh lục, xanh vàng, vàng úa — loại nền tối/UI)
+    foliage_mask = (h >= 22) & (h <= 88) & (s >= 35) & (v >= 45)
+    green_ratio = float(np.mean(foliage_mask))
+
+    # 2. Màu nhân tạo / phi thực vật mạnh (đỏ rực, hồng, tím, xanh dương/cyan)
+    vivid_red_pink = ((h <= 8) | (h >= 150)) & (s >= 85) & (v >= 60)
+    vivid_blue_purple = (h >= 98) & (h < 150) & (s >= 70) & (v >= 50)
+    non_plant_ratio = float(np.mean(vivid_red_pink | vivid_blue_purple))
+
+    stats = {
+        "green_ratio": round(green_ratio, 4),
+        "non_plant_ratio": round(non_plant_ratio, 4),
+    }
+
+    if green_ratio < 0.04:
+        return (
+            False,
+            "Ảnh tải lên không phải là lá lúa hoặc cây trồng (không phát hiện sắc tố lá tự nhiên). Vui lòng chụp cận cảnh lá lúa rõ nét để chẩn đoán!",
+            stats,
+        )
+
+    if non_plant_ratio > 0.22 and green_ratio < 0.25:
+        return (
+            False,
+            "Ảnh tải lên có đặc trưng đồ họa / vật thể không phải lá lúa. Vui lòng chọn đúng ảnh lá lúa ngoài đồng ruộng!",
+            stats,
+        )
+
+    return True, "OK", stats
+
+
 def execute_diagnostic_pipeline(
     raw_bytes: bytes,
     filename: str = "leaf_image.jpg",
@@ -205,6 +246,11 @@ def execute_diagnostic_pipeline(
             new_w = max(1, round(orig_w * scale_ratio))
             new_h = max(1, round(orig_h * scale_ratio))
             img_bgr = cv2.resize(img_bgr, (new_w, new_h), interpolation=cv2.INTER_AREA)
+
+        # 1B. Bộ lọc kiểm tra ảnh lá lúa (Leaf Gatekeeper) — chặn ảnh ngoài miền (game, người, văn bản...)
+        is_valid_leaf, leaf_err_msg, _leaf_stats = _validate_rice_leaf_image(img_bgr)
+        if not is_valid_leaf:
+            raise ValueError(leaf_err_msg)
 
         # Trích xuất gợi ý cây trồng từ tên tệp (chuyên biệt 9 lớp bệnh lá lúa)
         fn_lower = filename.lower() if filename else ""
