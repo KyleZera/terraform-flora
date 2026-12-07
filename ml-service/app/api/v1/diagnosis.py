@@ -209,6 +209,45 @@ def _validate_rice_leaf_image(img_bgr: np.ndarray) -> tuple[bool, str, Dict[str,
     return True, "OK", stats
 
 
+def _assess_image_quality(img_bgr: np.ndarray) -> Dict[str, Any]:
+    """
+    Đánh giá chất lượng ảnh đầu vào trong bước tiền xử lý:
+    - Độ nét (Laplacian Variance): phát hiện ảnh bị rung tay / mất nét
+    - Độ sáng trung bình (Mean V trong HSV): phát hiện ảnh thiếu sáng trầm trọng
+    """
+    h, w = img_bgr.shape[:2]
+    scale = 512.0 / float(max(h, w)) if max(h, w) > 512 else 1.0
+    sample = cv2.resize(img_bgr, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA) if scale < 1.0 else img_bgr
+
+    gray = cv2.cvtColor(sample, cv2.COLOR_BGR2GRAY)
+    blur_score = round(float(cv2.Laplacian(gray, cv2.CV_64F).var()), 1)
+
+    hsv = cv2.cvtColor(sample, cv2.COLOR_BGR2HSV)
+    mean_brightness = round(float(np.mean(hsv[:, :, 2])), 1)
+
+    is_blurry = blur_score < 35.0
+    is_too_dark = mean_brightness < 38.0
+
+    warnings = []
+    if is_blurry:
+        warnings.append(f"Ảnh có dấu hiệu bị mờ/rung nét (Laplacian={blur_score})")
+    if is_too_dark:
+        warnings.append(f"Ảnh chụp hơi thiếu sáng (Độ sáng={mean_brightness}/255)")
+
+    quality_warning = (
+        " · ".join(warnings) + ". Nên chụp lại gần hơn trong ánh sáng tự nhiên để tăng độ chính xác."
+        if warnings else ""
+    )
+
+    return {
+        "blur_score": blur_score,
+        "mean_brightness": mean_brightness,
+        "is_blurry": is_blurry,
+        "is_too_dark": is_too_dark,
+        "quality_warning": quality_warning,
+    }
+
+
 def execute_diagnostic_pipeline(
     raw_bytes: bytes,
     filename: str = "leaf_image.jpg",
@@ -252,6 +291,11 @@ def execute_diagnostic_pipeline(
         is_valid_leaf, leaf_err_msg, _leaf_stats = _validate_rice_leaf_image(img_bgr)
         if not is_valid_leaf:
             raise ValueError(leaf_err_msg)
+
+        # 1C. Đánh giá chất lượng ảnh (Độ nét Laplacian Variance & Độ sáng trung bình)
+        image_quality = _assess_image_quality(img_bgr)
+        if image_quality["mean_brightness"] < 22.0:
+            raise ValueError("Ảnh quá tối (thiếu sáng nghiêm trọng), không thể nhận diện vết bệnh trên lá lúa. Vui lòng chụp lại ở nơi đủ sáng tự nhiên!")
 
         # Trích xuất gợi ý cây trồng từ tên tệp (chuyên biệt 9 lớp bệnh lá lúa)
         fn_lower = filename.lower() if filename else ""
@@ -857,6 +901,7 @@ def execute_diagnostic_pipeline(
             "severity_stage": lesion_staging.get("stage_name", "Cấp 1: Chớm nhiễm"),
             "action_guidance": lesion_staging.get("action_guidance", ""),
             "psnr_db": psnr_db,
+            "image_quality": image_quality,
             "processing_latency_ms": latency_ms,
             "processing_time_ms": round(latency_ms),
             "pipeline_mode": active_engine_mode,

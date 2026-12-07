@@ -1012,7 +1012,7 @@ export default function App() {
                   if (meRes.status === 403) {
                     handleLogoutRef.current('locked');
                   } else if (meRes.status === 401) {
-                    handleLogoutRef.current(true);
+                    handleLogoutRef.current('expired');
                   } else if (meRes.ok) {
                     const meData = await meRes.json();
                     const meUser = meData?.user;
@@ -2015,6 +2015,10 @@ export default function App() {
       showToast(lang === 'en'
         ? "Your account has been locked by an Administrator."
         : "Tài khoản của bạn đã bị Quản trị viên tạm khóa. Vui lòng liên hệ hỗ trợ!");
+    } else if (reason === 'expired') {
+      showToast(lang === 'en'
+        ? "Your session has expired. Please sign in again!"
+        : "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!");
     } else if (reason === true) {
       showToast(lang === 'en'
         ? "Session expired due to inactivity. Please sign in again!"

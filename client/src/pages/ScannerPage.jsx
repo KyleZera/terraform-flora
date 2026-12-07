@@ -179,6 +179,11 @@ export default function ScannerPage({
                   <h3 style={{ fontSize: 24, fontWeight: 800, color: '#ffffff', marginBottom: 4 }}>
                     {scanResult.disease_info?.disease_name || scanResult.disease_name || (lang === 'en' ? "Leaf Disease Detected" : "Phát hiện bệnh lá")}
                   </h3>
+                  {scanResult.image_quality?.quality_warning && (
+                    <div style={{ marginTop: 8, padding: '8px 12px', borderRadius: 10, background: 'rgba(245, 158, 11, 0.14)', border: '1px solid rgba(245, 158, 11, 0.4)', color: '#fde68a', fontSize: 12, lineHeight: 1.45 }}>
+                      ⚠️ {scanResult.image_quality.quality_warning}
+                    </div>
+                  )}
                 </div>
 
                 {/* 2. Ảnh khoanh vùng tổn thương YOLO11 */}

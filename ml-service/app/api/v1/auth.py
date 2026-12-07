@@ -78,8 +78,9 @@ async def auth_register(payload: UserRegisterRequest, background_tasks: Backgrou
     }
     saved = safe_db_insert("profiles", new_profile)
 
-    if user_id in deleted_ids:
-        deleted_ids.remove(user_id)
+    if user_id in deleted_ids or email in deleted_ids:
+        deleted_ids.discard(user_id)
+        deleted_ids.discard(email)
         save_deleted_user_ids(deleted_ids)
 
     # Đồng bộ sang admin_user_over và admin_audit_logs

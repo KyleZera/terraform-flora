@@ -512,6 +512,7 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
         mem_data = [r for r in mem_data if all(r.get(k) == v for k, v in query_filter.items())]
 
     prof_cache = load_profiles_cache() if table_name == "profiles" else {}
+    deleted_profile_ids = get_deleted_user_ids() if table_name == "profiles" else set()
     mem_by_id = {str(r.get("id")): r for r in mem_data if r.get("id")}
     mem_by_email = {str(r.get("email", "")).lower(): r for r in mem_data if r.get("email")}
 
@@ -524,6 +525,8 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
         iid = str(item.get("id")) if item.get("id") else None
         iemail = str(item.get("email", "")).lower()
         iname = str(item.get("name", "")).strip().lower() if table_name == "pesticide_library" else ""
+        if table_name == "profiles" and iid and iid in deleted_profile_ids:
+            continue
         if iid:
             if iid in seen_ids or (iemail and iemail in seen_emails):
                 continue
@@ -574,6 +577,32 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
                 seen_names.add(iname)
             combined.append(dict(item))
 
+    if table_name == "profiles" and prof_cache:
+        deleted_ids = get_deleted_user_ids()
+        for cache_key, cache_val in prof_cache.items():
+            if not isinstance(cache_val, dict):
+                continue
+            c_email = str(cache_val.get("email") or (cache_key if "@" in str(cache_key) else "")).strip().lower()
+            if not c_email or c_email in seen_emails:
+                continue
+            c_id = _ensure_uuid(str(cache_val.get("id") or f"cache-{c_email}"))
+            if c_id in deleted_ids or c_id in seen_ids:
+                continue
+            hydrated = {
+                "id": c_id,
+                "email": c_email,
+                "full_name": cache_val.get("full_name") or cache_val.get("display_name") or c_email.split("@")[0],
+                "display_name": cache_val.get("display_name") or cache_val.get("full_name") or c_email.split("@")[0],
+                "role": cache_val.get("role") or "user",
+                "status": cache_val.get("status") or "active",
+                **{k: v for k, v in cache_val.items() if v is not None and v != ""},
+            }
+            if query_filter and not all(str(hydrated.get(k, "")).lower() == str(v).lower() for k, v in query_filter.items()):
+                continue
+            seen_ids.add(c_id)
+            seen_emails.add(c_email)
+            combined.append(hydrated)
+
     if table_name in TABLES_ORDER_CREATED_AT:
         combined.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
 
@@ -581,14 +610,14 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
 
 
 def _persist_profile_cache_entry(record: Dict[str, Any]) -> None:
-    """Lưu thông tin hồ sơ (bao gồm password hash, avatar, bio, pronouns) vào disk cache bền vững."""
+    """Lưu thông tin hồ sơ (bao gồm id, email, password hash, avatar, bio, pronouns) vào disk cache bền vững."""
     try:
         user_key = str(record.get("email") or record.get("id") or "").strip().lower()
         if not user_key:
             return
         cache = load_profiles_cache()
         user_entry = cache.get(user_key, {})
-        for k in ("full_name", "display_name", "pronouns", "bio", "avatar", "avatar_url", "password", "role", "status"):
+        for k in ("id", "email", "full_name", "display_name", "pronouns", "bio", "avatar", "avatar_url", "password", "role", "status", "created_at"):
             val = record.get(k)
             if val is not None and val != "":
                 user_entry[k] = val
