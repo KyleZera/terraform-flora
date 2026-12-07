@@ -114,13 +114,12 @@ async def create_pesticide_record(pest: PesticideCreateRequest):
     description="Điều chỉnh liều lượng hoặc hướng dẫn sử dụng của hoạt chất bảo vệ thực vật."
 )
 async def update_pesticide_record(pesticide_id: str, pest: PesticideUpdateRequest):
-    pests = safe_db_select("pesticide_library")
     update_data = {k: v for k, v in pest.model_dump().items() if v is not None}
-    for p in pests:
-        if str(p.get("id")) == pesticide_id:
-            p.update(update_data)
-            return JSONResponse({"status": "ok", "pesticide": p})
-    return JSONResponse({"status": "ok", "id": pesticide_id})
+    if update_data:
+        safe_db_update("pesticide_library", pesticide_id, update_data)
+    pests = safe_db_select("pesticide_library")
+    updated = next((p for p in pests if str(p.get("id")) == pesticide_id), {"id": pesticide_id, **update_data})
+    return JSONResponse({"status": "ok", "pesticide": updated})
 
 
 @router.delete(

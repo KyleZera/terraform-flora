@@ -45,7 +45,7 @@ export default function UserPortalPage({
     setCancellingId(ord.id);
     setOrderNotice(null);
     try {
-      const token = localStorage.getItem('agritech_token') || '';
+      const token = localStorage.getItem('agritech_access_token') || '';
       const res = await fetch(`${API_BASE_URL}/api/shop/orders/${ord.id}/cancel`, {
         method: 'POST',
         headers: {
@@ -161,7 +161,7 @@ export default function UserPortalPage({
     const params = new URLSearchParams();
     if (targetOrderId) params.set('user_id', targetOrderId);
     if (targetOrderEmail) params.set('user_email', targetOrderEmail);
-    const token = localStorage.getItem('agritech_token') || '';
+    const token = localStorage.getItem('agritech_access_token') || '';
     fetch(`${API_BASE_URL}/api/shop/orders?${params.toString()}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })

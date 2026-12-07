@@ -26,7 +26,7 @@ export default function AdminStorePanel({ lang, showToast }) {
       const params = new URLSearchParams();
       if (statusFilter !== 'all') params.set('status_filter', statusFilter);
       if (orderSearch.trim()) params.set('q', orderSearch.trim());
-      const token = localStorage.getItem('agritech_token') || '';
+      const token = localStorage.getItem('agritech_access_token') || '';
       const res = await fetch(`${API_BASE_URL}/api/shop/orders?${params.toString()}`, {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });

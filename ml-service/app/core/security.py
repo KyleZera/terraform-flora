@@ -9,7 +9,10 @@ except ImportError:
 
 import jwt
 
-from fastapi import Header, HTTPException, status
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
+bearer_scheme = HTTPBearer(auto_error=False)
 
 try:
     from app.core.config import JWT_SECRET_KEY, JWT_ALGORITHM, ACCESS_TOKEN_EXPIRE_MINUTES, MASTER_ADMIN_EMAIL  # pyrefly: ignore[missing-import] # type: ignore
@@ -77,33 +80,35 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
         return None
 
 
-def get_current_user_optional(authorization: Optional[str] = Header(None)) -> Optional[Dict[str, Any]]:
+def get_current_user_optional(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+) -> Optional[Dict[str, Any]]:
     """Dependency trích xuất user từ Bearer Token (không chặn nếu chưa đăng nhập)."""
-    if not authorization:
+    if not credentials or not credentials.credentials:
         return None
-    try:
-        parts = authorization.split()
-        if len(parts) == 2 and parts[0].lower() == "bearer":
-            return decode_access_token(parts[1])
-    except Exception:
-        pass
-    return None
+    if credentials.scheme.lower() != "bearer":
+        return None
+    return decode_access_token(credentials.credentials)
 
 
-def require_authenticated_user(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
-    """Dependency bắt buộc có JWT Bearer Token hợp lệ."""
-    user = get_current_user_optional(authorization)
+def require_authenticated_user(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
+) -> Dict[str, Any]:
+    """Dependency bắt buộc có JWT Bearer Token hợp lệ (hiển thị ổ khóa Authorize trên Swagger UI)."""
+    user = get_current_user_optional(credentials)
     if not user or not user.get("email"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Vui lòng đăng nhập để thực hiện thao tác này.",
+            headers={"WWW-Authenticate": "Bearer"},
         )
     return user
 
 
-def require_admin_user(authorization: Optional[str] = Header(None)) -> Dict[str, Any]:
+def require_admin_user(
+    user: Dict[str, Any] = Depends(require_authenticated_user),
+) -> Dict[str, Any]:
     """Dependency bắt buộc tài khoản Quản trị viên (Admin JWT)."""
-    user = require_authenticated_user(authorization)
     email = str(user.get("email") or "").strip().lower()
     role = str(user.get("role") or "").strip().lower()
     if email != MASTER_ADMIN_EMAIL and role != "admin":

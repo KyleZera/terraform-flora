@@ -1273,7 +1273,7 @@ export default function App() {
         showToast(lang === 'en' ? "Diagnosis record removed." : "Đã xóa ca chẩn đoán khỏi nhật ký.");
 
         try {
-          const token = localStorage.getItem('agritech_token') || '';
+          const token = localStorage.getItem('agritech_access_token') || '';
           const res = await fetch(`${API_BASE_URL}/api/diagnoses/${itemId}`, {
             method: 'DELETE',
             headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -1292,7 +1292,7 @@ export default function App() {
   const handleApiSeedPesticides = async () => {
     setApiSeedLoading(true);
     try {
-      const token = localStorage.getItem('agritech_token') || '';
+      const token = localStorage.getItem('agritech_access_token') || '';
       const res = await fetch(`${API_BASE_URL}/api/pesticides/seed`, {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -1310,7 +1310,7 @@ export default function App() {
   const handleApiSeedMapZones = async () => {
     setApiSeedLoading(true);
     try {
-      const token = localStorage.getItem('agritech_token') || '';
+      const token = localStorage.getItem('agritech_access_token') || '';
       const res = await fetch(`${API_BASE_URL}/api/map/zones/seed`, {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -1338,7 +1338,7 @@ export default function App() {
         ? (Array.isArray(parsed) ? { items: parsed } : (parsed.items ? parsed : { items: [parsed] }))
         : (Array.isArray(parsed) ? { zones: parsed } : (parsed.zones ? parsed : { zones: [parsed] }));
 
-      const token = localStorage.getItem('agritech_token') || '';
+      const token = localStorage.getItem('agritech_access_token') || '';
       const res = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: 'POST',
         headers: {
@@ -1376,7 +1376,7 @@ export default function App() {
         manufacturer: "AgriTech Catalog",
         description: lang === 'en' ? "Newly added formulation." : "Thuốc mới bổ sung."
       };
-      const token = localStorage.getItem('agritech_token') || '';
+      const token = localStorage.getItem('agritech_access_token') || '';
       const res = await fetch(`${API_BASE_URL}/api/pesticides`, {
         method: 'POST',
         headers: {
@@ -1416,7 +1416,7 @@ export default function App() {
         recommended_pesticide: newMapZoneForm.recommended_pesticide || "Beam 75WP",
         status: newMapZoneForm.status || "Đang theo dõi"
       };
-      const token = localStorage.getItem('agritech_token') || '';
+      const token = localStorage.getItem('agritech_access_token') || '';
       const res = await fetch(`${API_BASE_URL}/api/map/zones`, {
         method: 'POST',
         headers: {
@@ -1461,7 +1461,7 @@ export default function App() {
       cancelText: lang === 'en' ? 'Cancel' : 'Hủy Bỏ',
       onConfirm: async () => {
         try {
-          const token = localStorage.getItem('agritech_token') || '';
+          const token = localStorage.getItem('agritech_access_token') || '';
           const res = await fetch(`${API_BASE_URL}/api/map/zones/${zoneId}`, {
             method: 'DELETE',
             headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -2768,45 +2768,43 @@ export default function App() {
 
       {/* ── Top Navigation Bar ────────────────────────────────────────────────── */}
       <header className="top-nav">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 28 }}>
-          <div className="brand-wrap" onClick={() => navigate('overview')}>
-            <div className="brand-logo" style={{ background: 'transparent', border: 'none', padding: 0, overflow: 'visible' }}>
-              <img src="/logo-icon.png?v=2" alt="AgriTech Logo" style={{ width: 34, height: 34, objectFit: 'contain', display: 'block', borderRadius: '50%' }} />
-            </div>
-            <span className="brand-name" style={{ letterSpacing: '-0.02em' }}>
-              <span style={{ color: '#45b633' }}>Agri</span>
-              <span style={{ color: '#2996e8' }}>Tech</span>
-            </span>
+        <div className="brand-wrap" onClick={() => navigate('overview')}>
+          <div className="brand-logo" style={{ background: 'transparent', border: 'none', padding: 0, overflow: 'visible' }}>
+            <img src="/logo-icon.png?v=2" alt="AgriTech Logo" style={{ width: 34, height: 34, objectFit: 'contain', display: 'block', borderRadius: '50%' }} />
           </div>
-
-          <nav style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-            {[
-              { id: 'overview', vi: 'Trang Chủ', en: 'Home' },
-              { id: 'about', vi: 'Giới thiệu', en: 'About' },
-              { id: 'technology', vi: 'Công nghệ', en: 'Technology' },
-              { id: 'contact', vi: 'Liên hệ', en: 'Contact' },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigate(item.id)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  outline: 'none',
-                  boxShadow: 'none',
-                  color: currentPage === item.id ? '#ffffff' : 'var(--text-muted)',
-                  padding: '4px 4px',
-                  fontSize: 13.5,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                {lang === 'en' ? item.en : item.vi}
-              </button>
-            ))}
-          </nav>
+          <span className="brand-name" style={{ letterSpacing: '-0.02em' }}>
+            <span style={{ color: '#45b633' }}>Agri</span>
+            <span style={{ color: '#2996e8' }}>Tech</span>
+          </span>
         </div>
+
+        <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 28, flex: 1 }}>
+          {[
+            { id: 'overview', vi: 'Trang Chủ', en: 'Home' },
+            { id: 'about', vi: 'Giới thiệu', en: 'About' },
+            { id: 'technology', vi: 'Công nghệ', en: 'Technology' },
+            { id: 'contact', vi: 'Liên hệ', en: 'Contact' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigate(item.id)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                outline: 'none',
+                boxShadow: 'none',
+                color: currentPage === item.id ? '#ffffff' : 'var(--text-muted)',
+                padding: '4px 4px',
+                fontSize: 13.5,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {lang === 'en' ? item.en : item.vi}
+            </button>
+          ))}
+        </nav>
 
         <div className="nav-right">
           {/* Cụm chuyển đổi Workspace: Người dùng | Admin */}

@@ -3,7 +3,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends, status
 from fastapi.responses import JSONResponse
 from app.core.config import MASTER_ADMIN_EMAIL  # pyrefly: ignore[missing-import] # type: ignore
-from app.core.security import hash_password, verify_password, create_access_token, get_current_user_optional  # pyrefly: ignore[missing-import] # type: ignore
+from app.core.security import hash_password, verify_password, create_access_token, get_current_user_optional, require_authenticated_user  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import (  # pyrefly: ignore[missing-import] # type: ignore
     safe_db_select,
     safe_db_insert,
@@ -259,7 +259,7 @@ async def auth_login(payload: UserLoginRequest):
     summary="Cập nhật hồ sơ người dùng cá nhân",
     description="Cập nhật tên hiển thị, đại từ xưng hô, tiểu sử và đồng bộ ảnh đại diện Avatar (URL hoặc chuỗi Base64 Data URI) vào cơ sở dữ liệu."
 )
-async def update_user_profile(payload: UserProfileUpdateRequest, current_user: Optional[dict] = Depends(get_current_user_optional)):
+async def update_user_profile(payload: UserProfileUpdateRequest, current_user: dict = Depends(require_authenticated_user)):
     """Cập nhật thông tin hồ sơ người dùng: display_name, pronouns, bio, avatar."""
     email = (payload.email or "").strip().lower()
     if current_user:
