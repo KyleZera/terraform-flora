@@ -952,12 +952,12 @@ select optgroup {
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
 .page-content-fade {
-  animation: entranceSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: entranceSlideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-stagger-1 {

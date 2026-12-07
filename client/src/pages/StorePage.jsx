@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { API_BASE_URL } from '../constants/config';
 
 const formatVND = (amount) => {
@@ -208,6 +209,19 @@ export default function StorePage({
       setOrderSubmitting(false);
     }
   };
+
+  // Đóng giỏ hàng / modal thanh toán khi bấm phím Esc
+  useEffect(() => {
+    if (!cartOpen && !checkoutOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        if (checkoutOpen && !orderSubmitting) setCheckoutOpen(false);
+        else if (cartOpen) setCartOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [cartOpen, checkoutOpen, orderSubmitting]);
 
   const detectedDisease = scanResult?.disease_vi || scanResult?.disease || '';
 
@@ -438,18 +452,34 @@ export default function StorePage({
 
                 <div
                   style={{
-                    height: 88,
+                    height: 156,
                     borderRadius: 12,
-                    background: 'linear-gradient(135deg, #f0fdf4, #ecfdf5)',
+                    background: prod.image_url ? '#ffffff' : 'linear-gradient(135deg, #f0fdf4, #ecfdf5)',
                     border: '1px solid #d1fae5',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     fontSize: 40,
                     marginBottom: 12,
+                    padding: prod.image_url ? 10 : 0,
+                    overflow: 'hidden',
                   }}
                 >
-                  {prod.image_emoji || '🧪'}
+                  {prod.image_url ? (
+                    <img
+                      src={prod.image_url}
+                      alt={prod.name}
+                      loading="lazy"
+                      style={{
+                        maxWidth: '100%',
+                        maxHeight: '100%',
+                        objectFit: 'contain',
+                        display: 'block',
+                      }}
+                    />
+                  ) : (
+                    prod.image_emoji || '🧪'
+                  )}
                 </div>
 
                 <h3 style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', margin: '0 0 10px', lineHeight: 1.35 }}>
@@ -502,18 +532,19 @@ export default function StorePage({
         </div>
       )}
 
-      {/* Drawer Giỏ hàng Sáng */}
-      {cartOpen && (
+      {/* Drawer Giỏ hàng Sáng (Render qua Portal trực tiếp lên document.body để không bao giờ bị kẹt khung) */}
+      {cartOpen && createPortal(
         <div
           className="modal-backdrop"
-          style={{ justifyContent: 'flex-end', padding: 0 }}
+          style={{ justifyContent: 'flex-end', alignItems: 'stretch', padding: 0, zIndex: 1200 }}
           onClick={() => setCartOpen(false)}
         >
           <div
             style={{
               width: '100%',
               maxWidth: 420,
-              height: '100vh',
+              height: '100dvh',
+              boxSizing: 'border-box',
               background: '#ffffff',
               color: '#0f172a',
               borderLeft: '1px solid #e2e8f0',
@@ -521,6 +552,7 @@ export default function StorePage({
               display: 'flex',
               flexDirection: 'column',
               justifyContent: 'space-between',
+              boxShadow: '-12px 0 36px rgba(0, 0, 0, 0.25)',
             }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -541,9 +573,29 @@ export default function StorePage({
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   {cart.map((item) => (
                     <div key={item.id} style={{ padding: 12, borderRadius: 12, background: '#f8fafc', border: '1px solid #e2e8f0' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                        <div style={{ fontWeight: 700, fontSize: 13, color: '#0f172a' }}>
-                          {item.image_emoji || '🧪'} {item.name}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                          {item.image_url ? (
+                            <img
+                              src={item.image_url}
+                              alt={item.name}
+                              style={{
+                                width: 42,
+                                height: 42,
+                                objectFit: 'contain',
+                                borderRadius: 8,
+                                background: '#fff',
+                                border: '1px solid #e2e8f0',
+                                padding: 2,
+                                flexShrink: 0,
+                              }}
+                            />
+                          ) : (
+                            <span style={{ fontSize: 22, flexShrink: 0 }}>{item.image_emoji || '🧪'}</span>
+                          )}
+                          <div style={{ fontWeight: 700, fontSize: 13, color: '#0f172a', lineHeight: 1.35 }}>
+                            {item.name}
+                          </div>
                         </div>
                         <button
                           type="button"
@@ -602,13 +654,29 @@ export default function StorePage({
               </div>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
-      {/* Modal Xác nhận đặt hàng COD Sáng */}
-      {checkoutOpen && (
-        <div className="modal-backdrop" onClick={() => !orderSubmitting && setCheckoutOpen(false)}>
-          <div style={{ background: '#ffffff', color: '#0f172a', borderRadius: 20, padding: 26, maxWidth: 520, width: '92%', position: 'relative', boxShadow: '0 20px 50px rgba(0,0,0,0.25)' }} onClick={(e) => e.stopPropagation()}>
+      {/* Modal Xác nhận đặt hàng COD Sáng (Render qua Portal lên document.body) */}
+      {checkoutOpen && createPortal(
+        <div className="modal-backdrop" style={{ zIndex: 1300 }} onClick={() => !orderSubmitting && setCheckoutOpen(false)}>
+          <div
+            style={{
+              background: '#ffffff',
+              color: '#0f172a',
+              borderRadius: 20,
+              padding: 26,
+              maxWidth: 520,
+              width: '92%',
+              maxHeight: '92dvh',
+              overflowY: 'auto',
+              boxSizing: 'border-box',
+              position: 'relative',
+              boxShadow: '0 20px 50px rgba(0,0,0,0.25)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <button style={{ position: 'absolute', top: 16, right: 16, background: '#f1f5f9', border: 'none', borderRadius: 8, width: 32, height: 32, cursor: 'pointer', fontWeight: 700, color: '#334155' }} onClick={() => setCheckoutOpen(false)} disabled={orderSubmitting}>✕</button>
             <div style={{ fontSize: 11, fontWeight: 800, color: '#047857' }}>
               📦 {lang === 'en' ? 'ORDER CONFIRMATION (COD)' : 'XÁC NHẬN ĐẶT HÀNG (COD)'}
@@ -702,7 +770,8 @@ export default function StorePage({
               </button>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

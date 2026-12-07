@@ -107,6 +107,51 @@ SEED_EXTRA_SUPPLIES: List[Dict[str, Any]] = [
 ]
 
 
+PRODUCT_IMAGE_KEYWORDS: List[tuple] = [
+    ("beam 75", "/products/beam-75-wp.webp"),
+    ("filia 525", "/products/filia-525-se.webp"),
+    ("fuan 40", "/products/fuan-40-ec.webp"),
+    ("kasumin", "/products/kasumin-2-l.webp"),
+    ("kasai", "/products/kasai-21-2-wp.webp"),
+    ("kabim", "/products/kabim-30-wp.webp"),
+    ("difusan", "/products/difusan-40-ec.webp"),
+    ("starner", "/products/starner-20-wp.webp"),
+    ("bion 50", "/products/bion-50-wg.webp"),
+    ("sasumi", "/products/sasumi-70-wp.webp"),
+    ("ditacin", "/products/ditacin-8-l.webp"),
+    ("xanthomix", "/products/xanthomix-20-wp.webp"),
+    ("tp - zep", "/products/tp-zep-18-ec.webp"),
+    ("tp-zep", "/products/tp-zep-18-ec.webp"),
+    ("carbenda", "/products/carbenda-50-sc.webp"),
+    ("antracol", "/products/antracol-70-wp.webp"),
+    ("tilt super", "/products/tilt-super-300-ec.webp"),
+    ("amistar top", "/products/amistar-top-325-sc.webp"),
+    ("nevo 330", "/products/nevo-330-ec.webp"),
+    ("anvil 5", "/products/anvil-5-sc.webp"),
+    ("bemyl", "/products/bemyl-50-wp.webp"),
+    ("benomyl", "/products/bemyl-50-wp.webp"),
+    ("bavistin", "/products/bavistin-50-fl.webp"),
+    ("validacin", "/products/validacin-5-l.webp"),
+    ("ofatox", "/products/ofatox-400-wp.webp"),
+    ("sherzol", "/products/sherzol-205-ec.webp"),
+    ("st25", "/products/st25-seed.webp"),
+    ("om18", "/products/om18-seed.webp"),
+    ("npk 20-20-15", "/products/npk-20-20-15.webp"),
+    ("kali-silic", "/products/kali-silic-500ml.webp"),
+    ("bình phun điện", "/products/sprayer-16l.webp"),
+]
+
+
+def _resolve_product_image(name: str, existing_url: str = "") -> str:
+    if existing_url:
+        return existing_url
+    n_low = (name or "").lower()
+    for kw, url in PRODUCT_IMAGE_KEYWORDS:
+        if kw in n_low:
+            return url
+    return ""
+
+
 def _pesticide_to_product(p: Dict[str, Any], idx: int) -> Dict[str, Any]:
     name = str(p.get("name") or f"Thuốc BVTV #{idx + 1}").strip()
     active = str(p.get("active_ingredient") or "").strip()
@@ -165,6 +210,7 @@ def _pesticide_to_product(p: Dict[str, Any], idx: int) -> Dict[str, Any]:
         "target_diseases": disease_tags or [raw_diseases] if raw_diseases else ["Bệnh lá lúa"],
         "description": full_desc.strip(),
         "image_emoji": emoji,
+        "image_url": _resolve_product_image(name),
     }
 
 
@@ -305,7 +351,11 @@ async def list_shop_products(
     disease: Optional[str] = None,
 ):
     products = _load_products()
-    result = list(products)
+    result = []
+    for p in products:
+        item = dict(p)
+        item["image_url"] = _resolve_product_image(str(item.get("name") or ""), str(item.get("image_url") or ""))
+        result.append(item)
 
     if category and category.lower() not in ("all", "tất cả"):
         cat_lower = category.strip().lower()

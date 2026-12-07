@@ -86,7 +86,14 @@ async def get_pesticides_list(
         d_l = disease.lower()
         filtered = [r for r in filtered if d_l in str(r.get("target_diseases", "") or "").lower()]
 
-    return JSONResponse({"pesticides": filtered, "total": len(filtered)})
+    from app.api.v1.shop import _resolve_product_image  # pyrefly: ignore[missing-import] # type: ignore
+    enriched = []
+    for r in filtered:
+        item = dict(r)
+        item["image_url"] = _resolve_product_image(str(item.get("name") or ""), str(item.get("image_url") or ""))
+        enriched.append(item)
+
+    return JSONResponse({"pesticides": enriched, "total": len(enriched)})
 
 
 @router.post(

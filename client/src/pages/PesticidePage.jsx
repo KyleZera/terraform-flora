@@ -1,4 +1,5 @@
 import React from 'react';
+import { resolvePesticideImage } from '../constants/productImages';
 import DigitalPestMap from '../components/DigitalPestMap';
 
 export default function PesticidePage({
@@ -232,49 +233,79 @@ export default function PesticidePage({
                 </div>
               ) : (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
-                  {filteredPest.map(item => (
-                    <div key={item.id} className="cream-card">
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
-                        <span className="pill-badge" style={{ background: '#f0f0eb', color: 'var(--text-dark)' }}>
-                          {item.type === 'THUỐC TRỪ NẤM' ? (lang === 'en' ? 'FUNGICIDE' : 'THUỐC TRỪ NẤM')
-                            : item.type === 'THUỐC TRỪ SÂU' ? (lang === 'en' ? 'INSECTICIDE' : 'THUỐC TRỪ SÂU')
-                            : item.type === 'THUỐC TRỪ VI KHUẨN' ? (lang === 'en' ? 'BACTERICIDE' : 'THUỐC TRỪ VI KHUẨN')
-                            : item.type === 'THUỐC SINH HỌC' ? (lang === 'en' ? 'BIOPESTICIDE' : 'THUỐC SINH HỌC')
-                            : item.type}
-                        </span>
-                        {pesticideFilterContext && (
-                          <span className="pill-badge" style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', fontWeight: 700 }}>
-                            ✓ {lang === 'en' ? 'Prescribed Regimen' : 'Phù Hợp Phác Đồ'}
+                  {filteredPest.map(item => {
+                    const imgUrl = resolvePesticideImage(item.name, item.image_url);
+                    return (
+                    <div key={item.id} className="cream-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <div>
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 10 }}>
+                          <span className="pill-badge" style={{ background: '#f0f0eb', color: 'var(--text-dark)' }}>
+                            {item.type === 'THUỐC TRỪ NẤM' ? (lang === 'en' ? 'FUNGICIDE' : 'THUỐC TRỪ NẤM')
+                              : item.type === 'THUỐC TRỪ SÂU' ? (lang === 'en' ? 'INSECTICIDE' : 'THUỐC TRỪ SÂU')
+                              : item.type === 'THUỐC TRỪ VI KHUẨN' ? (lang === 'en' ? 'BACTERICIDE' : 'THUỐC TRỪ VI KHUẨN')
+                              : item.type === 'THUỐC SINH HỌC' ? (lang === 'en' ? 'BIOPESTICIDE' : 'THUỐC SINH HỌC')
+                              : item.type}
                           </span>
+                          {pesticideFilterContext && (
+                            <span className="pill-badge" style={{ background: '#ecfdf5', color: '#047857', border: '1px solid #a7f3d0', fontWeight: 700 }}>
+                              ✓ {lang === 'en' ? 'Prescribed Regimen' : 'Phù Hợp Phác Đồ'}
+                            </span>
+                          )}
+                        </div>
+                        {imgUrl && (
+                          <div
+                            style={{
+                              height: 140,
+                              borderRadius: 12,
+                              background: '#ffffff',
+                              border: '1px solid #e2e8f0',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              padding: 8,
+                              marginBottom: 10,
+                              overflow: 'hidden',
+                            }}
+                          >
+                            <img
+                              src={imgUrl}
+                              alt={item.name}
+                              loading="lazy"
+                              style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', display: 'block' }}
+                            />
+                          </div>
                         )}
+                        <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 2 }}>{item.name}</h3>
+                        <div style={{ fontSize: 12, color: '#0d8a4e', fontWeight: 600, marginBottom: 6 }}>{item.ingredient}</div>
+                        <p style={{ fontSize: 12, color: 'var(--text-dark-muted)', marginBottom: 10 }}>{item.desc}</p>
+                        <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginBottom: 4 }}>
+                          <strong>{lang === 'en' ? 'Crops:' : 'Cây trồng:'}</strong> {item.crops} · <strong>{lang === 'en' ? 'Pre-harvest interval:' : 'Cách ly:'}</strong> {item.isolation}
+                        </div>
+                        <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginBottom: 12 }}>
+                          <strong>{lang === 'en' ? 'Target pests:' : 'Đặc trị:'}</strong> {item.target}
+                        </div>
                       </div>
-                      <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 2 }}>{item.name}</h3>
-                      <div style={{ fontSize: 12, color: '#0d8a4e', fontWeight: 600, marginBottom: 6 }}>{item.ingredient}</div>
-                      <p style={{ fontSize: 12, color: 'var(--text-dark-muted)', marginBottom: 10 }}>{item.desc}</p>
-                      <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginBottom: 4 }}>
-                        <strong>{lang === 'en' ? 'Crops:' : 'Cây trồng:'}</strong> {item.crops} · <strong>{lang === 'en' ? 'Pre-harvest interval:' : 'Cách ly:'}</strong> {item.isolation}
+                      <div>
+                        <button
+                          className="btn-dark"
+                          style={{
+                            padding: '6px 14px',
+                            fontSize: 11.5,
+                            background: '#102a1e',
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 6
+                          }}
+                          onClick={() => setSelectedPesticideDetail(imgUrl ? { ...item, image_url: imgUrl } : item)}
+                          title={lang === 'en' ? `View detailed introduction & guidelines for ${item.name}` : `Xem giới thiệu chi tiết về thuốc ${item.name}`}
+                        >
+                          <span>🔍</span> {lang === 'en' ? 'Details' : 'Chi tiết'}
+                        </button>
                       </div>
-                      <div style={{ fontSize: 11, color: 'var(--text-dark-muted)', marginBottom: 12 }}>
-                        <strong>{lang === 'en' ? 'Target pests:' : 'Đặc trị:'}</strong> {item.target}
-                      </div>
-                      <button
-                        className="btn-dark"
-                        style={{
-                          padding: '6px 14px',
-                          fontSize: 11.5,
-                          background: '#102a1e',
-                          fontWeight: 700,
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 6
-                        }}
-                        onClick={() => setSelectedPesticideDetail(item)}
-                        title={lang === 'en' ? `View detailed introduction & guidelines for ${item.name}` : `Xem giới thiệu chi tiết về thuốc ${item.name}`}
-                      >
-                        <span>🔍</span> {lang === 'en' ? 'Details' : 'Chi tiết'}
-                      </button>
                     </div>
-                  ))}
+                    );
+                  })}
                 </div>
               )}
             </div>
