@@ -61,7 +61,7 @@ export default function ChatbotPage({
   ];
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 20 }}>
+    <div className="recommend-workspace-grid" style={{ gap: 20 }}>
       <div className="dark-card">
         {showActiveDiagnosisCard && (
           <div style={{
@@ -85,7 +85,7 @@ export default function ChatbotPage({
             </div>
             <div style={{ fontSize: 10.5, color: '#a7f3d0', marginBottom: 10, display: 'flex', gap: 8, alignItems: 'center' }}>
               {scanResult.confidence && <span>🎯 {scanResult.confidence}%</span>}
-              <span>📍 {scanResult.box_count || scanResult.bounding_boxes?.length || 0} đốm bệnh</span>
+              <span>📍 {scanResult.box_count || scanResult.bounding_boxes?.length || 0} {lang === 'en' ? 'lesion(s)' : 'đốm bệnh'}</span>
             </div>
             <button
               className="btn-neon"
@@ -374,7 +374,7 @@ export default function ChatbotPage({
                 <span>💡</span>
                 <span>{lang === 'en' ? 'Quick Starters — Click any question to ask:' : 'Gợi ý bắt đầu — Bấm câu hỏi để trao đổi ngay:'}</span>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8 }}>
                 {samplePrompts.map((q, idx) => (
                   <div
                     key={idx}

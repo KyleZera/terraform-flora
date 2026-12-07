@@ -432,12 +432,9 @@ def execute_diagnostic_pipeline(
             if detection_result.get("crop_name"):
                 detected_crop_from_yolo = detection_result["crop_name"]
 
-        # 3A. GIAI ĐOẠN 2: Phân loại tinh bằng Vision Transformer (ViT-Base/16 TTA) + Bản đồ nhiệt Self-Attention
-        non_plantdoc_crops = {
-            "lúa", "rice", "cà phê", "coffee", "cam", "orange", "chuối", "banana",
-            "xoài", "mango", "sầu riêng", "durian", "thanh long", "chè", "tea", "tiêu", "pepper_black"
-        }
-        explicit_non_plantdoc = passed_crop.lower() in non_plantdoc_crops if passed_crop else (file_crop_hint or "").lower() in non_plantdoc_crops
+        # 3A. GIAI ĐOẠN 2: Dự án chuyên sâu cây Lúa (bỏ qua mô hình ViT PlantDoc đa cây trồng cũ)
+        rice_crops = {"lúa", "rice"}
+        explicit_non_plantdoc = passed_crop.lower() in rice_crops if passed_crop else (file_crop_hint or "").lower() in rice_crops
 
         active_vit = get_active_vit_engine()
         vit_top_predictions = []

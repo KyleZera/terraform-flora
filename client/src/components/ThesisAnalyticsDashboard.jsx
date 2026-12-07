@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 
 /**
  * Phân hệ Báo cáo Số liệu & Thống kê Thực nghiệm Đề tài Tốt nghiệp

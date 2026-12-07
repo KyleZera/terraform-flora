@@ -30,7 +30,7 @@ def load_chatbot_kb() -> dict:
 CHATBOT_KB: dict = load_chatbot_kb()
 
 _FALLBACK_STATUS_CODES = {400, 404, 429, 500, 502, 503, 504}
-_FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-3.7-flash", "gemini-3.6-flash")
+_FALLBACK_GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash")
 
 
 def _candidate_gemini_models() -> List[str]:

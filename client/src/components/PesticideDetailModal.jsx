@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { resolvePesticideImage } from '../constants/productImages';
 
 /**
  * Modal hiển thị thông tin giới thiệu chi tiết về loại thuốc BVTV
@@ -26,6 +27,7 @@ export default function PesticideDetailModal({
   if (!isOpen || !pesticide) return null;
 
   const isEn = lang === 'en';
+  const imgUrl = resolvePesticideImage(pesticide.name, pesticide.image_url);
 
   // Xác định màu sắc theo phân loại thuốc
   const typeStr = (pesticide.type || '').toUpperCase();
@@ -106,43 +108,68 @@ export default function PesticideDetailModal({
             background: 'linear-gradient(180deg, #f0fdf4 0%, #ffffff 100%)'
           }}
         >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
-              <span
+          <div style={{ display: 'flex', alignItems: 'center', gap: 16, flex: 1, minWidth: 0 }}>
+            {imgUrl && (
+              <div
                 style={{
-                  fontSize: 10.5,
-                  fontWeight: 800,
-                  padding: '3px 9px',
-                  borderRadius: 6,
-                  background: typeBg,
-                  color: typeColor,
-                  border: `1px solid ${typeColor}30`,
-                  letterSpacing: '0.04em'
+                  width: 82,
+                  height: 82,
+                  borderRadius: 14,
+                  background: '#ffffff',
+                  border: '1px solid #d1fae5',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  padding: 6,
+                  flexShrink: 0,
+                  boxShadow: '0 4px 12px rgba(6, 78, 59, 0.08)',
                 }}
               >
-                {typeLabel}
-              </span>
-              <span
-                style={{
-                  fontSize: 10.5,
-                  fontWeight: 700,
-                  padding: '3px 9px',
-                  borderRadius: 6,
-                  background: '#f1f5f9',
-                  color: '#475569'
-                }}
-              >
-                🛡️ {isEn ? 'Official Registered' : 'Danh Mục Cục BVTV'}
-              </span>
-            </div>
+                <img
+                  src={imgUrl}
+                  alt={pesticide.name}
+                  style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', display: 'block' }}
+                />
+              </div>
+            )}
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
+                <span
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 800,
+                    padding: '3px 9px',
+                    borderRadius: 6,
+                    background: typeBg,
+                    color: typeColor,
+                    border: `1px solid ${typeColor}30`,
+                    letterSpacing: '0.04em'
+                  }}
+                >
+                  {typeLabel}
+                </span>
+                <span
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    padding: '3px 9px',
+                    borderRadius: 6,
+                    background: '#f1f5f9',
+                    color: '#475569'
+                  }}
+                >
+                  🛡️ {isEn ? 'Official Registered' : 'Danh Mục Cục BVTV'}
+                </span>
+              </div>
 
-            <h2 style={{ fontSize: 24, fontWeight: 900, color: '#064e3b', margin: '0 0 4px', letterSpacing: '-0.02em' }}>
-              {pesticide.name}
-            </h2>
-            <div style={{ fontSize: 13, fontWeight: 600, color: '#059669', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span>🧪 {pesticide.ingredient || pesticide.active_ingredient || (isEn ? 'Specialized Active Ingredients' : 'Hoạt chất đặc hiệu')}</span>
-              <span>•</span>
-              <span style={{ color: '#64748b', fontWeight: 500 }}>🏭 {manufacturer}</span>
+              <h2 style={{ fontSize: 24, fontWeight: 900, color: '#064e3b', margin: '0 0 4px', letterSpacing: '-0.02em' }}>
+                {pesticide.name}
+              </h2>
+              <div style={{ fontSize: 13, fontWeight: 600, color: '#059669', display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span>🧪 {pesticide.ingredient || pesticide.active_ingredient || (isEn ? 'Specialized Active Ingredients' : 'Hoạt chất đặc hiệu')}</span>
+                <span>•</span>
+                <span style={{ color: '#64748b', fontWeight: 500 }}>🏭 {manufacturer}</span>
+              </div>
             </div>
           </div>
 

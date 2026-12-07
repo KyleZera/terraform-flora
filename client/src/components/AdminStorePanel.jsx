@@ -49,8 +49,11 @@ export default function AdminStorePanel({ lang, showToast }) {
   }, []);
 
   useEffect(() => {
-    fetchOrders();
-    fetchProducts();
+    const t = setTimeout(() => {
+      fetchOrders();
+      fetchProducts();
+    }, 0);
+    return () => clearTimeout(t);
   }, [fetchOrders, fetchProducts]);
 
   const handleStatusChange = async (orderId, nextStatus) => {

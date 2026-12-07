@@ -1,7 +1,6 @@
 import React from 'react';
 
 export default function ScannerPage({
-  activeModelInfo,
   activeTask,
   diagnosisHistory,
   diseases,
@@ -13,9 +12,6 @@ export default function ScannerPage({
   handleExportHistoryPdf,
   handleFileChange,
   handleLoadHistoryItem,
-  handleOpenDosingCalculator,
-  handleOpenMapReportModal,
-  handleReloadModel,
   historyCropFilter,
   historySearch,
   isAnalyzing,
@@ -37,13 +33,15 @@ export default function ScannerPage({
 }) {
   const filteredHistory = diagnosisHistory.filter(item => {
     if (historyCropFilter !== 'ALL') {
-      const cName = (item.crop_name || '').toLowerCase();
+      const sev = (item.severity || '').toLowerCase();
       const rawLbl = (item.raw_label || '').toLowerCase();
-      const matchFilter = historyCropFilter.toLowerCase();
-      const matchesRice = matchFilter === 'lúa' && (cName.includes('lúa') || cName.includes('rice') || rawLbl.includes('rice') || rawLbl.includes('lúa'));
-      if (!matchesRice && !cName.includes(matchFilter) && !rawLbl.includes(matchFilter)) {
-        return false;
-      }
+      const dName = (item.disease_name || '').toLowerCase();
+      const isHealthyItem = rawLbl.includes('healthy') || dName.includes('khỏe') || sev.includes('an toàn') || sev.includes('khỏe');
+      const isHighItem = !isHealthyItem && (sev.includes('nghiêm trọng') || sev.includes('cao') || sev.includes('nặng') || sev.includes('nguy kịch') || sev.includes('báo động'));
+      const isMedItem = !isHealthyItem && !isHighItem;
+      if (historyCropFilter === 'HIGH' && !isHighItem) return false;
+      if (historyCropFilter === 'MEDIUM' && !isMedItem) return false;
+      if (historyCropFilter === 'HEALTHY' && !isHealthyItem) return false;
     }
     if (historySearch.trim()) {
       const q = historySearch.toLowerCase().trim();
@@ -95,11 +93,27 @@ export default function ScannerPage({
                 <div style={{ position: 'relative', width: '100%' }}>
                   <img src={previewUrl} style={{ width: '100%', maxHeight: 280, objectFit: 'contain', borderRadius: 12 }} alt="Uploaded Leaf" />
                   <button
-                    onClick={() => { setPreviewUrl(null); setSelectedFile(null); setScanResult(null); }}
-                    style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.7)', color: '#fff', border: 'none', borderRadius: '50%', width: 28, height: 28, cursor: 'pointer', zIndex: 5 }}
+                    onClick={() => {
+                      setPreviewUrl(null);
+                      setSelectedFile(null);
+                      setScanResult(null);
+                      if (fileInputRef.current) fileInputRef.current.value = '';
+                    }}
+                    title={lang === 'en' ? 'Remove image' : 'Xóa ảnh'}
+                    style={{ position: 'absolute', top: 8, right: 8, background: 'rgba(0,0,0,0.72)', color: '#fff', border: 'none', borderRadius: '50%', width: 28, height: 28, cursor: 'pointer', zIndex: 5 }}
                   >
                     ✕
                   </button>
+                  <div style={{ marginTop: 10 }}>
+                    <button
+                      type="button"
+                      className="btn-dark"
+                      style={{ fontSize: 12, padding: '6px 14px' }}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      📷 {lang === 'en' ? 'Choose Another Image' : 'Đổi ảnh khác'}
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div>
@@ -113,15 +127,19 @@ export default function ScannerPage({
                   <button className="btn-dark" onClick={() => fileInputRef.current?.click()}>
                     {lang === 'en' ? '📁 Choose Image From Computer' : '📁 Chọn Ảnh Từ Máy Tính'}
                   </button>
-                  <input
-                    type="file"
-                    ref={fileInputRef}
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={(e) => e.target.files?.[0] && handleFileChange(e.target.files[0])}
-                  />
                 </div>
               )}
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept="image/*"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) handleFileChange(f);
+                  e.target.value = '';
+                }}
+              />
             </div>
 
             <button
@@ -510,19 +528,21 @@ export default function ScannerPage({
           </div>
         </div>
 
-        {/* Crop Quick Filter Pills */}
+        {/* Severity Quick Filter Pills */}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18 }}>
-          {['ALL', 'Lúa'].map(cKey => {
-            const isAct = historyCropFilter === cKey;
-            const label = cKey === 'ALL'
-              ? (lang === 'en' ? 'All Records' : 'Tất cả bản ghi')
-              : (lang === 'en' ? 'Rice (Lúa)' : 'Cây Lúa');
+          {[
+            { id: 'ALL', icon: '📋', vi: 'Tất cả', en: 'All Records' },
+            { id: 'HIGH', icon: '🔴', vi: 'Nghiêm trọng / Cao', en: 'High / Critical' },
+            { id: 'MEDIUM', icon: '🟡', vi: 'Trung bình / Nhẹ', en: 'Moderate / Mild' },
+            { id: 'HEALTHY', icon: '🌿', vi: 'Lá khỏe', en: 'Healthy' },
+          ].map(pill => {
+            const isAct = historyCropFilter === pill.id;
             return (
               <button
-                key={cKey}
-                onClick={() => setHistoryCropFilter(cKey)}
+                key={pill.id}
+                onClick={() => setHistoryCropFilter(pill.id)}
                 style={{
-                  padding: '4px 12px',
+                  padding: '5px 12px',
                   borderRadius: 20,
                   fontSize: 11.5,
                   fontWeight: isAct ? 700 : 500,
@@ -533,7 +553,7 @@ export default function ScannerPage({
                   transition: 'all 0.2s'
                 }}
               >
-                {cKey === 'ALL' ? '🌱' : '🌿'} {label}
+                {pill.icon} {lang === 'en' ? pill.en : pill.vi}
               </button>
             );
           })}
