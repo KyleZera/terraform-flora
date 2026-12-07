@@ -1,13 +1,15 @@
 import json
 import os
 import random
+import re
 import uuid
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, HTTPException, Depends, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Depends, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from app.core.security import require_admin_user  # pyrefly: ignore[missing-import] # type: ignore
+from app.core.security import require_admin_user, require_authenticated_user  # pyrefly: ignore[missing-import] # type: ignore
+from app.services.email_service import send_order_confirmation_email  # pyrefly: ignore[missing-import] # type: ignore
 from app.core import database as db  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import (  # pyrefly: ignore[missing-import] # type: ignore
     safe_db_select,
@@ -411,6 +413,7 @@ async def list_shop_orders(
     user_email: Optional[str] = None,
     status_filter: Optional[str] = None,
     q: Optional[str] = None,
+    current_user: Dict[str, Any] = Depends(require_authenticated_user),
 ):
     orders = _load_json_list(ORDERS_CACHE_FILE, [])
     if db.is_supabase_connected and db.supabase_client:
@@ -422,7 +425,16 @@ async def list_shop_orders(
             pass
     result = list(orders)
 
-    if user_id or user_email:
+    caller_role = str(current_user.get("role") or "").strip().lower()
+    caller_email = str(current_user.get("email") or "").strip().lower()
+    is_admin = caller_role == "admin"
+
+    if not is_admin:
+        result = [
+            o for o in result
+            if caller_email and str(o.get("user_email", "")).strip().lower() == caller_email
+        ]
+    elif user_id or user_email:
         uid = (user_id or "").strip()
         uemail = (user_email or "").strip().lower()
         result = [
@@ -457,7 +469,14 @@ async def list_shop_orders(
 
 
 @router.post("/api/shop/orders", status_code=status.HTTP_201_CREATED, summary="Đặt hàng vật tư nông nghiệp (COD)")
-async def create_shop_order(payload: CreateOrderRequest):
+async def create_shop_order(payload: CreateOrderRequest, background_tasks: BackgroundTasks):
+    clean_phone = re.sub(r"[\s.\-]", "", payload.customer_phone or "")
+    if not re.match(r"^0\d{9}$", clean_phone):
+        raise HTTPException(
+            status_code=400,
+            detail="Số điện thoại không hợp lệ. Vui lòng nhập đúng 10 chữ số bắt đầu bằng số 0 (VD: 0912345678)."
+        )
+
     products = _load_products()
     prod_map = {str(p["id"]): p for p in products}
 
@@ -504,7 +523,7 @@ async def create_shop_order(payload: CreateOrderRequest):
         "user_id": payload.user_id or "",
         "user_email": (payload.user_email or "").strip().lower(),
         "customer_name": payload.customer_name.strip(),
-        "customer_phone": payload.customer_phone.strip(),
+        "customer_phone": clean_phone,
         "shipping_address": payload.shipping_address.strip(),
         "note": (payload.note or "").strip(),
         "payment_method": payload.payment_method or "COD",
@@ -531,7 +550,11 @@ async def create_shop_order(payload: CreateOrderRequest):
         "created_at": utc_now_iso(),
     })
 
-    return JSONResponse({"status": "ok", "order": new_order}, status_code=201)
+    email_queued = bool(new_order["user_email"] and "@" in new_order["user_email"])
+    if email_queued:
+        background_tasks.add_task(send_order_confirmation_email, new_order)
+
+    return JSONResponse({"status": "ok", "order": new_order, "email_queued": email_queued}, status_code=201)
 
 
 @router.patch("/api/shop/orders/{order_id}/status", dependencies=[Depends(require_admin_user)], summary="Admin cập nhật trạng thái đơn hàng")
@@ -566,3 +589,64 @@ async def update_order_status(order_id: str, payload: OrderStatusUpdateRequest):
     })
 
     return JSONResponse({"status": "ok", "order": target})
+
+
+@router.post("/api/shop/orders/{order_id}/cancel", summary="Khách hàng hủy đơn hàng khi còn chờ xác nhận (tự hoàn tồn kho)")
+async def cancel_shop_order(order_id: str, current_user: Dict[str, Any] = Depends(require_authenticated_user)):
+    orders = _load_json_list(ORDERS_CACHE_FILE, [])
+    target = next((o for o in orders if str(o.get("id")) == order_id or str(o.get("order_code")) == order_id), None)
+
+    if not target and db.supabase_client:
+        try:
+            res = db.supabase_client.table("shop_orders").select("*").eq("id", order_id).limit(1).execute()
+            if res.data and isinstance(res.data, list):
+                target = res.data[0]
+                orders.insert(0, target)
+        except Exception:
+            pass
+
+    if not target:
+        raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng.")
+
+    req_email = str(current_user.get("email") or "").strip().lower()
+    req_role = str(current_user.get("role") or "").strip().lower()
+    order_email = str(target.get("user_email") or "").strip().lower()
+    is_admin = req_role == "admin"
+    if not is_admin and order_email and req_email != order_email:
+        raise HTTPException(status_code=403, detail="Bạn không có quyền hủy đơn hàng này.")
+
+    current_status = str(target.get("status") or "").strip().lower()
+    if current_status != "pending":
+        raise HTTPException(
+            status_code=400,
+            detail="Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận."
+        )
+
+    # Hoàn lại tồn kho cho từng sản phẩm trong đơn
+    products = _load_products()
+    prod_map = {str(p["id"]): p for p in products}
+    for item in (target.get("items") or []):
+        pid = str(item.get("product_id") or "")
+        qty = int(item.get("quantity") or 0)
+        if pid in prod_map and qty > 0:
+            prod = prod_map[pid]
+            prod["stock"] = int(prod.get("stock", 0)) + qty
+            prod["sold_count"] = max(0, int(prod.get("sold_count", 0)) - qty)
+            _sync_product_to_supabase(prod)
+    _save_json_list(PRODUCTS_CACHE_FILE, products)
+
+    target["status"] = "cancelled"
+    target["updated_at"] = utc_now_iso()
+    _save_json_list(ORDERS_CACHE_FILE, orders)
+    _sync_order_to_supabase(target)
+
+    safe_db_insert("admin_audit_logs", {
+        "admin_name": req_email or target.get("customer_name", "Khách hàng"),
+        "action": f"SHOP_CANCEL_ORDER: {target.get('order_code')}",
+        "target_resource": "shop_orders",
+        "details": {"order_id": order_id, "restored_items": len(target.get("items") or [])},
+        "status": "success",
+        "created_at": utc_now_iso(),
+    })
+
+    return JSONResponse({"status": "ok", "order": target, "message": "Đã hủy đơn hàng và hoàn lại tồn kho."})

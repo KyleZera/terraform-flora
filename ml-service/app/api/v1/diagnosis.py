@@ -9,11 +9,12 @@ from pathlib import Path
 from typing import Optional, Dict, Any
 import cv2  # pyrefly: ignore[missing-import] # type: ignore
 import numpy as np  # pyrefly: ignore[missing-import] # type: ignore
-from fastapi import APIRouter, File, UploadFile, HTTPException, Request, Form
+from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Request, Form
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from app.core.config import MODEL_PATH, ENABLE_GEMINI_VISION  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import safe_db_select, safe_db_insert, safe_db_delete, utc_now_iso  # pyrefly: ignore[missing-import] # type: ignore
+from app.core.security import require_authenticated_user  # pyrefly: ignore[missing-import] # type: ignore
 from app.services.yolo_service import (  # pyrefly: ignore[missing-import] # type: ignore
     MODEL_STATUS,
     get_active_yolo_model,
@@ -423,50 +424,10 @@ def execute_diagnostic_pipeline(
                 if detection_result.get("crop_name"):
                     detected_crop_from_yolo = detection_result["crop_name"]
         else:
-            # Mô hình nền COCO (nhận diện vật thể quả/cây) hoặc chế độ Fallback
-            # 1. Trích xuất loại cây trồng từ đối tượng COCO phát hiện được (VD: 'apple' -> 'Táo')
-            detected_crop_from_yolo = crop_name_str
-            coco_labels = []
-            if active_yolo is not None:
-                try:
-                    coco_results = active_yolo(img_preprocessed, verbose=False)
-                    if coco_results and coco_results[0].boxes:
-                        for b in coco_results[0].boxes:
-                            cls_id = int(b.cls[0])
-                            c_name = str(names_dict.get(cls_id, "")).lower()
-                            coco_labels.append(c_name)
-                except Exception as e:
-                    log.warning(f"Lỗi khi phân tích COCO: {e}")
+            # Dự án chuyên sâu 9 lớp bệnh lá lúa — chuẩn hóa cây trồng về Lúa
+            detected_crop_from_yolo = "Lúa"
 
-            # Lưu ý cốt lõi: COCO-80 có 'apple', 'orange', 'banana' nhưng KHÔNG CÓ 'tomato' (cà chua)!
-            # Do đó quả cà chua tròn luôn bị COCO gán nhãn thành 'apple'.
-            # Kiểm tra ưu tiên:
-            if crop_name_str and crop_name_str.lower() in ["cà chua", "tomato"]:
-                detected_crop_from_yolo = "Cà chua"
-            elif any("apple" in c for c in coco_labels):
-                # Kiểm tra hình thái học quang phổ xem có phải cà chua:
-                # Quả cà chua có đài hoa xanh hình sao (calyx) hoặc tông màu vàng cam
-                hsv_test = cv2.cvtColor(img_preprocessed, cv2.COLOR_BGR2HSV)
-                mask_calyx = cv2.inRange(hsv_test, np.array([35, 40, 40]), np.array([85, 255, 255]))
-                mask_yellow = cv2.inRange(hsv_test, np.array([15, 45, 60]), np.array([35, 255, 255]))
-                h_t, w_t = img_preprocessed.shape[:2]
-                area_t = h_t * w_t
-                if cv2.countNonZero(mask_calyx) > int(area_t * 0.004) and cv2.countNonZero(mask_yellow) > int(area_t * 0.02):
-                    detected_crop_from_yolo = "Cà chua"
-                elif crop_name_str in ["auto", "Auto", "Lúa", "Cây trồng", ""]:
-                    detected_crop_from_yolo = "Táo"
-                else:
-                    detected_crop_from_yolo = crop_name_str
-            elif any("orange" in c or "citrus" in c for c in coco_labels):
-                detected_crop_from_yolo = "Cam"
-            elif any("banana" in c for c in coco_labels):
-                detected_crop_from_yolo = "Chuối"
-            elif any("plant" in c for c in coco_labels):
-                if detected_crop_from_yolo in ["auto", "Auto", ""]:
-                    detected_crop_from_yolo = "Cây trồng"
-
-            # 2. Khoanh vùng chính xác CÁC VẾT BỆNH TỔN THƯƠNG (đốm ghẻ, hoại tử, quầng úa)
-            # TUYỆT ĐỐI KHÔNG KHOANH TRỌN CẢ QUẢ TÁO!
+            # Khoanh vùng vết bệnh lá lúa bằng bộ phân tích quang phổ dự phòng
             detection_result = opencv_detect_lesions(img_preprocessed, crop_name=detected_crop_from_yolo)
             if detection_result.get("crop_name"):
                 detected_crop_from_yolo = detection_result["crop_name"]
@@ -1166,8 +1127,9 @@ async def get_diagnoses_history(
 @router.delete(
     "/api/diagnoses/{diagnosis_id}",
     response_model=DiagnosisDeleteResponse,
+    dependencies=[Depends(require_authenticated_user)],
     summary="Xóa một bản ghi chẩn đoán",
-    description="Xóa vĩnh viễn một ca chẩn đoán khỏi cơ sở dữ liệu."
+    description="Xóa vĩnh viễn một ca chẩn đoán khỏi cơ sở dữ liệu (yêu cầu đăng nhập)."
 )
 async def delete_diagnosis_record(diagnosis_id: str):
     """Xóa 1 bản ghi chẩn đoán."""

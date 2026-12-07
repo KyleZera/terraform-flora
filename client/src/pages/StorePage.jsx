@@ -31,13 +31,29 @@ export default function StorePage({
   });
   const [cartOpen, setCartOpen] = useState(false);
 
+  const shippingKey = `agritech_shipping_${(user?.email || 'guest').toLowerCase()}`;
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [orderSubmitting, setOrderSubmitting] = useState(false);
-  const [orderForm, setOrderForm] = useState({
-    customer_name: user?.displayName || user?.name || '',
-    customer_phone: '',
-    shipping_address: '',
-    note: '',
+  const [phoneError, setPhoneError] = useState('');
+  const [orderForm, setOrderForm] = useState(() => {
+    try {
+      const saved = localStorage.getItem(shippingKey);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          customer_name: parsed.customer_name || user?.displayName || user?.name || '',
+          customer_phone: parsed.customer_phone || '',
+          shipping_address: parsed.shipping_address || '',
+          note: parsed.note || '',
+        };
+      }
+    } catch { }
+    return {
+      customer_name: user?.displayName || user?.name || '',
+      customer_phone: '',
+      shipping_address: '',
+      note: '',
+    };
   });
   const [lastOrder, setLastOrder] = useState(null);
 
@@ -131,6 +147,17 @@ export default function StorePage({
   const handlePlaceOrder = async (e) => {
     e.preventDefault();
     if (cart.length === 0) return;
+
+    const cleanPhone = (orderForm.customer_phone || '').replace(/[\s.-]/g, '');
+    if (!/^0\d{9}$/.test(cleanPhone)) {
+      const msg = lang === 'en'
+        ? 'Invalid phone number. Please enter 10 digits starting with 0 (e.g. 0912345678).'
+        : 'Số điện thoại không hợp lệ. Vui lòng nhập đúng 10 chữ số bắt đầu bằng 0 (VD: 0912345678).';
+      setPhoneError(msg);
+      showToast(msg);
+      return;
+    }
+    setPhoneError('');
     setOrderSubmitting(true);
     try {
       const res = await fetch(`${API_BASE_URL}/api/shop/orders`, {
@@ -140,7 +167,7 @@ export default function StorePage({
           user_id: user?.id || '',
           user_email: user?.email || '',
           customer_name: orderForm.customer_name,
-          customer_phone: orderForm.customer_phone,
+          customer_phone: cleanPhone,
           shipping_address: orderForm.shipping_address,
           note: orderForm.note,
           payment_method: 'COD',
@@ -155,6 +182,15 @@ export default function StorePage({
         showToast(data.detail || (lang === 'en' ? 'Order failed!' : 'Đặt hàng thất bại!'));
         return;
       }
+      // Lưu lại thông tin giao hàng cho lần đặt sau
+      try {
+        localStorage.setItem(shippingKey, JSON.stringify({
+          customer_name: orderForm.customer_name,
+          customer_phone: cleanPhone,
+          shipping_address: orderForm.shipping_address,
+          note: orderForm.note,
+        }));
+      } catch { }
       setLastOrder(data.order);
       setCart([]);
       setCheckoutOpen(false);
@@ -597,16 +633,26 @@ export default function StorePage({
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 4 }}>
-                  {lang === 'en' ? 'Phone Number *' : 'Số điện thoại *'}
+                  {lang === 'en' ? 'Phone Number * (10 digits starting with 0)' : 'Số điện thoại * (10 số bắt đầu bằng 0)'}
                 </label>
                 <input
                   className="input-field"
-                  style={{ background: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1' }}
+                  type="tel"
+                  maxLength={12}
+                  style={{ background: '#f8fafc', color: '#0f172a', border: `1px solid ${phoneError ? '#ef4444' : '#cbd5e1'}` }}
                   required
                   value={orderForm.customer_phone}
-                  onChange={(e) => setOrderForm({ ...orderForm, customer_phone: e.target.value })}
+                  onChange={(e) => {
+                    setOrderForm({ ...orderForm, customer_phone: e.target.value });
+                    if (phoneError) setPhoneError('');
+                  }}
                   placeholder="0912345678"
                 />
+                {phoneError && (
+                  <div style={{ fontSize: 11.5, color: '#dc2626', fontWeight: 600, marginTop: 4 }}>
+                    ⚠️ {phoneError}
+                  </div>
+                )}
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: 12, color: '#475569', fontWeight: 700, marginBottom: 4 }}>
@@ -637,6 +683,11 @@ export default function StorePage({
               <div style={{ padding: 12, borderRadius: 10, background: '#ecfdf5', border: '1px solid #a7f3d0', fontSize: 12.5, color: '#065f46' }}>
                 <div><strong>🚚 {lang === 'en' ? 'Payment Method:' : 'Phương thức:'}</strong> {lang === 'en' ? 'Cash on Delivery (COD)' : 'Thanh toán khi nhận hàng (COD)'}</div>
                 <div style={{ marginTop: 4 }}><strong>💰 {lang === 'en' ? 'Total Amount:' : 'Tổng thanh toán:'}</strong> <span style={{ color: '#047857', fontWeight: 900 }}>{formatVND(grandTotal)}</span></div>
+                {user?.email && (
+                  <div style={{ marginTop: 4, fontSize: 11.5 }}>
+                    📧 {lang === 'en' ? 'Order confirmation will be emailed to:' : 'Email xác nhận đơn sẽ gửi về:'} <strong>{user.email}</strong>
+                  </div>
+                )}
               </div>
 
               <button

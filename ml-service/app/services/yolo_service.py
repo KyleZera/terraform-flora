@@ -744,25 +744,72 @@ def compute_clinical_lesion_staging(lesion_percentage: float, box_count: int = 0
 
 def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str, Any]:
     """
-    Phân tích quang phổ màu HSV và khoanh vùng các vết bệnh tổn thương trên lá lúa (Rice Leaf Lesion Segmentation).
+    Phân tích quang phổ màu HSV + YCrCb và khoanh vùng chính xác các vết bệnh tổn thương trên lá lúa
+    (Rice Leaf Lesion Segmentation), loại bỏ bóng tối khe lá và bàn tay/móng tay cầm lá.
     """
     annotated = img.copy()
     hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    ycrcb = cv2.cvtColor(img, cv2.COLOR_BGR2YCrCb)
     H, W = img.shape[:2]
     total_area = H * W
+
     k_clean = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
-    min_area = max(20, int(total_area * 0.0003))
-    max_area = int(total_area * 0.10)
+    k_merge = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    min_area = max(35, int(total_area * 0.0005))
+    max_area = int(total_area * 0.28)
 
-    # ── 1. PHÁT HIỆN VẾT BỆNH TRÊN LÁ LÚA (RICE FOLIAGE LESIONS) ──
-    mask_yellow = cv2.inRange(hsv, np.array([14, 40, 70]), np.array([36, 255, 255]))
-    mask_brown = cv2.inRange(hsv, np.array([5, 35, 20]), np.array([25, 255, 180]))
-    mask_rust = cv2.inRange(hsv, np.array([0, 50, 40]), np.array([12, 255, 215]))
-    mask_dark_leaf = cv2.inRange(hsv, np.array([0, 0, 10]), np.array([180, 255, 80]))
+    # ── 1. XÁC ĐỊNH VÙNG MÔ LÁ XANH (GREEN FOLIAGE CONTEXT) ──
+    mask_green = cv2.inRange(hsv, np.array([33, 35, 45]), np.array([92, 255, 255]))
+    ctx_r = max(15, int(min(H, W) * 0.06))
+    k_ctx = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (ctx_r * 2 + 1, ctx_r * 2 + 1))
+    green_zone = cv2.dilate(mask_green, k_ctx, iterations=1)
 
-    leaf_lesions_raw = cv2.bitwise_or(mask_dark_leaf, cv2.bitwise_or(mask_yellow, cv2.bitwise_or(mask_brown, mask_rust)))
+    # ── 2. LOẠI BỎ BÓNG TỐI KHE LÁ, BÀN TAY & MÓNG TAY ĐỎ ──
+    # Bóng tối khe lá (V < 60) không bao giờ là vết bệnh lá lúa
+    mask_not_shadow = cv2.inRange(hsv, np.array([0, 0, 62]), np.array([180, 255, 255]))
+
+    # Loại bỏ vùng da tay (YCrCb skin range kết hợp kết nối biên hoặc mảng lớn mịn)
+    raw_skin = cv2.inRange(ycrcb, np.array([60, 136, 80]), np.array([255, 175, 128]))
+    # Móng tay đỏ / vật thể đỏ rực (không tồn tại trên bệnh lá lúa)
+    mask_red_nail = cv2.bitwise_or(
+        cv2.inRange(hsv, np.array([0, 130, 50]), np.array([6, 255, 255])),
+        cv2.inRange(hsv, np.array([165, 100, 40]), np.array([180, 255, 255])),
+    )
+    skin_plus_nail = cv2.bitwise_or(raw_skin, mask_red_nail)
+    skin_plus_nail = cv2.morphologyEx(skin_plus_nail, cv2.MORPH_CLOSE, k_merge, iterations=2)
+
+    hand_exclude = np.zeros((H, W), dtype=np.uint8)
+    cnts_skin, _ = cv2.findContours(skin_plus_nail, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    for sc in cnts_skin:
+        sa = cv2.contourArea(sc)
+        sx, sy, sw, sh = cv2.boundingRect(sc)
+        touches_border = (sx <= 3 or sy <= 3 or (sx + sw) >= W - 3 or (sy + sh) >= H - 3)
+        # Chỉ loại trừ nếu là vùng lớn chạm biên ảnh (bàn tay/ngón tay) hoặc vùng đỏ rực rõ rệt
+        if (touches_border and sa >= total_area * 0.008) or sa >= total_area * 0.035:
+            cv2.drawContours(hand_exclude, [sc], -1, 255, -1)
+    # Luôn loại vùng móng đỏ rực
+    hand_exclude = cv2.bitwise_or(hand_exclude, cv2.dilate(mask_red_nail, k_merge, iterations=1))
+    hand_exclude = cv2.dilate(hand_exclude, k_merge, iterations=1)
+    mask_not_hand = cv2.bitwise_not(hand_exclude)
+
+    # ── 3. PHÁT HIỆN VẾT BỆNH TRÊN LÁ LÚA (NECROTIC TAN / YELLOW BLIGHT / BROWN SPOTS) ──
+    # a) Vết cháy khô / hoại tử màu vàng rơm, nâu nhạt, trắng xám (bạc lá, cháy lá, đạo ôn)
+    mask_necrotic_tan = cv2.inRange(hsv, np.array([12, 16, 135]), np.array([34, 130, 255]))
+    # b) Vết vàng úa / viền vàng quanh ổ bệnh
+    mask_yellow = cv2.inRange(hsv, np.array([15, 75, 95]), np.array([32, 255, 255]))
+    # c) Đốm nâu / nâu đỏ (đốm nâu, đạo ôn, sọc nâu) — V >= 65 để tránh bóng tối
+    mask_brown = cv2.inRange(hsv, np.array([7, 55, 65]), np.array([22, 255, 195]))
+
+    leaf_lesions_raw = cv2.bitwise_or(mask_necrotic_tan, cv2.bitwise_or(mask_yellow, mask_brown))
+    leaf_lesions_raw = cv2.bitwise_and(leaf_lesions_raw, mask_not_shadow)
+    leaf_lesions_raw = cv2.bitwise_and(leaf_lesions_raw, mask_not_hand)
+
+    # Chỉ giữ vết bệnh nằm trên hoặc sát vùng lá xanh (nếu ảnh có lá xanh)
+    if cv2.countNonZero(mask_green) > int(total_area * 0.05):
+        leaf_lesions_raw = cv2.bitwise_and(leaf_lesions_raw, green_zone)
+
     clean_leaf = cv2.morphologyEx(leaf_lesions_raw, cv2.MORPH_OPEN, k_clean, iterations=1)
-    clean_leaf = cv2.morphologyEx(clean_leaf, cv2.MORPH_CLOSE, k_clean, iterations=1)
+    clean_leaf = cv2.morphologyEx(clean_leaf, cv2.MORPH_CLOSE, k_merge, iterations=1)
 
     cnts_l, _ = cv2.findContours(clean_leaf, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     leaf_boxes = []
@@ -770,42 +817,76 @@ def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str,
         a = cv2.contourArea(c)
         if min_area <= a <= max_area:
             x, y, w, h = cv2.boundingRect(c)
-            if w >= 8 and h >= 8 and (w < W * 0.35 and h < H * 0.35):
-                leaf_boxes.append((x, y, w, h, a, "leaf"))
+            if w >= 10 and h >= 10 and (w < W * 0.60 and h < H * 0.68):
+                # Kiểm tra độ sáng trung bình trong ROI để chắc chắn không phải khe tối
+                roi_v = hsv[y:y + h, x:x + w, 2]
+                mean_v = float(np.mean(roi_v)) if roi_v.size else 0.0
+                if mean_v < 75.0:
+                    continue
+                # Ưu tiên nhẹ vùng trung tâm lá và vết bệnh rõ nét
+                cx = (x + w * 0.5) / max(1, W)
+                cy = (y + h * 0.5) / max(1, H)
+                center_weight = 1.25 if (0.18 <= cx <= 0.82 and 0.15 <= cy <= 0.88) else 0.85
+                score_rank = a * center_weight
+                leaf_boxes.append((x, y, w, h, a, score_rank))
 
-    leaf_boxes = sorted(leaf_boxes, key=lambda b: b[4], reverse=True)[:10]
+    leaf_boxes = sorted(leaf_boxes, key=lambda b: b[5], reverse=True)[:8]
 
-    # ── 2. TỔNG HỢP VẾT BỆNH TRÊN LÁ LÚA ──
+    # ── 4. TỔNG HỢP & PHÂN LOẠI HÌNH THÁI VẾT BỆNH TRÊN LÁ LÚA ──
     all_lesion_boxes = leaf_boxes
     box_count = len(all_lesion_boxes)
 
-    # Xác định loại cây trồng và bệnh học (chuyên biệt 9 lớp cho cây Lúa)
     crop_name = "Lúa"
-    default_label = "Rice__BrownSpot"
-    display_name = "Bệnh đốm nâu lúa (Rice Brown Spot)"
-
-    # Độ tin cậy tính động theo số lượng ổ bệnh và kích thước ảnh
     if box_count == 0:
         confidence = 96.5
         raw_label = "Rice__Healthy"
         disease_name = "Lá lúa khỏe mạnh (Healthy Rice)"
+        short_box_label = "Rice Healthy"
     else:
+        # Phân tích hình thái & phổ màu trên vùng tổn thương chính để phân biệt Bạc lá (cháy bìa lá) vs Đốm nâu vs Đạo ôn
+        px_tan = 0
+        px_yellow = 0
+        px_brown = 0
+        for (bx, by, bw, bh, _ba, _sr) in all_lesion_boxes[:3]:
+            px_tan += int(cv2.countNonZero(mask_necrotic_tan[by:by + bh, bx:bx + bw]))
+            px_yellow += int(cv2.countNonZero(mask_yellow[by:by + bh, bx:bx + bw]))
+            px_brown += int(cv2.countNonZero(mask_brown[by:by + bh, bx:bx + bw]))
+
+        p_x, p_y, p_w, p_h, p_area, _ = all_lesion_boxes[0]
+        p_aspect = max(p_h / max(1, p_w), p_w / max(1, p_h))
+        p_area_ratio = p_area / max(1, total_area)
+
+        if (px_tan + px_yellow) >= max(1, px_brown) * 1.35 and (p_aspect >= 1.45 or p_area_ratio >= 0.012):
+            raw_label = "Rice__BacterialLeafBlight"
+            disease_name = "Bệnh bạc lá lúa (Rice Bacterial Leaf Blight)"
+            short_box_label = "Rice Bacterial Leaf Blight"
+        elif px_brown >= max(1, px_tan) * 0.9 and box_count >= 2:
+            raw_label = "Rice__BrownSpot"
+            disease_name = "Bệnh đốm nâu lúa (Rice Brown Spot)"
+            short_box_label = "Rice Brown Spot"
+        elif px_tan > 0 and px_brown > 0:
+            raw_label = "Rice__LeafBlast"
+            disease_name = "Bệnh đạo ôn lá lúa (Rice Leaf Blast)"
+            short_box_label = "Rice Leaf Blast"
+        else:
+            raw_label = "Rice__BrownSpot"
+            disease_name = "Bệnh đốm nâu lúa (Rice Brown Spot)"
+            short_box_label = "Rice Brown Spot"
+
         base_calc = 84.5 + (box_count % 6) * 1.5 + ((H + W) % 11) * 0.4
         confidence = round(min(97.0, max(78.0, base_calc)), 1)
-        raw_label = default_label
-        disease_name = display_name
 
     bounding_boxes = []
-    for i, (x, y, w, h, a, _b_type) in enumerate(all_lesion_boxes):
+    for i, (x, y, w, h, a, _score_rank) in enumerate(all_lesion_boxes):
         box_conf = round(float(confidence - i * 1.2), 1)
-        box_color = (0, 140, 255)
-        label_text = f"Dom la #{i+1} {box_conf}%"
+        box_color = (235, 195, 0)  # Cyan đồng bộ với YOLOv11n
+        label_text = f"{short_box_label} {box_conf/100:.2f}"
 
         cv2.rectangle(annotated, (x, y), (x + w, y + h), box_color, 2)
-        (text_w, text_h), _ = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.40, 1)
+        (text_w, text_h), _ = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.42, 1)
         banner_y1 = max(0, y - text_h - 6)
         cv2.rectangle(annotated, (x, banner_y1), (x + text_w + 6, y), box_color, -1)
-        cv2.putText(annotated, label_text, (x + 3, y - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.40, (255, 255, 255), 1, cv2.LINE_AA)
+        cv2.putText(annotated, label_text, (x + 3, y - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (20, 20, 20), 1, cv2.LINE_AA)
 
         bounding_boxes.append({
             "x1": x,

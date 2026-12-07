@@ -12,7 +12,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 # Core imports
-from app.core.config import HOST, PORT, MODEL_PATH, MASTER_ADMIN_EMAIL  # pyrefly: ignore[missing-import] # type: ignore
+from app.core.config import HOST, PORT, MODEL_PATH, MASTER_ADMIN_EMAIL, CORS_ORIGINS  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import (  # pyrefly: ignore[missing-import] # type: ignore
     CLEAN_TABLES,
     IN_MEMORY_STORES,
@@ -172,7 +172,7 @@ app = FastAPI(
 # ── CORS Middleware ───────────────────────────────────────────────────────────
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

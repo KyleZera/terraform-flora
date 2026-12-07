@@ -2136,3 +2136,25 @@ select optgroup {
 
 
 
+
+/* ── RecommendPage Master-Detail Workspace ─────────────────────────────────── */
+.recommend-workspace-grid {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.recommend-sidebar {
+  position: sticky;
+  top: 84px;
+}
+
+@media (max-width: 960px) {
+  .recommend-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+  .recommend-sidebar {
+    position: static;
+  }
+}

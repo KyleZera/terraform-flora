@@ -769,25 +769,6 @@ export default function ScannerPage({
                       className="btn-dark"
                       style={{
                         fontSize: 11,
-                        padding: '7px 10px',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        background: 'rgba(37, 99, 235, 0.16)',
-                        borderColor: 'rgba(96, 165, 250, 0.35)',
-                        color: '#bfdbfe'
-                      }}
-                      onClick={() => handleOpenMapReportModal(item)}
-                      title={lang === 'en' ? 'Report this historical diagnosis to the Digital Pest Map' : 'Đóng góp ca bệnh này lên Bản đồ dịch tễ số'}
-                    >
-                      <span>🗺️</span>
-                      <span>{lang === 'en' ? 'Map' : 'Bản đồ'}</span>
-                    </button>
-
-                    <button
-                      className="btn-dark"
-                      style={{
-                        fontSize: 11,
                         padding: '7px 9px',
                         color: '#f87171',
                         borderColor: 'rgba(239, 68, 68, 0.25)',

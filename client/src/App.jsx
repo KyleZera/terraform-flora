@@ -1273,8 +1273,10 @@ export default function App() {
         showToast(lang === 'en' ? "Diagnosis record removed." : "Đã xóa ca chẩn đoán khỏi nhật ký.");
 
         try {
+          const token = localStorage.getItem('agritech_token') || '';
           const res = await fetch(`${API_BASE_URL}/api/diagnoses/${itemId}`, {
-            method: 'DELETE'
+            method: 'DELETE',
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
           });
           if (!res.ok) {
             fetchDiagnosisHistory();
@@ -1290,7 +1292,11 @@ export default function App() {
   const handleApiSeedPesticides = async () => {
     setApiSeedLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/pesticides/seed`, { method: 'POST' });
+      const token = localStorage.getItem('agritech_token') || '';
+      const res = await fetch(`${API_BASE_URL}/api/pesticides/seed`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       const data = await res.json();
       await fetchBackendPesticides();
       showToast(lang === 'en' ? `API Seed successful! Added ${data.added_count || 0} formulations (Total: ${data.total || 0}).` : `Đã nạp ${data.added_count || 0} thuốc BVTV qua API thành công (Tổng: ${data.total || 0})!`);
@@ -1304,7 +1310,11 @@ export default function App() {
   const handleApiSeedMapZones = async () => {
     setApiSeedLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/map/zones/seed`, { method: 'POST' });
+      const token = localStorage.getItem('agritech_token') || '';
+      const res = await fetch(`${API_BASE_URL}/api/map/zones/seed`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       const data = await res.json();
       await fetchBackendMapZones(mapRegion);
       showToast(lang === 'en' ? `API Seed successful! Added ${data.added_count || 0} map zones (Total: ${data.total || 0}).` : `Đã nạp ${data.added_count || 0} vùng bản đồ dịch bệnh qua API thành công (Tổng: ${data.total || 0})!`);
@@ -1328,9 +1338,13 @@ export default function App() {
         ? (Array.isArray(parsed) ? { items: parsed } : (parsed.items ? parsed : { items: [parsed] }))
         : (Array.isArray(parsed) ? { zones: parsed } : (parsed.zones ? parsed : { zones: [parsed] }));
 
+      const token = localStorage.getItem('agritech_token') || '';
       const res = await fetch(`${API_BASE_URL}${endpoint}`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(payload)
       });
       const data = await res.json();
@@ -1362,9 +1376,13 @@ export default function App() {
         manufacturer: "AgriTech Catalog",
         description: lang === 'en' ? "Newly added formulation." : "Thuốc mới bổ sung."
       };
+      const token = localStorage.getItem('agritech_token') || '';
       const res = await fetch(`${API_BASE_URL}/api/pesticides`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(payload)
       });
       if (res.ok) {
@@ -1398,9 +1416,13 @@ export default function App() {
         recommended_pesticide: newMapZoneForm.recommended_pesticide || "Beam 75WP",
         status: newMapZoneForm.status || "Đang theo dõi"
       };
+      const token = localStorage.getItem('agritech_token') || '';
       const res = await fetch(`${API_BASE_URL}/api/map/zones`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
         body: JSON.stringify(payload)
       });
       if (res.ok) {
@@ -1439,7 +1461,11 @@ export default function App() {
       cancelText: lang === 'en' ? 'Cancel' : 'Hủy Bỏ',
       onConfirm: async () => {
         try {
-          const res = await fetch(`${API_BASE_URL}/api/map/zones/${zoneId}`, { method: 'DELETE' });
+          const token = localStorage.getItem('agritech_token') || '';
+          const res = await fetch(`${API_BASE_URL}/api/map/zones/${zoneId}`, {
+            method: 'DELETE',
+            headers: token ? { Authorization: `Bearer ${token}` } : {},
+          });
           if (res.ok) {
             showToast(lang === 'en' ? "Deleted map zone!" : "Đã xóa điểm giám sát trên bản đồ!");
             await fetchBackendMapZones(mapRegion);
@@ -2518,6 +2544,7 @@ export default function App() {
           <RecommendPage
             activeDiseaseKey={activeDiseaseKey}
             diseases={diseases}
+            handleAskAdvisorFromDiagnosis={handleAskAdvisorFromDiagnosis}
             lang={lang}
             navigate={navigate}
             pesticides={pesticides}

@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { API_BASE_URL } from '../constants/config';
 import { matchPesticidesForDisease } from '../constants/i18n';
 
 const getSeverityMeta = (severity = '') => {
@@ -23,9 +24,85 @@ const getPathogenGroup = (key = '', entry = {}) => {
   return 'FUNGAL';
 };
 
+const SYMPTOM_PRESETS = [
+  { id: 'mat_en', vi: 'Vết hình mắt én, tâm xám tro', en: 'Spindle-shaped lesions, gray center', keyword: 'hình mắt én' },
+  { id: 'co_bong', vi: 'Cổ bông thâm nâu đen, gãy gục', en: 'Dark brown neck rot, empty panicle', keyword: 'thâm cổ bông' },
+  { id: 'chay_bia', vi: 'Mép lá cháy vàng cam, gợn sóng', en: 'Wavy yellow-orange leaf margin blight', keyword: 'cháy bìa lá' },
+  { id: 'hat_me', vi: 'Đốm tròn nâu sẫm giống hạt mè', en: 'Sesame-like dark brown oval spots', keyword: 'đốm nâu hạt mè' },
+  { id: 'vet_trang', vi: 'Vệt trắng song song dọc gân lá', en: 'Parallel white scraped streaks', keyword: 'vệt trắng song song' },
+  { id: 'bong_nuoc', vi: 'Vòng đồng tâm như vết bỏng nước', en: 'Concentric water-scald rings at tip', keyword: 'vòng đồng tâm' },
+  { id: 'soc_nau', vi: 'Vết sọc nâu đỏ hẹp chạy dọc gân', en: 'Narrow reddish-brown linear stripes', keyword: 'vết sọc nâu hẹp' },
+  { id: 'dom_den', vi: 'Đốm đen nhánh nổi gồ rải rác', en: 'Raised glossy black smut dots', keyword: 'đốm đen nhánh' },
+  { id: 'la_khoe', vi: 'Lá xanh tươi, không có đốm lạ', en: 'Lush green leaf, no lesions', keyword: 'lá xanh tươi' },
+];
+
+const buildFallbackStagePlans = (disInfo = {}, isHealthy = false, isEn = false) => {
+  if (isHealthy) {
+    return [
+      {
+        phase: isEn ? 'Current Care' : 'Duy trì hiện tại',
+        title: isEn ? 'Standard agronomic maintenance' : 'Chăm sóc chuẩn nông học',
+        action: isEn
+          ? 'No pesticide needed; maintain balanced N-P-K fertilization and AWD water management.'
+          : 'Không phun thuốc BVTV; giữ chế độ nước và phân bón cân đối N-P-K.',
+      },
+      {
+        phase: isEn ? 'Routine Check (Every 3–5 days)' : 'Theo dõi định kỳ (3–5 ngày/lần)',
+        title: isEn ? 'Early preventive monitoring' : 'Giám sát phòng ngừa sớm',
+        action: isEn
+          ? 'Inspect rice fields regularly and use AI Diagnosis immediately if new spots appear.'
+          : 'Thăm đồng thường xuyên và quét AI ngay khi thấy dấu hiệu bất thường.',
+      },
+    ];
+  }
+  return [
+    {
+      phase: isEn ? 'Immediate (Day 1–2)' : 'Xử lý ngay (Ngày 1–2)',
+      title: isEn ? 'Contain outbreak & first spray' : 'Khoanh vùng & phun dập dịch đợt 1',
+      action: disInfo.treatment?.[0] || (isEn ? 'Stop nitrogen fertilizer, stabilize water level, and spray VAAS-registered pesticide.' : 'Ngưng bón đạm, giữ mực nước ổn định và phun thuốc đặc trị theo danh mục VAAS.'),
+    },
+    {
+      phase: isEn ? 'Control Spread (Day 5–7)' : 'Kiểm soát lây lan (Ngày 5–7)',
+      title: isEn ? 'Inspect lesions & rotate active ingredient' : 'Đánh giá vết bệnh & phun nhắc nếu cần',
+      action: disInfo.treatment?.[1] || (isEn ? 'Check if lesion margins have dried; rotate to another mode of action if still spreading.' : 'Kiểm tra viền vết bệnh đã khô hay chưa; luân phiên hoạt chất khác nhóm nếu còn lan rộng.'),
+    },
+    {
+      phase: isEn ? 'Recovery (Day 10–14)' : 'Theo dõi phục hồi (Ngày 10–14)',
+      title: isEn ? 'Canopy recovery & relapse prevention' : 'Phục hồi tán lá & phòng ngừa tái phát',
+      action: disInfo.prevention || (isEn ? 'Supplement Potassium & Silicon to strengthen leaves and respect PHI before harvest.' : 'Bổ sung Kali, Silic giúp cứng cây và tuân thủ thời gian cách ly PHI trước thu hoạch.'),
+    },
+  ];
+};
+
+const renderFormattedMarkdown = (text = '') => {
+  return text.split('\n').map((line, idx) => {
+    const trimmed = line.trim();
+    if (!trimmed) return <div key={idx} style={{ height: 6 }} />;
+    const parts = trimmed.split(/(\*\*.*?\*\*)/g);
+    return (
+      <div key={idx} style={{ marginBottom: 4, lineHeight: 1.6 }}>
+        {parts.map((part, pIdx) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return <strong key={pIdx} style={{ color: '#fff' }}>{part.slice(2, -2)}</strong>;
+          }
+          return <span key={pIdx}>{part}</span>;
+        })}
+      </div>
+    );
+  });
+};
+
+const escapeHtml = (str = '') =>
+  String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
 export default function RecommendPage({
   activeDiseaseKey,
   diseases,
+  handleAskAdvisorFromDiagnosis,
   lang,
   navigate,
   pesticides,
@@ -36,57 +113,575 @@ export default function RecommendPage({
   setPesticideTypeFilter,
   showToast,
 }) {
+  const isEn = lang === 'en';
+  const [viewMode, setViewMode] = useState('library'); // 'library' | 'scorer'
   const [groupFilter, setGroupFilter] = useState('ALL');
-  const diseaseKeys = Object.keys(diseases || {});
+  const [searchQuery, setSearchQuery] = useState('');
+  const [backendProfiles, setBackendProfiles] = useState({});
+  const [showExtraDetails, setShowExtraDetails] = useState(false);
+
+  // Rule-Based Scoring states
+  const [selectedSymptoms, setSelectedSymptoms] = useState([]);
+  const [customSymptom, setCustomSymptom] = useState('');
+  const [scoringLoading, setScoringLoading] = useState(false);
+  const [scoreResult, setScoreResult] = useState(null);
+
+  // AI Protocol Tool states
+  const [aiToolLoading, setAiToolLoading] = useState(null);
+  const [aiToolOutput, setAiToolOutput] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+    fetch(`${API_BASE_URL}/api/recommendations`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!mounted || !data) return;
+        const list = data.recommendations || data.profiles || [];
+        const map = {};
+        list.forEach((item) => {
+          const key = item.raw_label || item.disease_code;
+          if (key) map[key] = item;
+        });
+        setBackendProfiles(map);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const diseaseKeys = useMemo(() => Object.keys(diseases || {}), [diseases]);
 
   const filteredKeys = useMemo(() => {
-    if (groupFilter === 'ALL') return diseaseKeys;
-    return diseaseKeys.filter((k) => getPathogenGroup(k, diseases[k]) === groupFilter);
-  }, [diseaseKeys, diseases, groupFilter]);
+    const q = searchQuery.trim().toLowerCase();
+    return diseaseKeys.filter((k) => {
+      const entry = diseases[k] || {};
+      if (groupFilter !== 'ALL' && getPathogenGroup(k, entry) !== groupFilter) return false;
+      if (!q) return true;
+      const hay = `${k} ${entry.disease_name || ''} ${entry.pathogen || ''} ${entry.symptoms || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }, [diseaseKeys, diseases, groupFilter, searchQuery]);
 
   const selectedKey = (activeDiseaseKey && diseases[activeDiseaseKey])
     ? activeDiseaseKey
     : (filteredKeys[0] || diseaseKeys[0] || null);
+
   const disInfo = selectedKey ? diseases[selectedKey] : null;
+  const enriched = selectedKey ? (backendProfiles[selectedKey] || {}) : {};
+  const isHealthy = selectedKey === 'Rice__Healthy';
   const sevMeta = getSeverityMeta(disInfo?.severity);
 
+  const matchedPesticides = useMemo(() => {
+    if (!selectedKey || !disInfo || isHealthy) return [];
+    return matchPesticidesForDisease(selectedKey, disInfo, pesticides || []);
+  }, [selectedKey, disInfo, isHealthy, pesticides]);
+
+  const treatmentSteps = useMemo(() => {
+    if (Array.isArray(enriched.protocols) && enriched.protocols.length > 0) return enriched.protocols;
+    return disInfo?.treatment || [];
+  }, [enriched.protocols, disInfo]);
+
+  const immediateActions = useMemo(() => {
+    if (Array.isArray(enriched.immediate_actions) && enriched.immediate_actions.length > 0) {
+      return enriched.immediate_actions;
+    }
+    if (isHealthy) {
+      return [
+        isEn
+          ? 'No pesticide required; continue routine field inspection every 3–5 days.'
+          : 'Không cần phun thuốc BVTV; tiếp tục theo dõi định kỳ 3–5 ngày/lần.',
+      ];
+    }
+    return [
+      isEn
+        ? 'Stop nitrogen (Urea) fertilization and stabilize paddy water level immediately.'
+        : 'Ngưng bón phân đạm (Urê) và điều tiết mực nước ruộng ổn định.',
+      disInfo?.treatment?.[0] || (isEn ? 'Contain outbreak and spray VAAS-registered pesticide.' : 'Khoanh vùng và phun thuốc đặc trị theo danh mục VAAS.'),
+    ];
+  }, [enriched.immediate_actions, disInfo, isHealthy, isEn]);
+
+  const stagePlans = useMemo(() => {
+    if (Array.isArray(enriched.stage_plans) && enriched.stage_plans.length > 0) {
+      return enriched.stage_plans;
+    }
+    return buildFallbackStagePlans(disInfo || {}, isHealthy, isEn);
+  }, [enriched.stage_plans, disInfo, isHealthy, isEn]);
+
+  const toggleSymptom = (keyword) => {
+    setSelectedSymptoms((prev) =>
+      prev.includes(keyword) ? prev.filter((k) => k !== keyword) : [...prev, keyword]
+    );
+  };
+
+  const handleRunRuleScoring = async () => {
+    const allSymptoms = [...selectedSymptoms];
+    if (customSymptom.trim()) {
+      customSymptom.split(',').forEach((s) => {
+        if (s.trim()) allSymptoms.push(s.trim());
+      });
+    }
+    if (allSymptoms.length === 0) {
+      showToast(isEn ? 'Please select at least 1 field symptom!' : 'Vui lòng chọn ít nhất 1 triệu chứng quan sát ngoài đồng!');
+      return;
+    }
+    setScoringLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/recommendations/score`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ crop_name: 'Lúa', symptoms: allSymptoms }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setScoreResult(data);
+        showToast(
+          isEn
+            ? `Top match: ${data?.best_match?.disease_name} (${data?.match_score}%)`
+            : `Phát hiện khớp nhất: ${data?.best_match?.disease_name} (${data?.match_score}%)`
+        );
+      } else {
+        throw new Error('Score endpoint error');
+      }
+    } catch {
+      const scored = diseaseKeys
+        .map((k) => {
+          const entry = diseases[k] || {};
+          const hay = `${entry.disease_name || ''} ${entry.symptoms || ''} ${entry.pathogen || ''}`.toLowerCase();
+          let hits = 0;
+          allSymptoms.forEach((sym) => {
+            const words = sym.toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
+            if (hay.includes(sym.toLowerCase()) || words.some((w) => hay.includes(w))) hits += 1;
+          });
+          const pct = Math.min(98, Math.round((hits / allSymptoms.length) * 90) + (hits > 0 ? 8 : 0));
+          return {
+            profile: { raw_label: k, disease_name: entry.disease_name || k, severity: entry.severity, symptoms: entry.symptoms },
+            match_score: pct,
+          };
+        })
+        .sort((a, b) => b.match_score - a.match_score);
+
+      setScoreResult({
+        best_match: scored[0]?.profile,
+        match_score: scored[0]?.match_score || 0,
+        ranked_candidates: scored.slice(0, 4),
+      });
+    } finally {
+      setScoringLoading(false);
+    }
+  };
+
+  const handleRunAiTool = async (toolType) => {
+    if (!disInfo) return;
+    setAiToolLoading(toolType);
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/recommendations/ai-tool`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tool_type: toolType,
+          disease_name: disInfo.disease_name || selectedKey,
+          crop_name: 'Lúa',
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setAiToolOutput({
+          tool_type: toolType,
+          disease_name: disInfo.disease_name,
+          content: data.content,
+        });
+      } else {
+        throw new Error('AI tool error');
+      }
+    } catch {
+      const fallbackMap = {
+        priority_summary: `📋 **TÓM TẮT ƯU TIÊN 24H — ${disInfo.disease_name}**\n1. **Xử lý ngay**: ${immediateActions[0]}\n2. **Phác đồ ưu tiên**: ${treatmentSteps[0] || ''}`,
+        safety_check: `🛡️ **KIỂM TRA AN TOÀN & PHI — ${disInfo.disease_name}**\n• Tuân thủ thời gian cách ly PHI 7–14 ngày trước thu hoạch.\n• Không phối trộn thuốc gốc đồng với phân bón lá giàu đạm; phun theo nguyên tắc 4 đúng.`,
+        schedule_monitor: `📅 **LỊCH THEO DÕI — ${disInfo.disease_name}**\n• **Ngày 1–2**: Phun dập dịch đợt 1.\n• **Ngày 5–7**: Kiểm tra viền vết bệnh, phun nhắc luân phiên hoạt chất nếu cần.\n• **Ngày 10–14**: Đánh giá lá non phục hồi và bổ sung Kali.`,
+      };
+      setAiToolOutput({
+        tool_type: toolType,
+        disease_name: disInfo.disease_name,
+        content: fallbackMap[toolType] || fallbackMap.priority_summary,
+      });
+    } finally {
+      setAiToolLoading(null);
+    }
+  };
+
+  const handleSelectDisease = (key, switchToLibrary = false) => {
+    setActiveDiseaseKey(key);
+    setAiToolOutput(null);
+    if (switchToLibrary) {
+      setViewMode('library');
+    }
+  };
+
+  const handleAskAiCurrentProfile = () => {
+    if (!disInfo) {
+      navigate('chatbot');
+      return;
+    }
+    if (typeof handleAskAdvisorFromDiagnosis === 'function') {
+      handleAskAdvisorFromDiagnosis({
+        crop_name: 'Lúa',
+        disease_name_vi: disInfo.disease_name,
+        disease_name: disInfo.disease_name,
+        severity: disInfo.severity,
+        pathogen: disInfo.pathogen,
+        box_count: 1,
+      });
+    } else {
+      navigate('chatbot');
+    }
+  };
+
+  const handleOpenPesticides = () => {
+    const currentKey = selectedKey || diseaseKeys[0];
+    const matched = matchPesticidesForDisease(currentKey, disInfo, pesticides);
+    setPesticideFilterContext({
+      diseaseKey: currentKey,
+      diseaseName: disInfo.disease_name,
+      crop: 'Lúa',
+      matchedIds: matched.map((m) => m.id || m.name),
+    });
+    setPesticideSubTab('catalog');
+    setPesticideSearch('');
+    setPesticideTypeFilter('ALL');
+    navigate('pesticide');
+    showToast(
+      isEn
+        ? `Displaying ${matched.length} suitable pesticides for ${disInfo.disease_name}`
+        : `Đang hiển thị ${matched.length} thuốc đặc trị phù hợp cho ${disInfo.disease_name}`
+    );
+  };
+
+  const handleCopyProtocol = () => {
+    if (!disInfo) return;
+    const regimenText = [
+      `PHÁC ĐỒ ĐIỀU TRỊ: ${disInfo.disease_name}`,
+      `Mức độ: ${disInfo.severity} | Tác nhân: ${disInfo.pathogen}`,
+      `Triệu chứng: ${disInfo.symptoms}`,
+      '--- CÁC BƯỚC XỬ LÝ ---',
+      ...treatmentSteps.map((t, idx) => `${idx + 1}. ${t}`),
+      `Phòng ngừa: ${disInfo.prevention}`,
+    ].join('\n');
+    navigator.clipboard?.writeText(regimenText).catch(() => {});
+    showToast(isEn ? 'Protocol copied to clipboard!' : 'Đã sao chép phác đồ vào bộ nhớ tạm!');
+  };
+
+  const handlePrintCleanA4 = () => {
+    if (!disInfo) return;
+    const printWin = window.open('', '_blank', 'width=850,height=980');
+    if (!printWin) {
+      window.print();
+      return;
+    }
+    const pestHtml = isHealthy
+      ? '<p>Không cần sử dụng thuốc bảo vệ thực vật.</p>'
+      : matchedPesticides.length > 0
+        ? `<ul>${matchedPesticides.slice(0, 5).map((p) => `<li><strong>${escapeHtml(p.name)}</strong> (${escapeHtml(p.ingredient || p.active_ingredient || '')}) — PHI: ${escapeHtml(p.isolation || p.quarantine_period || '14 ngày')}</li>`).join('')}</ul>`
+        : `<p>${escapeHtml(enriched.recommended_pesticide || 'Theo danh mục VAAS')}</p>`;
+
+    const html = `<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>Phác đồ điều trị - ${escapeHtml(disInfo.disease_name)}</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: #111827; padding: 32px 38px; line-height: 1.55; max-width: 820px; margin: 0 auto; }
+    .hdr { border-bottom: 2px solid #16a34a; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .brand { font-size: 13px; font-weight: 800; color: #15803d; letter-spacing: 0.6px; }
+    h1 { font-size: 22px; margin: 4px 0 6px; color: #0f172a; }
+    .meta { font-size: 12.5px; color: #475569; }
+    .sec { margin-bottom: 16px; }
+    .sec h2 { font-size: 14px; text-transform: uppercase; color: #15803d; border-left: 3px solid #16a34a; padding-left: 8px; margin: 0 0 8px; }
+    ul, ol { margin: 4px 0 0; padding-left: 20px; font-size: 13.5px; }
+    li { margin-bottom: 5px; }
+    .stage { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; font-size: 13px; }
+    .foot { margin-top: 24px; padding-top: 10px; border-top: 1px dashed #cbd5e1; font-size: 11.5px; color: #64748b; display: flex; justify-content: space-between; }
+    @media print { body { padding: 14px; } }
+  </style>
+</head>
+<body>
+  <div class="hdr">
+    <div>
+      <div class="brand">AGRITECH OS — PHIẾU PHÁC ĐỒ ĐIỀU TRỊ BỆNH LÁ LÚA</div>
+      <h1>${escapeHtml(disInfo.disease_name)}</h1>
+      <div class="meta">Mã lớp: <strong>${escapeHtml(selectedKey)}</strong> • Mức độ: <strong>${escapeHtml(disInfo.severity)}</strong> • Lây lan: <strong>${escapeHtml(disInfo.spread_speed)}</strong></div>
+    </div>
+    <div class="meta">${new Date().toLocaleDateString('vi-VN')}</div>
+  </div>
+  <div class="sec"><h2>1. Phân tích nhanh</h2>
+    <p style="font-size:13.5px;margin:0 0 6px;"><strong>Triệu chứng:</strong> ${escapeHtml(disInfo.symptoms)}</p>
+    <p style="font-size:13.5px;margin:0 0 6px;"><strong>Tác nhân & Nguyên nhân:</strong> ${escapeHtml(disInfo.pathogen)}. ${escapeHtml(enriched.cause || '')}</p>
+    <p style="font-size:13.5px;margin:0;"><strong>Xử lý ngay (24h đầu):</strong></p>
+    <ul>${immediateActions.map((a) => `<li>${escapeHtml(a)}</li>`).join('')}</ul>
+  </div>
+  <div class="sec"><h2>2. Phác đồ điều trị từng bước</h2>
+    <ol>${treatmentSteps.map((s) => `<li>${escapeHtml(s)}</li>`).join('')}</ol>
+  </div>
+  <div class="sec"><h2>3. Phác đồ theo giai đoạn</h2>
+    ${stagePlans.map((sp) => `<div class="stage"><strong>${escapeHtml(sp.phase || sp.stage)}</strong>${sp.title ? ` — ${escapeHtml(sp.title)}` : ''}<br/>${escapeHtml(sp.action)}</div>`).join('')}
+  </div>
+  <div class="sec"><h2>4. Thuốc BVTV chuẩn VAAS & Phòng ngừa</h2>
+    ${pestHtml}
+    <p style="font-size:13.5px;margin-top:8px;"><strong>Phòng ngừa lâu dài:</strong> ${escapeHtml(disInfo.prevention)}</p>
+  </div>
+  <div class="foot">
+    <span>Tuân thủ nguyên tắc 4 đúng & thời gian cách ly PHI trước thu hoạch.</span>
+    <span>AgriTech OS — Rice Pathology Protocol</span>
+  </div>
+</body>
+</html>`;
+    printWin.document.open();
+    printWin.document.write(html);
+    printWin.document.close();
+    printWin.focus();
+    setTimeout(() => printWin.print(), 250);
+  };
+
   const filterPills = [
-    { id: 'ALL', label: lang === 'en' ? `All (${diseaseKeys.length})` : `Tất cả (${diseaseKeys.length})` },
-    { id: 'FUNGAL', label: lang === 'en' ? 'Fungal' : 'Nấm' },
-    { id: 'BACTERIA', label: lang === 'en' ? 'Bacteria' : 'Vi khuẩn' },
-    { id: 'PEST', label: lang === 'en' ? 'Insect' : 'Sâu hại' },
-    { id: 'HEALTHY', label: lang === 'en' ? 'Healthy' : 'Lá khỏe' },
+    { id: 'ALL', label: isEn ? `All (${diseaseKeys.length})` : `Tất cả (${diseaseKeys.length})` },
+    { id: 'FUNGAL', label: isEn ? 'Fungal' : 'Nấm' },
+    { id: 'BACTERIA', label: isEn ? 'Bacteria' : 'Vi khuẩn' },
+    { id: 'PEST', label: isEn ? 'Insect' : 'Sâu hại' },
+    { id: 'HEALTHY', label: isEn ? 'Healthy' : 'Lá khỏe' },
   ];
 
-  return (
-    <div className="dark-card">
-      <div className="tag-eyebrow">
-        {lang === 'en' ? 'TREATMENT PROTOCOL CENTER' : 'TRUNG TÂM PHÁC ĐỒ ĐIỀU TRỊ'}
-      </div>
-      <h2 style={{ fontSize: 28, fontWeight: 800, marginBottom: 18 }}>
-        {lang === 'en' ? 'Rice Leaf Disease Management Protocols' : 'Phác đồ xử lý bệnh lá lúa'}
-      </h2>
+  const aiToolLabelMap = {
+    priority_summary: isEn ? 'AI 24h Priority Summary' : 'AI Tóm tắt ưu tiên 24h',
+    safety_check: isEn ? 'AI Safety & PHI Check' : 'AI Kiểm tra an toàn & PHI',
+    schedule_monitor: isEn ? 'AI Monitoring Schedule' : 'AI Lập lịch theo dõi',
+  };
 
-      {diseaseKeys.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '56px 20px', background: 'rgba(255,255,255,0.02)', borderRadius: 16, border: '1px dashed var(--border-dark)' }}>
-          <div style={{ fontSize: 44, marginBottom: 12 }}>📋</div>
-          <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-light)', marginBottom: 6 }}>
-            {lang === 'en' ? 'No treatment protocols available' : 'Chưa có phác đồ điều trị'}
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* 1. COMPACT 1-ROW HEADER + MODE SWITCH */}
+      <div
+        className="dark-card"
+        style={{
+          padding: '18px 22px',
+          background: 'linear-gradient(135deg, rgba(16, 42, 32, 0.96) 0%, rgba(12, 26, 22, 0.98) 100%)',
+          border: '1px solid rgba(31, 214, 117, 0.28)',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+          <div>
+            <div className="tag-eyebrow" style={{ marginBottom: 4 }}>
+              {isEn ? 'RECOMMENDATION & PROTOCOL CENTER' : 'TRUNG TÂM KHUYẾN NGHỊ & PHÁC ĐỒ'}
+            </div>
+            <h2 style={{ fontSize: 24, fontWeight: 800, margin: 0, color: '#fff' }}>
+              {isEn ? 'Rice Leaf Disease Protocols' : 'Phác đồ Điều trị Bệnh Lá Lúa'}
+            </h2>
           </div>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 460, margin: '0 auto 20px' }}>
-            {lang === 'en'
-              ? 'No rice pathology dataset loaded. You can use AI Diagnosis to scan rice field images.'
-              : 'Hệ thống chưa nạp dữ liệu bệnh học lúa. Bạn có thể sử dụng tính năng Chẩn Đoán AI để quét ảnh lá lúa hiện trường.'}
-          </p>
-          <button className="btn-neon" onClick={() => navigate('scanner')}>
-            {lang === 'en' ? 'Go to AI Diagnosis →' : 'Đi đến Chẩn Đoán AI →'}
-          </button>
+
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            {/* Segmented Mode Switch */}
+            <div
+              style={{
+                display: 'inline-flex',
+                padding: 4,
+                borderRadius: 12,
+                background: 'rgba(0,0,0,0.34)',
+                border: '1px solid rgba(255,255,255,0.1)',
+                gap: 4,
+              }}
+            >
+              <button
+                onClick={() => setViewMode('library')}
+                style={{
+                  padding: '7px 13px',
+                  borderRadius: 9,
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  background: viewMode === 'library' ? 'rgba(31, 214, 117, 0.22)' : 'transparent',
+                  color: viewMode === 'library' ? 'var(--neon)' : 'var(--text-muted)',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                📋 {isEn ? `Protocol Library (${diseaseKeys.length})` : `Thư viện Phác đồ (${diseaseKeys.length})`}
+              </button>
+              <button
+                onClick={() => setViewMode('scorer')}
+                style={{
+                  padding: '7px 13px',
+                  borderRadius: 9,
+                  border: 'none',
+                  cursor: 'pointer',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  background: viewMode === 'scorer' ? 'rgba(31, 214, 117, 0.22)' : 'transparent',
+                  color: viewMode === 'scorer' ? 'var(--neon)' : 'var(--text-muted)',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                ⚡ {isEn ? 'Symptom Scoring' : 'Chẩn đoán theo Triệu chứng'}
+              </button>
+            </div>
+
+            <button className="btn-neon" onClick={() => navigate('scanner')}>
+              📷 {isEn ? 'AI Image Scan' : 'Chẩn đoán ảnh bệnh'}
+            </button>
+          </div>
         </div>
-      ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: 18, alignItems: 'start' }}>
-          {/* Cột Trái: Bộ lọc tác nhân & Danh sách 9 bệnh */}
-          <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-dark)', borderRadius: 16, padding: 14 }}>
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+      </div>
+
+      {/* 2A. MODE: RULE-BASED SYMPTOM SCORING */}
+      {viewMode === 'scorer' && (
+        <div className="dark-card">
+          <div style={{ marginBottom: 14 }}>
+            <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--neon)', letterSpacing: 1 }}>
+              {isEn ? 'RULE-BASED SYMPTOM SCORING' : 'CHẤM ĐIỂM TRIỆU CHỨNG NGOÀI ĐỒNG (RULE-BASED SCORING)'}
+            </div>
+            <h3 style={{ fontSize: 19, fontWeight: 800, margin: '4px 0 4px', color: '#fff' }}>
+              {isEn ? 'Select observed rice leaf symptoms to match the right protocol' : 'Chọn các dấu hiệu quan sát trên lá lúa để hệ thống xếp hạng phác đồ khớp nhất'}
+            </h3>
+          </div>
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
+            {SYMPTOM_PRESETS.map((preset) => {
+              const picked = selectedSymptoms.includes(preset.keyword);
+              return (
+                <button
+                  key={preset.id}
+                  onClick={() => toggleSymptom(preset.keyword)}
+                  style={{
+                    padding: '8px 13px',
+                    borderRadius: 999,
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    background: picked ? 'rgba(31, 214, 117, 0.22)' : 'rgba(255,255,255,0.04)',
+                    color: picked ? '#ffffff' : 'var(--text-light)',
+                    border: `1px solid ${picked ? 'var(--neon)' : 'rgba(255,255,255,0.1)'}`,
+                    transition: 'all 0.15s ease',
+                  }}
+                >
+                  {picked ? '✓ ' : '+ '}
+                  {isEn ? preset.en : preset.vi}
+                </button>
+              );
+            })}
+          </div>
+
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            <input
+              type="text"
+              value={customSymptom}
+              onChange={(e) => setCustomSymptom(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Enter') handleRunRuleScoring(); }}
+              placeholder={isEn ? 'Add extra symptoms (comma-separated)...' : 'Nhập thêm triệu chứng khác (cách nhau bởi dấu phẩy)...'}
+              style={{
+                flex: '1 1 280px',
+                padding: '10px 14px',
+                borderRadius: 10,
+                background: 'rgba(0,0,0,0.3)',
+                border: '1px solid var(--border-dark)',
+                color: '#fff',
+                fontSize: 13,
+              }}
+            />
+            <button className="btn-neon" disabled={scoringLoading} onClick={handleRunRuleScoring}>
+              {scoringLoading
+                ? (isEn ? 'Scoring...' : 'Đang chấm điểm...')
+                : (isEn ? '⚡ Score & Match Protocol' : '⚡ Chấm điểm & Gợi ý Phác đồ')}
+            </button>
+            {(selectedSymptoms.length > 0 || customSymptom || scoreResult) && (
+              <button
+                className="btn-dark"
+                onClick={() => {
+                  setSelectedSymptoms([]);
+                  setCustomSymptom('');
+                  setScoreResult(null);
+                }}
+              >
+                {isEn ? 'Reset' : 'Xóa chọn'}
+              </button>
+            )}
+          </div>
+
+          {scoreResult && Array.isArray(scoreResult.ranked_candidates) && (
+            <div
+              style={{
+                marginTop: 18,
+                padding: 16,
+                borderRadius: 14,
+                background: 'rgba(31, 214, 117, 0.06)',
+                border: '1px solid rgba(31, 214, 117, 0.25)',
+              }}
+            >
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--neon)', marginBottom: 12 }}>
+                {isEn ? 'TOP MATCHING PROTOCOLS (CLICK TO OPEN FULL PROTOCOL):' : 'KẾT QUẢ XẾP HẠNG PHÁC ĐỒ PHÙ HỢP (BẤM ĐỂ MỞ PHÁC ĐỒ CHI TIẾT):'}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+                {scoreResult.ranked_candidates.filter((c) => c.match_score > 0).map((cand, idx) => {
+                  const prof = cand.profile || {};
+                  const isTop = idx === 0;
+                  const key = prof.raw_label;
+                  return (
+                    <button
+                      key={key || idx}
+                      onClick={() => key && diseases[key] && handleSelectDisease(key, true)}
+                      style={{
+                        textAlign: 'left',
+                        padding: '12px 14px',
+                        borderRadius: 12,
+                        cursor: 'pointer',
+                        background: isTop ? 'rgba(31, 214, 117, 0.16)' : 'rgba(255,255,255,0.03)',
+                        border: `1px solid ${isTop ? 'var(--neon)' : 'rgba(255,255,255,0.09)'}`,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                        <span style={{ fontSize: 13.5, fontWeight: 700, color: '#fff' }}>
+                          #{idx + 1} {prof.disease_name}
+                        </span>
+                        <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--neon)', flexShrink: 0 }}>
+                          {cand.match_score}%
+                        </span>
+                      </div>
+                      <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: 8 }}>
+                        <div style={{ width: `${cand.match_score}%`, height: '100%', background: isTop ? 'var(--neon)' : '#38bdf8', borderRadius: 999 }} />
+                      </div>
+                      <div style={{ fontSize: 11.5, color: '#a7f3d0', fontWeight: 600 }}>
+                        {isEn ? 'Open treatment protocol →' : 'Mở phác đồ điều trị →'}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 2B. MODE: 2-COLUMN MASTER-DETAIL PROTOCOL WORKSPACE */}
+      {viewMode === 'library' && (
+        <div className="recommend-workspace-grid">
+          {/* CỘT TRÁI CỐ ĐỊNH: Tìm kiếm + Lọc + Danh sách 9 bệnh */}
+          <div className="dark-card recommend-sidebar" style={{ padding: 14 }}>
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={isEn ? 'Search 9 rice diseases...' : 'Tìm trong 9 bệnh lá lúa...'}
+              style={{
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '9px 12px',
+                borderRadius: 10,
+                background: 'rgba(0,0,0,0.32)',
+                border: '1px solid var(--border-dark)',
+                color: '#fff',
+                fontSize: 12.5,
+                marginBottom: 10,
+              }}
+            />
+
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 12 }}>
               {filterPills.map((pill) => {
                 const isAct = groupFilter === pill.id;
                 return (
@@ -94,7 +689,7 @@ export default function RecommendPage({
                     key={pill.id}
                     onClick={() => setGroupFilter(pill.id)}
                     style={{
-                      padding: '5px 10px',
+                      padding: '4px 9px',
                       borderRadius: 999,
                       fontSize: 11,
                       fontWeight: 700,
@@ -110,141 +705,400 @@ export default function RecommendPage({
               })}
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {filteredKeys.map((k) => {
-                const item = diseases[k] || {};
-                const isSelected = selectedKey === k;
-                const itemSev = getSeverityMeta(item.severity);
-                return (
-                  <button
-                    key={k}
-                    onClick={() => setActiveDiseaseKey(k)}
-                    style={{
-                      width: '100%',
-                      textAlign: 'left',
-                      padding: '10px 12px',
-                      borderRadius: 12,
-                      cursor: 'pointer',
-                      background: isSelected ? 'rgba(31, 214, 117, 0.14)' : 'rgba(255,255,255,0.025)',
-                      border: `1px solid ${isSelected ? 'var(--neon)' : 'rgba(255,255,255,0.07)'}`,
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                      transition: 'all 0.15s ease'
-                    }}
-                  >
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 700, color: isSelected ? '#ffffff' : 'var(--text-light)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {item.disease_name || k}
-                      </div>
-                      <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                        {item.pathogen || k}
-                      </div>
-                    </div>
-                    <span
-                      title={item.severity || ''}
+            {filteredKeys.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '24px 10px', fontSize: 12.5, color: 'var(--text-muted)' }}>
+                {isEn ? 'No matching rice disease found.' : 'Không tìm thấy hồ sơ bệnh phù hợp.'}
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                {filteredKeys.map((k) => {
+                  const item = diseases[k] || {};
+                  const isSelected = selectedKey === k;
+                  const itemSev = getSeverityMeta(item.severity);
+                  return (
+                    <button
+                      key={k}
+                      onClick={() => handleSelectDisease(k)}
                       style={{
-                        width: 9,
-                        height: 9,
-                        borderRadius: '50%',
-                        background: itemSev.dot,
-                        boxShadow: `0 0 8px ${itemSev.dot}`,
-                        flexShrink: 0
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '10px 12px',
+                        borderRadius: 12,
+                        cursor: 'pointer',
+                        background: isSelected ? 'rgba(31, 214, 117, 0.16)' : 'rgba(255,255,255,0.025)',
+                        border: `1px solid ${isSelected ? 'var(--neon)' : 'rgba(255,255,255,0.07)'}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        transition: 'all 0.15s ease',
                       }}
-                    />
-                  </button>
-                );
-              })}
-            </div>
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 12.5, fontWeight: 700, color: isSelected ? '#fff' : 'var(--text-light)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {item.disease_name || k}
+                        </div>
+                        <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {item.pathogen || k}
+                        </div>
+                      </div>
+                      <span
+                        title={item.severity || ''}
+                        style={{
+                          width: 9,
+                          height: 9,
+                          borderRadius: '50%',
+                          background: itemSev.dot,
+                          boxShadow: `0 0 8px ${itemSev.dot}`,
+                          flexShrink: 0,
+                        }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
-          {/* Cột Phải: Chi tiết phác đồ điều trị */}
+          {/* CỘT PHẢI: Chi tiết Phác đồ + Công cụ AI luôn hiện ngay */}
           {disInfo && (
-            <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 18, padding: 22 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
-                <h3 style={{ fontSize: 22, fontWeight: 800, color: 'var(--neon)', margin: 0 }}>
-                  {disInfo.disease_name}
-                </h3>
-                <span style={{ fontSize: 10.5, fontFamily: 'monospace', padding: '3px 8px', borderRadius: 6, background: 'rgba(255,255,255,0.06)', color: 'var(--text-muted)' }}>
-                  {selectedKey}
-                </span>
-              </div>
-
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
-                <span
-                  className="pill-badge"
-                  style={{ background: sevMeta.bg, color: sevMeta.text, border: `1px solid ${sevMeta.border}` }}
-                >
-                  {lang === 'en' ? 'Severity:' : 'Mức độ:'} {disInfo.severity}
-                </span>
-                <span className="pill-badge">
-                  {lang === 'en' ? 'Spread:' : 'Lây lan:'} {disInfo.spread_speed}
-                </span>
-              </div>
-
-              <div style={{ fontSize: 13, marginBottom: 14, color: 'var(--text-light)' }}>
-                <strong>{lang === 'en' ? 'Pathogen:' : 'Tác nhân:'}</strong> {disInfo.pathogen}
-              </div>
-
-              <div style={{ background: 'rgba(0,0,0,0.25)', padding: 14, borderRadius: 12, marginBottom: 14 }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--neon)', marginBottom: 8 }}>
-                  {lang === 'en' ? 'Prescribed Treatment Regimen:' : 'Phác đồ thuốc điều trị:'}
+            <div className="dark-card" style={{ border: '1px solid rgba(31, 214, 117, 0.28)', padding: 22 }}>
+              {/* Header của bệnh đang xem */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+                <div>
+                  <h3 style={{ fontSize: 22, fontWeight: 800, color: '#fff', margin: '0 0 8px' }}>
+                    {disInfo.disease_name}
+                  </h3>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <span className="pill-badge" style={{ background: sevMeta.bg, color: sevMeta.text, border: `1px solid ${sevMeta.border}` }}>
+                      {isEn ? 'Severity:' : 'Mức độ:'} {disInfo.severity}
+                    </span>
+                    <span className="pill-badge">
+                      {isEn ? 'Spread:' : 'Lây lan:'} {disInfo.spread_speed}
+                    </span>
+                    <span className="pill-badge" style={{ fontFamily: 'monospace', fontSize: 11 }}>
+                      {selectedKey}
+                    </span>
+                  </div>
                 </div>
-                <ul style={{ paddingLeft: 20, fontSize: 13, color: 'var(--text-light)', margin: 0 }}>
-                  {disInfo.treatment?.map((t, i) => <li key={i} style={{ marginBottom: 5, lineHeight: 1.5 }}>{t}</li>)}
-                </ul>
-              </div>
 
-              <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 20, lineHeight: 1.55 }}>
-                <strong style={{ color: 'var(--text-light)' }}>{lang === 'en' ? 'Preventive Measures:' : 'Biện pháp phòng ngừa:'}</strong> {disInfo.prevention}
-              </div>
-
-              {/* Protocol Action Buttons */}
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 16 }}>
-                <button className="btn-neon" onClick={() => showToast(lang === 'en' ? 'AI Priority: Isolate infected plants and alternate fungicide modes of action.' : 'AI tóm tắt: Ưu tiên cách ly nguồn bệnh và phun luân phiên thuốc theo nguyên tắc 4 đúng.')}>
-                  {lang === 'en' ? '✦ AI Priority Summary' : '✦ AI Tóm Tắt Ưu Tiên'}
-                </button>
                 <button
                   className="btn-dark"
-                  onClick={() => {
-                    const regimenText = [
-                      `${disInfo.disease_name}`,
-                      `${lang === 'en' ? 'Severity:' : 'Mức độ:'} ${disInfo.severity} | ${lang === 'en' ? 'Pathogen:' : 'Tác nhân:'} ${disInfo.pathogen}`,
-                      ...(disInfo.treatment || []).map((t, idx) => `${idx + 1}. ${t}`),
-                      `${lang === 'en' ? 'Prevention:' : 'Phòng ngừa:'} ${disInfo.prevention}`
-                    ].join('\n');
-                    navigator.clipboard?.writeText(regimenText).catch(() => {});
-                    showToast(lang === 'en' ? 'Protocol copied to clipboard!' : 'Đã sao chép phác đồ vào bộ nhớ tạm!');
-                  }}
+                  style={{ borderColor: 'rgba(31, 214, 117, 0.45)', color: '#a7f3d0', flexShrink: 0 }}
+                  onClick={handleAskAiCurrentProfile}
                 >
-                  {lang === 'en' ? '📋 Copy Regimen' : '📋 Sao Chép Phác Đồ'}
+                  🤖 {isEn ? 'Ask AI About This Disease' : 'Hỏi AI về bệnh này'}
                 </button>
+              </div>
+
+              {/* Hàng 1 (2 cột): Phân tích nhanh | Phác đồ điều trị theo bước */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginBottom: 14 }}>
+                <div style={{ background: 'rgba(0,0,0,0.24)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 16 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--neon)', marginBottom: 10 }}>
+                    🔍 {isEn ? 'Quick Clinical Analysis' : 'Phân tích nhanh'}
+                  </div>
+
+                  <div style={{ marginBottom: 10 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: '#93c5fd', textTransform: 'uppercase', marginBottom: 3 }}>
+                      {isEn ? 'Symptoms' : 'Triệu chứng nhận biết'}
+                    </div>
+                    <div style={{ fontSize: 12.8, color: 'var(--text-light)', lineHeight: 1.55 }}>
+                      {disInfo.symptoms}
+                    </div>
+                  </div>
+
+                  <div style={{ marginBottom: 10 }}>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: '#fcd34d', textTransform: 'uppercase', marginBottom: 3 }}>
+                      {isEn ? 'Pathogen & Cause' : 'Tác nhân & Nguyên nhân'}
+                    </div>
+                    <div style={{ fontSize: 12.8, color: 'var(--text-light)', lineHeight: 1.55 }}>
+                      <strong>{disInfo.pathogen}.</strong> {enriched.cause || ''}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: '#fca5a5', textTransform: 'uppercase', marginBottom: 5 }}>
+                      {isEn ? 'Immediate Actions (First 24h)' : 'Xử lý ngay (Trong 24h đầu)'}
+                    </div>
+                    <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12.8, color: 'var(--text-light)', lineHeight: 1.55 }}>
+                      {immediateActions.map((act, idx) => (
+                        <li key={idx} style={{ marginBottom: 4 }}>{act}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div style={{ background: 'rgba(0,0,0,0.24)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 16 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--neon)', marginBottom: 10 }}>
+                    📋 {isEn ? 'Step-by-Step Treatment Protocol' : 'Phác đồ điều trị theo bước'}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {treatmentSteps.map((stepText, idx) => (
+                      <div
+                        key={idx}
+                        style={{
+                          display: 'flex',
+                          gap: 10,
+                          alignItems: 'flex-start',
+                          padding: '9px 11px',
+                          borderRadius: 11,
+                          background: 'rgba(255,255,255,0.03)',
+                          border: '1px solid rgba(255,255,255,0.06)',
+                        }}
+                      >
+                        <div
+                          style={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: '50%',
+                            background: 'rgba(31, 214, 117, 0.2)',
+                            border: '1px solid var(--neon)',
+                            color: 'var(--neon)',
+                            fontWeight: 800,
+                            fontSize: 12,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {idx + 1}
+                        </div>
+                        <div style={{ fontSize: 12.8, color: 'var(--text-light)', lineHeight: 1.5 }}>
+                          {stepText}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ marginTop: 10, fontSize: 12.3, color: 'var(--text-muted)', lineHeight: 1.5, borderTop: '1px dashed rgba(255,255,255,0.1)', paddingTop: 9 }}>
+                    <strong style={{ color: '#a7f3d0' }}>{isEn ? 'Prevention:' : 'Phòng ngừa lâu dài:'}</strong> {disInfo.prevention}
+                  </div>
+                </div>
+              </div>
+
+              {/* Hàng 2 (Thu gọn bằng nút mũi tên): Phác đồ theo giai đoạn | Thuốc BVTV VAAS */}
+              <div style={{ marginBottom: 16 }}>
                 <button
-                  className="btn-dark"
-                  style={{ background: '#047857', color: '#fff', borderColor: '#10b981' }}
-                  onClick={() => {
-                    const currentKey = selectedKey || diseaseKeys[0];
-                    const matched = matchPesticidesForDisease(currentKey, disInfo, pesticides);
-                    const rawPrefix = (currentKey || '').split(/_{2,3}/)[0];
-                    const cropCode = rawPrefix === 'Rice' ? 'Lúa' : (rawPrefix || 'Lúa');
-                    setPesticideFilterContext({
-                      diseaseKey: currentKey,
-                      diseaseName: disInfo.disease_name,
-                      crop: cropCode,
-                      matchedIds: matched.map(m => m.id || m.name)
-                    });
-                    setPesticideSubTab('catalog');
-                    setPesticideSearch('');
-                    setPesticideTypeFilter('ALL');
-                    navigate('pesticide');
-                    showToast(lang === 'en'
-                      ? `Displaying ${matched.length} suitable pesticides for ${disInfo.disease_name}`
-                      : `Đang hiển thị ${matched.length} thuốc đặc trị phù hợp cho ${disInfo.disease_name}`);
+                  type="button"
+                  onClick={() => setShowExtraDetails((prev) => !prev)}
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    padding: '11px 16px',
+                    borderRadius: 12,
+                    cursor: 'pointer',
+                    background: showExtraDetails ? 'rgba(31, 214, 117, 0.12)' : 'rgba(255,255,255,0.03)',
+                    border: `1px solid ${showExtraDetails ? 'rgba(31, 214, 117, 0.4)' : 'rgba(255,255,255,0.1)'}`,
+                    color: '#fff',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    transition: 'all 0.15s ease',
                   }}
                 >
-                  {lang === 'en' ? '🧪 Search Matching Pesticides →' : '🧪 Tra Cứu Thuốc Phù Hợp →'}
+                  <span>
+                    🗓️ {isEn ? 'Staged Action Plan' : 'Phác đồ theo giai đoạn'} &nbsp;·&nbsp; 🧪{' '}
+                    {isEn
+                      ? `VAAS Pesticides${!isHealthy && matchedPesticides.length ? ` (${matchedPesticides.length})` : ''}`
+                      : `Thuốc BVTV chuẩn VAAS${!isHealthy && matchedPesticides.length ? ` (${matchedPesticides.length})` : ''}`}
+                  </span>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      fontSize: 12,
+                      color: 'var(--neon)',
+                      fontWeight: 800,
+                    }}
+                  >
+                    <span>{showExtraDetails ? (isEn ? 'Hide' : 'Thu gọn') : (isEn ? 'Expand' : 'Xem chi tiết')}</span>
+                    <span
+                      style={{
+                        display: 'inline-block',
+                        transform: showExtraDetails ? 'rotate(180deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.2s ease',
+                        fontSize: 11,
+                      }}
+                    >
+                      ▼
+                    </span>
+                  </span>
                 </button>
+
+                {showExtraDetails && (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginTop: 12 }}>
+                    <div style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 16 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 800, color: '#38bdf8', marginBottom: 10 }}>
+                        🗓️ {isEn ? 'Staged Action Plan' : 'Phác đồ theo giai đoạn'}
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                        {stagePlans.map((sp, idx) => (
+                          <div
+                            key={idx}
+                            style={{
+                              padding: '9px 11px',
+                              borderRadius: 10,
+                              background: 'rgba(0,0,0,0.22)',
+                              borderLeft: `3px solid ${idx === 0 ? '#ef4444' : idx === 1 ? '#f59e0b' : '#10b981'}`,
+                            }}
+                          >
+                            <div style={{ fontSize: 10.5, fontWeight: 800, color: idx === 0 ? '#fca5a5' : idx === 1 ? '#fcd34d' : '#6ee7b7', textTransform: 'uppercase' }}>
+                              {sp.phase || sp.stage}
+                            </div>
+                            {sp.title && <div style={{ fontSize: 12.8, fontWeight: 700, color: '#fff', margin: '2px 0' }}>{sp.title}</div>}
+                            <div style={{ fontSize: 12.3, color: 'var(--text-light)', lineHeight: 1.48 }}>{sp.action}</div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <div>
+                        <div style={{ fontSize: 13.5, fontWeight: 800, color: '#a7f3d0', marginBottom: 10 }}>
+                          🧪 {isEn ? 'VAAS Pesticides & Usage' : 'Thuốc BVTV chuẩn VAAS'}
+                        </div>
+
+                        {isHealthy ? (
+                          <div style={{ padding: 12, borderRadius: 10, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.28)', fontSize: 12.8, color: '#a7f3d0' }}>
+                            {isEn
+                              ? 'Healthy rice leaf — no chemical pesticide needed.'
+                              : 'Lá lúa khỏe mạnh — không cần sử dụng thuốc BVTV.'}
+                          </div>
+                        ) : matchedPesticides.length > 0 ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 10 }}>
+                            {matchedPesticides.slice(0, 4).map((p, idx) => (
+                              <div
+                                key={p.id || idx}
+                                style={{
+                                  padding: '8px 10px',
+                                  borderRadius: 10,
+                                  background: 'rgba(0,0,0,0.24)',
+                                  border: '1px solid rgba(255,255,255,0.07)',
+                                }}
+                              >
+                                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                                  <strong style={{ fontSize: 12.8, color: '#fff' }}>{p.name}</strong>
+                                  <span style={{ fontSize: 10.5, color: '#fde047', fontWeight: 700 }}>
+                                    PHI: {p.isolation || p.quarantine_period || (isEn ? '14 days' : '14 ngày')}
+                                  </span>
+                                </div>
+                                <div style={{ fontSize: 11.3, color: 'var(--text-muted)', marginTop: 2 }}>
+                                  {p.ingredient || p.active_ingredient}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: 12.8, color: 'var(--text-light)', marginBottom: 10 }}>
+                            {isEn ? 'Recommended:' : 'Khuyến cáo chính:'}{' '}
+                            <strong style={{ color: 'var(--neon)' }}>{enriched.recommended_pesticide || 'VAAS'}</strong>
+                          </div>
+                        )}
+                      </div>
+
+                      {!isHealthy && (
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 6 }}>
+                          <button
+                            className="btn-dark"
+                            style={{ background: '#047857', color: '#fff', borderColor: '#10b981', flex: '1 1 130px', fontSize: 12.5 }}
+                            onClick={handleOpenPesticides}
+                          >
+                            🧪 {isEn ? `Library (${matchedPesticides.length})` : `Thư viện (${matchedPesticides.length})`}
+                          </button>
+                          <button
+                            className="btn-neon"
+                            style={{ flex: '1 1 130px', fontSize: 12.5 }}
+                            onClick={() => navigate('store')}
+                          >
+                            🛒 {isEn ? 'Buy in Store' : 'Mua ở Cửa hàng'}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Hàng 3: Thanh Công cụ Phác đồ AI */}
+              <div style={{ borderTop: '1px solid rgba(255,255,255,0.1)', paddingTop: 14 }}>
+                <div style={{ fontSize: 11, fontWeight: 800, color: 'var(--neon)', letterSpacing: 0.8, marginBottom: 9 }}>
+                  ✦ {isEn ? 'AI PROTOCOL TOOLS' : 'CÔNG CỤ PHÁC ĐỒ AI'}
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <button
+                    className="btn-neon"
+                    disabled={aiToolLoading !== null}
+                    onClick={() => handleRunAiTool('priority_summary')}
+                  >
+                    {aiToolLoading === 'priority_summary'
+                      ? (isEn ? '⏳ Analyzing...' : '⏳ Đang phân tích...')
+                      : (isEn ? '✦ Priority Summary' : '✦ AI Tóm tắt ưu tiên')}
+                  </button>
+                  <button
+                    className="btn-dark"
+                    style={{ borderColor: 'rgba(56, 189, 248, 0.45)', color: '#bae6fd' }}
+                    disabled={aiToolLoading !== null}
+                    onClick={() => handleRunAiTool('safety_check')}
+                  >
+                    {aiToolLoading === 'safety_check'
+                      ? (isEn ? '⏳ Checking...' : '⏳ Đang kiểm tra...')
+                      : (isEn ? '🛡️ Safety & PHI' : '🛡️ AI Kiểm tra an toàn')}
+                  </button>
+                  <button
+                    className="btn-dark"
+                    style={{ borderColor: 'rgba(250, 204, 21, 0.45)', color: '#fef08a' }}
+                    disabled={aiToolLoading !== null}
+                    onClick={() => handleRunAiTool('schedule_monitor')}
+                  >
+                    {aiToolLoading === 'schedule_monitor'
+                      ? (isEn ? '⏳ Planning...' : '⏳ Đang lập lịch...')
+                      : (isEn ? '📅 Follow-up Schedule' : '📅 AI Lập lịch theo dõi')}
+                  </button>
+                  <button className="btn-dark" onClick={handleCopyProtocol}>
+                    📋 {isEn ? 'Copy' : 'Sao chép'}
+                  </button>
+                  <button className="btn-dark" onClick={handlePrintCleanA4}>
+                    🖨️ {isEn ? 'Print A4' : 'In phiếu A4'}
+                  </button>
+                </div>
+
+                {aiToolOutput && (
+                  <div
+                    style={{
+                      marginTop: 12,
+                      padding: 15,
+                      borderRadius: 12,
+                      background: 'rgba(15, 36, 28, 0.92)',
+                      border: '1px solid rgba(31, 214, 117, 0.4)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                      <div style={{ fontSize: 13, fontWeight: 800, color: 'var(--neon)' }}>
+                        🤖 {aiToolLabelMap[aiToolOutput.tool_type] || (isEn ? 'AI Protocol Tool' : 'Công cụ Phác đồ AI')} — {aiToolOutput.disease_name}
+                      </div>
+                      <button
+                        onClick={() => setAiToolOutput(null)}
+                        style={{
+                          background: 'rgba(255,255,255,0.08)',
+                          border: 'none',
+                          color: '#fff',
+                          borderRadius: 8,
+                          padding: '3px 9px',
+                          cursor: 'pointer',
+                          fontSize: 12,
+                        }}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                    <div style={{ fontSize: 13.2, color: 'var(--text-light)' }}>
+                      {renderFormattedMarkdown(aiToolOutput.content)}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           )}
