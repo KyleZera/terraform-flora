@@ -53,6 +53,10 @@ class TestAgriTechBackend(unittest.TestCase):
         )
         self.assertEqual(self.client.delete("/api/diagnoses/non-existent-id").status_code, 401)
         self.assertEqual(self.client.post("/api/pesticides/seed").status_code, 401)
+        self.assertEqual(
+            self.client.post("/api/community/posts", json={"title": "Test", "content": "Test content"}).status_code,
+            401,
+        )
 
     def test_admin_authorized_routes(self):
         self.assertTrue(bool(self.admin_token))

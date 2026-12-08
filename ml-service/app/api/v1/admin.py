@@ -120,13 +120,6 @@ async def get_admin_overview():
     ]
 
     from app.services import yolo_service  # pyrefly: ignore[missing-import] # type: ignore
-    from app.services import vit_service  # pyrefly: ignore[missing-import] # type: ignore
-
-    combined_model = (
-        f"{yolo_service.MODEL_STATUS} + {vit_service.VIT_STATUS}"
-        if vit_service.VIT_ENGINE is not None
-        else yolo_service.MODEL_STATUS
-    )
 
     return JSONResponse({
         "overview": {
@@ -136,7 +129,7 @@ async def get_admin_overview():
             "total_pesticides": safe_db_count("pesticide_library"),
             "total_articles": safe_db_count("library_articles"),
             "system_status": "Online Healthy",
-            "active_model": combined_model,
+            "active_model": yolo_service.MODEL_STATUS,
             "supabase_status": "Connected" if is_supabase_connected else "Offline Fallback"
         }
     })
@@ -347,21 +340,13 @@ async def admin_change_password(payload: AdminPasswordChangeRequest):
 async def reload_model():
     """Kích hoạt quét và nạp lại mô hình AI (YOLOv11n + YAML) ngay lập tức khi người dùng cập nhật trọng số mới."""
     from app.services import yolo_service  # pyrefly: ignore[missing-import] # type: ignore
-    from app.services import vit_service  # pyrefly: ignore[missing-import] # type: ignore
     yolo_service.LAST_LOADED_MODEL_MTIME = 0.0
-    vit_service.LAST_LOADED_VIT_MTIME = 0.0
     get_active_yolo_model()
-    vit_engine = vit_service.get_active_vit_engine()
-    combined_status = (
-        f"{yolo_service.MODEL_STATUS} + {vit_service.VIT_STATUS}"
-        if vit_engine is not None
-        else yolo_service.MODEL_STATUS
-    )
     return JSONResponse({
         "status": "ok",
-        "active_model": combined_status,
+        "active_model": yolo_service.MODEL_STATUS,
         "model_path": yolo_service.LAST_LOADED_MODEL_PATH,
-        "has_custom_model": "Custom Trained" in yolo_service.MODEL_STATUS or vit_engine is not None
+        "has_custom_model": "Custom Trained" in yolo_service.MODEL_STATUS
     })
 
 

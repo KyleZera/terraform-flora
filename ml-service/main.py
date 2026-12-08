@@ -29,10 +29,6 @@ from app.services.yolo_service import (  # pyrefly: ignore[missing-import] # typ
     LAST_LOADED_MODEL_PATH,
     get_active_yolo_model,
 )
-from app.services.vit_service import (  # pyrefly: ignore[missing-import] # type: ignore
-    VIT_STATUS,
-    get_active_vit_engine,
-)
 from app.schemas.common import HealthCheckResponse
 from app.api.v1 import api_router  # pyrefly: ignore[missing-import] # type: ignore
 from app.api.v1.admin import ensure_master_admin_seeded  # pyrefly: ignore[missing-import] # type: ignore
@@ -54,9 +50,8 @@ async def lifespan(app: FastAPI):
     # 2. Đảm bảo Master Admin và người dùng mẫu được khởi tạo
     ensure_master_admin_seeded()
 
-    # 3. Nạp sẵn mô hình AI YOLO11 + Vision Transformer (ViT-Base/16)
+    # 3. Nạp sẵn mô hình AI YOLOv11n (9 lớp bệnh lá lúa)
     get_active_yolo_model()
-    get_active_vit_engine()
     log.info(f"✅ Hệ thống đã sẵn sàng phục vụ tại http://{HOST}:{PORT}")
 
     yield
@@ -202,24 +197,17 @@ app.include_router(api_router)
 async def health_check():
     """Kiểm tra tình trạng hoạt động toàn diện của hệ thống Backend."""
     from app.services import yolo_service  # pyrefly: ignore[missing-import] # type: ignore
-    from app.services import vit_service  # pyrefly: ignore[missing-import] # type: ignore
     from app.core import database  # pyrefly: ignore[missing-import] # type: ignore
-
-    combined_model_status = (
-        f"{yolo_service.MODEL_STATUS} + {vit_service.VIT_STATUS}"
-        if vit_service.VIT_ENGINE is not None
-        else yolo_service.MODEL_STATUS
-    )
 
     return {
         "status": "healthy",
         "service": "AgriTech ML Service Backend",
         "version": "3.0.0",
-        "architecture": "Modular Clean Architecture (Two-Stage YOLOv11 + ViT)",
+        "architecture": "Modular Clean Architecture (YOLOv11n Rice 9-Class)",
         "security": "Bcrypt Hashing + JWT Access Token",
-        "active_model": combined_model_status,
+        "active_model": yolo_service.MODEL_STATUS,
         "active_model_path": yolo_service.LAST_LOADED_MODEL_PATH,
-        "has_custom_model": "Custom Trained" in yolo_service.MODEL_STATUS or vit_service.VIT_ENGINE is not None,
+        "has_custom_model": "Custom Trained" in yolo_service.MODEL_STATUS,
         "supabase_status": "Connected" if database.is_supabase_connected else "Offline Fallback",
         "supabase_connected": database.is_supabase_connected,
         "server_timestamp": utc_now_iso(),

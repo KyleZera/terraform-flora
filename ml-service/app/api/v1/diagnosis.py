@@ -26,11 +26,6 @@ from app.services.yolo_service import (  # pyrefly: ignore[missing-import] # typ
     is_healthy_plant_label,
     DISEASES,
 )
-from app.services.vit_service import (  # pyrefly: ignore[missing-import] # type: ignore
-    VIT_STATUS,
-    get_active_vit_engine,
-    crop_bgr_region,
-)
 from app.services.task_service import (  # pyrefly: ignore[missing-import] # type: ignore
     create_task,
     update_task_progress,
@@ -1164,9 +1159,7 @@ async def get_model_status():
         LAST_LOADED_YAML_PATH, LAST_LOADED_YAML_CLASSES,
         find_dataset_yaml_path
     )
-    from app.services import vit_service
     active_yolo = get_active_yolo_model()
-    active_vit = vit_service.get_active_vit_engine()
     model_path = LAST_LOADED_MODEL_PATH
     active_names: dict = getattr(active_yolo, "names", {}) if (active_yolo is not None and hasattr(active_yolo, "names")) else {}
     num_classes = len(active_names)
@@ -1199,11 +1192,6 @@ async def get_model_status():
             "yaml_path": str(yaml_file) if yaml_file is not None else None,
             "yaml_filename": yaml_name_str if yaml_file is not None else None,
             "yaml_classes_count": len(LAST_LOADED_YAML_CLASSES) if LAST_LOADED_YAML_CLASSES else (len(classes_list) if yaml_file is not None else 0)
-        },
-        "vit_classifier": {
-            "ready": active_vit is not None,
-            "status": vit_service.VIT_STATUS,
-            "checkpoint_path": vit_service.LAST_LOADED_VIT_PATH,
         },
         "hot_reload_enabled": True,
         "drop_locations": [

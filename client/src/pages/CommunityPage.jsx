@@ -67,11 +67,16 @@ export default function CommunityPage({ lang, user, showToast }) {
   const handleCreatePost = async (e) => {
     e.preventDefault();
     if (!newPost.title.trim() || !newPost.content.trim()) return;
+    const token = localStorage.getItem('agritech_access_token') || '';
+    if (!token) {
+      showToast?.(isEn ? '⚠️ Please sign in to publish a discussion.' : '⚠️ Vui lòng đăng nhập để đăng bài thảo luận.');
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch(`${API_BASE_URL}/api/community/posts`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           title: newPost.title.trim(),
           content: newPost.content.trim(),
@@ -87,6 +92,8 @@ export default function CommunityPage({ lang, user, showToast }) {
         setComposerOpen(false);
         fetchPosts();
         showToast?.(isEn ? '✅ Post published!' : '✅ Đã đăng bài thảo luận thành công!');
+      } else if (res.status === 401) {
+        showToast?.(isEn ? '⚠️ Session expired. Please sign in again.' : '⚠️ Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
       }
     } finally {
       setSubmitting(false);
@@ -94,11 +101,16 @@ export default function CommunityPage({ lang, user, showToast }) {
   };
 
   const handleVote = async (postId) => {
+    const token = localStorage.getItem('agritech_access_token') || '';
+    if (!token) {
+      showToast?.(isEn ? '⚠️ Please sign in to upvote.' : '⚠️ Vui lòng đăng nhập để bình chọn bài viết.');
+      return;
+    }
     const email = (user?.email || 'guest').trim().toLowerCase();
     try {
       const res = await fetch(`${API_BASE_URL}/api/community/posts/${postId}/vote`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ user_email: email }),
       });
       if (res.ok) {
@@ -106,6 +118,8 @@ export default function CommunityPage({ lang, user, showToast }) {
         if (data.post) {
           setPosts((prev) => prev.map((p) => (p.id === postId ? data.post : p)));
         }
+      } else if (res.status === 401) {
+        showToast?.(isEn ? '⚠️ Please sign in to upvote.' : '⚠️ Vui lòng đăng nhập để bình chọn.');
       }
     } catch { }
   };
@@ -114,10 +128,15 @@ export default function CommunityPage({ lang, user, showToast }) {
     e.preventDefault();
     const text = (commentInputs[postId] || '').trim();
     if (!text) return;
+    const token = localStorage.getItem('agritech_access_token') || '';
+    if (!token) {
+      showToast?.(isEn ? '⚠️ Please sign in to comment.' : '⚠️ Vui lòng đăng nhập để gửi bình luận.');
+      return;
+    }
     try {
       const res = await fetch(`${API_BASE_URL}/api/community/posts/${postId}/comments`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           content: text,
           author_name: user?.displayName || user?.name || 'Nông dân',
@@ -132,6 +151,8 @@ export default function CommunityPage({ lang, user, showToast }) {
           setPosts((prev) => prev.map((p) => (p.id === postId ? data.post : p)));
         }
         showToast?.(isEn ? '💬 Comment posted!' : '💬 Đã gửi bình luận!');
+      } else if (res.status === 401) {
+        showToast?.(isEn ? '⚠️ Session expired. Please sign in again.' : '⚠️ Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.');
       }
     } catch { }
   };

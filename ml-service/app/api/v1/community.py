@@ -227,20 +227,26 @@ async def list_community_posts(
     return JSONResponse({"status": "ok", "total": len(result), "posts": result})
 
 
-@router.post("/api/community/posts", status_code=status.HTTP_201_CREATED, summary="Đăng bài thảo luận mới")
-async def create_community_post(payload: CreatePostRequest):
+@router.post("/api/community/posts", status_code=status.HTTP_201_CREATED, summary="Đăng bài thảo luận mới (Yêu cầu đăng nhập)")
+async def create_community_post(
+    payload: CreatePostRequest,
+    current_user: Dict[str, Any] = Depends(require_authenticated_user),
+):
     posts = _load_posts()
+    caller_email = str(current_user.get("email") or payload.author_email or "").strip().lower()
+    caller_name = payload.author_name.strip() or str(current_user.get("name") or "Nông dân")
+    caller_role = "Admin" if caller_email == MASTER_ADMIN_EMAIL or str(current_user.get("role", "")).lower() == "admin" else (payload.author_role or str(current_user.get("role") or "User"))
     new_post = {
         "id": f"post-{uuid.uuid4().hex[:8]}",
         "title": payload.title.strip(),
         "content": payload.content.strip(),
         "topic": payload.topic.strip() or "Hỏi đáp",
         "tags": [t.strip().lstrip("#") for t in payload.tags if t.strip()][:5],
-        "author_name": payload.author_name.strip() or "Nông dân",
-        "author_email": (payload.author_email or "").strip().lower(),
-        "author_role": payload.author_role or "User",
+        "author_name": caller_name,
+        "author_email": caller_email,
+        "author_role": caller_role,
         "upvotes": 1,
-        "upvoted_by": [(payload.author_email or "").strip().lower()] if payload.author_email else [],
+        "upvoted_by": [caller_email] if caller_email else [],
         "created_at": utc_now_iso(),
         "comments": [],
     }
@@ -250,14 +256,18 @@ async def create_community_post(payload: CreatePostRequest):
     return JSONResponse({"status": "ok", "post": new_post}, status_code=201)
 
 
-@router.post("/api/community/posts/{post_id}/vote", summary="Upvote / Bỏ upvote bài viết")
-async def toggle_vote_post(post_id: str, payload: VotePostRequest):
+@router.post("/api/community/posts/{post_id}/vote", summary="Upvote / Bỏ upvote bài viết (Yêu cầu đăng nhập)")
+async def toggle_vote_post(
+    post_id: str,
+    payload: VotePostRequest,
+    current_user: Dict[str, Any] = Depends(require_authenticated_user),
+):
     posts = _load_posts()
     target = next((p for p in posts if str(p.get("id")) == post_id), None)
     if not target:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài viết.")
 
-    voter = payload.user_email.strip().lower()
+    voter = str(current_user.get("email") or payload.user_email).strip().lower()
     voters = list(target.get("upvoted_by") or [])
     if voter in voters:
         voters.remove(voter)
@@ -271,18 +281,25 @@ async def toggle_vote_post(post_id: str, payload: VotePostRequest):
     return JSONResponse({"status": "ok", "post": target})
 
 
-@router.post("/api/community/posts/{post_id}/comments", status_code=status.HTTP_201_CREATED, summary="Bình luận bài viết")
-async def add_comment_to_post(post_id: str, payload: CreateCommentRequest):
+@router.post("/api/community/posts/{post_id}/comments", status_code=status.HTTP_201_CREATED, summary="Bình luận bài viết (Yêu cầu đăng nhập)")
+async def add_comment_to_post(
+    post_id: str,
+    payload: CreateCommentRequest,
+    current_user: Dict[str, Any] = Depends(require_authenticated_user),
+):
     posts = _load_posts()
     target = next((p for p in posts if str(p.get("id")) == post_id), None)
     if not target:
         raise HTTPException(status_code=404, detail="Không tìm thấy bài viết.")
 
+    caller_email = str(current_user.get("email") or payload.author_email or "").strip().lower()
+    caller_name = payload.author_name.strip() or str(current_user.get("name") or "Nông dân")
+    caller_role = "Admin" if caller_email == MASTER_ADMIN_EMAIL or str(current_user.get("role", "")).lower() == "admin" else (payload.author_role or str(current_user.get("role") or "User"))
     new_cmt = {
         "id": f"cmt-{uuid.uuid4().hex[:8]}",
-        "author_name": payload.author_name.strip() or "Nông dân",
-        "author_email": (payload.author_email or "").strip().lower(),
-        "author_role": payload.author_role or "User",
+        "author_name": caller_name,
+        "author_email": caller_email,
+        "author_role": caller_role,
         "content": payload.content.strip(),
         "created_at": utc_now_iso(),
     }
