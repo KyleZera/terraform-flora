@@ -75,6 +75,18 @@ class TestAgriTechBackend(unittest.TestCase):
         self.assertEqual(data["best_match"]["raw_label"], "Rice__LeafBlast")
         self.assertGreaterEqual(data["match_score"], 70)
 
+        # Regression: "cháy bìa lá" không được khớp nhầm "không cháy bìa lá" của Rice__Healthy
+        r_blb = self.client.post(
+            "/api/recommendations/score",
+            json={"crop_name": "Lúa", "symptoms": ["cháy bìa lá"]},
+        )
+        self.assertEqual(r_blb.status_code, 200)
+        blb_data = r_blb.json()
+        self.assertEqual(blb_data["best_match"]["raw_label"], "Rice__BacterialLeafBlight")
+        ranked_labels = [c["profile"]["raw_label"] for c in blb_data.get("ranked_candidates", [])]
+        self.assertNotIn("Rice__Healthy", ranked_labels)
+        self.assertNotIn("Rice__LeafBlast", ranked_labels)
+
         r_tool = self.client.post(
             "/api/recommendations/ai-tool",
             json={"tool_type": "safety_check", "disease_name": "Bệnh đạo ôn lá lúa", "crop_name": "Lúa"},

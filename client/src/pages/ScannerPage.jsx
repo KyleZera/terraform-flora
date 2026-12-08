@@ -332,7 +332,9 @@ export default function ScannerPage({
                       navigate('recommend');
                     }}
                   >
-                    {lang === 'en' ? '🩺 View Treatment Regimen & Drugs →' : '🩺 Xem Phác Đồ & Thuốc Điều Trị →'}
+                    {Number(scanResult.confidence || 0) < 50
+                      ? (lang === 'en' ? '🩺 Confirm Symptoms & View Protocol →' : '🩺 Xác Nhận Triệu Chứng & Xem Phác Đồ →')
+                      : (lang === 'en' ? '🩺 View Treatment Regimen & Drugs →' : '🩺 Xem Phác Đồ & Thuốc Điều Trị →')}
                   </button>
                   <button
                     className="btn-dark"

@@ -868,7 +868,28 @@ async def score_recommendation(payload: RecommendationScoreRequest):
     profiles = DEFAULT_RICE_PROTOCOLS
     scored_results = []
 
+    healthy_keywords = (
+        "lá xanh tươi",
+        "không đốm",
+        "không có đốm",
+        "khỏe mạnh",
+        "sinh trưởng khỏe",
+        "phiến lá đồng đều",
+        "healthy",
+        "bình thường",
+    )
+    stopwords = {
+        "lá", "lúa", "vết", "bệnh", "có", "không", "của", "trên",
+        "màu", "dọc", "hình", "từ", "bị", "nhỏ", "các", "hay",
+        "và", "như", "gân", "ở", "ra", "vào", "lớn", "một", "nên",
+    }
+
+    has_disease_symptom = any(
+        not any(hk in sym for hk in healthy_keywords) for sym in symptoms
+    )
+
     for prof in profiles:
+        is_healthy_profile = prof["raw_label"] == "Rice__Healthy"
         raw_tags = [str(t).lower() for t in prof.get("symptom_tags", [])]
         p_symptoms = f"{prof.get('symptoms', '')} {prof.get('disease_name', '')} {prof.get('pathogen', '')} {' '.join(raw_tags)}".lower()
 
@@ -876,19 +897,34 @@ async def score_recommendation(payload: RecommendationScoreRequest):
         raw_points = 0
         max_possible = max(1, len(symptoms) * 35)
 
-        for sym in symptoms:
-            if any(sym in tag or tag in sym for tag in raw_tags) or sym in p_symptoms:
-                raw_points += 35
-                matched_symptoms.append(sym)
-            else:
-                words = [w for w in sym.split() if len(w) >= 2]
-                hits = sum(1 for w in words if w in p_symptoms)
-                if words and hits >= max(1, len(words) // 2):
-                    raw_points += 18
+        if is_healthy_profile and has_disease_symptom:
+            # Khi đã ghi nhận bất kỳ triệu chứng bệnh lý nào trên lá,
+            # tuyệt đối không xếp hạng "Lá lúa khỏe mạnh" (tránh khớp nhầm cụm phủ định "không cháy bìa lá").
+            raw_points = 0
+            matched_symptoms = []
+        else:
+            for sym in symptoms:
+                if any(sym in tag or tag in sym for tag in raw_tags):
+                    raw_points += 35
                     matched_symptoms.append(sym)
+                elif not is_healthy_profile and sym in p_symptoms:
+                    raw_points += 32
+                    matched_symptoms.append(sym)
+                else:
+                    meaningful_words = [
+                        w for w in sym.split() if len(w) >= 2 and w not in stopwords
+                    ]
+                    if not meaningful_words:
+                        continue
+                    search_pool = " ".join(raw_tags) if is_healthy_profile else p_symptoms
+                    hits = sum(1 for w in meaningful_words if w in search_pool)
+                    needed = len(meaningful_words) if len(meaningful_words) <= 2 else max(2, (len(meaningful_words) + 1) // 2)
+                    if hits >= needed:
+                        raw_points += 18
+                        matched_symptoms.append(sym)
 
         if not symptoms:
-            match_pct = 50 if prof["raw_label"] != "Rice__Healthy" else 90
+            match_pct = 50 if not is_healthy_profile else 90
         else:
             base_pct = round((raw_points / max_possible) * 85)
             crop_bonus = 10 if ("lúa" in crop_name or "rice" in crop_name) and raw_points > 0 else 0
@@ -902,7 +938,9 @@ async def score_recommendation(payload: RecommendationScoreRequest):
         })
 
     scored_results = sorted(scored_results, key=lambda x: x["match_score"], reverse=True)
-    best_entry = scored_results[0] if scored_results else {"profile": profiles[0], "match_score": 0}
+    positive_candidates = [x for x in scored_results if x["match_score"] > 0]
+    ranked_candidates = (positive_candidates or scored_results)[:4]
+    best_entry = ranked_candidates[0] if ranked_candidates else {"profile": profiles[0], "match_score": 0}
     best_match = best_entry["profile"]
 
     return JSONResponse({
@@ -913,7 +951,7 @@ async def score_recommendation(payload: RecommendationScoreRequest):
         "immediate_actions": best_match.get("immediate_actions", []),
         "stage_plans": best_match.get("stage_plans", []),
         "recommended_pesticide": best_match.get("recommended_pesticide", "Beam 75 WP (Tricyclazole)"),
-        "ranked_candidates": scored_results[:4]
+        "ranked_candidates": ranked_candidates
     })
 
 

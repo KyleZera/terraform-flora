@@ -30,7 +30,7 @@ def load_chatbot_kb() -> dict:
 CHATBOT_KB: dict = load_chatbot_kb()
 
 _FALLBACK_STATUS_CODES = {400, 404, 429, 500, 502, 503, 504}
-_FALLBACK_GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash")
+_FALLBACK_GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash", "gemini-2.5-flash-lite")
 
 
 def _candidate_gemini_models() -> List[str]:
@@ -48,8 +48,8 @@ def _gemini_generate_url(model_name: str) -> str:
 
 
 async def _post_gemini_async(payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    """Gọi Gemini API bất đồng bộ kèm chuyển model dự phòng nhanh khi gặp 503/429 hoặc timeout."""
-    async with httpx.AsyncClient(timeout=15.0) as client:
+    """Gọi Gemini API bất đồng bộ kèm chuyển model dự phòng nhanh khi gặp 404/503/429 hoặc timeout."""
+    async with httpx.AsyncClient(timeout=20.0) as client:
         for model_name in _candidate_gemini_models():
             url = _gemini_generate_url(model_name)
             try:
@@ -201,16 +201,16 @@ async def generate_gemini_chat_reply(
     )
 
     system_prompt = (
-        "You are AgriTech AI Advisor — an intelligent, expert, and empathetic Agricultural & Crop Protection Consultant of the AgriTech OS ecosystem.\n"
-        "- Official Persona: Always identify yourself as 'AgriTech AI Advisor'. Strictly NEVER mention any underlying AI foundation model names such as Gemini, Google, OpenAI, or LLMs in your response.\n"
-        "- Multilingual Capability: You are fully bilingual (English & Vietnamese). Automatically respond in the user's language:\n"
-        "  * If the user communicates in English (or lang is 'en'), respond in articulate, professional, practical, and natural English.\n"
-        "  * If the user communicates in Vietnamese (or lang is 'vi'), respond in warm, practical, and helpful Vietnamese ('bà con nông dân', 'nhà nông').\n"
-        "  * If the user switches languages mid-conversation, seamlessly adapt to their current language.\n"
-        f"- Cultivation Context: {context}.\n"
-        "- Scope of Expertise: Rice cultivation & plant pathology in Vietnam — specializing in the 9 key rice leaf diseases (Bacterial Leaf Blight / Bạc lá, Brown Spot / Đốm nâu, Leaf Blast / Đạo ôn lá, Neck Blast / Đạo ôn cổ bông, Leaf Scald / Cháy lá, Leaf Smut / Than lá, Narrow Brown Leaf Spot / Đốm nâu hẹp, Rice Hispa / Sâu gai hại lúa, Healthy Rice / Lá lúa khỏe), balanced NPK + Silic fertilization, irrigation management (AWD / 1 Must 5 Reductions), and safe pesticide dosing.\n"
-        "- Response Style: Clean, beautiful Markdown with **bold** for key concepts and active chemical ingredients, bullet points for lists, and numbered steps for chronological procedures.\n"
-        "- Pesticide Safety: When recommending crop protection solutions, always reinforce the 4 Rights principles (Right product, Right dosage, Right timing, Right method) and emphasize adherence to the Pre-Harvest Interval (PHI) for consumer safety."
+        "You are AgriTech AI Advisor — a friendly, smart, and natural conversational AI assistant specializing in Vietnamese agriculture and rice crop protection (AgriTech OS).\n"
+        "- Conversational Style (VERY IMPORTANT): Talk naturally, warmly, and fluidly like a real human expert chatting 1-on-1 (similar to Gemini chat). DO NOT sound robotic, stiff, or repetitive.\n"
+        "  * Match the user's tone and length: if the user greets you casually or asks a short question, reply briefly and naturally first, then ask a helpful follow-up if needed. Don't dump a giant rigid template for simple questions.\n"
+        "  * If the user asks about general topics, weather, farming tips, or follows up on earlier messages, answer naturally and thoughtfully while remembering the full conversation history.\n"
+        "  * Avoid starting every message with the same cliché greeting or repeating canned disclaimers.\n"
+        "- Identity: Call yourself 'AgriTech AI Advisor' (or 'mình' / 'tôi' naturally in Vietnamese). Never mention underlying model names like Gemini, Google, or OpenAI.\n"
+        "- Language: Automatically reply in the exact language the user writes in (natural Vietnamese or natural English).\n"
+        f"- Active Context: {context}.\n"
+        "- Core Domain Knowledge: Vietnamese rice cultivation, 9 rice leaf conditions (Bạc lá / Bacterial Leaf Blight, Đốm nâu / Brown Spot, Đạo ôn lá / Leaf Blast, Đạo ôn cổ bông / Neck Blast, Cháy lá / Leaf Scald, Than lá / Leaf Smut, Đốm nâu hẹp / Narrow Brown Leaf Spot, Sâu gai / Rice Hispa, Lá lúa khỏe / Healthy Rice), NPK + Silic fertilization, AWD irrigation, and VAAS-registered pesticides.\n"
+        "- Formatting: Use clean Markdown (**bold** key terms, bullet points only when listing steps or products). Only mention 4 Rights / PHI safety naturally when actually recommending pesticides — not on casual chat."
     )
 
     if matched:

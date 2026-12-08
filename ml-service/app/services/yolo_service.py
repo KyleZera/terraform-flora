@@ -883,10 +883,20 @@ def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str,
         label_text = f"{short_box_label} {box_conf/100:.2f}"
 
         cv2.rectangle(annotated, (x, y), (x + w, y + h), box_color, 2)
-        (text_w, text_h), _ = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.42, 1)
-        banner_y1 = max(0, y - text_h - 6)
-        cv2.rectangle(annotated, (x, banner_y1), (x + text_w + 6, y), box_color, -1)
-        cv2.putText(annotated, label_text, (x + 3, y - 4), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (20, 20, 20), 1, cv2.LINE_AA)
+        (text_w, text_h), baseline = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.42, 1)
+        banner_w = text_w + 8
+        banner_h = text_h + baseline + 6
+        bx1 = x if (x + banner_w <= W - 2) else max(2, W - banner_w - 2)
+        bx2 = min(W - 1, bx1 + banner_w)
+        if y - banner_h >= 2:
+            by1, by2 = y - banner_h, y
+        elif y + h + banner_h <= H - 2:
+            by1, by2 = y + h, y + h + banner_h
+        else:
+            by1 = min(max(2, y), max(2, H - banner_h - 2))
+            by2 = min(H - 1, by1 + banner_h)
+        cv2.rectangle(annotated, (bx1, by1), (bx2, by2), box_color, -1)
+        cv2.putText(annotated, label_text, (bx1 + 4, by2 - baseline - 3), cv2.FONT_HERSHEY_SIMPLEX, 0.42, (20, 20, 20), 1, cv2.LINE_AA)
 
         bounding_boxes.append({
             "x1": x,

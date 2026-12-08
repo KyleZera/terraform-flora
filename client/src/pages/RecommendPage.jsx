@@ -36,6 +36,43 @@ const SYMPTOM_PRESETS = [
   { id: 'la_khoe', vi: 'Lá xanh tươi, không có đốm lạ', en: 'Lush green leaf, no lesions', keyword: 'lá xanh tươi' },
 ];
 
+const CLINICAL_CONFIRM_QUESTIONS = {
+  Rice__BacterialLeafBlight: [
+    { vi: 'Vết bệnh có bắt đầu từ mép lá hoặc chóp lá rồi lan dọc theo gân không?', en: 'Does the lesion start from the leaf margin or tip and spread along the veins?' },
+    { vi: 'Ranh giới giữa phần cháy vàng/trắng xám và phần lá xanh có dạng gợn sóng không?', en: 'Is the boundary between the yellow/gray blight and green tissue wavy?' },
+    { vi: 'Sáng sớm khi có sương có thấy giọt dịch vi khuẩn đục/vàng nhạt trên vết bệnh không?', en: 'In early morning dew, are cloudy/yellowish bacterial ooze droplets visible?' },
+  ],
+  Rice__LeafBlast: [
+    { vi: 'Vết bệnh có hình thoi (hình mắt én) nhọn ở hai đầu không?', en: 'Are the lesions spindle-shaped (eye-shaped) with pointed ends?' },
+    { vi: 'Tâm vết bệnh có màu xám tro và viền ngoài màu nâu đỏ không?', en: 'Do lesions have a gray center with a reddish-brown border?' },
+    { vi: 'Ruộng có đang gặp thời tiết âm u, nhiều sương mù hoặc vừa bón thừa đạm không?', en: 'Has the field experienced overcast/foggy weather or excess nitrogen fertilizer?' },
+  ],
+  Rice__NeckBlast: [
+    { vi: 'Cổ bông lúa có vết thâm nâu đen và bị teo thắt lại không?', en: 'Does the panicle neck show dark brown rot and constriction?' },
+    { vi: 'Bông lúa có bị lép trắng toàn bộ hoặc gãy gục tại vị trí cổ bông không?', en: 'Are panicles completely empty/white or breaking at the neck?' },
+  ],
+  Rice__BrownSpot: [
+    { vi: 'Trên phiến lá có nhiều đốm tròn hoặc bầu dục màu nâu sẫm giống hạt mè không?', en: 'Are there multiple round/oval dark brown spots resembling sesame seeds?' },
+    { vi: 'Xung quanh các đốm nâu có quầng vàng nhạt bao bọc không?', en: 'Is each brown spot surrounded by a pale yellow halo?' },
+  ],
+  Rice__LeafScald: [
+    { vi: 'Vết cháy ở chóp hoặc mép lá có các vòng đồng tâm nâu xen xám như vết bỏng nước không?', en: 'Do tip/margin lesions show concentric brown-gray rings like scalded tissue?' },
+    { vi: 'Ruộng lúa có tán rậm rạp, ẩm độ cao hoặc bị ngập úng gần đây không?', en: 'Is the canopy dense/humid or recently waterlogged?' },
+  ],
+  Rice__NarrowBrownLeafSpot: [
+    { vi: 'Vết bệnh có dạng sọc hẹp, dài, màu nâu đỏ chạy dọc theo gân lá không?', en: 'Are lesions narrow, elongated reddish-brown linear stripes along the veins?' },
+    { vi: 'Lúa có đang ở giai đoạn làm đòng đến trỗ bông không?', en: 'Is the rice crop currently in booting to heading stage?' },
+  ],
+  Rice__LeafSmut: [
+    { vi: 'Trên lá có các chấm nhỏ màu đen nhánh hơi nổi gồ rải rác giữa các gân không?', en: 'Are there small glossy black slightly raised dots scattered between veins?' },
+    { vi: 'Vết bệnh có kích thước nhỏ và không gây cháy lan thành mảng lớn không?', en: 'Are the spots small without merging into large blighted patches?' },
+  ],
+  Rice__Hispa: [
+    { vi: 'Trên mặt lá có các vệt trắng mờ song song dọc gân do bị cạo biểu bì không?', en: 'Are there parallel pale white scraped streaks along the leaf veins?' },
+    { vi: 'Có quan sát thấy bọ cánh cứng nhỏ màu đen có gai trên lá vào sáng sớm không?', en: 'Are small spiny black beetles observed on the leaves in the morning?' },
+  ],
+};
+
 const buildFallbackStagePlans = (disInfo = {}, isHealthy = false, isEn = false) => {
   if (isHealthy) {
     return [
@@ -106,6 +143,7 @@ export default function RecommendPage({
   lang,
   navigate,
   pesticides,
+  scanResult,
   setActiveDiseaseKey,
   setPesticideFilterContext,
   setPesticideSearch,
@@ -119,6 +157,8 @@ export default function RecommendPage({
   const [searchQuery, setSearchQuery] = useState('');
   const [backendProfiles, setBackendProfiles] = useState({});
   const [showExtraDetails, setShowExtraDetails] = useState(false);
+  const [confirmedScanKey, setConfirmedScanKey] = useState(null);
+  const [checkedConfirmItems, setCheckedConfirmItems] = useState({});
 
   // Rule-Based Scoring states
   const [selectedSymptoms, setSelectedSymptoms] = useState([]);
@@ -171,6 +211,27 @@ export default function RecommendPage({
   const enriched = selectedKey ? (backendProfiles[selectedKey] || {}) : {};
   const isHealthy = selectedKey === 'Rice__Healthy';
   const sevMeta = getSeverityMeta(disInfo?.severity);
+
+  // Phát hiện ca chẩn đoán AI có độ tin cậy thấp (< 50%) khớp với bệnh đang xem -> bật hộp Xác nhận triệu chứng
+  const scanConfNum = Number(scanResult?.confidence ?? 100);
+  const scanMatchesCurrent = Boolean(
+    scanResult &&
+    selectedKey &&
+    !isHealthy &&
+    ((scanResult.raw_label && scanResult.raw_label === selectedKey) ||
+      (scanResult.disease_name && disInfo?.disease_name && scanResult.disease_name.toLowerCase().includes(disInfo.disease_name.split('(')[0].trim().toLowerCase())))
+  );
+  const currentScanSig = scanResult ? `${scanResult.record_id || scanResult.timestamp || 'scan'}_${selectedKey}` : null;
+  const needsLowConfConfirm = Boolean(
+    scanMatchesCurrent &&
+    scanConfNum > 0 &&
+    scanConfNum < 50 &&
+    confirmedScanKey !== currentScanSig
+  );
+  const confirmQuestions = CLINICAL_CONFIRM_QUESTIONS[selectedKey] || [
+    { vi: 'Triệu chứng thực tế trên lá có khớp với mô tả bên dưới không?', en: 'Do actual leaf symptoms match the description below?' },
+    { vi: 'Vết bệnh có xuất hiện rải rác trên nhiều khóm lúa trong cùng khu vực không?', en: 'Are symptoms appearing across multiple rice hills in the same area?' },
+  ];
 
   const matchedPesticides = useMemo(() => {
     if (!selectedKey || !disInfo || isHealthy) return [];
@@ -244,14 +305,25 @@ export default function RecommendPage({
         throw new Error('Score endpoint error');
       }
     } catch {
+      const healthyKeys = ['lá xanh tươi', 'không đốm', 'không có đốm', 'khỏe mạnh', 'healthy'];
+      const stopWords = new Set(['lá', 'lúa', 'vết', 'bệnh', 'có', 'không', 'của', 'trên', 'màu', 'dọc', 'hình', 'từ', 'bị', 'nhỏ', 'các', 'hay', 'và', 'như', 'gân']);
+      const hasDiseaseSym = allSymptoms.some((s) => !healthyKeys.some((hk) => s.toLowerCase().includes(hk)));
+
       const scored = diseaseKeys
         .map((k) => {
           const entry = diseases[k] || {};
+          if (k === 'Rice__Healthy' && hasDiseaseSym) {
+            return {
+              profile: { raw_label: k, disease_name: entry.disease_name || k, severity: entry.severity, symptoms: entry.symptoms },
+              match_score: 0,
+            };
+          }
           const hay = `${entry.disease_name || ''} ${entry.symptoms || ''} ${entry.pathogen || ''}`.toLowerCase();
           let hits = 0;
           allSymptoms.forEach((sym) => {
-            const words = sym.toLowerCase().split(/\s+/).filter((w) => w.length >= 2);
-            if (hay.includes(sym.toLowerCase()) || words.some((w) => hay.includes(w))) hits += 1;
+            const symLower = sym.toLowerCase();
+            const words = symLower.split(/\s+/).filter((w) => w.length >= 2 && !stopWords.has(w));
+            if (hay.includes(symLower) || (words.length > 0 && words.every((w) => hay.includes(w)))) hits += 1;
           });
           const pct = Math.min(98, Math.round((hits / allSymptoms.length) * 90) + (hits > 0 ? 8 : 0));
           return {
@@ -790,6 +862,94 @@ export default function RecommendPage({
                   🤖 {isEn ? 'Ask AI About This Disease' : 'Hỏi AI về bệnh này'}
                 </button>
               </div>
+
+              {/* Hộp Xác nhận triệu chứng lâm sàng tự động bật khi độ tin cậy AI < 50% */}
+              {needsLowConfConfirm && (
+                <div
+                  style={{
+                    marginBottom: 16,
+                    padding: 16,
+                    borderRadius: 14,
+                    background: 'linear-gradient(135deg, rgba(245, 158, 11, 0.14) 0%, rgba(120, 53, 15, 0.22) 100%)',
+                    border: '1px solid rgba(251, 191, 36, 0.5)',
+                  }}
+                >
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 800, color: '#fde68a' }}>
+                      🩺 {isEn
+                        ? `Low AI Confidence (${scanConfNum.toFixed(1)}% < 50%) — Confirm Field Symptoms Before Prescribing`
+                        : `Xác nhận triệu chứng lâm sàng (Độ tin cậy AI ${scanConfNum.toFixed(1)}% < 50%)`}
+                    </div>
+                    <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'rgba(245, 158, 11, 0.25)', color: '#fef3c7' }}>
+                      Human-in-the-Loop
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 12.5, color: '#fef3c7', marginBottom: 10, lineHeight: 1.5 }}>
+                    {isEn
+                      ? 'Please verify these quick field signs before applying pesticides:'
+                      : 'Hãy đối chiếu nhanh các dấu hiệu thực tế trên ruộng lúa trước khi chốt đơn thuốc BVTV:'}
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 12 }}>
+                    {confirmQuestions.map((q, qIdx) => {
+                      const qKey = `${currentScanSig}_${qIdx}`;
+                      const isChecked = Boolean(checkedConfirmItems[qKey]);
+                      return (
+                        <label
+                          key={qKey}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            gap: 9,
+                            padding: '8px 10px',
+                            borderRadius: 10,
+                            background: isChecked ? 'rgba(16, 185, 129, 0.18)' : 'rgba(0,0,0,0.22)',
+                            border: `1px solid ${isChecked ? 'rgba(52, 211, 153, 0.5)' : 'rgba(255,255,255,0.1)'}`,
+                            cursor: 'pointer',
+                            fontSize: 12.8,
+                            color: '#fff',
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() =>
+                              setCheckedConfirmItems((prev) => ({ ...prev, [qKey]: !prev[qKey] }))
+                            }
+                            style={{ marginTop: 3, accentColor: '#10b981', cursor: 'pointer' }}
+                          />
+                          <span>{isEn ? q.en : q.vi}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn-neon"
+                      style={{ fontSize: 12.5, padding: '8px 14px' }}
+                      onClick={() => {
+                        setConfirmedScanKey(currentScanSig);
+                        setShowExtraDetails(true);
+                        showToast(
+                          isEn
+                            ? 'Symptoms confirmed! Treatment protocol & VAAS pesticides unlocked.'
+                            : 'Đã xác nhận triệu chứng! Mở khóa phác đồ và danh mục thuốc BVTV chuẩn VAAS.'
+                        );
+                      }}
+                    >
+                      ✅ {isEn ? 'Confirm Symptoms & Unlock Pesticides' : 'Xác nhận đúng triệu chứng & Mở đơn thuốc'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-dark"
+                      style={{ fontSize: 12.5, padding: '8px 14px', borderColor: 'rgba(251, 191, 36, 0.45)', color: '#fde68a' }}
+                      onClick={() => setViewMode('scorer')}
+                    >
+                      ⚡ {isEn ? 'Does Not Match — Open Symptom Scorer' : 'Không khớp — Chấm điểm lại triệu chứng'}
+                    </button>
+                  </div>
+                </div>
+              )}
 
               {/* Hàng 1 (2 cột): Phân tích nhanh | Phác đồ điều trị theo bước */}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14, marginBottom: 14 }}>

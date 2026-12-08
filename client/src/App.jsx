@@ -2554,6 +2554,7 @@ export default function App() {
             lang={lang}
             navigate={navigate}
             pesticides={pesticides}
+            scanResult={scanResult}
             setActiveDiseaseKey={setActiveDiseaseKey}
             setPesticideFilterContext={setPesticideFilterContext}
             setPesticideSearch={setPesticideSearch}

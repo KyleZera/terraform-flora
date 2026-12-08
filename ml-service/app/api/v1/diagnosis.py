@@ -124,44 +124,71 @@ def _render_final_box_annotations(
     box_cls_ids: list,
     fallback_cls_id: int = 0,
 ) -> str:
-    """Vẽ khung YOLO kèm nhãn tiếng Anh và độ tin cậy đã chốt từ Stage 2/3."""
+    """Vẽ khung YOLO kèm nhãn tiếng Anh và độ tin cậy, tự động dịch nhãn tránh tràn mép phải/trên ảnh."""
     canvas = base_img_bgr.copy()
+    img_h, img_w = canvas.shape[:2]
     conf_ratio = min(0.99, max(0.01, float(confidence_pct) / 100.0))
 
     try:
-        from ultralytics.utils.plotting import Annotator, colors  # pyrefly: ignore[missing-import] # type: ignore
-
-        line_width = max(round(sum(canvas.shape[:2]) / 2 * 0.003), 2)
-        annotator = Annotator(canvas, line_width=line_width)
-        for idx, bbox in enumerate(bounding_boxes):
-            cid = int(box_cls_ids[idx]) if idx < len(box_cls_ids) else fallback_cls_id
-            box_color = colors(cid, True)
-            if idx == 0:
-                box_conf = conf_ratio
-            else:
-                raw_box_conf = float(bbox.get("confidence", confidence_pct)) / 100.0
-                box_conf = min(conf_ratio, max(0.01, raw_box_conf))
-            label_text = f"{eng_label} {box_conf:.2f}"
-            annotator.box_label(
-                [bbox["x1"], bbox["y1"], bbox["x2"], bbox["y2"]],
-                label=label_text,
-                color=box_color,
-            )
-        rendered = annotator.result()
+        from ultralytics.utils.plotting import colors as yolo_colors  # pyrefly: ignore[missing-import] # type: ignore
     except Exception:
-        rendered = canvas
-        for idx, bbox in enumerate(bounding_boxes):
-            x1, y1, x2, y2 = int(bbox["x1"]), int(bbox["y1"]), int(bbox["x2"]), int(bbox["y2"])
-            box_color = (56, 204, 56)
-            box_conf = conf_ratio if idx == 0 else min(conf_ratio, max(0.01, float(bbox.get("confidence", confidence_pct)) / 100.0))
-            label_text = f"{eng_label} {box_conf:.2f}"
-            cv2.rectangle(rendered, (x1, y1), (x2, y2), box_color, 2)
-            (tw, th), _ = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 2)
-            by1 = max(0, y1 - th - 8)
-            cv2.rectangle(rendered, (x1, by1), (x1 + tw + 8, y1), box_color, -1)
-            cv2.putText(rendered, label_text, (x1 + 4, max(th + 2, y1 - 4)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2, cv2.LINE_AA)
+        yolo_colors = None
 
-    rendered_arr = _ensure_bgr_ndarray(rendered, canvas)
+    line_width = max(round((img_h + img_w) / 2 * 0.003), 2)
+    font_scale = max(0.42, min(0.62, min(img_h, img_w) / 760.0))
+    font_thick = max(1, line_width - 1)
+
+    for idx, bbox in enumerate(bounding_boxes):
+        x1 = max(0, min(img_w - 1, int(bbox["x1"])))
+        y1 = max(0, min(img_h - 1, int(bbox["y1"])))
+        x2 = max(0, min(img_w - 1, int(bbox["x2"])))
+        y2 = max(0, min(img_h - 1, int(bbox["y2"])))
+
+        cid = int(box_cls_ids[idx]) if idx < len(box_cls_ids) else fallback_cls_id
+        box_color = yolo_colors(cid, True) if yolo_colors is not None else (56, 204, 56)
+        if idx == 0:
+            box_conf = conf_ratio
+        else:
+            raw_box_conf = float(bbox.get("confidence", confidence_pct)) / 100.0
+            box_conf = min(conf_ratio, max(0.01, raw_box_conf))
+
+        label_text = f"{eng_label} {box_conf:.2f}"
+        cv2.rectangle(canvas, (x1, y1), (x2, y2), box_color, line_width)
+
+        (tw, th), baseline = cv2.getTextSize(label_text, cv2.FONT_HERSHEY_SIMPLEX, font_scale, font_thick)
+        pad_x = 5
+        pad_y = 4
+        banner_w = tw + pad_x * 2
+        banner_h = th + baseline + pad_y * 2
+
+        # Chống tràn mép phải & mép trái ảnh
+        if x1 + banner_w <= img_w - 2:
+            bx1 = x1
+        else:
+            bx1 = max(2, img_w - banner_w - 2)
+        bx2 = min(img_w - 1, bx1 + banner_w)
+
+        # Chống tràn mép trên: nếu sát mép trên thì đặt xuống cạnh dưới hoặc trong đỉnh box
+        if y1 - banner_h >= 2:
+            by1 = y1 - banner_h
+            by2 = y1
+        elif y2 + banner_h <= img_h - 2:
+            by1 = y2
+            by2 = y2 + banner_h
+        else:
+            by1 = min(max(2, y1), max(2, img_h - banner_h - 2))
+            by2 = min(img_h - 1, by1 + banner_h)
+
+        # Chọn màu chữ tương phản (trắng trên nền tối, đen trên nền sáng)
+        b_c, g_c, r_c = int(box_color[0]), int(box_color[1]), int(box_color[2])
+        luminance = 0.299 * r_c + 0.587 * g_c + 0.114 * b_c
+        txt_color = (20, 20, 20) if luminance > 165 else (255, 255, 255)
+
+        cv2.rectangle(canvas, (bx1, by1), (bx2, by2), box_color, -1)
+        text_y = by2 - baseline - pad_y + 1
+        cv2.putText(canvas, label_text, (bx1 + pad_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, font_scale, txt_color, font_thick, cv2.LINE_AA)
+
+    rendered_arr = _ensure_bgr_ndarray(canvas, base_img_bgr)
     ok, buf = cv2.imencode(".jpg", rendered_arr, [cv2.IMWRITE_JPEG_QUALITY, 92])
     if ok:
         return f"data:image/jpeg;base64,{base64.b64encode(buf).decode('utf-8')}"
@@ -397,10 +424,28 @@ def execute_diagnostic_pipeline(
 
                     best_cls_name = primary_item["name"]
                     best_conf = primary_item["conf"]
-                    if best_conf >= 0.50:
-                        kept_boxes = [b for b in kept_boxes if b["conf"] >= 0.35] or [primary_item]
-                    else:
-                        kept_boxes = [primary_item]
+                    # Giữ đầy đủ các vết bệnh phát hiện được (hạ ngưỡng phụ xuống 0.18 để không bỏ sót đốm rõ)
+                    # đồng thời lọc trùng khung chồng lấn giữa các lớp bằng NMS (IoU >= 0.50)
+                    min_keep_conf = 0.18 if best_conf >= 0.45 else 0.15
+                    candidates = [b for b in kept_boxes if b["conf"] >= min_keep_conf] or [primary_item]
+
+                    def _box_iou(a_xyxy: list, b_xyxy: list) -> float:
+                        ix1 = max(a_xyxy[0], b_xyxy[0])
+                        iy1 = max(a_xyxy[1], b_xyxy[1])
+                        ix2 = min(a_xyxy[2], b_xyxy[2])
+                        iy2 = min(a_xyxy[3], b_xyxy[3])
+                        inter = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)
+                        if inter <= 0.0:
+                            return 0.0
+                        area_a = max(1.0, (a_xyxy[2] - a_xyxy[0]) * (a_xyxy[3] - a_xyxy[1]))
+                        area_b = max(1.0, (b_xyxy[2] - b_xyxy[0]) * (b_xyxy[3] - b_xyxy[1]))
+                        return inter / (area_a + area_b - inter)
+
+                    deduped_boxes = []
+                    for cand in candidates:
+                        if all(_box_iou(cand["xyxy"], kept["xyxy"]) < 0.50 for kept in deduped_boxes):
+                            deduped_boxes.append(cand)
+                    kept_boxes = deduped_boxes or [primary_item]
                     yolo_primary_cls_id = int(primary_item.get("cls_id", 0))
                     yolo_kept_cls_ids = [int(b.get("cls_id", 0)) for b in kept_boxes]
 
@@ -734,10 +779,8 @@ def execute_diagnostic_pipeline(
                         resolved_cls_id = int(cid)
                         break
 
-            synced_cls_ids = [resolved_cls_id] + [
-                cid if cid != yolo_primary_cls_id else resolved_cls_id
-                for cid in yolo_kept_cls_ids[1:]
-            ]
+            # Đồng bộ toàn bộ khung về đúng 1 màu thống nhất theo bệnh đã chốt
+            synced_cls_ids = [resolved_cls_id] * len(final_bboxes)
             resynced_img = _render_final_box_annotations(
                 yolo_base_frame,
                 final_bboxes,
