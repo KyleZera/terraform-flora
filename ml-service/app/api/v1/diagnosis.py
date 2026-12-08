@@ -476,93 +476,13 @@ def execute_diagnostic_pipeline(
             if detection_result.get("crop_name"):
                 detected_crop_from_yolo = detection_result["crop_name"]
 
-        # 3A. GIAI ĐOẠN 2: Dự án chuyên sâu cây Lúa (bỏ qua mô hình ViT PlantDoc đa cây trồng cũ)
-        rice_crops = {"lúa", "rice"}
-        explicit_non_plantdoc = passed_crop.lower() in rice_crops if passed_crop else (file_crop_hint or "").lower() in rice_crops
-
-        active_vit = get_active_vit_engine()
-        vit_top_predictions = []
+        # 3A. Dự án chuyên sâu 9 lớp bệnh lá lúa (YOLOv11n) — không sử dụng mô hình ViT PlantDoc đa cây trồng cũ
+        active_vit = None
+        vit_top_predictions: list = []
         attention_img_full = ""
         vit_authoritative = False
         vit_chosen_label = ""
         vit_chosen_conf = 0.0
-        vit_crop_bgr: Optional[np.ndarray] = None
-
-        if active_vit is not None:
-            if task_id:
-                update_task_progress(task_id, 85, "vit_classification", "Đang phân loại chuyên sâu bằng Vision Transformer (ViT TTA) & trích xuất Attention Heatmap...")
-            try:
-                best_xyxy = detection_result.get("best_xyxy")
-                crop_box: Optional[list[float]] = None
-                if isinstance(best_xyxy, (list, tuple)) and len(best_xyxy) >= 4:
-                    ih, iw = img_bgr.shape[:2]
-                    coords = [float(v) for v in best_xyxy[:4]]
-                    box_area = max(0.0, coords[2] - coords[0]) * max(0.0, coords[3] - coords[1])
-                    if ih > 0 and iw > 0 and (box_area / float(ih * iw)) >= 0.25:
-                        crop_box = coords
-                vit_crop_bgr = crop_bgr_region(img_bgr, crop_box, margin=0.06) if crop_box is not None else img_bgr
-                if hasattr(active_vit, "predict_tta_with_attention"):
-                    vit_preds, attention_img_full = active_vit.predict_tta_with_attention(vit_crop_bgr, top_k=3)
-                else:
-                    vit_preds = active_vit.predict_tta(vit_crop_bgr, top_k=3)
-                    attention_img_full = active_vit.attention_heatmap_base64(vit_crop_bgr)
-
-                for vp in vit_preds:
-                    vp_info = get_disease_profile_info(vp["class_name"])
-                    vit_top_predictions.append({
-                        "label": vp["class_name"],
-                        "name": vp_info.get("disease_name", vp["class_name"]),
-                        "confidence": round(vp["confidence"] * 100.0, 2),
-                    })
-
-                is_rice_model = any("Rice__" in str(v) for v in names_dict.values())
-                if vit_preds and not explicit_non_plantdoc and not is_rice_model:
-                    top1_cls = vit_preds[0]["class_name"]
-                    top1_conf = round(vit_preds[0]["confidence"] * 100.0, 2)
-                    yolo_has_disease = bool(detection_result.get("yolo_has_disease", False))
-                    yolo_conf = float(detection_result.get("confidence", 0.0))
-
-                    # Đồng bộ nhất quán giữa YOLO (Stage 1) và ViT (Stage 2):
-                    # Nếu YOLO bắt được ổ bệnh mà Top-1 của ViT là lá khỏe: ưu tiên lớp bệnh ở Top-2/Top-3 của ViT (nếu >= 15%)
-                    # hoặc nhãn bệnh của YOLO (nếu YOLO conf >= 35%), tránh mâu thuẫn nhãn khỏe mạnh nhưng có vùng bệnh lớn.
-                    if yolo_has_disease and is_healthy_plant_label(top1_cls):
-                        alt_disease = next(
-                            (vp for vp in vit_preds[1:] if not is_healthy_plant_label(vp["class_name"]) and vp["confidence"] >= 0.15),
-                            None,
-                        )
-                        if alt_disease:
-                            vit_chosen_label = alt_disease["class_name"]
-                            vit_chosen_conf = round(max(yolo_conf, alt_disease["confidence"] * 100.0), 2)
-                            vit_authoritative = True
-                        elif yolo_conf >= 35.0:
-                            vit_chosen_label = str(detection_result.get("raw_label", top1_cls))
-                            vit_chosen_conf = round(yolo_conf, 2)
-                            vit_authoritative = True
-                        elif top1_conf >= 55.0:
-                            vit_chosen_label = top1_cls
-                            vit_chosen_conf = top1_conf
-                            vit_authoritative = True
-                    elif is_healthy_plant_label(top1_cls) and top1_conf < 72.0:
-                        alt_disease = next(
-                            (vp for vp in vit_preds[1:] if not is_healthy_plant_label(vp["class_name"]) and vp["confidence"] >= 0.22),
-                            None,
-                        )
-                        if alt_disease:
-                            cv_spot_check = opencv_detect_lesions(vit_crop_bgr, crop_name=detected_crop_from_yolo)
-                            if int(cv_spot_check.get("box_count", 0)) >= 2 or float(cv_spot_check.get("lesion_percentage", 0.0)) >= 2.0:
-                                vit_chosen_label = alt_disease["class_name"]
-                                vit_chosen_conf = round(max(alt_disease["confidence"] * 100.0, 55.0), 2)
-                                vit_authoritative = True
-                        if not vit_authoritative and top1_conf >= 45.0:
-                            vit_chosen_label = top1_cls
-                            vit_chosen_conf = top1_conf
-                            vit_authoritative = True
-                    elif top1_conf >= 45.0:
-                        vit_chosen_label = top1_cls
-                        vit_chosen_conf = top1_conf
-                        vit_authoritative = True
-            except Exception as e:
-                log.warning(f"ViT Stage-2 classification warning: {e}")
 
         # 3B. GIAI ĐOẠN 3: Thẩm định đa phương thức qua Gemini Vision (có thể bật/tắt qua ENABLE_GEMINI_VISION)
         gemini_vision_res = None

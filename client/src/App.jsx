@@ -1,23 +1,25 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo, lazy, Suspense } from 'react';
 import './App.css';
 import localDiseasesData from './diseases.json';
-import ClinicalReportModal from './components/ClinicalReportModal';
-import PesticideDosingModal from './components/PesticideDosingModal';
-import PesticideDetailModal from './components/PesticideDetailModal';
-import ThesisAnalyticsDashboard from './components/ThesisAnalyticsDashboard';
 import ConfirmDialogModal from './components/ConfirmDialogModal';
 import OverviewPage from './pages/OverviewPage';
-import ScannerPage from './pages/ScannerPage';
-import ChatbotPage from './pages/ChatbotPage';
-import RecommendPage from './pages/RecommendPage';
-import PesticidePage from './pages/PesticidePage';
-import StorePage from './pages/StorePage';
-import CommunityPage from './pages/CommunityPage';
 import { AboutPage, TechnologyPage, ContactPage } from './pages/InfoPages';
-import ProfilePage from './pages/ProfilePage';
-import UserPortalPage from './pages/UserPortalPage';
-import AdminPage from './pages/AdminPage';
 import AuthGatePage from './pages/AuthGatePage';
+
+// Lazy-loaded pages & heavy modals (code-splitting để tối ưu tốc độ tải ban đầu)
+const ClinicalReportModal = lazy(() => import('./components/ClinicalReportModal'));
+const PesticideDosingModal = lazy(() => import('./components/PesticideDosingModal'));
+const PesticideDetailModal = lazy(() => import('./components/PesticideDetailModal'));
+const ThesisAnalyticsDashboard = lazy(() => import('./components/ThesisAnalyticsDashboard'));
+const ScannerPage = lazy(() => import('./pages/ScannerPage'));
+const ChatbotPage = lazy(() => import('./pages/ChatbotPage'));
+const RecommendPage = lazy(() => import('./pages/RecommendPage'));
+const PesticidePage = lazy(() => import('./pages/PesticidePage'));
+const StorePage = lazy(() => import('./pages/StorePage'));
+const CommunityPage = lazy(() => import('./pages/CommunityPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
+const UserPortalPage = lazy(() => import('./pages/UserPortalPage'));
+const AdminPage = lazy(() => import('./pages/AdminPage'));
 import {
   API_BASE_URL,
   MASTER_ADMIN_EMAIL,
@@ -2908,9 +2910,20 @@ export default function App() {
           })}
         </div>
 
-        {/* Dynamic Page Content (Hiệu ứng chuyển động mượt mà vào vị trí khi đăng nhập hoặc chuyển tab) */}
+        {/* Dynamic Page Content (Lazy-loaded chunks với Suspense) */}
         <div key={currentPage + (user.loggedIn ? `-${user.email}` : '-guest')} className="page-content-fade">
-          {renderContent()}
+          <Suspense
+            fallback={
+              <div className="dark-card" style={{ padding: '48px 24px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                <div style={{ fontSize: 28, marginBottom: 8 }}>🌿</div>
+                <div style={{ fontSize: 13.5, fontWeight: 600 }}>
+                  {lang === 'en' ? 'Loading module...' : 'Đang tải phân hệ...'}
+                </div>
+              </div>
+            }
+          >
+            {renderContent()}
+          </Suspense>
         </div>
       </main>
 
@@ -3380,50 +3393,62 @@ export default function App() {
         </div>
       )}
 
-      {/* ── Clinical Diagnostic Report A4 Modal ─────────────────────────────── */}
-      <ClinicalReportModal
-        isOpen={clinicalModalOpen}
-        onClose={() => setClinicalModalOpen(false)}
-        data={scanResult}
-        user={user}
-        lang={lang}
-        previewUrl={previewUrl}
-        onAskAI={handleAskAdvisorFromDiagnosis}
-        onOpenDosing={handleOpenDosingCalculator}
-      />
+      {/* ── Clinical Diagnostic Report A4 Modal (Lazy) ─────────────────────── */}
+      {clinicalModalOpen && (
+        <Suspense fallback={null}>
+          <ClinicalReportModal
+            isOpen={clinicalModalOpen}
+            onClose={() => setClinicalModalOpen(false)}
+            data={scanResult}
+            user={user}
+            lang={lang}
+            previewUrl={previewUrl}
+            onAskAI={handleAskAdvisorFromDiagnosis}
+            onOpenDosing={handleOpenDosingCalculator}
+          />
+        </Suspense>
+      )}
 
-      {/* ── Pesticide Dosing & Tank Mix Calculator Modal ────────────────────── */}
-      <PesticideDosingModal
-        isOpen={dosingModalOpen}
-        onClose={() => setDosingModalOpen(false)}
-        diagData={dosingModalData || scanResult}
-        lang={lang}
-        onAskAI={(prompt, ctx) => {
-          navigate('chatbot', { scrollToCenter: true });
-          handleSendChatMessage(prompt, ctx);
-          setTimeout(() => {
-            chatbotWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 160);
-        }}
-      />
+      {/* ── Pesticide Dosing & Tank Mix Calculator Modal (Lazy) ────────────── */}
+      {dosingModalOpen && (
+        <Suspense fallback={null}>
+          <PesticideDosingModal
+            isOpen={dosingModalOpen}
+            onClose={() => setDosingModalOpen(false)}
+            diagData={dosingModalData || scanResult}
+            lang={lang}
+            onAskAI={(prompt, ctx) => {
+              navigate('chatbot', { scrollToCenter: true });
+              handleSendChatMessage(prompt, ctx);
+              setTimeout(() => {
+                chatbotWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 160);
+            }}
+          />
+        </Suspense>
+      )}
 
-      {/* ── Pesticide Technical Profile & Detail Introduction Modal ─────────── */}
-      <PesticideDetailModal
-        isOpen={Boolean(selectedPesticideDetail)}
-        onClose={() => setSelectedPesticideDetail(null)}
-        pesticide={selectedPesticideDetail}
-        lang={lang}
-        onAskAI={(prompt, ctx) => {
-          navigate('chatbot', { scrollToCenter: true });
-          handleSendChatMessage(prompt, ctx);
-          setTimeout(() => {
-            chatbotWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 160);
-        }}
-        onOpenDosing={(info) => {
-          handleOpenDosingCalculator(info);
-        }}
-      />
+      {/* ── Pesticide Technical Profile & Detail Introduction Modal (Lazy) ─── */}
+      {Boolean(selectedPesticideDetail) && (
+        <Suspense fallback={null}>
+          <PesticideDetailModal
+            isOpen={Boolean(selectedPesticideDetail)}
+            onClose={() => setSelectedPesticideDetail(null)}
+            pesticide={selectedPesticideDetail}
+            lang={lang}
+            onAskAI={(prompt, ctx) => {
+              navigate('chatbot', { scrollToCenter: true });
+              handleSendChatMessage(prompt, ctx);
+              setTimeout(() => {
+                chatbotWorkspaceRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 160);
+            }}
+            onOpenDosing={(info) => {
+              handleOpenDosingCalculator(info);
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* ── Modal Báo Cáo Ca Bệnh Từ Chẩn Đoán AI Lên Bản Đồ Dịch Tễ Số ── */}
       {mapReportModal.isOpen && (

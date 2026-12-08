@@ -1,304 +1,211 @@
+# 🌿 AgriTech OS — Hệ Thống Nông Nghiệp Thông Minh Chuyên Sâu Cây Lúa
 
-# 🌿 AgriTech
-## Hệ Thống Nông Nghiệp Thông Minh
-> Bản quyền thuộc về TLA Group
+> **Đồ Án Tốt Nghiệp · Bản quyền thuộc về TLA Group**  
+> Nền tảng chẩn đoán bệnh lá lúa bằng **YOLOv11n + OpenCV**, tư vấn phác đồ điều trị chuẩn **VAAS (28 hoạt chất)**, Cố vấn AI đa lượt (**Google Gemini**), Cửa hàng vật tư nông nghiệp, Bản đồ dịch tễ 21 tỉnh và Cộng đồng nông dân — xây dựng trên **React 19 + Vite 8 + FastAPI + Supabase PostgreSQL**.
 
-> **AI-powered smart agriculture platform** — Plant disease detection using YOLO11 + OpenCV, full-stack React + FastAPI + Supabase. Chẩn đoán thông minh tích hợp Google Gemini API.
-
-![Tech Stack](https://img.shields.io/badge/React-18-61DAFB?logo=react) ![Vite](https://img.shields.io/badge/Vite-5-646CFF?logo=vite) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python) ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase)
+![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react) ![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?logo=vite) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python) ![YOLOv11](https://img.shields.io/badge/Ultralytics-YOLOv11n-FF6F00) ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase)
 
 ---
 
-## 📐 Architecture
+## 📐 Kiến Trúc Hệ Thống
 
 ```
-┌─────────────────────┐      POST /api/predict       ┌──────────────────────┐
-│   client/ (React)   │ ─────────────────────────── ▶ │  ml-service/ (FastAPI)│
-│   Vite · Port 5173  │ ◀ ─ ─ Base64 annotated img ─  │  Python 3.12 · Port 8000│
-│                     │                               │                      │
-│  ┌───────────────┐  │      GET /api/history         │  ┌────────────────┐  │
-│  │ Mock UI Mode  │  │ ─────────────────────────── ▶ │  │ OpenCV Preprocess│ │
-│  │ (Canvas bbox) │  │                               │  │ Bilateral + CLAHE│ │
-│  └───────────────┘  │                               │  └────────────────┘  │
-│  ┌───────────────┐  │                               │  ┌────────────────┐  │
-│  │ Live API Mode │  │                               │  │  YOLO11 Infer  │  │
-│  │ (Real YOLO11) │  │                               │  │  result.plot() │  │
-│  └───────────────┘  │                               │  └────────────────┘  │
-└─────────────────────┘                               └──────────┬───────────┘
-                                                                  │ INSERT
-                                                                  ▼
-                                                     ┌─────────────────────┐
-                                                     │  Supabase (PostgreSQL)│
-                                                     │  predictions table   │
-                                                     └─────────────────────┘
+┌───────────────────────────┐   REST API + JWT Bearer    ┌─────────────────────────────┐
+│   client/ (React + Vite)  │ ─────────────────────────▶ │   ml-service/ (FastAPI v3)  │
+│   Port 5173 · VI / EN     │ ◀───────────────────────── │   Python 3.12 · Port 8000   │
+│                           │   JSON + Base64 ROI + A4   │                             │
+│ • Chẩn Đoán AI (Async)    │                            │ • OpenCV Leaf Gatekeeper    │
+│ • Cố Vấn AI (Multi-turn)  │                            │ • Blur/Brightness + CLAHE   │
+│ • Khuyến Nghị & Phác Đồ   │                            │ • YOLOv11n (9 Rice Classes) │
+│ • Thuốc BVTV & Bản Đồ GPS │                            │ • Rule-Based Scorer + AI    │
+│ • Cửa Hàng Vật Tư (COD)   │                            │ • Bcrypt + PyJWT HTTPBearer │
+│ • Cộng Đồng & Admin Panel │                            │ • Gemini LLM + Gmail SMTP   │
+└───────────────────────────┘                            └──────────────┬──────────────┘
+                                                                        │ Sync / RLS
+                                                                        ▼
+                                                         ┌─────────────────────────────┐
+                                                         │   Supabase (PostgreSQL)     │
+                                                         │   13 Active Tables + Audit  │
+                                                         └─────────────────────────────┘
 ```
 
 ---
 
-## 📁 Project Structure
+## ✨ Tính Năng Chính
+
+| Phân hệ | Mô tả chi tiết |
+|---|---|
+| **🔬 Chẩn Đoán AI** | Tải / kéo thả ảnh lá lúa → Tiền xử lý **Resize (`≤1280px`) + HSV Leaf Gatekeeper + Kiểm tra độ nét Laplacian & độ sáng + Bilateral Filter + LAB-CLAHE + PSNR** → Nhận diện 9 lớp bệnh lá lúa bằng **YOLOv11n (`best.pt`)** (kèm OpenCV Fallback) → Phân cấp tổn thương FAO, xuất **Phiếu Bệnh Án A4**, lọc lịch sử theo mức độ rủi ro. |
+| **💬 Cố Vấn AI (Chatbot)** | Hội thoại đa lượt (**Google Gemini** + tri thức nông học cục bộ), lưu lịch sử riêng theo từng tài khoản, tìm kiếm/đổi tên/xóa phiên chat, nút **Dừng**, **Sao chép**, **Tạo lại**, nhận trực tiếp ngữ cảnh từ kết quả Chẩn đoán & Khuyến nghị. |
+| **🩺 Khuyến Nghị & Phác Đồ** | Bố cục 2 cột Master–Detail cho **9 hồ sơ bệnh lá lúa**, bộ **Chấm điểm triệu chứng ngoài đồng (Rule-Based Scoring)**, phác đồ 4 bước, phác đồ theo giai đoạn & thuốc VAAS (thu gọn gọn gàng), bộ **Công cụ Phác đồ AI** (*Tóm tắt ưu tiên 24h, Kiểm tra an toàn PHI, Lập lịch theo dõi*) và **In phiếu A4 trắng sạch**. |
+| **🧪 Thuốc BVTV & Bản Đồ** | Thư viện **28 thuốc đặc trị lúa chuẩn Cục BVTV (VAAS)** kèm ảnh bao bì thật, hoạt chất, liều lượng, thời gian cách ly PHI, modal chi tiết + **Bản đồ dịch tễ số 21 tỉnh/vùng** Việt Nam. |
+| **🛒 Cửa Hàng Vật Tư** | **33 sản phẩm** (28 thuốc BVTV lúa + 5 vật tư canh tác, **29 ảnh WebP tối ưu**), lọc theo loại & bệnh AI vừa quét, Giỏ hàng Portal theo tài khoản, kiểm tra SĐT Việt Nam (`10 số`), tự nhớ địa chỉ giao hàng, đặt hàng **COD** tự trừ tồn kho, **gửi Gmail xác nhận đơn tự động cho khách**, **Hủy đơn hoàn tồn kho** & **In hóa đơn A4**. |
+| **🗣️ Cộng Đồng Nông Dân** | Diễn đàn trao đổi kinh nghiệm trồng lúa: đăng bài theo chủ đề, gắn thẻ, bình chọn (upvote), bình luận và quản trị nội dung. |
+| **👤 Cổng Người Dùng & ⚙️ Admin** | Đăng ký/đăng nhập **Bcrypt + JWT**, gửi email chào mừng qua Gmail SMTP, đổi mật khẩu, cập nhật hồ sơ/avatar; bảng quản trị Admin (**31 endpoint bảo vệ bằng JWT `HTTPBearer`**) quản lý người dùng, đơn hàng, sản phẩm, cộng đồng, audit logs và thống kê đồ án. |
+
+---
+
+## 📁 Cấu Trúc Thư Mục
 
 ```
-agritech/
-├── ai-pipeline/                 # Standalone Computer Vision & DB Scripts
-│   ├── preprocess_opencv.py     # CLI: Bilateral filter + CLAHE preprocessing
-│   ├── eda_statistics.py        # CLI: PlantDoc dataset statistics & analysis
-│   └── supabase_schema.sql      # Clean PostgreSQL schema for Supabase
+terraform-flora/
+├── ai-pipeline/                      # Script huấn luyện AI & Schema Database
+│   ├── train_yolo11.py               # Huấn luyện YOLOv11n trên tập 9 lớp bệnh lá lúa
+│   ├── rice_leaf_yolo11.yaml         # Cấu hình dataset 9 lớp lúa
+│   ├── preprocess_opencv.py          # Tiền xử lý ảnh Bilateral + CLAHE độc lập
+│   ├── eda_statistics.py             # Thống kê phân bố dữ liệu huấn luyện
+│   ├── supabase_schema.sql           # Schema gốc PostgreSQL Supabase
+│   └── supabase_migration_sync.sql   # Migration đồng bộ & dọn bảng cũ
 │
-├── chatbot/                     # Agriculture AI Advisor Knowledge Base
-│   ├── chatbot_knowledge_base.json # Intent patterns & 26 PlantDoc disease classes
-│   ├── diseases.json            # Vietnamese disease dictionary & treatments
-│   ├── CHATBOT_KNOWLEDGE_BASE.md# Chatbot technical architecture guide
-│   └── README.md                # Chatbot documentation overview
+├── chatbot/                          # Cơ sở tri thức Cố vấn AI
+│   └── chatbot_knowledge_base.json   # Intents, 9 lớp bệnh lúa, hoạt chất & FAQ
 │
-├── client/                      # React 18 + Vite Frontend (Port 5173)
-│   ├── src/
-│   │   ├── App.jsx              # Main app — all pages & modules
-│   │   ├── App.css              # AgriTech design system & sticky footer
-│   │   ├── assetsData.js        # Offline-capable image assets
-│   │   ├── diseases.json        # Client-side disease dictionary
-│   │   └── main.jsx             # React entry point
-│   ├── index.html               # HTML entry with SEO meta tags
-│   ├── package.json
-│   └── vite.config.js           # Vite config with API proxy to port 8000
+├── client/                           # Frontend React 19 + Vite 8 (Port 5173)
+│   ├── public/
+│   │   ├── logo-icon.png             # Logo AgriTech nền trong suốt
+│   │   ├── logo-full.png
+│   │   └── products/                 # 29 ảnh sản phẩm WebP đã tối ưu (744 KB)
+│   └── src/
+│       ├── App.jsx                   # Điều phối ứng dụng, auth, routing & modals
+│       ├── App.css                   # Hệ thống giao diện AgriTech OS
+│       ├── diseases.json             # Từ điển 9 lớp bệnh lá lúa (VI/EN)
+│       ├── constants/                # config.js, i18n.js, productImages.js
+│       ├── pages/                    # Overview, Scanner, Chatbot, Recommend,
+│       │                             # Pesticide, Store, Community, Info,
+│       │                             # Profile, UserPortal, Admin, AuthGate
+│       └── components/               # ClinicalReportModal, PesticideDetailModal,
+│                                     # DigitalPestMap, AdminStorePanel,
+│                                     # AdminCommunityPanel, ThesisAnalyticsDashboard...
 │
-├── ml-service/                  # Python FastAPI Backend (Port 8000)
-│   ├── main.py                  # FastAPI app: YOLO11 + OpenCV + Gemini API + SMTP
-│   ├── requirements.txt         # Python dependencies
-│   ├── yolo11n.pt               # Pretrained weights
-│   ├── deleted_user_ids.json    # Admin user management state
-│   └── .env.example             # Backend environment template
-│
-├── .env.example                 # Root environment variables template
-├── .gitignore                   # Centralized Git ignore rules
-├── pyrightconfig.json           # IDE & Python typing config
-└── README.md                    # Project documentation
+├── ml-service/                       # Backend FastAPI v3.0 (Port 8000)
+│   ├── main.py                       # Entrypoint FastAPI, CORS, GZip, OpenAPI
+│   ├── requirements.txt              # Thư viện Python
+│   ├── weights/
+│   │   ├── best.pt                   # Trọng số YOLOv11n đã train 9 lớp bệnh lá lúa
+│   │   ├── data.yaml                 # Danh sách 9 lớp bệnh
+│   │   └── class_names.json
+│   └── app/
+│       ├── core/                     # config.py, database.py, security.py (HTTPBearer)
+│       ├── schemas/                  # Pydantic v2 schemas cho 7 nhóm API
+│       ├── services/                 # yolo_service.py, gemini_service.py,
+│       │                             # email_service.py (Gmail SMTP), task_service.py
+│       ├── data/                     # vietnam_pesticides_official.json (28),
+│       │                             # vietnam_pest_map_zones.json (21)
+│       └── api/v1/                   # auth.py, diagnosis.py, chatbot.py,
+│                                     # agronomy.py, shop.py, community.py, admin.py
+└── README.md
 ```
 
 ---
 
-## 🚀 Quick Start
+## 🌾 9 Lớp Bệnh Lá Lúa Được Huấn Luyện (`best.pt`)
 
-### 1. Clone & Setup
-
-```bash
-cd agritech
-```
-
-### 2. Backend Setup (Python 3.12 + FastAPI)
-
-```bash
-# Create virtual environment with Python 3.12
-python3.12 -m venv ml-service/.venv
-# or on macOS with Homebrew:
-# /usr/local/opt/python@3.12/bin/python3.12 -m venv ml-service/.venv
-
-# Activate
-source ml-service/.venv/bin/activate   # macOS/Linux
-# ml-service\.venv\Scripts\activate    # Windows
-
-# Upgrade pip
-pip install --upgrade pip
-
-# Install dependencies
-pip install -r ml-service/requirements.txt
-
-# Configure environment
-cp ml-service/.env.example ml-service/.env
-# Edit .env with your Supabase credentials
-```
-
-### 3. Start the Backend
-
-```bash
-cd ml-service
-source .venv/bin/activate
-python main.py
-# → Uvicorn running on http://127.0.0.1:8000
-```
-
-Verify: http://127.0.0.1:8000/api/health  
-Swagger: http://127.0.0.1:8000/docs
-
-### 4. Frontend Setup (React + Vite)
-
-```bash
-cd client
-npm install
-npm run dev
-# → Vite running on http://localhost:5173
-```
+| ID | Nhãn Mô Hình (`raw_label`) | Tên Tiếng Việt | Tác nhân |
+|---|---|---|---|
+| `0` | `Rice__BacterialLeafBlight` | Bệnh bạc lá lúa (Cháy bìa lá) | Vi khuẩn *Xanthomonas oryzae* |
+| `1` | `Rice__BrownSpot` | Bệnh đốm nâu lúa | Nấm *Bipolaris oryzae* |
+| `2` | `Rice__Healthy` | Lá lúa khỏe mạnh | Không có mầm bệnh |
+| `3` | `Rice__Hispa` | Sâu gai hại lúa | Bọ cánh cứng *Dicladispa armigera* |
+| `4` | `Rice__LeafBlast` | Bệnh đạo ôn lá lúa | Nấm *Pyricularia oryzae* |
+| `5` | `Rice__LeafScald` | Bệnh cháy lá lúa | Nấm *Microdochium oryzae* |
+| `6` | `Rice__LeafSmut` | Bệnh than lá lúa | Nấm *Entyloma oryzae* |
+| `7` | `Rice__NarrowBrownLeafSpot` | Bệnh đốm nâu hẹp lá lúa | Nấm *Cercospora janseana* |
+| `8` | `Rice__NeckBlast` | Bệnh đạo ôn cổ bông lúa | Nấm *Pyricularia oryzae* |
 
 ---
 
-## 🗄️ Supabase Setup
+## 🗄️ Cơ Sở Dữ Liệu Supabase PostgreSQL (13 Bảng Hoạt Động)
 
-1. Create a project at [supabase.com](https://supabase.com)
-2. Open **SQL Editor** and run `ai-pipeline/supabase_schema.sql`
-3. Copy your Project URL and anon key to `ml-service/.env`:
+Chạy `ai-pipeline/supabase_schema.sql` (và `ai-pipeline/supabase_migration_sync.sql` nếu nâng cấp từ bản cũ) trong **Supabase SQL Editor**:
+
+- **Người dùng & Quản trị:** `profiles`, `admin_user_over`, `admin_audit_logs`
+- **Chẩn đoán & Nông học:** `crops`, `diagnoses`, `pesticide_library` (28 thuốc VAAS), `library_articles`, `pest_map_zones` (21 trạm quan trắc)
+- **Cửa hàng Vật tư:** `shop_products` (33 sản phẩm), `shop_carts`, `shop_orders`
+- **Cộng đồng:** `community_posts`, `community_comments`
+
+---
+
+## 🚀 Hướng Dẫn Cài Đặt & Chạy Dự Án
+
+### 1. Cấu hình biến môi trường (`ml-service/.env`)
 
 ```env
 SUPABASE_URL=https://your-project.supabase.co
-SUPABASE_KEY=your-anon-key-here
+SUPABASE_KEY=your-supabase-key
+GEMINI_API_KEY=your-gemini-api-key
+GEMINI_MODEL=gemini-flash-lite-latest
+JWT_SECRET_KEY=your-random-32-char-secret
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+
+# Tùy chọn: Gmail SMTP (App Password) để gửi mail chào mừng & xác nhận đơn hàng
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your-gmail@gmail.com
+SMTP_PASSWORD=your-16-char-app-password
 ```
 
----
-
-## 🤖 AI Model
-
-### Using your trained model
-
-Place your trained YOLO11 model at `ml-service/best.pt`. The backend will auto-detect it.
-
-### Fallback model
-
-If `best.pt` is not found, the backend falls back to `yolo11n.pt` / OpenCV Lesion Detector.
-
-### Training (PlantDoc 26 classes with YOLO11)
+### 2. Cài đặt thư viện (lần đầu)
 
 ```bash
-source ml-service/.venv/bin/activate
-yolo train \
-  model=yolo11n.pt \
-  data=path/to/plantdoc.yaml \
-  epochs=100 \
-  imgsz=640 \
-  batch=16 \
-  name=agritech_yolo11
-# → Best weights saved at: runs/detect/agritech_yolo11/weights/best.pt
-# Copy to: ml-service/best.pt
+# Backend (Python 3.12)
+python3.12 -m venv ml-service/.venv
+ml-service/.venv/bin/pip install -r ml-service/requirements.txt
+
+# Frontend (Node.js 18+)
+cd client && npm install
 ```
 
----
+### 3. Khởi động dự án (Mở 2 tab Terminal)
 
-## 🔬 AI Pipeline Scripts
-
-### OpenCV Preprocessing
-
+**Tab 1 — Backend FastAPI (Cổng `8000`):**
 ```bash
-source ml-service/.venv/bin/activate
-python ai-pipeline/preprocess_opencv.py \
-  --input path/to/leaf.jpg \
-  --output preprocessed.jpg \
-  --comparison
+cd ml-service && .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-### Dataset EDA Statistics
-
+**Tab 2 — Frontend React/Vite (Cổng `5173`):**
 ```bash
-python ai-pipeline/eda_statistics.py \
-  --dataset path/to/PlantDoc-Dataset \
-  --output eda_report.json
+cd client && npm run dev
+```
+
+- **Web App:** http://localhost:5173
+- **API Docs (Swagger UI có nút `Authorize` JWT):** http://127.0.0.1:8000/docs
+- **Health Check:** http://127.0.0.1:8000/api/health
+
+### 4. Tắt dự án thủ công
+
+Bấm `Ctrl + C` ở từng tab Terminal, hoặc chạy lệnh tắt nhanh cả 2 cổng:
+```bash
+lsof -ti:8000,5173 | xargs kill -9 2>/dev/null || true
 ```
 
 ---
 
-## 🎨 Frontend Features
+## 🌐 Nhóm API Chính (46 Đường Dẫn · 57 Endpoint)
 
-| Feature | Description |
-|---------|-------------|
-| **Mock UI Mode** | Canvas-based bbox drawing — works offline, no backend needed |
-| **Live API Mode** | Real YOLO inference via POST /api/predict |
-| **Side-by-side comparison** | Original input ↔ AI annotated result |
-| **9 Pages** | Home, Diagnose, Chatbot, Recommend, Pesticide, Community, Library, User, Admin |
-| **2 Languages** | Vietnamese 🇻🇳, English 🇬🇧 |
-| **Offline resilience** | Safe offline mode & fallback mechanisms |
-| **Toast notifications** | Real-time feedback for all actions |
-| **Admin dashboard** | Users, diagnoses, system stats |
-
----
-
-## 🌐 API Reference
-
-### GET /api/health
-```json
-{
-  "status": "ok",
-  "service": "AgriTech",
-  "model": "best.pt",
-  "supabase": true,
-  "timestamp": "2026-10-24T16:00:00.000Z"
-}
-```
-
-### POST /api/predict
-**Request:** `multipart/form-data` with `file` (image)
-
-**Response:**
-```json
-{
-  "status": "ok",
-  "record_id": "uuid-...",
-  "filename": "leaf.jpg",
-  "annotated_image": "base64-encoded-jpeg...",
-  "raw_label": "Apple___Cedar_apple_rust",
-  "disease_name": "Rỉ sắt táo (Cedar Apple Rust)",
-  "confidence": 99.0,
-  "severity": "Trung bình",
-  "pathogen": "Nấm gỉ sắt Gymnosporangium juniperi-virginianae",
-  "spread_speed": "Trung bình",
-  "top_k": [{"label": "Apple___Cedar_apple_rust", "prob": 98.69}],
-  "metrics": {"texture": 99, "color": 99, "morphology": 99},
-  "mode": "live",
-  "timestamp": "2026-10-24T16:00:00.000Z"
-}
-```
-
-### GET /api/history
-**Response:** Latest 12 records from Supabase `predictions` table.
+| Nhóm | Endpoint tiêu biểu | Bảo mật |
+|---|---|---|
+| **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/change-password`, `POST /api/profile/update` | Bcrypt + JWT |
+| **Chẩn đoán AI** | `POST /api/predict`, `POST /api/predict/async`, `GET /api/tasks/{id}`, `GET /api/diagnoses`, `DELETE /api/diagnoses/{id}` | JWT (Delete) |
+| **Cố vấn AI** | `POST /api/ai/chat`, `GET /api/ai/knowledge-base` | Public |
+| **Khuyến nghị & Nông học** | `GET /api/recommendations`, `POST /api/recommendations/score`, `POST /api/recommendations/ai-tool`, `GET/POST/PUT/DELETE /api/pesticides`, `GET/POST/DELETE /api/map/zones` | Admin JWT (Write) |
+| **Cửa hàng Vật tư** | `GET /api/shop/products`, `POST/PUT/DELETE /api/shop/products`, `GET/POST /api/shop/orders`, `POST /api/shop/orders/{id}/cancel`, `PATCH /api/shop/orders/{id}/status` | User / Admin JWT |
+| **Cộng đồng** | `GET/POST /api/community/posts`, `POST .../vote`, `POST .../comments`, `DELETE /api/community/posts/{id}` | User / Admin JWT (Delete) |
+| **Quản trị Admin** | `GET /api/admin/overview`, `GET/PUT/DELETE /api/admin/users`, `GET /api/admin/audit-logs`, `POST /api/admin/change-password`, `POST /api/ai/reload-model` | Admin JWT |
 
 ---
 
-## 🌿 Disease Classes (26)
+## 🛠️ Công Nghệ Sử Dụng
 
-The YOLO11 model is trained on 26 plant disease classes from the PlantDoc dataset:
-
-| # | Class | Vietnamese Name |
-|---|-------|----------------|
-| 1 | Apple___Apple_scab | Ghẻ táo |
-| 2 | Apple___Black_rot | Thối đen táo |
-| 3 | Apple___Cedar_apple_rust | Rỉ sắt táo |
-| 4 | Apple___healthy | Táo khỏe mạnh |
-| 5 | Coffee___Leaf_Rust | Gỉ sắt cà phê |
-| 6 | Corn___Cercospora_leaf_spot | Đốm xám ngô |
-| 7 | Corn___Common_rust | Rỉ sắt ngô |
-| 8 | Corn___Northern_Leaf_Blight | Cháy lá bắc ngô |
-| 9 | Corn___healthy | Ngô khỏe mạnh |
-| 10 | Grape___Black_rot | Thối đen nho |
-| 11 | Grape___Esca | Esca nho |
-| 12 | Grape___Leaf_blight | Cháy lá nho |
-| 13 | Grape___healthy | Nho khỏe mạnh |
-| 14 | Orange___Haunglongbing | Vàng lá greening |
-| 15 | Peach___Bacterial_spot | Đốm vi khuẩn đào |
-| 16 | Pepper___Bacterial_spot | Đốm vi khuẩn ớt |
-| 17 | Potato___Early_blight | Cháy lá sớm khoai tây |
-| 18 | Potato___Late_blight | Cháy lá muộn khoai tây |
-| 19 | Strawberry___Leaf_scorch | Cháy lá dâu tây |
-| 20 | Tomato___Bacterial_spot | Đốm vi khuẩn cà chua |
-| 21 | Tomato___Early_blight | Cháy lá sớm cà chua |
-| 22 | Tomato___Late_blight | Cháy lá muộn cà chua |
-| 23 | Tomato___Leaf_Mold | Mốc lá cà chua |
-| 24 | Tomato___Septoria_leaf_spot | Đốm Septoria cà chua |
-| 25 | Tomato___Spider_mites | Nhện đỏ cà chua |
-| 26 | Rice___Brownspot | Đốm nâu lúa |
+| Tầng | Công nghệ | Phiên bản |
+|---|---|---|
+| Frontend | React, Vite, oxlint | React `19.3`, Vite `8.3` |
+| Backend | FastAPI, Uvicorn, Pydantic v2 | FastAPI `0.115+`, Python `3.12` |
+| Thị giác máy tính & AI | Ultralytics YOLOv11n, OpenCV, Google Gemini | Ultralytics `8.3+`, OpenCV `4.10+` |
+| Bảo mật | Bcrypt, PyJWT (`HTTPBearer`), CORS Whitelist | PyJWT `2.8+`, Bcrypt `4.0+` |
+| Cơ sở dữ liệu & Email | Supabase PostgreSQL (13 bảng), Gmail SMTP | Supabase `2.9+` |
 
 ---
 
-## 🛠️ Tech Stack
+## 📄 Bản Quyền
 
-| Layer | Technology | Version |
-|-------|-----------|---------|
-| Frontend | React | 18.3.1 |
-| Build Tool | Vite | 5.4.10 |
-| Backend | FastAPI | 0.115.4 |
-| Server | Uvicorn | 0.32.0 |
-| Python | Python | 3.12 |
-| AI Model | Ultralytics YOLO | 8.3.27 |
-| Vision | OpenCV (headless) | 4.10.0 |
-| Database | Supabase (PostgreSQL) | 2.9.1 |
-| Arrays | NumPy | 1.26.4 |
-
----
-
-## 📄 License
-
-Bản quyền thuộc về TLA Group — AgriTech © 2026
+Bản quyền thuộc về **TLA Group** — **AgriTech OS** © 2026.
