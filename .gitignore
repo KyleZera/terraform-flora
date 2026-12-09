@@ -53,5 +53,7 @@ ml-service/pest_map_zones_cache.json
 ml-service/user_profiles_cache.json
 ml-service/deleted_user_ids.json
 ml-service/app/*_cache.json
+deploy/ssl/
+deploy/runtime/
 
 

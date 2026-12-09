@@ -1,0 +1,49 @@
+# ==============================================================================
+# AgriTech OS — Frontend React + Nginx Reverse Proxy (Multi-stage Build ~45 MB)
+# Stage 1: Build React SPA bằng Node 22 Alpine
+# Stage 2: Phục vụ file tĩnh + Reverse Proxy + SSL/TLS bằng Nginx 1.27 Alpine
+# ==============================================================================
+
+# ── Stage 1: Build React (Vite) ───────────────────────────────────────────────
+FROM node:22-alpine AS builder
+
+WORKDIR /web
+
+COPY client/package.json client/package-lock.json ./
+RUN npm ci
+
+COPY client/ ./
+ENV VITE_API_BASE_URL=""
+RUN npm run build
+
+# ── Stage 2: Nginx Production Gateway ─────────────────────────────────────────
+FROM nginx:1.27-alpine
+
+RUN apk add --no-cache openssl
+
+# Copy file build tĩnh từ Stage 1 và cấu hình Nginx Docker
+COPY --from=builder /web/dist /usr/share/nginx/html
+COPY deploy/nginx.docker.conf /etc/nginx/nginx.conf
+
+# Tự động sinh chứng chỉ SSL tự ký khi khởi động nếu volume /etc/nginx/ssl chưa có cert
+RUN mkdir -p /etc/nginx/ssl \
+    && cat <<'EOF' > /docker-entrypoint.d/10-init-ssl.sh
+#!/bin/sh
+set -e
+SSL_DIR="/etc/nginx/ssl"
+mkdir -p "$SSL_DIR"
+if [ ! -f "$SSL_DIR/agritech.crt" ] || [ ! -f "$SSL_DIR/agritech.key" ]; then
+  echo "Generating self-signed SSL certificate for localhost..."
+  openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+    -keyout "$SSL_DIR/agritech.key" \
+    -out "$SSL_DIR/agritech.crt" \
+    -subj "/C=VN/ST=HCM/O=AgriTech OS/CN=localhost" \
+    -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+fi
+EOF
+RUN chmod +x /docker-entrypoint.d/10-init-ssl.sh
+
+EXPOSE 80 443
+
+HEALTHCHECK --interval=20s --timeout=5s --start-period=10s --retries=3 \
+    CMD wget --no-check-certificate -qO- https://127.0.0.1/api/health >/dev/null 2>&1 || exit 1

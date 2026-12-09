@@ -1,4 +1,8 @@
-export const API_BASE_URL = "http://127.0.0.1:8000";
+// Dev (Vite :5173) gọi thẳng FastAPI (:8000); Production (sau Nginx Reverse Proxy) gọi Same-Origin ("")
+export const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL !== undefined
+    ? import.meta.env.VITE_API_BASE_URL
+    : (import.meta.env.DEV ? "http://127.0.0.1:8000" : "");
 export const MASTER_ADMIN_EMAIL = "thanhdt.243@gmail.com";
 export const CURRENT_YEAR = new Date().getFullYear();
 export const INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 phút không có bất kỳ thao tác nào sẽ tự động đăng xuất

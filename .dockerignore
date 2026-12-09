@@ -1,0 +1,41 @@
+# Git & IDE
+.git/
+.gitignore
+.DS_Store
+.vscode/
+.idea/
+
+# Dependencies & Virtual Environments (cài mới trong container)
+node_modules/
+client/node_modules/
+client/dist/
+ml-service/.venv/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Secrets & Runtime Artifacts (KHÔNG nhúng vào Docker Image)
+.env
+.env.*
+ml-service/.env
+ml-service/.env.*
+deploy/ssl/
+deploy/runtime/
+
+# Heavy ML Datasets, Runs & Weights (mount qua volume thay vì copy vào image)
+datasets/
+dataset/
+runs/
+ai-pipeline/
+*.pt
+*.onnx
+*.engine
+ml-service/weights/*.pt
+ml-service/yolo11n.pt
+ml-service/*_cache.json
+ml-service/app/*_cache.json
+ml-service/deleted_user_ids.json
+*.log
+*.zip

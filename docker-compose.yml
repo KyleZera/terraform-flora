@@ -1,0 +1,47 @@
+# ==============================================================================
+# AgriTech OS — Docker Compose (Chuẩn OCI / OrbStack / VPS Production)
+# Khởi chạy toàn bộ hệ thống bằng 1 lệnh: docker compose up -d --build
+# ==============================================================================
+
+services:
+  backend:
+    container_name: agritech-backend
+    build:
+      context: .
+      dockerfile: ml-service/Dockerfile
+    env_file:
+      - ./ml-service/.env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+    volumes:
+      # Mount thư mục trọng số ở chế độ chỉ đọc -> thay best.pt mới không cần build lại image
+      - ./ml-service/weights:/app/weights:ro
+    # KHÔNG mở cổng 8000 ra host (chỉ container web gọi nội bộ qua mạng agritech-net)
+    expose:
+      - "8000"
+    networks:
+      - agritech-net
+    restart: unless-stopped
+
+  web:
+    container_name: agritech-web
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.web
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8088:80"
+      - "8443:443"
+    volumes:
+      # Lưu bền vững chứng chỉ SSL cục bộ (hoặc mount chứng chỉ Let's Encrypt khi lên VPS)
+      - ./deploy/ssl:/etc/nginx/ssl
+    networks:
+      - agritech-net
+    restart: unless-stopped
+
+networks:
+  agritech-net:
+    driver: bridge
