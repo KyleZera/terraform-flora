@@ -676,57 +676,82 @@ export default function RecommendPage({
             )}
           </div>
 
-          {scoreResult && Array.isArray(scoreResult.ranked_candidates) && (
-            <div
-              style={{
-                marginTop: 18,
-                padding: 16,
-                borderRadius: 14,
-                background: 'rgba(31, 214, 117, 0.06)',
-                border: '1px solid rgba(31, 214, 117, 0.25)',
-              }}
-            >
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--neon)', marginBottom: 12 }}>
-                {isEn ? 'TOP MATCHING PROTOCOLS (CLICK TO OPEN FULL PROTOCOL):' : 'KẾT QUẢ XẾP HẠNG PHÁC ĐỒ PHÙ HỢP (BẤM ĐỂ MỞ PHÁC ĐỒ CHI TIẾT):'}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
-                {scoreResult.ranked_candidates.filter((c) => c.match_score > 0).map((cand, idx) => {
-                  const prof = cand.profile || {};
-                  const isTop = idx === 0;
-                  const key = prof.raw_label;
-                  return (
-                    <button
-                      key={key || idx}
-                      onClick={() => key && diseases[key] && handleSelectDisease(key, true)}
-                      style={{
-                        textAlign: 'left',
-                        padding: '12px 14px',
-                        borderRadius: 12,
-                        cursor: 'pointer',
-                        background: isTop ? 'rgba(31, 214, 117, 0.16)' : 'rgba(255,255,255,0.03)',
-                        border: `1px solid ${isTop ? 'var(--neon)' : 'rgba(255,255,255,0.09)'}`,
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                        <span style={{ fontSize: 13.5, fontWeight: 700, color: '#fff' }}>
-                          #{idx + 1} {prof.disease_name}
-                        </span>
-                        <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--neon)', flexShrink: 0 }}>
-                          {cand.match_score}%
-                        </span>
-                      </div>
-                      <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: 8 }}>
-                        <div style={{ width: `${cand.match_score}%`, height: '100%', background: isTop ? 'var(--neon)' : '#38bdf8', borderRadius: 999 }} />
-                      </div>
-                      <div style={{ fontSize: 11.5, color: '#a7f3d0', fontWeight: 600 }}>
-                        {isEn ? 'Open treatment protocol →' : 'Mở phác đồ điều trị →'}
-                      </div>
+          {scoreResult && Array.isArray(scoreResult.ranked_candidates) && (() => {
+            const matchedCandidates = scoreResult.ranked_candidates.filter((c) => c.match_score > 0);
+            return (
+              <div
+                style={{
+                  marginTop: 18,
+                  padding: 16,
+                  borderRadius: 14,
+                  background: matchedCandidates.length > 0 ? 'rgba(31, 214, 117, 0.06)' : 'rgba(245, 158, 11, 0.08)',
+                  border: `1px solid ${matchedCandidates.length > 0 ? 'rgba(31, 214, 117, 0.25)' : 'rgba(245, 158, 11, 0.35)'}`,
+                }}
+              >
+                {matchedCandidates.length === 0 ? (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                    <div style={{ fontSize: 13, color: '#fde68a', lineHeight: 1.5 }}>
+                      ⚠️{' '}
+                      {isEn
+                        ? 'No rice leaf disease matched your custom symptoms. Please select one of the preset chips above or run AI Image Scan for accurate diagnosis.'
+                        : 'Chưa tìm thấy bệnh lá lúa khớp với triệu chứng vừa nhập. Vui lòng chọn thêm thẻ triệu chứng gợi ý ở trên hoặc dùng Chẩn đoán ảnh AI.'}
+                    </div>
+                    <button type="button" className="btn-neon" style={{ fontSize: 12, padding: '7px 12px' }} onClick={() => navigate('scanner')}>
+                      📷 {isEn ? 'AI Image Scan' : 'Quét ảnh AI ngay'}
                     </button>
-                  );
-                })}
+                  </div>
+                ) : (
+                  <>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--neon)', marginBottom: 12 }}>
+                      {isEn ? 'TOP MATCHING PROTOCOLS (CLICK TO OPEN FULL PROTOCOL):' : 'KẾT QUẢ XẾP HẠNG PHÁC ĐỒ PHÙ HỢP (BẤM ĐỂ MỞ PHÁC ĐỒ CHI TIẾT):'}
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+                      {matchedCandidates.map((cand, idx) => {
+                        const prof = cand.profile || {};
+                        const isTop = idx === 0;
+                        const key = prof.raw_label;
+                        const matchedTags = Array.isArray(cand.matched_symptoms) ? cand.matched_symptoms : [];
+                        return (
+                          <button
+                            key={key || idx}
+                            onClick={() => key && diseases[key] && handleSelectDisease(key, true)}
+                            style={{
+                              textAlign: 'left',
+                              padding: '12px 14px',
+                              borderRadius: 12,
+                              cursor: 'pointer',
+                              background: isTop ? 'rgba(31, 214, 117, 0.16)' : 'rgba(255,255,255,0.03)',
+                              border: `1px solid ${isTop ? 'var(--neon)' : 'rgba(255,255,255,0.09)'}`,
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                              <span style={{ fontSize: 13.5, fontWeight: 700, color: '#fff' }}>
+                                #{idx + 1} {prof.disease_name}
+                              </span>
+                              <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--neon)', flexShrink: 0 }}>
+                                {cand.match_score}%
+                              </span>
+                            </div>
+                            <div style={{ height: 6, borderRadius: 999, background: 'rgba(255,255,255,0.08)', overflow: 'hidden', marginBottom: 8 }}>
+                              <div style={{ width: `${cand.match_score}%`, height: '100%', background: isTop ? 'var(--neon)' : '#38bdf8', borderRadius: 999 }} />
+                            </div>
+                            {matchedTags.length > 0 && (
+                              <div style={{ fontSize: 11, color: '#cbd5e1', marginBottom: 6, lineHeight: 1.4 }}>
+                                ✓ {isEn ? 'Matched:' : 'Khớp:'} <strong style={{ color: '#e2e8f0' }}>{matchedTags.join(', ')}</strong>
+                              </div>
+                            )}
+                            <div style={{ fontSize: 11.5, color: '#a7f3d0', fontWeight: 600 }}>
+                              {isEn ? 'Open treatment protocol →' : 'Mở phác đồ điều trị →'}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
       )}
 

@@ -20,6 +20,10 @@ export default function AdminStorePanel({ lang, showToast }) {
   const [products, setProducts] = useState([]);
   const [newProd, setNewProd] = useState({ name: '', category: 'Thuốc đặc trị lúa', price: '', unit: 'Gói 100g', stock: '50', description: '' });
   const [creating, setCreating] = useState(false);
+  const [editingProdId, setEditingProdId] = useState(null);
+  const [editForm, setEditForm] = useState({ price: '', stock: '', unit: '' });
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
 
   const fetchOrders = useCallback(async () => {
     try {
@@ -69,11 +73,62 @@ export default function AdminStorePanel({ lang, showToast }) {
       });
       if (res.ok) {
         fetchOrders();
+        fetchProducts();
         if (showToast) {
           showToast(lang === 'en' ? `Updated order status to ${nextStatus}` : `Đã cập nhật trạng thái đơn hàng`);
         }
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        if (showToast) {
+          showToast(errData.detail || (lang === 'en' ? 'Failed to update status' : 'Không thể cập nhật trạng thái đơn hàng'));
+        }
       }
     } catch { }
+  };
+
+  const startEditProduct = (prod) => {
+    setConfirmDeleteId(null);
+    setEditingProdId(prod.id);
+    setEditForm({
+      price: String(prod.price ?? ''),
+      stock: String(prod.stock ?? 0),
+      unit: prod.unit || '',
+    });
+  };
+
+  const handleSaveEditProduct = async (id) => {
+    const parsedPrice = parseInt(editForm.price, 10);
+    const parsedStock = parseInt(editForm.stock, 10);
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0 || !Number.isFinite(parsedStock) || parsedStock < 0) {
+      if (showToast) showToast(lang === 'en' ? 'Invalid price or stock value.' : 'Giá bán hoặc tồn kho không hợp lệ.');
+      return;
+    }
+    setSavingEdit(true);
+    try {
+      const token = localStorage.getItem('agritech_access_token') || '';
+      const res = await fetch(`${API_BASE_URL}/api/shop/products/${id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          price: parsedPrice,
+          stock: parsedStock,
+          unit: editForm.unit.trim() || undefined,
+        }),
+      });
+      if (res.ok) {
+        setEditingProdId(null);
+        fetchProducts();
+        if (showToast) showToast(lang === 'en' ? '✅ Product updated!' : '✅ Đã cập nhật giá & tồn kho!');
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        if (showToast) showToast(errData.detail || (lang === 'en' ? 'Update failed' : 'Cập nhật thất bại'));
+      }
+    } finally {
+      setSavingEdit(false);
+    }
   };
 
   const handleCreateProduct = async (e) => {
@@ -115,8 +170,12 @@ export default function AdminStorePanel({ lang, showToast }) {
         headers: token ? { Authorization: `Bearer ${token}` } : {},
       });
       if (res.ok) {
+        setConfirmDeleteId(null);
         fetchProducts();
         if (showToast) showToast(lang === 'en' ? 'Deleted product' : 'Đã xóa sản phẩm');
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        if (showToast) showToast(errData.detail || (lang === 'en' ? 'Delete failed' : 'Xóa sản phẩm thất bại'));
       }
     } catch { }
   };
@@ -259,19 +318,119 @@ export default function AdminStorePanel({ lang, showToast }) {
           </form>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {products.map((p) => (
-              <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.025)', border: '1px solid var(--border-dark)' }}>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: 13.5, color: '#fff' }}>{p.image_emoji || '🧪'} {p.name}</div>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                    {p.category} · <strong style={{ color: 'var(--neon)' }}>{formatVND(p.price)}</strong> · {lang === 'en' ? `Stock: ${p.stock}` : `Kho: ${p.stock}`} · {lang === 'en' ? `Sold: ${p.sold_count}` : `Đã bán: ${p.sold_count}`}
+            {products.map((p) => {
+              const isEditing = editingProdId === p.id;
+              const isConfirmingDelete = confirmDeleteId === p.id;
+              return (
+                <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '10px 14px', borderRadius: 10, background: 'rgba(255,255,255,0.025)', border: isEditing ? '1px solid rgba(31,214,117,0.45)' : '1px solid var(--border-dark)' }}>
+                  <div style={{ flex: 1, minWidth: 220 }}>
+                    <div style={{ fontWeight: 700, fontSize: 13.5, color: '#fff' }}>{p.image_emoji || '🧪'} {p.name}</div>
+                    {isEditing ? (
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8, alignItems: 'center' }}>
+                        <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {lang === 'en' ? 'Price:' : 'Giá (đ):'}{' '}
+                          <input
+                            className="input-field"
+                            type="number"
+                            min="1000"
+                            style={{ width: 110, padding: '4px 8px', fontSize: 12 }}
+                            value={editForm.price}
+                            onChange={(e) => setEditForm({ ...editForm, price: e.target.value })}
+                          />
+                        </label>
+                        <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {lang === 'en' ? 'Stock:' : 'Kho:'}{' '}
+                          <input
+                            className="input-field"
+                            type="number"
+                            min="0"
+                            style={{ width: 80, padding: '4px 8px', fontSize: 12 }}
+                            value={editForm.stock}
+                            onChange={(e) => setEditForm({ ...editForm, stock: e.target.value })}
+                          />
+                        </label>
+                        <label style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                          {lang === 'en' ? 'Unit:' : 'Quy cách:'}{' '}
+                          <input
+                            className="input-field"
+                            style={{ width: 105, padding: '4px 8px', fontSize: 12 }}
+                            value={editForm.unit}
+                            onChange={(e) => setEditForm({ ...editForm, unit: e.target.value })}
+                          />
+                        </label>
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                        {p.category} · <strong style={{ color: 'var(--neon)' }}>{formatVND(p.price)}</strong> · {p.unit} · {lang === 'en' ? `Stock: ${p.stock}` : `Kho: ${p.stock}`} · {lang === 'en' ? `Sold: ${p.sold_count}` : `Đã bán: ${p.sold_count}`}
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                    {isEditing ? (
+                      <>
+                        <button
+                          type="button"
+                          className="btn-neon"
+                          disabled={savingEdit}
+                          style={{ fontSize: 11.5, padding: '5px 10px', fontWeight: 800 }}
+                          onClick={() => handleSaveEditProduct(p.id)}
+                        >
+                          {savingEdit ? '...' : (lang === 'en' ? '💾 Save' : '💾 Lưu')}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-dark"
+                          disabled={savingEdit}
+                          style={{ fontSize: 11.5, padding: '5px 10px' }}
+                          onClick={() => setEditingProdId(null)}
+                        >
+                          {lang === 'en' ? 'Cancel' : 'Hủy'}
+                        </button>
+                      </>
+                    ) : isConfirmingDelete ? (
+                      <>
+                        <button
+                          type="button"
+                          className="btn-dark"
+                          style={{ fontSize: 11.5, padding: '5px 10px', background: 'rgba(239,68,68,0.2)', color: '#fca5a5', borderColor: 'rgba(239,68,68,0.6)', fontWeight: 800 }}
+                          onClick={() => handleDeleteProduct(p.id)}
+                        >
+                          ✓ {lang === 'en' ? 'Confirm Delete' : 'Xác nhận xóa'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-dark"
+                          style={{ fontSize: 11.5, padding: '5px 10px' }}
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          {lang === 'en' ? 'Cancel' : 'Hủy'}
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="button"
+                          className="btn-dark"
+                          style={{ fontSize: 11.5, padding: '5px 10px', color: '#60a5fa', borderColor: 'rgba(96,165,250,0.35)' }}
+                          onClick={() => startEditProduct(p)}
+                        >
+                          ✏️ {lang === 'en' ? 'Edit' : 'Sửa'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-dark"
+                          style={{ fontSize: 11.5, padding: '5px 10px', color: '#f87171', borderColor: 'rgba(239,68,68,0.35)' }}
+                          onClick={() => { setEditingProdId(null); setConfirmDeleteId(p.id); }}
+                        >
+                          🗑️ {lang === 'en' ? 'Delete' : 'Xóa'}
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
-                <button className="btn-dark" style={{ fontSize: 11.5, padding: '5px 10px', color: '#f87171', borderColor: 'rgba(239,68,68,0.35)' }} onClick={() => handleDeleteProduct(p.id)}>
-                  🗑️ {lang === 'en' ? 'Delete' : 'Xóa'}
-                </button>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

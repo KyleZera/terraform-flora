@@ -970,10 +970,38 @@ async def run_recommendation_ai_tool(payload: RecommendationAiToolRequest):
         (p for p in DEFAULT_RICE_PROTOCOLS if p["disease_name"].lower() in disease_name.lower() or disease_name.lower() in p["disease_name"].lower() or p["raw_label"].lower() == disease_name.lower()),
         None
     )
+    is_healthy_target = bool(
+        (matched_prof and matched_prof.get("raw_label") == "Rice__Healthy")
+        or "khỏe" in disease_name.lower()
+        or "healthy" in disease_name.lower()
+    )
     rec_pest = matched_prof["recommended_pesticide"] if matched_prof else "Beam 75 WP / Amistar Top 325 SC"
+    rec_list = ", ".join(matched_prof.get("recommended_pesticides") or []) if matched_prof else rec_pest
     imm_first = matched_prof["immediate_actions"][0] if (matched_prof and matched_prof.get("immediate_actions")) else "Ngưng bón phân đạm (Urê) và điều tiết mực nước ruộng ổn định."
 
-    if tool_type == "priority_summary":
+    if is_healthy_target:
+        if tool_type == "priority_summary":
+            result_text = (
+                f"📋 **TÓM TẮT CHĂM SÓC 24H — {disease_name.upper()} ({crop_name})**\n\n"
+                f"1. **Không cần phun thuốc BVTV**: Lá lúa đang khỏe mạnh, tuyệt đối không phun thuốc hóa học phòng ngừa gây tốn kém và diệt thiên địch.\n"
+                f"2. **Điều tiết nước & dinh dưỡng**: Duy trì tưới ngập khô xen kẽ (AWD) và bón phân cân đối theo bảng so màu lá.\n"
+                f"3. **Theo dõi chủ động**: Tiếp tục thăm đồng định kỳ 3–5 ngày/lần."
+            )
+        elif tool_type == "safety_check":
+            result_text = (
+                f"🛡️ **KIỂM TRA AN TOÀN CANH TÁC ({disease_name})**\n\n"
+                f"• **Không sử dụng hóa chất**: Ruộng chưa ghi nhận mầm bệnh nên không phát sinh thời gian cách ly (PHI).\n"
+                f"• **Bảo vệ thiên địch**: Giữ cân bằng sinh thái (nhện bắt mồi, bọ rùa, ong ký sinh) trên đồng ruộng.\n"
+                f"• **Phòng ngừa thừa đạm**: Tránh bón quá nhiều phân Urê khiến lá xanh đậm, mềm yếu dễ thu hút đạo ôn và rầy nâu."
+            )
+        else:
+            result_text = (
+                f"📅 **LỊCH THĂM ĐỒNG & GIÁM SÁT ({disease_name})**\n\n"
+                f"• **Định kỳ 3 – 5 ngày/lần**: Quan sát lá non, cổ bông và mép lá, đặc biệt sau những đợt mưa bão hoặc sương mù dày.\n"
+                f"• **Giai đoạn nhạy cảm (Đẻ nhánh rộ – Làm đòng – Trỗ)**: Tăng tần suất kiểm tra và dùng AI Scanner quét ngay khi xuất hiện đốm lạ.\n"
+                f"• **Quản lý bờ ruộng**: Vệ sinh cỏ dại ven bờ để cắt nguồn ký chủ phụ của sâu hại."
+            )
+    elif tool_type == "priority_summary":
         result_text = (
             f"📋 **TÓM TẮT ƯU TIÊN 24H — {disease_name.upper()} ({crop_name})**\n\n"
             f"1. **Hành động tức thì**: {imm_first}\n"
@@ -997,9 +1025,21 @@ async def run_recommendation_ai_tool(payload: RecommendationAiToolRequest):
 
     if GEMINI_API_KEY and "your-" not in GEMINI_API_KEY:
         try:
+            task_label_map = {
+                "priority_summary": "Tóm tắt hành động ưu tiên trong 24 giờ đầu",
+                "safety_check": "Kiểm tra an toàn, thời gian cách ly (PHI) và lưu ý phối trộn",
+                "schedule_monitor": "Lập lịch theo dõi và phục hồi đồng ruộng trong 14 ngày",
+            }
+            task_desc = task_label_map.get(tool_type, task_label_map["priority_summary"])
+            vaas_hint = (
+                "Lưu ý: Lá lúa đang khỏe mạnh, TUYỆT ĐỐI KHÔNG khuyến nghị phun thuốc BVTV."
+                if is_healthy_target
+                else f"Chỉ ưu tiên nhắc đúng các thuốc chuẩn VAAS của phác đồ: {rec_list or rec_pest}."
+            )
             prompt = (
                 f"Bạn là kỹ sư bảo vệ thực vật chuyên sâu về cây lúa tại Việt Nam (theo danh mục VAAS). "
-                f"Hãy thực hiện công cụ '{tool_type}' cho bệnh '{disease_name}' trên cây '{crop_name}'. "
+                f"Hãy thực hiện nhiệm vụ: '{task_desc}' cho trạng thái '{disease_name}' trên cây '{crop_name}'. "
+                f"{vaas_hint} "
                 f"Viết thật ngắn gọn, thực tế cho nông dân (dưới 130 từ), định dạng gạch đầu dòng rõ ràng bằng tiếng Việt."
             )
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}"

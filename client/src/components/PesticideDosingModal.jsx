@@ -541,16 +541,42 @@ export default function PesticideDosingModal({
     };
   }, [areaValue, areaUnit, effectiveTankCapacity, isCustomTank, customDosage, activePesticide, diagData, calcMode]);
 
+  // Chốt kết quả chỉ khi người dùng bấm nút "Tính Liều Lượng" (tránh nhảy số khi đang chọn thông số)
+  const [submittedSnapshot, setSubmittedSnapshot] = useState(null);
+  const currentInputSig = `${calcMode}|${selectedPestName}|${customName}|${customDosage}|${customUnit}|${effectiveTankCapacity}|${areaValue}|${areaUnit}`;
+  const isResultStale = Boolean(submittedSnapshot && submittedSnapshot.sig !== currentInputSig);
+  const resCalc = submittedSnapshot?.calculation || null;
+  const resPest = submittedSnapshot?.pesticide || null;
+  const resTank = submittedSnapshot?.effectiveTankCapacity || effectiveTankCapacity;
+  const resMode = submittedSnapshot?.calcMode || calcMode;
+
+  const handleComputeDosing = () => {
+    if (!activePesticide || !calculation) return;
+    setSubmittedSnapshot({
+      sig: currentInputSig,
+      calcMode,
+      effectiveTankCapacity,
+      areaValue,
+      areaUnit,
+      pesticide: { ...activePesticide },
+      calculation: { ...calculation },
+    });
+  };
+
   // Sao chép hướng dẫn pha vào Clipboard
   const handleCopyGuide = () => {
-    if (!calculation || !activePesticide) return;
+    const c = resCalc || calculation;
+    const p = resPest || activePesticide;
+    const t = resTank || effectiveTankCapacity;
+    const m = resMode || calcMode;
+    if (!c || !p) return;
     const text = `📋 HƯỚNG DẪN PHA BÌNH THUỐC BVTV AGRITECH:
-• Thuốc: ${activePesticide.name} (${activePesticide.active_ingredient})
-• Chế độ: ${calcMode === 'single_tank' ? `Pha 1 bình ${effectiveTankCapacity}L` : `Phun cho ${areaValue} ${areaUnit} (cần ${calculation.totalTanks} bình, ${calculation.totalWaterLiters}L nước)`}
-👉 ĐONG CHO MỖI BÌNH ${effectiveTankCapacity}L: ${calculation.dosePerTank} ${activePesticide.unit}
-👉 DỤNG CỤ ĐONG: ${calculation.householdMeasure}
-• Nồng độ định mức: ${calculation.effectiveDosagePerL} ${activePesticide.unit}/Lít nước
-• Thời gian cách ly (PHI): ${activePesticide.isolationDays} ngày.`;
+• Thuốc: ${p.name} (${p.active_ingredient})
+• Chế độ: ${m === 'single_tank' ? `Pha 1 bình ${t}L` : `Phun cho ${submittedSnapshot?.areaValue || areaValue} ${submittedSnapshot?.areaUnit || areaUnit} (cần ${c.totalTanks} bình, ${c.totalWaterLiters}L nước)`}
+👉 ĐONG CHO MỖI BÌNH ${t}L: ${c.dosePerTank} ${p.unit}
+👉 DỤNG CỤ ĐONG: ${c.householdMeasure}
+• Nồng độ định mức: ${c.effectiveDosagePerL} ${p.unit}/Lít nước
+• Thời gian cách ly (PHI): ${p.isolationDays} ngày.`;
 
     navigator.clipboard.writeText(text);
     setCopied(true);
@@ -559,16 +585,19 @@ export default function PesticideDosingModal({
 
   // Chuyển câu hỏi tính toán sang Cố Vấn AI Chatbot
   const handleConsultAIAboutDosing = () => {
-    if (onAskAI && activePesticide && calculation) {
-      const prompt = `Tôi đang chuẩn bị pha thuốc ${activePesticide.name} (${activePesticide.active_ingredient}) cho bình ${effectiveTankCapacity} Lít cây ${initialCrop}.
+    const c = resCalc || calculation;
+    const p = resPest || activePesticide;
+    const t = resTank || effectiveTankCapacity;
+    if (onAskAI && p && c) {
+      const prompt = `Tôi đang chuẩn bị pha thuốc ${p.name} (${p.active_ingredient}) cho bình ${t} Lít cây ${initialCrop}.
 Công thức đã tính:
-- Loại bình: ${effectiveTankCapacity} Lít.
-- Liều đong: ${calculation.dosePerTank} ${activePesticide.unit} (${calculation.householdMeasure}).
+- Loại bình: ${t} Lít.
+- Liều đong: ${c.dosePerTank} ${p.unit} (${c.householdMeasure}).
 Xin chuyên gia nông nghiệp tư vấn giúp tôi:
 1. Thuốc này có pha chung được với thuốc rầy/sâu hoặc phân bón lá không?
 2. Cách hòa tan an toàn và thời điểm phun xịt trong ngày tốt nhất?`;
 
-      onAskAI(prompt, `Tư vấn kỹ thuật pha bình thuốc ${activePesticide.name} cho bình ${effectiveTankCapacity}L`);
+      onAskAI(prompt, `Tư vấn kỹ thuật pha bình thuốc ${p.name} cho bình ${t}L`);
       onClose();
     }
   };
@@ -1094,12 +1123,60 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                 </div>
               )}
 
+              {/* NÚT XÁC NHẬN TÍNH LIỀU LƯỢNG */}
+              <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="btn-neon"
+                  disabled={!selectedPestName}
+                  onClick={handleComputeDosing}
+                  style={{
+                    flex: 1,
+                    padding: '12px 16px',
+                    borderRadius: 12,
+                    fontWeight: 900,
+                    fontSize: 13.5,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 8,
+                    opacity: selectedPestName ? 1 : 0.45,
+                    cursor: selectedPestName ? 'pointer' : 'not-allowed',
+                    boxShadow: isResultStale
+                      ? '0 0 18px rgba(245, 158, 11, 0.45)'
+                      : '0 6px 20px rgba(31, 214, 117, 0.3)',
+                    background: isResultStale
+                      ? 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)'
+                      : undefined,
+                    color: '#06140d',
+                  }}
+                >
+                  <span>{isResultStale ? '🔄' : '🧮'}</span>
+                  <span>
+                    {isResultStale
+                      ? (lang === 'en' ? 'Recalculate Dosage' : 'Tính Lại Liều Lượng')
+                      : (lang === 'en' ? 'Calculate Mixing Dosage' : 'Tính Liều Lượng Pha Thuốc')}
+                  </span>
+                </button>
+                {submittedSnapshot && (
+                  <button
+                    type="button"
+                    className="btn-dark"
+                    onClick={() => setSubmittedSnapshot(null)}
+                    title={lang === 'en' ? 'Clear result' : 'Xóa kết quả để chọn lại'}
+                    style={{ padding: '12px 14px', borderRadius: 12, fontSize: 12.5, fontWeight: 700 }}
+                  >
+                    {lang === 'en' ? 'Reset' : 'Làm mới'}
+                  </button>
+                )}
+              </div>
+
             </div>
 
             {/* ── CỘT PHẢI: KẾT QUẢ ĐONG THUỐC CHI TIẾT ── */}
             <div style={{
               background: 'rgba(0, 0, 0, 0.35)',
-              border: '1.5px solid rgba(52, 211, 153, 0.4)',
+              border: isResultStale ? '1.5px solid rgba(245, 158, 11, 0.55)' : '1.5px solid rgba(52, 211, 153, 0.4)',
               borderRadius: 14,
               padding: '18px 18px',
               display: 'flex',
@@ -1108,14 +1185,14 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
             }}>
               
               {!selectedPestName ? (
-                /* Trạng thái chưa chọn thuốc */
+                /* Trạng thái 1: Chưa chọn thuốc */
                 <div style={{ textAlign: 'center', padding: '50px 16px', color: '#9ca3af' }}>
                   <div style={{ fontSize: 44, marginBottom: 12 }}>🧪</div>
                   <h3 style={{ color: '#fff', fontSize: 15, fontWeight: 800, marginBottom: 8 }}>
                     Chưa Chọn Loại Thuốc BVTV
                   </h3>
                   <p style={{ fontSize: 12.5, lineHeight: 1.5, maxWidth: 280, margin: '0 auto 16px', color: '#d1d5db' }}>
-                    👈 Bấm vào nút màu vàng bên trái để mở <strong>Bảng chọn thuốc BVTV</strong>, hoặc bấm ngay nút bên dưới:
+                    👈 Bấm vào nút màu vàng bên trái để mở <strong>Bảng chọn thuốc BVTV</strong>, chọn bình phun rồi bấm <strong>Tính Liều Lượng</strong>:
                   </p>
                   <button
                     type="button"
@@ -1126,15 +1203,104 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                     🌿 Mở Bảng Chọn Thuốc Ngay
                   </button>
                 </div>
-              ) : calculation && activePesticide ? (
-                /* Có thuốc đã chọn -> hiển thị kết quả tính toán chi tiết */
+              ) : !submittedSnapshot ? (
+                /* Trạng thái 2: Đã chọn thuốc nhưng chưa bấm nút Tính -> Phiếu tóm tắt thông số */
+                <div style={{ padding: '20px 10px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <div style={{ textAlign: 'center' }}>
+                    <div style={{ fontSize: 36, marginBottom: 8 }}>📋</div>
+                    <h3 style={{ color: '#fff', fontSize: 15, fontWeight: 800, margin: '0 0 6px' }}>
+                      {lang === 'en' ? 'Ready to Calculate Dosage' : 'Sẵn Sàng Tính Liều Lượng'}
+                    </h3>
+                    <p style={{ fontSize: 12, color: '#9ca3af', margin: 0, lineHeight: 1.5 }}>
+                      {lang === 'en'
+                        ? 'Review your selected parameters below, then press Calculate to lock in exact dosing.'
+                        : 'Kiểm tra lại các thông số bạn vừa chọn bên dưới rồi bấm nút Tính để chốt công thức đong an toàn:'}
+                    </p>
+                  </div>
+
+                  <div style={{
+                    background: 'rgba(255,255,255,0.03)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    borderRadius: 12,
+                    padding: '12px 14px',
+                    fontSize: 12.5,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <span style={{ color: '#9ca3af' }}>Thuốc đã chọn:</span>
+                      <strong style={{ color: '#34d399', textAlign: 'right' }}>{activePesticide?.name}</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <span style={{ color: '#9ca3af' }}>Định mức pha:</span>
+                      <strong style={{ color: '#fff' }}>{customDosage} {customUnit}/Lít</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <span style={{ color: '#9ca3af' }}>Dung tích bình:</span>
+                      <strong style={{ color: '#fff' }}>{effectiveTankCapacity} Lít</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+                      <span style={{ color: '#9ca3af' }}>Chế độ tính:</span>
+                      <strong style={{ color: '#fbbf24' }}>
+                        {calcMode === 'single_tank' ? 'Pha đúng 1 bình' : `Theo diện tích (${areaValue} ${areaUnit})`}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className="btn-neon"
+                    onClick={handleComputeDosing}
+                    style={{ width: '100%', padding: '12px 16px', borderRadius: 10, fontWeight: 900, fontSize: 13.5 }}
+                  >
+                    🧮 {lang === 'en' ? 'Calculate Dosage Now' : 'Tính Liều Lượng Pha Thuốc Ngay'}
+                  </button>
+                </div>
+              ) : resCalc && resPest ? (
+                /* Trạng thái 3: Đã bấm Tính -> hiển thị kết quả chốt theo snapshot */
                 <>
+                  {isResultStale && (
+                    <div style={{
+                      background: 'rgba(245, 158, 11, 0.14)',
+                      border: '1px solid rgba(245, 158, 11, 0.45)',
+                      borderRadius: 10,
+                      padding: '8px 12px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      fontSize: 12,
+                      color: '#fde68a',
+                    }}>
+                      <span>⚠️ Thông số bên trái vừa thay đổi — bấm <strong>Tính lại</strong> để cập nhật!</span>
+                      <button
+                        type="button"
+                        onClick={handleComputeDosing}
+                        style={{
+                          padding: '5px 10px',
+                          borderRadius: 7,
+                          border: 'none',
+                          background: '#f59e0b',
+                          color: '#07110d',
+                          fontWeight: 800,
+                          fontSize: 11.5,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        Tính lại
+                      </button>
+                    </div>
+                  )}
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12, opacity: isResultStale ? 0.58 : 1, transition: 'opacity 0.2s ease' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid rgba(255,255,255,0.08)', paddingBottom: 10 }}>
                     <span style={{ fontSize: 13, fontWeight: 800, color: 'var(--neon)', textTransform: 'uppercase' }}>
-                      🎯 KẾT QUẢ PHA BÌNH {effectiveTankCapacity}L:
+                      🎯 KẾT QUẢ PHA BÌNH {resTank}L:
                     </span>
                     <span style={{ fontSize: 11, background: 'rgba(16,185,129,0.15)', color: '#34d399', padding: '2px 8px', borderRadius: 6, fontWeight: 700 }}>
-                      PHI: {activePesticide.isolationDays} ngày
+                      PHI: {resPest.isolationDays} ngày
                     </span>
                   </div>
 
@@ -1147,10 +1313,10 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                     textAlign: 'center'
                   }}>
                     <div style={{ fontSize: 11.5, color: '#d1fae5', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.04em' }}>
-                      LƯỢNG THUỐC ĐONG CHO BÌNH {effectiveTankCapacity} LÍT:
+                      LƯỢNG THUỐC ĐONG CHO BÌNH {resTank} LÍT ({resPest.name}):
                     </div>
                     <div style={{ fontSize: 34, fontWeight: 900, color: '#34d399', margin: '4px 0' }}>
-                      {calculation.dosePerTank} <span style={{ fontSize: 20 }}>{activePesticide.unit}</span>
+                      {resCalc.dosePerTank} <span style={{ fontSize: 20 }}>{resPest.unit}</span>
                     </div>
                     <div style={{
                       fontSize: 12.5,
@@ -1162,9 +1328,9 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                       borderRadius: 8,
                       marginTop: 4
                     }}>
-                      👉 {calculation.householdMeasure}
+                      👉 {resCalc.householdMeasure}
                     </div>
-                    {calculation.isDrone && (
+                    {resCalc.isDrone && (
                       <div style={{ fontSize: 11, color: '#93c5fd', marginTop: 6, fontWeight: 700 }}>
                         🛸 Chế độ Drone ULV (25 L/ha): Đã tự động quy đổi nồng độ đậm đặc x18 lần theo diện tích bay.
                       </div>
@@ -1172,24 +1338,24 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                   </div>
 
                   {/* THÔNG SỐ TOÀN VƯỜN (HOẶC PHA 1 BÌNH) */}
-                  {calcMode === 'by_area' ? (
+                  {resMode === 'by_area' ? (
                     <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, fontSize: 12 }}>
                       <div style={{ background: 'rgba(255,255,255,0.03)', padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)' }}>
                         <div style={{ color: '#9ca3af', fontSize: 11 }}>Số bình cần phun:</div>
-                        <strong style={{ fontSize: 16, color: '#fff' }}>{calculation.totalTanks} bình</strong>
+                        <strong style={{ fontSize: 16, color: '#fff' }}>{resCalc.totalTanks} bình</strong>
                       </div>
                       <div style={{ background: 'rgba(255,255,255,0.03)', padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)' }}>
                         <div style={{ color: '#9ca3af', fontSize: 11 }}>Tổng lượng nước:</div>
-                        <strong style={{ fontSize: 16, color: '#fff' }}>{calculation.totalWaterLiters} Lít</strong>
+                        <strong style={{ fontSize: 16, color: '#fff' }}>{resCalc.totalWaterLiters} Lít</strong>
                       </div>
                       <div style={{ background: 'rgba(255,255,255,0.03)', padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)' }}>
                         <div style={{ color: '#9ca3af', fontSize: 11 }}>Tổng thuốc cả ruộng:</div>
-                        <strong style={{ fontSize: 16, color: '#f59e0b' }}>{calculation.totalChemical} {activePesticide.unit}</strong>
+                        <strong style={{ fontSize: 16, color: '#f59e0b' }}>{resCalc.totalChemical} {resPest.unit}</strong>
                       </div>
                       <div style={{ background: 'rgba(255,255,255,0.03)', padding: '8px 10px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)' }}>
                         <div style={{ color: '#9ca3af', fontSize: 11 }}>Cần mua ở đại lý:</div>
                         <strong style={{ fontSize: 13, color: '#a7f3d0' }}>
-                          {calculation.packsNeeded} gói/chai ({calculation.packSize}{activePesticide.unit})
+                          {resCalc.packsNeeded} gói/chai ({resCalc.packSize}{resPest.unit})
                         </strong>
                       </div>
                     </div>
@@ -1197,15 +1363,15 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                     <div style={{ background: 'rgba(255,255,255,0.03)', padding: '10px 12px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.05)', fontSize: 12 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                         <span style={{ color: '#9ca3af' }}>Dung tích bình:</span>
-                        <strong style={{ color: '#fff' }}>{effectiveTankCapacity} Lít nước sạch</strong>
+                        <strong style={{ color: '#fff' }}>{resTank} Lít nước sạch</strong>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
                         <span style={{ color: '#9ca3af' }}>Nồng độ khuyến cáo:</span>
-                        <strong style={{ color: '#34d399' }}>{calculation.effectiveDosagePerL} {activePesticide.unit}/Lít</strong>
+                        <strong style={{ color: '#34d399' }}>{resCalc.effectiveDosagePerL} {resPest.unit}/Lít</strong>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span style={{ color: '#9ca3af' }}>Cách ly thu hoạch (PHI):</span>
-                        <strong style={{ color: '#f59e0b' }}>{activePesticide.isolationDays} ngày</strong>
+                        <strong style={{ color: '#f59e0b' }}>{resPest.isolationDays} ngày</strong>
                       </div>
                     </div>
                   )}
@@ -1220,7 +1386,7 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                     lineHeight: 1.45,
                     color: '#d1d5db'
                   }}>
-                    <strong style={{ color: '#60a5fa' }}>💡 Quy tắc pha chuẩn:</strong> Đổ khoảng 1/3 lượng nước sạch vào bình → Đong <strong>{calculation.dosePerTank}{activePesticide.unit}</strong> thuốc vào một ca nhỏ khuấy tan trước → Đổ vào bình và bổ sung nước cho đủ <strong>{effectiveTankCapacity}L</strong> → Đóng nắp lắc đều trước khi xịt.
+                    <strong style={{ color: '#60a5fa' }}>💡 Quy tắc pha chuẩn:</strong> Đổ khoảng 1/3 lượng nước sạch vào bình → Đong <strong>{resCalc.dosePerTank}{resPest.unit}</strong> thuốc vào một ca nhỏ khuấy tan trước → Đổ vào bình và bổ sung nước cho đủ <strong>{resTank}L</strong> → Đóng nắp lắc đều trước khi xịt.
                   </div>
 
                   {/* Nút Hành Động: Copy & Hỏi Cố Vấn AI */}
@@ -1245,6 +1411,7 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                         <span>Hỏi AI về cách pha này</span>
                       </button>
                     )}
+                  </div>
                   </div>
                 </>
               ) : null}

@@ -36,7 +36,12 @@ SEED_EXTRA_SUPPLIES: List[Dict[str, Any]] = [
         "rating": 4.9,
         "badge": "Bán chạy",
         "is_featured": True,
+        "target_crops": "Lúa nước (Vụ Đông Xuân & Hè Thu)",
         "target_diseases": ["Phòng bệnh đầu vụ", "Lá khỏe"],
+        "manufacturer": "DNTN Hồ Quang Trí (Sóc Trăng)",
+        "origin": "Việt Nam",
+        "dosage": "Gieo sạ 80–100 kg/ha (cấy 40–50 kg/ha). Ngâm ủ 24–36 giờ trước khi sạ.",
+        "isolation_period_days": 0,
         "description": "Giống lúa thơm đặc sản Sóc Trăng đạt chuẩn xác nhận, tỷ lệ nảy mầm > 90%, cứng cây, chống đổ ngã tốt.",
         "image_emoji": "🌾",
     },
@@ -52,7 +57,12 @@ SEED_EXTRA_SUPPLIES: List[Dict[str, Any]] = [
         "rating": 4.8,
         "badge": "Nổi bật",
         "is_featured": False,
+        "target_crops": "Lúa nước vùng phèn, mặn ĐBSCL",
         "target_diseases": ["Phòng bệnh đầu vụ"],
+        "manufacturer": "Viện Lúa ĐBSCL (CLRRI)",
+        "origin": "Việt Nam",
+        "dosage": "Gieo sạ thưa 80–100 kg/ha. Xử lý giống bằng nước ấm 54°C (3 sôi 2 lạnh) để phòng bệnh đầu vụ.",
+        "isolation_period_days": 0,
         "description": "Thời gian sinh trưởng 95–100 ngày, đẻ nhánh khỏe, gạo trong cơm dẻo, thích nghi rộng nhiều vùng sinh thái.",
         "image_emoji": "🌾",
     },
@@ -68,7 +78,12 @@ SEED_EXTRA_SUPPLIES: List[Dict[str, Any]] = [
         "rating": 4.8,
         "badge": "Nổi bật",
         "is_featured": True,
+        "target_crops": "Cây lúa (Giai đoạn đẻ nhánh & đón đòng)",
         "target_diseases": ["Đốm nâu", "Phục hồi sau bệnh"],
+        "manufacturer": "Phân bón Đầu Trâu (Bình Điền)",
+        "origin": "Việt Nam",
+        "dosage": "Bón thúc 120–150 kg/ha (khoảng 12–15 kg/công 1.000m²) chia 2 đợt lúc 18–22 NSS và đón đòng 40–45 NSS.",
+        "isolation_period_days": 0,
         "description": "Bổ sung cân đối Đạm–Lân–Kali và vi lượng Silic giúp cứng thân, dày lá, hạn chế xâm nhập của nấm đạo ôn và đốm nâu.",
         "image_emoji": "🌱",
     },
@@ -84,7 +99,12 @@ SEED_EXTRA_SUPPLIES: List[Dict[str, Any]] = [
         "rating": 4.9,
         "badge": "Bán chạy",
         "is_featured": False,
+        "target_crops": "Cây lúa (Trước trỗ & phục hồi sau dịch)",
         "target_diseases": ["Đạo ôn lá", "Bạc lá lúa", "Phục hồi sau bệnh"],
+        "manufacturer": "AgriTech Bio-Nutrition",
+        "origin": "Việt Nam",
+        "dosage": "Pha 25–30ml / bình 16L nước (500ml pha 300–400L nước/ha). Phun ướt đều 2 mặt lá vào sáng sớm hoặc chiều mát.",
+        "isolation_period_days": 3,
         "description": "Tạo lớp biểu bì Silic vững chắc trên lá lúa, giúp đứng lá, tăng quang hợp và phục hồi nhanh sau khi phun thuốc trị bệnh.",
         "image_emoji": "💧",
     },
@@ -100,11 +120,97 @@ SEED_EXTRA_SUPPLIES: List[Dict[str, Any]] = [
         "rating": 4.8,
         "badge": "Sắp hết",
         "is_featured": True,
+        "target_crops": "Phù hợp mọi ruộng lúa & hoa màu",
         "target_diseases": ["Phun thuốc BVTV"],
+        "manufacturer": "Oshima Agri Equipment",
+        "origin": "Nhật Bản (Công nghệ)",
+        "dosage": "Sạc đầy pin Lithium 4–5 giờ trước khi ra đồng. Súc rửa sạch bình và béc phun bằng nước sạch ngay sau khi phun thuốc BVTV.",
+        "isolation_period_days": 0,
         "description": "Áp suất ổn định giúp hạt thuốc mịn bám đều mặt dưới lá lúa, tiết kiệm 25% lượng thuốc, pin dùng liên tục 5 giờ.",
         "image_emoji": "🎒",
     },
 ]
+
+_PESTICIDE_META_CACHE: Optional[List[Dict[str, Any]]] = None
+
+
+def _infer_origin_from_manufacturer(manufacturer: str) -> str:
+    m = (manufacturer or "").lower()
+    if "syngenta" in m:
+        return "Thụy Sĩ"
+    if "bayer" in m or "basf" in m:
+        return "Đức"
+    if "dow" in m or "corteva" in m or "fmc" in m or "dupont" in m:
+        return "Hoa Kỳ"
+    if "sumitomo" in m or "hokko" in m or "nihon" in m or "kumiai" in m or "ishihara" in m or "oshima" in m:
+        return "Nhật Bản"
+    if "nufarm" in m:
+        return "Úc"
+    if "adama" in m:
+        return "Israel"
+    if "upl" in m:
+        return "Ấn Độ"
+    return "Việt Nam"
+
+
+def _load_pesticide_meta_list() -> List[Dict[str, Any]]:
+    global _PESTICIDE_META_CACHE
+    if _PESTICIDE_META_CACHE is not None:
+        return _PESTICIDE_META_CACHE
+    meta_path = os.path.join(CACHE_DIR, "app", "data", "vietnam_pesticides_official.json")
+    try:
+        if os.path.exists(meta_path):
+            with open(meta_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                if isinstance(data, list):
+                    _PESTICIDE_META_CACHE = data
+                    return data
+    except Exception:
+        pass
+    _PESTICIDE_META_CACHE = []
+    return _PESTICIDE_META_CACHE
+
+
+def _enrich_product_metadata(item: Dict[str, Any]) -> Dict[str, Any]:
+    name_low = str(item.get("name") or "").lower()
+
+    # 1. Khớp với danh mục vật tư phụ (Giống, Phân bón, Nông cụ)
+    seed_match = next(
+        (s for s in SEED_EXTRA_SUPPLIES if s["id"] == item.get("id") or s["name"].lower() == name_low),
+        None,
+    )
+    if seed_match:
+        for key in ("manufacturer", "origin", "dosage", "isolation_period_days", "target_crops"):
+            if not item.get(key) and key in seed_match:
+                item[key] = seed_match[key]
+        return item
+
+    # 2. Khớp với danh mục thuốc BVTV chính thức VAAS
+    for p in _load_pesticide_meta_list():
+        pname = str(p.get("name") or "").strip().lower()
+        if pname and pname in name_low:
+            raw_mfr = str(p.get("manufacturer") or "").replace("(VAAS)", "").strip()
+            item.setdefault("manufacturer", raw_mfr or "Danh mục BVTV VAAS")
+            item.setdefault("origin", _infer_origin_from_manufacturer(raw_mfr))
+            item.setdefault("dosage", str(p.get("dosage") or "").strip())
+            item.setdefault("isolation_period_days", int(p.get("isolation_period_days") or 14))
+            item.setdefault("target_crops", str(p.get("target_crops") or "Cây lúa (Lúa nước)"))
+            item.setdefault("active_ingredient", str(p.get("active_ingredient") or "").strip())
+            return item
+
+    # 3. Giá trị mặc định cho sản phẩm Admin mới thêm
+    raw_mfr = str(item.get("manufacturer") or "AgriTech OS (Chuẩn VAAS)")
+    item.setdefault("manufacturer", raw_mfr)
+    item.setdefault("origin", _infer_origin_from_manufacturer(raw_mfr))
+    item.setdefault("target_crops", "Cây lúa (Lúa nước)")
+    if "dosage" not in item or not item.get("dosage"):
+        if "thuốc" in str(item.get("category") or "").lower():
+            item["dosage"] = "Pha 15–25g (hoặc ml) / bình 16L nước, phun đều tán lá lúa."
+        else:
+            item["dosage"] = "Sử dụng theo khuyến cáo kỹ thuật in trên bao bì sản phẩm."
+    if "isolation_period_days" not in item or item.get("isolation_period_days") is None:
+        item["isolation_period_days"] = 14 if "thuốc" in str(item.get("category") or "").lower() else 0
+    return item
 
 
 PRODUCT_IMAGE_KEYWORDS: List[tuple] = [
@@ -374,12 +480,14 @@ async def list_shop_products(
     q: Optional[str] = None,
     filter: Optional[str] = None,
     disease: Optional[str] = None,
+    sort: Optional[str] = None,
 ):
     products = _load_products()
     result = []
     for p in products:
         item = dict(p)
         item["image_url"] = _resolve_product_image(str(item.get("name") or ""), str(item.get("image_url") or ""))
+        _enrich_product_metadata(item)
         result.append(item)
 
     if category and category.lower() not in ("all", "tất cả"):
@@ -409,6 +517,11 @@ async def list_shop_products(
         result.sort(key=lambda x: int(x.get("sold_count", 0)), reverse=True)
     elif filter == "low_stock":
         result = [p for p in result if int(p.get("stock", 0)) <= 20]
+
+    if sort == "price_asc":
+        result.sort(key=lambda x: int(x.get("price", 0)))
+    elif sort == "price_desc":
+        result.sort(key=lambda x: int(x.get("price", 0)), reverse=True)
 
     categories = sorted(list({str(p.get("category", "")) for p in products if p.get("category")}))
     return JSONResponse({
@@ -555,27 +668,33 @@ async def create_shop_order(payload: CreateOrderRequest, background_tasks: Backg
     products = _load_products()
     prod_map = {str(p["id"]): p for p in products}
 
+    # Gộp các sản phẩm trùng product_id trong cùng 1 đơn trước khi kiểm tra tồn kho
+    aggregated_qty: Dict[str, int] = {}
+    for req_item in payload.items:
+        pid = str(req_item.product_id)
+        aggregated_qty[pid] = aggregated_qty.get(pid, 0) + int(req_item.quantity)
+
     order_items: List[Dict[str, Any]] = []
     subtotal = 0
 
-    for req_item in payload.items:
-        prod = prod_map.get(req_item.product_id)
+    for pid, total_qty in aggregated_qty.items():
+        prod = prod_map.get(pid)
         if not prod:
-            raise HTTPException(status_code=404, detail=f"Sản phẩm {req_item.product_id} không tồn tại.")
+            raise HTTPException(status_code=404, detail=f"Sản phẩm {pid} không tồn tại.")
         available = int(prod.get("stock", 0))
-        if req_item.quantity > available:
+        if total_qty > available:
             raise HTTPException(
                 status_code=400,
                 detail=f"Sản phẩm '{prod['name']}' chỉ còn {available} trong kho."
             )
-        line_total = int(prod["price"]) * req_item.quantity
+        line_total = int(prod["price"]) * total_qty
         subtotal += line_total
         order_items.append({
             "product_id": prod["id"],
             "name": prod["name"],
             "unit": prod.get("unit", ""),
             "price": int(prod["price"]),
-            "quantity": req_item.quantity,
+            "quantity": total_qty,
             "line_total": line_total,
             "image_emoji": prod.get("image_emoji", "🧪"),
         })
@@ -641,8 +760,58 @@ async def update_order_status(order_id: str, payload: OrderStatusUpdateRequest):
 
     orders = _load_json_list(ORDERS_CACHE_FILE, [])
     target = next((o for o in orders if str(o.get("id")) == order_id or str(o.get("order_code")) == order_id), None)
+
+    if not target and db.is_supabase_connected and db.supabase_client:
+        try:
+            res = db.supabase_client.table("shop_orders").select("*").eq("id", order_id).limit(1).execute()
+            if not (res and res.data):
+                res = db.supabase_client.table("shop_orders").select("*").eq("order_code", order_id).limit(1).execute()
+            if res and isinstance(res.data, list) and len(res.data) > 0:
+                target = res.data[0]
+                orders.insert(0, target)
+        except Exception:
+            pass
+
     if not target:
         raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng.")
+
+    prev_status = str(target.get("status") or "").strip().lower()
+
+    # Tự động hoàn kho khi Admin hủy đơn, hoặc trừ lại kho nếu khôi phục từ đơn đã hủy
+    if prev_status != "cancelled" and new_status == "cancelled":
+        products = _load_products()
+        prod_map = {str(p["id"]): p for p in products}
+        for item in (target.get("items") or []):
+            pid = str(item.get("product_id") or "")
+            qty = int(item.get("quantity") or 0)
+            if pid in prod_map and qty > 0:
+                prod = prod_map[pid]
+                prod["stock"] = int(prod.get("stock", 0)) + qty
+                prod["sold_count"] = max(0, int(prod.get("sold_count", 0)) - qty)
+                _sync_product_to_supabase(prod)
+        _save_json_list(PRODUCTS_CACHE_FILE, products)
+    elif prev_status == "cancelled" and new_status != "cancelled":
+        products = _load_products()
+        prod_map = {str(p["id"]): p for p in products}
+        for item in (target.get("items") or []):
+            pid = str(item.get("product_id") or "")
+            qty = int(item.get("quantity") or 0)
+            if pid in prod_map and qty > 0:
+                available = int(prod_map[pid].get("stock", 0))
+                if qty > available:
+                    raise HTTPException(
+                        status_code=400,
+                        detail=f"Không thể khôi phục đơn vì '{prod_map[pid]['name']}' chỉ còn {available} trong kho."
+                    )
+        for item in (target.get("items") or []):
+            pid = str(item.get("product_id") or "")
+            qty = int(item.get("quantity") or 0)
+            if pid in prod_map and qty > 0:
+                prod = prod_map[pid]
+                prod["stock"] = max(0, int(prod.get("stock", 0)) - qty)
+                prod["sold_count"] = int(prod.get("sold_count", 0)) + qty
+                _sync_product_to_supabase(prod)
+        _save_json_list(PRODUCTS_CACHE_FILE, products)
 
     target["status"] = new_status
     if payload.payment_status:
@@ -658,7 +827,7 @@ async def update_order_status(order_id: str, payload: OrderStatusUpdateRequest):
         "admin_name": "Admin Store",
         "action": f"SHOP_UPDATE_ORDER: {target.get('order_code')} -> {new_status}",
         "target_resource": "shop_orders",
-        "details": {"order_id": order_id, "status": new_status},
+        "details": {"order_id": order_id, "prev_status": prev_status, "status": new_status},
         "status": "success",
         "created_at": utc_now_iso(),
     })
