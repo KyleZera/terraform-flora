@@ -1128,7 +1128,7 @@ async def get_task_status(task_id: str):
     response_model=DiagnosisListResponse,
     include_in_schema=False
 )
-async def get_diagnoses_history(
+def get_diagnoses_history(
     crop_name: Optional[str] = None,
     user_id: Optional[str] = None,
     limit: int = 20

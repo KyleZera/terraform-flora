@@ -138,7 +138,40 @@ export default function App() {
     }
   };
 
-  const processAvatarFile = (file) => {
+  const compressAvatarFile = (file, maxDim = 256, quality = 0.82) =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('File read error'));
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onerror = () => resolve(ev.target.result);
+        img.onload = () => {
+          try {
+            const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+              resolve(ev.target.result);
+              return;
+            }
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch {
+            resolve(ev.target.result);
+          }
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const processAvatarFile = async (file) => {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
@@ -146,14 +179,13 @@ export default function App() {
       return;
     }
 
-    if (file.size > 7 * 1024 * 1024) {
-      showToast(lang === 'en' ? 'Image size cannot exceed 7MB!' : 'Dung lượng ảnh không được vượt quá 7MB!');
+    if (file.size > 10 * 1024 * 1024) {
+      showToast(lang === 'en' ? 'Image size cannot exceed 10MB!' : 'Dung lượng ảnh không được vượt quá 10MB!');
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = async (event) => {
-      const base64Data = event.target.result;
+    try {
+      const base64Data = await compressAvatarFile(file, 256, 0.82);
       const updatedUser = {
         ...user,
         avatar: base64Data
@@ -183,29 +215,31 @@ export default function App() {
         return updated;
       });
 
-      try {
-        const token = localStorage.getItem('agritech_access_token') || '';
-        await fetch(`${API_BASE_URL}/api/profile/update`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            ...(token ? { Authorization: `Bearer ${token}` } : {})
-          },
-          body: JSON.stringify({
-            email: user.email,
-            display_name: user.displayName || user.name,
-            pronouns: user.pronouns,
-            bio: user.bio,
-            avatar: base64Data
-          })
-        });
-      } catch (err) {
-        console.log('Error syncing avatar to server:', err);
+      const token = localStorage.getItem('agritech_access_token') || '';
+      const res = await fetch(`${API_BASE_URL}/api/profile/update`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          email: user.email,
+          display_name: user.displayName || user.name,
+          pronouns: user.pronouns,
+          bio: user.bio,
+          avatar: base64Data
+        })
+      });
+      if (res.ok) {
+        showToast(lang === 'en' ? '✅ Avatar updated & synced to server!' : '✅ Đã cập nhật và lưu ảnh đại diện thành công!');
+      } else {
+        const errData = await res.json().catch(() => ({}));
+        showToast(errData.detail || (lang === 'en' ? '⚠️ Saved locally, server sync failed.' : '⚠️ Đã lưu tạm trên máy, đồng bộ máy chủ thất bại.'));
       }
-
-      showToast(lang === 'en' ? '✅ Avatar updated successfully!' : '✅ Đã cập nhật ảnh đại diện thành công!');
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      console.warn('Error syncing avatar to server:', err);
+      showToast(lang === 'en' ? '⚠️ Could not sync avatar to server.' : '⚠️ Không thể đồng bộ ảnh đại diện lên máy chủ.');
+    }
   };
 
   const handleAvatarUpload = (e) => {
@@ -986,10 +1020,19 @@ export default function App() {
 
   // ── Check API Health on Mount ──────────────────────────────────────────────
   useEffect(() => {
+    const fetchHealthWithRetry = async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/api/health`, { method: 'GET' });
+        if (res.ok) return res;
+      } catch { }
+      await new Promise((r) => setTimeout(r, 1200));
+      return fetch(`${API_BASE_URL}/api/health`, { method: 'GET' });
+    };
+
     const checkApi = async () => {
       if (typeof document !== 'undefined' && document.hidden) return;
       try {
-        const res = await fetch(`${API_BASE_URL}/api/health`, { method: 'GET' });
+        const res = await fetchHealthWithRetry();
         if (res.ok) {
           setApiOnline(true);
           const data = await res.json();
@@ -1003,23 +1046,28 @@ export default function App() {
           try {
             const savedRaw = localStorage.getItem('agritech_current_user');
             const savedParsed = savedRaw ? JSON.parse(savedRaw) : null;
-            if (savedParsed && savedParsed.loggedIn && (savedParsed.email || '').trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
+            if (savedParsed && savedParsed.loggedIn) {
+              const isMasterEmail = (savedParsed.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
               const token = localStorage.getItem('agritech_access_token') || '';
               if (token) {
                 const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, {
                   headers: { Authorization: `Bearer ${token}` }
                 });
-                if (meRes.status === 403) {
+                if (!isMasterEmail && meRes.status === 403) {
                   handleLogoutRef.current('locked');
-                } else if (meRes.status === 401) {
+                } else if (!isMasterEmail && meRes.status === 401) {
                   handleLogoutRef.current('expired');
                 } else if (meRes.ok) {
                   const meData = await meRes.json();
                   const meUser = meData?.user;
                   if (meUser) {
-                    const normRole = (meUser.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User';
+                    const normRole = isMasterEmail
+                      ? 'Admin'
+                      : ((meUser.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User');
+                    const syncedAvatar = meUser.avatar || meUser.avatar_url || '';
                     setUser(prev => {
                       if (!prev.loggedIn) return prev;
+                      const finalAvatar = syncedAvatar || prev.avatar;
                       const synced = {
                         ...prev,
                         id: meUser.id || prev.id,
@@ -1027,11 +1075,18 @@ export default function App() {
                         displayName: meUser.display_name || meUser.full_name || prev.displayName,
                         pronouns: meUser.pronouns || prev.pronouns,
                         bio: meUser.bio || prev.bio,
-                        avatar: meUser.avatar || meUser.avatar_url || prev.avatar,
+                        avatar: finalAvatar,
                         role: normRole,
                         status: 'Hoạt động'
                       };
-                      try { localStorage.setItem('agritech_current_user', JSON.stringify(synced)); } catch { }
+                      try {
+                        localStorage.setItem('agritech_current_user', JSON.stringify(synced));
+                        const eKey = (synced.email || '').trim().toLowerCase();
+                        if (finalAvatar && eKey) {
+                          localStorage.setItem(`agritech_avatar_${eKey}`, finalAvatar);
+                          if (isMasterEmail) localStorage.setItem('agritech_avatar_master', finalAvatar);
+                        }
+                      } catch { }
                       return synced;
                     });
                   }
@@ -1154,8 +1209,8 @@ export default function App() {
       const isMaster = (targetUser.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL;
       const uid = targetUser.id || '';
       const url = (!isMaster && uid)
-        ? `${API_BASE_URL}/api/diagnoses?limit=50&user_id=${encodeURIComponent(uid)}`
-        : `${API_BASE_URL}/api/diagnoses?limit=50`;
+        ? `${API_BASE_URL}/api/diagnoses?limit=20&user_id=${encodeURIComponent(uid)}`
+        : `${API_BASE_URL}/api/diagnoses?limit=20`;
       const res = await fetch(url);
       if (res.ok) {
         const data = await res.json();
@@ -2118,6 +2173,21 @@ export default function App() {
         const jwtToken = quickData.access_token || quickData.token || '';
         if (jwtToken) {
           localStorage.setItem('agritech_access_token', jwtToken);
+        }
+        const srvUser = quickData.user || {};
+        if (srvUser.id) adminUser.id = srvUser.id;
+        if (srvUser.display_name || srvUser.full_name) {
+          adminUser.name = srvUser.display_name || srvUser.full_name;
+          adminUser.displayName = adminUser.name;
+        }
+        if (srvUser.pronouns) adminUser.pronouns = srvUser.pronouns;
+        if (srvUser.bio) adminUser.bio = srvUser.bio;
+        if (srvUser.avatar || srvUser.avatar_url) {
+          adminUser.avatar = srvUser.avatar || srvUser.avatar_url;
+          try {
+            localStorage.setItem(`agritech_avatar_${MASTER_ADMIN_EMAIL}`, adminUser.avatar);
+            localStorage.setItem('agritech_avatar_master', adminUser.avatar);
+          } catch { }
         }
       }
     } catch { }

@@ -1,7 +1,10 @@
+import base64
+import io
 import uuid
 from typing import Optional
 from fastapi import APIRouter, HTTPException, BackgroundTasks, Depends, status
 from fastapi.responses import JSONResponse
+from PIL import Image, ImageOps
 from app.core.config import MASTER_ADMIN_EMAIL  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.security import hash_password, verify_password, create_access_token, get_current_user_optional, require_authenticated_user  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import (  # pyrefly: ignore[missing-import] # type: ignore
@@ -24,6 +27,33 @@ from app.schemas.auth import (
 )
 
 router = APIRouter(tags=["1. Authentication & RBAC Access Control"])
+
+
+def compress_avatar_data_uri(data_uri: str, max_dim: int = 256, quality: int = 80) -> str:
+    """Nén ảnh đại diện Base64 quá khổ (>45KB) xuống tối đa 256x256 JPEG (~15-25KB) để không tràn localStorage & không nghẽn Supabase."""
+    raw = (data_uri or "").strip()
+    if not raw or not raw.startswith("data:image/") or ";base64," not in raw or len(raw) <= 45_000:
+        return raw
+    try:
+        _, b64_payload = raw.split(";base64,", 1)
+        img_bytes = base64.b64decode(b64_payload)
+        with Image.open(io.BytesIO(img_bytes)) as img:
+            img = ImageOps.exif_transpose(img)
+            if img.mode in ("RGBA", "LA", "P"):
+                bg = Image.new("RGB", img.size, (255, 255, 255))
+                if img.mode == "P":
+                    img = img.convert("RGBA")
+                bg.paste(img, mask=img.split()[-1] if "A" in img.getbands() else None)
+                img = bg
+            elif img.mode != "RGB":
+                img = img.convert("RGB")
+            img.thumbnail((max_dim, max_dim), Image.Resampling.LANCZOS)
+            out = io.BytesIO()
+            img.save(out, format="JPEG", quality=quality, optimize=True)
+            compressed_b64 = base64.b64encode(out.getvalue()).decode("ascii")
+            return f"data:image/jpeg;base64,{compressed_b64}"
+    except Exception:
+        return raw
 
 
 @router.post(
@@ -139,7 +169,7 @@ async def auth_register(payload: UserRegisterRequest, background_tasks: Backgrou
     summary="Đăng nhập hệ thống bảo mật (Bcrypt + JWT)",
     description="Xác thực thông tin đăng nhập, đối soát băm mật khẩu Bcrypt an toàn và cấp JSON Web Token (JWT) có thời hạn hiệu lực."
 )
-async def auth_login(payload: UserLoginRequest):
+def auth_login(payload: UserLoginRequest):
     """Đăng nhập bảo mật: Kiểm tra mật khẩu (hỗ trợ Bcrypt), cấp JWT Access Token."""
     email = payload.email.strip().lower()
     password = (payload.password or "").strip()
@@ -154,9 +184,8 @@ async def auth_login(payload: UserLoginRequest):
         master_user = next((p for p in profiles if (p.get("email") or "").strip().lower() == MASTER_ADMIN_EMAIL), None)
         expected_pass = str(master_user.get("password") or "123456") if master_user else "123456"
 
-        # Nếu đã có mật khẩu băm Bcrypt trong DB, xác thực chặt chẽ bằng verify_password
-        # (chỉ cho phép is_quick_admin khi bấm nút Quick Demo không kèm mật khẩu sai)
-        is_valid = verify_password(password, expected_pass) or (is_quick_admin and not password)
+        # BẢO MẬT: Bắt buộc xác thực mật khẩu Bcrypt chặt chẽ (không cho phép bypass khi thiếu mật khẩu)
+        is_valid = bool(password) and verify_password(password, expected_pass)
 
         if is_valid:
             if not master_user:
@@ -260,7 +289,7 @@ async def auth_login(payload: UserLoginRequest):
     summary="Cập nhật hồ sơ người dùng cá nhân",
     description="Cập nhật tên hiển thị, đại từ xưng hô, tiểu sử và đồng bộ ảnh đại diện Avatar (URL hoặc chuỗi Base64 Data URI) vào cơ sở dữ liệu."
 )
-async def update_user_profile(payload: UserProfileUpdateRequest, current_user: dict = Depends(require_authenticated_user)):
+def update_user_profile(payload: UserProfileUpdateRequest, current_user: dict = Depends(require_authenticated_user)):
     """Cập nhật thông tin hồ sơ người dùng: display_name, pronouns, bio, avatar."""
     email = (payload.email or "").strip().lower()
     if current_user:
@@ -273,7 +302,7 @@ async def update_user_profile(payload: UserProfileUpdateRequest, current_user: d
     display_name = (payload.display_name or "").strip()
     pronouns = (payload.pronouns or "").strip()
     bio = (payload.bio or "").strip()
-    avatar = (payload.avatar or "").strip()
+    avatar = compress_avatar_data_uri((payload.avatar or "").strip())
 
     if not email:
         raise HTTPException(status_code=400, detail="Email người dùng không hợp lệ.")
@@ -333,7 +362,8 @@ async def update_user_profile(payload: UserProfileUpdateRequest, current_user: d
             "email": email,
             "display_name": display_name,
             "pronouns": pronouns,
-            "bio": bio
+            "bio": bio,
+            "avatar": avatar
         }
     })
 
@@ -344,7 +374,7 @@ async def update_user_profile(payload: UserProfileUpdateRequest, current_user: d
     summary="Lấy thông tin phiên đăng nhập hiện tại từ JWT",
     description="Xác thực JWT Bearer Token, đồng bộ vai trò (role), hồ sơ và kiểm tra trạng thái khóa/xóa tài khoản."
 )
-async def auth_me(current_user: Optional[dict] = Depends(get_current_user_optional)):
+def auth_me(current_user: Optional[dict] = Depends(get_current_user_optional)):
     if not current_user or not current_user.get("email"):
         raise HTTPException(status_code=401, detail="Phiên đăng nhập không hợp lệ hoặc đã hết hạn.")
 
@@ -352,6 +382,10 @@ async def auth_me(current_user: Optional[dict] = Depends(get_current_user_option
     if email == MASTER_ADMIN_EMAIL:
         profiles = safe_db_select("profiles", query_filter={"email": MASTER_ADMIN_EMAIL}, limit=5)
         prof = next((p for p in profiles if (p.get("email") or "").strip().lower() == MASTER_ADMIN_EMAIL), None)
+        raw_avatar = (prof.get("avatar") or prof.get("avatar_url") or "") if prof else ""
+        clean_avatar = compress_avatar_data_uri(raw_avatar)
+        if prof and clean_avatar and len(clean_avatar) < len(raw_avatar):
+            safe_db_update("profiles", str(prof.get("id")), {"avatar": clean_avatar, "avatar_url": clean_avatar})
         return JSONResponse({
             "status": "ok",
             "user": {
@@ -361,7 +395,7 @@ async def auth_me(current_user: Optional[dict] = Depends(get_current_user_option
                 "display_name": (prof.get("display_name") or prof.get("full_name") or "KyleZera") if prof else "KyleZera",
                 "pronouns": (prof.get("pronouns") or "He") if prof else "He",
                 "bio": (prof.get("bio") or "") if prof else "",
-                "avatar": (prof.get("avatar") or prof.get("avatar_url") or "") if prof else "",
+                "avatar": clean_avatar,
                 "role": "admin",
                 "status": "active",
                 "is_locked": False,
@@ -391,6 +425,12 @@ async def auth_me(current_user: Optional[dict] = Depends(get_current_user_option
     effective_role = (over.get("override_role") or over.get("role") or matched.get("role") or "user") if over else (matched.get("role") or "user")
     safe_user = dict(matched)
     safe_user.pop("password", None)
+    raw_avatar = safe_user.get("avatar") or safe_user.get("avatar_url") or ""
+    clean_avatar = compress_avatar_data_uri(raw_avatar)
+    if clean_avatar and len(clean_avatar) < len(raw_avatar):
+        safe_db_update("profiles", user_id, {"avatar": clean_avatar, "avatar_url": clean_avatar})
+    safe_user["avatar"] = clean_avatar
+    safe_user["avatar_url"] = clean_avatar
     safe_user["role"] = str(effective_role).lower()
     safe_user["status"] = "active"
     safe_user["is_locked"] = False

@@ -149,8 +149,9 @@ async def get_admin_overview():
     summary="Danh sách người dùng và phân quyền quản trị",
     description="Liệt kê danh sách tài khoản, trạng thái khóa, số ca chẩn đoán, bảo đảm Master Admin duy nhất là thanhdt.243@gmail.com."
 )
-async def get_admin_users_list():
+def get_admin_users_list():
     """Lấy danh sách người dùng, cam kết thanhdt.243@gmail.com là Admin duy nhất."""
+    from app.api.v1.auth import compress_avatar_data_uri  # pyrefly: ignore[missing-import] # type: ignore
     ensure_master_admin_seeded()
     deleted_ids = get_deleted_user_ids()
     profiles = [
@@ -172,6 +173,11 @@ async def get_admin_users_list():
         is_locked = False if is_master else bool(over.get("is_locked", False) or p.get("status") == "locked")
         user_status = "locked" if is_locked else (over.get("status") or p.get("status") or "active")
 
+        raw_avatar = p.get("avatar") or p.get("avatar_url") or over.get("avatar", "")
+        clean_avatar = compress_avatar_data_uri(raw_avatar)
+        if clean_avatar and len(clean_avatar) < len(raw_avatar):
+            safe_db_update("profiles", uid, {"avatar": clean_avatar, "avatar_url": clean_avatar})
+
         user_list.append({
             "id": uid,
             "name": p.get("display_name") or p.get("full_name") or p_email,
@@ -181,8 +187,8 @@ async def get_admin_users_list():
             "status": user_status,
             "pronouns": p.get("pronouns") or over.get("pronouns", ""),
             "bio": p.get("bio") or over.get("bio", ""),
-            "avatar": p.get("avatar") or p.get("avatar_url") or over.get("avatar", ""),
-            "avatar_url": p.get("avatar_url") or p.get("avatar") or over.get("avatar", ""),
+            "avatar": clean_avatar,
+            "avatar_url": clean_avatar,
             "is_locked": is_locked,
             "is_master_admin": is_master,
             "total_diagnoses": over.get("total_diagnoses", 0),

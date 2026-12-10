@@ -16,6 +16,7 @@ if str(ML_SERVICE_DIR) not in sys.path:
 
 from fastapi.testclient import TestClient  # noqa: E402
 import main  # noqa: E402
+from app.core.security import create_access_token  # noqa: E402
 from app.api.v1.diagnosis import _validate_rice_leaf_image, _assess_image_quality  # noqa: E402
 
 
@@ -23,11 +24,12 @@ class TestAgriTechBackend(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.client = TestClient(main.app)
-        res = cls.client.post(
-            "/api/auth/login",
-            json={"email": "thanhdt.243@gmail.com", "password": "", "is_quick_admin": True},
-        )
-        cls.admin_token = res.json().get("access_token", "") if res.status_code == 200 else ""
+        cls.admin_token = create_access_token({
+            "sub": "adm-master-thanhdt",
+            "email": "thanhdt.243@gmail.com",
+            "role": "admin",
+            "name": "KyleZera",
+        })
         cls.admin_headers = {"Authorization": f"Bearer {cls.admin_token}"}
 
     # ── 1. Health, Model & Rice Dictionary ───────────────────────────────────
@@ -59,6 +61,13 @@ class TestAgriTechBackend(unittest.TestCase):
         )
 
     def test_admin_authorized_routes(self):
+        # Đảm bảo không thể bypass mật khẩu Admin qua cờ is_quick_admin rỗng
+        r_bypass = self.client.post(
+            "/api/auth/login",
+            json={"email": "thanhdt.243@gmail.com", "password": "", "is_quick_admin": True},
+        )
+        self.assertEqual(r_bypass.status_code, 401)
+
         self.assertTrue(bool(self.admin_token))
         self.assertEqual(self.client.get("/api/auth/me", headers=self.admin_headers).status_code, 200)
         self.assertEqual(self.client.get("/api/admin/overview", headers=self.admin_headers).status_code, 200)
