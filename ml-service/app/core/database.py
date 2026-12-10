@@ -16,7 +16,7 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-# ── 13 Bảng Hệ Thống Sạch (Đang Sử Dụng Thực Tế) ──────────────────────────────
+# ── 14 Bảng Hệ Thống Sạch (Đang Sử Dụng Thực Tế) ──────────────────────────────
 CLEAN_TABLES = [
     "profiles",
     "admin_user_over",
