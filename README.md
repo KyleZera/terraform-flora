@@ -1,32 +1,52 @@
-# 🌿 AgriTech OS — Hệ Thống Nông Nghiệp Thông Minh Chuyên Sâu Cây Lúa
+# 🌿 AgriTech OS — Nền Tảng Web Chẩn Đoán Bệnh Lá Lúa & Quản Lý Vật Tư Nông Nghiệp
 
 > **Đồ Án Tốt Nghiệp · Bản quyền thuộc về TLA Group**  
-> Nền tảng chẩn đoán bệnh lá lúa bằng **YOLOv11n + OpenCV**, tư vấn phác đồ điều trị chuẩn **VAAS (28 hoạt chất)**, Cố vấn AI đa lượt (**Google Gemini**), Cửa hàng vật tư nông nghiệp, Bản đồ dịch tễ 21 tỉnh và Cộng đồng nông dân — xây dựng trên **React 19 + Vite 8 + FastAPI + Supabase PostgreSQL**.
+> Nền tảng Web theo mô hình **Client – Server** tích hợp dịch vụ suy luận **YOLOv11n (9 lớp bệnh lá lúa) + OpenCV**, hệ khuyến nghị phác đồ & **28 thuốc BVTV chuẩn VAAS**, Cố vấn AI đa lượt (**Google Gemini `gemini-3.5-flash-lite`**), Cửa hàng vật tư nông nghiệp, Bản đồ dịch tễ 21 tỉnh và Diễn đàn Cộng đồng — đóng gói **Docker Compose** phía sau **Nginx Reverse Proxy (HTTPS TLS 1.3 + HTTP/2 + Gzip)** và kiểm thử tự động bằng **GitHub Actions CI**.
 
-![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react) ![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?logo=vite) ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?logo=fastapi) ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python) ![YOLOv11](https://img.shields.io/badge/Ultralytics-YOLOv11n-FF6F00) ![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase)
+[![AgriTech OS CI](https://github.com/KyleZera/terraform-flora/actions/workflows/ci.yml/badge.svg)](https://github.com/KyleZera/terraform-flora/actions/workflows/ci.yml)
+![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react)
+![Vite](https://img.shields.io/badge/Vite-8.3-646CFF?logo=vite)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?logo=fastapi)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python)
+![YOLOv11](https://img.shields.io/badge/Ultralytics-YOLOv11n-FF6F00)
+![Nginx](https://img.shields.io/badge/Nginx-HTTPS%20%2F%20HTTP2-009639?logo=nginx)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)
+![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%2014%20Tables-3ECF8E?logo=supabase)
 
 ---
 
-## 📐 Kiến Trúc Hệ Thống
+## 📐 Kiến Trúc Hệ Thống (Production Client – Server)
 
-```
-┌───────────────────────────┐   REST API + JWT Bearer    ┌─────────────────────────────┐
-│   client/ (React + Vite)  │ ─────────────────────────▶ │   ml-service/ (FastAPI v3)  │
-│   Port 5173 · VI / EN     │ ◀───────────────────────── │   Python 3.12 · Port 8000   │
-│                           │   JSON + Base64 ROI + A4   │                             │
-│ • Chẩn Đoán AI (Async)    │                            │ • OpenCV Leaf Gatekeeper    │
-│ • Cố Vấn AI (Multi-turn)  │                            │ • Blur/Brightness + CLAHE   │
-│ • Khuyến Nghị & Phác Đồ   │                            │ • YOLOv11n (9 Rice Classes) │
-│ • Thuốc BVTV & Bản Đồ GPS │                            │ • Rule-Based Scorer + AI    │
-│ • Cửa Hàng Vật Tư (COD)   │                            │ • Bcrypt + PyJWT HTTPBearer │
-│ • Cộng Đồng & Admin Panel │                            │ • Gemini LLM + Gmail SMTP   │
-└───────────────────────────┘                            └──────────────┬──────────────┘
-                                                                        │ Sync / RLS
-                                                                        ▼
-                                                         ┌─────────────────────────────┐
-                                                         │   Supabase (PostgreSQL)     │
-                                                         │   13 Active Tables + Audit  │
-                                                         └─────────────────────────────┘
+```text
+Người dùng (Trình duyệt / Mobile)
+        │  HTTPS :8443 (TLS 1.2/1.3, HTTP/2, Gzip)
+        │  HTTP  :8088 ──► 301 Redirect sang HTTPS :8443
+        ▼
+┌──────────────────────────────────────────────────────────┐
+│  agritech-web (Nginx 1.27 Alpine · Multi-stage ~87.7 MB) │
+│  • Phục vụ React SPA tĩnh (client/dist · Code-Splitting) │
+│  • Nén Gzip (-50% đến -83%), Cache 30d, server_tokens off│
+│  • 4 Security Headers (HSTS, X-Frame, nosniff, Referrer) │
+│  • Reverse Proxy /api/* & /docs ──► mạng nội bộ Docker   │
+└────────────────────────────┬─────────────────────────────┘
+                             │ Docker Bridge (agritech-net)
+                             │ Cổng 8000 cách ly hoàn toàn khỏi host
+                             ▼
+┌──────────────────────────────────────────────────────────┐
+│  agritech-backend (FastAPI v3 · Python 3.12 · non-root)  │
+│  • OpenCV Leaf Gatekeeper + Blur/Brightness + CLAHE      │
+│  • YOLOv11n (best.pt · 9 lớp lúa) + NMS + ROI 1 màu      │
+│  • Rule-Based Scoring + Xác nhận lâm sàng < 50%          │
+│  • In-Memory TTL Cache (60s) tự xóa cache khi ghi        │
+│  • Bcrypt + PyJWT HTTPBearer (34/46 endpoint bảo vệ)     │
+│  • Gemini 3.5 Flash Lite + Gmail SMTP + Nén thumbnail DB │
+└────────────────────────────┬─────────────────────────────┘
+                             │ HTTPS / REST
+                             ▼
+┌──────────────────────────────────────────────────────────┐
+│  Supabase PostgreSQL Cloud                               │
+│  • 14 Bảng chuẩn hóa + 5 B-Tree Index tối ưu truy vấn    │
+└──────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -35,64 +55,65 @@
 
 | Phân hệ | Mô tả chi tiết |
 |---|---|
-| **🔬 Chẩn Đoán AI** | Tải / kéo thả ảnh lá lúa → Tiền xử lý **Resize (`≤1280px`) + HSV Leaf Gatekeeper + Kiểm tra độ nét Laplacian & độ sáng + Bilateral Filter + LAB-CLAHE + PSNR** → Nhận diện 9 lớp bệnh lá lúa bằng **YOLOv11n (`best.pt`)** (kèm OpenCV Fallback) → Phân cấp tổn thương FAO, xuất **Phiếu Bệnh Án A4**, lọc lịch sử theo mức độ rủi ro. |
-| **💬 Cố Vấn AI (Chatbot)** | Hội thoại đa lượt (**Google Gemini** + tri thức nông học cục bộ), lưu lịch sử riêng theo từng tài khoản, tìm kiếm/đổi tên/xóa phiên chat, nút **Dừng**, **Sao chép**, **Tạo lại**, nhận trực tiếp ngữ cảnh từ kết quả Chẩn đoán & Khuyến nghị. |
-| **🩺 Khuyến Nghị & Phác Đồ** | Bố cục 2 cột Master–Detail cho **9 hồ sơ bệnh lá lúa**, bộ **Chấm điểm triệu chứng ngoài đồng (Rule-Based Scoring)**, phác đồ 4 bước, phác đồ theo giai đoạn & thuốc VAAS (thu gọn gọn gàng), bộ **Công cụ Phác đồ AI** (*Tóm tắt ưu tiên 24h, Kiểm tra an toàn PHI, Lập lịch theo dõi*) và **In phiếu A4 trắng sạch**. |
-| **🧪 Thuốc BVTV & Bản Đồ** | Thư viện **28 thuốc đặc trị lúa chuẩn Cục BVTV (VAAS)** kèm ảnh bao bì thật, hoạt chất, liều lượng, thời gian cách ly PHI, modal chi tiết + **Bản đồ dịch tễ số 21 tỉnh/vùng** Việt Nam. |
-| **🛒 Cửa Hàng Vật Tư** | **33 sản phẩm** (28 thuốc BVTV lúa + 5 vật tư canh tác, **29 ảnh WebP tối ưu**), lọc theo loại & bệnh AI vừa quét, Giỏ hàng Portal theo tài khoản, kiểm tra SĐT Việt Nam (`10 số`), tự nhớ địa chỉ giao hàng, đặt hàng **COD** tự trừ tồn kho, **gửi Gmail xác nhận đơn tự động cho khách**, **Hủy đơn hoàn tồn kho** & **In hóa đơn A4**. |
-| **🗣️ Cộng Đồng Nông Dân** | Diễn đàn trao đổi kinh nghiệm trồng lúa: đăng bài theo chủ đề, gắn thẻ, bình chọn (upvote), bình luận và quản trị nội dung. |
-| **👤 Cổng Người Dùng & ⚙️ Admin** | Đăng ký/đăng nhập **Bcrypt + JWT**, gửi email chào mừng qua Gmail SMTP, đổi mật khẩu, cập nhật hồ sơ/avatar; bảng quản trị Admin (**31 endpoint bảo vệ bằng JWT `HTTPBearer`**) quản lý người dùng, đơn hàng, sản phẩm, cộng đồng, audit logs và thống kê đồ án. |
+| **🔬 Chẩn Đoán AI** | Tải / kéo thả ảnh lá lúa → Tiền xử lý **Resize (`≤1280px`) + HSV Leaf Gatekeeper + Kiểm tra độ nét Laplacian & độ sáng + Bilateral Filter + LAB-CLAHE + PSNR** → Nhận diện 9 lớp bệnh lá lúa bằng **YOLOv11n (`best.pt`)** + **Class-agnostic NMS**, đồng bộ 1 màu khung ROI, chống cắt nhãn sát mép → Phân cấp tổn thương FAO, nén thumbnail lưu DB (`-80%` dung lượng), xuất **Phiếu Bệnh Án A4**. |
+| **💬 Cố Vấn AI (Chatbot)** | Hội thoại đa lượt tự nhiên (**Google Gemini `gemini-3.5-flash-lite`** + tri thức nông học cục bộ), lưu lịch sử riêng theo từng tài khoản, tìm kiếm/đổi tên/xóa phiên chat, nút **Dừng**, **Sao chép**, **Tạo lại**, nối trực tiếp ngữ cảnh từ kết quả Chẩn đoán. |
+| **🩺 Khuyến Nghị & Phác Đồ** | Bố cục 2 cột Master–Detail cho **9 hồ sơ bệnh lá lúa**, tự bật hộp **Xác nhận triệu chứng lâm sàng (Human-in-the-Loop)** khi độ tin cậy AI `< 50%`, bộ **Chấm điểm triệu chứng ngoài đồng (Rule-Based Scoring)** có lọc stop-words & loại trừ nhãn phủ định, bộ **Công cụ Phác đồ AI** và **In phiếu A4 trắng sạch**. |
+| **🧪 Thuốc BVTV & Bản Đồ** | Thư viện **28 thuốc đặc trị lúa chuẩn Cục BVTV (VAAS)** kèm ảnh bao bì thật WebP, hoạt chất, liều lượng, thời gian cách ly PHI + **Bản đồ dịch tễ số 21 tỉnh/vùng** Việt Nam. |
+| **🛒 Cửa Hàng Vật Tư** | **33 sản phẩm** (28 thuốc BVTV lúa + 5 vật tư canh tác, **29 ảnh WebP tối ưu**), lọc theo bệnh AI vừa quét, Giỏ hàng Portal theo tài khoản, kiểm tra SĐT Việt Nam (`10 số`), tự nhớ địa chỉ, đặt hàng **COD** tự trừ tồn kho, **gửi Gmail xác nhận đơn tự động**, **Hủy đơn hoàn tồn kho** & **In hóa đơn A4**. |
+| **🗣️ Cộng Đồng Nông Dân** | Diễn đàn trao đổi kinh nghiệm trồng lúa: đăng bài, gắn thẻ, bình chọn (upvote), bình luận và quản trị nội dung — **bảo vệ bằng JWT `HTTPBearer`**. |
+| **👤 Cổng Người Dùng & ⚙️ Admin** | Đăng ký/đăng nhập **Bcrypt + JWT** (`JWT_SECRET_KEY` 64 ký tự), gửi email chào mừng qua Gmail SMTP, đổi mật khẩu, cập nhật hồ sơ/avatar; bảng quản trị Admin (**34 endpoint khóa JWT**) quản lý người dùng, đơn hàng, sản phẩm, cộng đồng, audit logs và thống kê đồ án. |
 
 ---
 
 ## 📁 Cấu Trúc Thư Mục
 
-```
+```text
 terraform-flora/
-├── ai-pipeline/                      # Script huấn luyện AI & Schema Database
+├── .github/workflows/ci.yml          # GitHub Actions CI (Frontend + 10 Backend Tests + Docker)
+├── docker-compose.yml                # Điều phối 2 container (agritech-backend + agritech-web)
+├── .dockerignore                     # Loại .env, .venv, node_modules, *.pt khỏi build context
+│
+├── deploy/                           # Hạ tầng triển khai Nginx & tối ưu CSDL
+│   ├── Dockerfile.web                # Multi-stage build Frontend (node:22 -> nginx:1.27-alpine)
+│   ├── nginx.docker.conf             # Nginx Reverse Proxy + HTTPS/HTTP2/Gzip cho Docker
+│   ├── nginx.conf                    # Nginx cấu hình chạy native cục bộ trên macOS/Linux
+│   ├── start_nginx.sh / stop_nginx.sh# Script bật/tắt Nginx native không cần sudo
+│   └── db_indexes.sql                # 5 câu lệnh PostgreSQL B-Tree Index cho Supabase
+│
+├── ai-pipeline/                      # Script huấn luyện YOLOv11n & Schema SQL
 │   ├── train_yolo11.py               # Huấn luyện YOLOv11n trên tập 9 lớp bệnh lá lúa
 │   ├── rice_leaf_yolo11.yaml         # Cấu hình dataset 9 lớp lúa
-│   ├── preprocess_opencv.py          # Tiền xử lý ảnh Bilateral + CLAHE độc lập
-│   ├── eda_statistics.py             # Thống kê phân bố dữ liệu huấn luyện
 │   ├── supabase_schema.sql           # Schema gốc PostgreSQL Supabase
 │   └── supabase_migration_sync.sql   # Migration đồng bộ & dọn bảng cũ
 │
-├── chatbot/                          # Cơ sở tri thức Cố vấn AI
-│   └── chatbot_knowledge_base.json   # Intents, 9 lớp bệnh lúa, hoạt chất & FAQ
+├── chatbot/                          # Cơ sở tri thức Cố vấn AI & từ điển bệnh
+│   ├── chatbot_knowledge_base.json   # Intents, 9 lớp bệnh lúa, hoạt chất & FAQ
+│   └── diseases.json                 # Từ điển 9 lớp bệnh lá lúa
 │
-├── client/                           # Frontend React 19 + Vite 8 (Port 5173)
+├── client/                           # Frontend React 19 + Vite 8
 │   ├── public/
-│   │   ├── logo-icon.png             # Logo AgriTech nền trong suốt
-│   │   ├── logo-full.png
-│   │   └── products/                 # 29 ảnh sản phẩm WebP đã tối ưu (744 KB)
+│   │   ├── logo-icon.webp / logo-full.webp  # Logo nén WebP (-88% dung lượng)
+│   │   ├── logo-icon.png             # Favicon 64x64 tối ưu (9.28 KB)
+│   │   └── products/                 # 29 ảnh sản phẩm WebP đã tối ưu
 │   └── src/
-│       ├── App.jsx                   # Điều phối ứng dụng, auth, routing & modals
-│       ├── App.css                   # Hệ thống giao diện AgriTech OS
-│       ├── diseases.json             # Từ điển 9 lớp bệnh lá lúa (VI/EN)
-│       ├── constants/                # config.js, i18n.js, productImages.js
-│       ├── pages/                    # Overview, Scanner, Chatbot, Recommend,
-│       │                             # Pesticide, Store, Community, Info,
-│       │                             # Profile, UserPortal, Admin, AuthGate
-│       └── components/               # ClinicalReportModal, PesticideDetailModal,
-│                                     # DigitalPestMap, AdminStorePanel,
-│                                     # AdminCommunityPanel, ThesisAnalyticsDashboard...
+│       ├── App.jsx                   # Điều phối ứng dụng, React.lazy Code-Splitting & polling 60s
+│       ├── constants/                # config.js (auto Dev/Prod), i18n.js, productImages.js
+│       ├── pages/                    # 12 trang chức năng chính
+│       └── components/               # Modals, Bản đồ dịch hại, Admin Panels...
 │
-├── ml-service/                       # Backend FastAPI v3.0 (Port 8000)
+├── ml-service/                       # Backend FastAPI v3.0 (Python 3.12)
+│   ├── Dockerfile                    # Python 3.12-slim + PyTorch CPU + non-root appuser + HEALTHCHECK
 │   ├── main.py                       # Entrypoint FastAPI, CORS, GZip, OpenAPI
-│   ├── requirements.txt              # Thư viện Python
-│   ├── weights/
-│   │   ├── best.pt                   # Trọng số YOLOv11n đã train 9 lớp bệnh lá lúa
-│   │   ├── data.yaml                 # Danh sách 9 lớp bệnh
-│   │   └── class_names.json
+│   ├── requirements.txt              # Thư viện Python gọn nhẹ
+│   ├── tests/test_api.py             # 10 bài kiểm thử tự động (unittest)
+│   ├── scripts/benchmark_system.py   # Script đo độ trễ, tải đồng thời & tỷ lệ nén Gzip
+│   ├── weights/                      # best.pt (9 lớp lúa), data.yaml, class_names.json
 │   └── app/
-│       ├── core/                     # config.py, database.py, security.py (HTTPBearer)
+│       ├── core/                     # config.py, database.py (TTL Cache 60s), security.py (HTTPBearer)
 │       ├── schemas/                  # Pydantic v2 schemas cho 7 nhóm API
-│       ├── services/                 # yolo_service.py, gemini_service.py,
-│       │                             # email_service.py (Gmail SMTP), task_service.py
-│       ├── data/                     # vietnam_pesticides_official.json (28),
-│       │                             # vietnam_pest_map_zones.json (21)
-│       └── api/v1/                   # auth.py, diagnosis.py, chatbot.py,
-│                                     # agronomy.py, shop.py, community.py, admin.py
+│       ├── services/                 # yolo_service.py, gemini_service.py, email_service.py, task_service.py
+│       ├── data/                     # 28 thuốc VAAS & 21 vùng dịch hại Việt Nam
+│       └── api/v1/                   # auth, diagnosis, chatbot, agronomy, shop, community, admin
 └── README.md
 ```
 
@@ -114,14 +135,13 @@ terraform-flora/
 
 ---
 
-## 🗄️ Cơ Sở Dữ Liệu Supabase PostgreSQL (13 Bảng Hoạt Động)
+## 🗄️ Cơ Sở Dữ Liệu Supabase PostgreSQL (14 Bảng + 5 B-Tree Index)
 
-Chạy `ai-pipeline/supabase_schema.sql` (và `ai-pipeline/supabase_migration_sync.sql` nếu nâng cấp từ bản cũ) trong **Supabase SQL Editor**:
-
-- **Người dùng & Quản trị:** `profiles`, `admin_user_over`, `admin_audit_logs`
-- **Chẩn đoán & Nông học:** `crops`, `diagnoses`, `pesticide_library` (28 thuốc VAAS), `library_articles`, `pest_map_zones` (21 trạm quan trắc)
-- **Cửa hàng Vật tư:** `shop_products` (33 sản phẩm), `shop_carts`, `shop_orders`
-- **Cộng đồng:** `community_posts`, `community_comments`
+Chạy `ai-pipeline/supabase_schema.sql` và `deploy/db_indexes.sql` trong **Supabase SQL Editor**:
+- **Người dùng & Quản trị (3):** `profiles`, `admin_user_over`, `admin_audit_logs`
+- **Chẩn đoán & Nông học (6):** `crops`, `diagnoses` *(nén thumbnail 480px giảm ~80%)*, `disease_assistant_profiles` *(9 hồ sơ)*, `pesticide_library` *(28 thuốc VAAS)*, `library_articles`, `pest_map_zones` *(21 vùng VN)*
+- **Cửa hàng Vật tư (3):** `shop_products` *(33 sản phẩm)*, `shop_carts`, `shop_orders`
+- **Cộng đồng (2):** `community_posts`, `community_comments`
 
 ---
 
@@ -133,54 +153,80 @@ Chạy `ai-pipeline/supabase_schema.sql` (và `ai-pipeline/supabase_migration_sy
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_KEY=your-supabase-key
 GEMINI_API_KEY=your-gemini-api-key
-GEMINI_MODEL=gemini-flash-lite-latest
-JWT_SECRET_KEY=your-random-32-char-secret
-CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+GEMINI_MODEL=gemini-3.5-flash-lite
+JWT_SECRET_KEY=your-random-64-char-hex-secret
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,https://localhost:8443
 
-# Tùy chọn: Gmail SMTP (App Password) để gửi mail chào mừng & xác nhận đơn hàng
+# Tùy chọn: Gmail SMTP (App Password) gửi mail chào mừng & xác nhận đơn hàng
 SMTP_HOST=smtp.gmail.com
 SMTP_PORT=587
 SMTP_USER=your-gmail@gmail.com
 SMTP_PASSWORD=your-16-char-app-password
 ```
 
-### 2. Cài đặt thư viện (lần đầu)
+### 2. Cách 1 (Khuyên dùng — Production chuẩn với Docker Compose / OrbStack)
+
+Chạy toàn bộ hệ thống (React + Nginx HTTPS + FastAPI + YOLOv11n) chỉ bằng **1 lệnh duy nhất**:
 
 ```bash
-# Backend (Python 3.12)
+# Bật hệ thống (lần đầu thêm --build)
+docker compose up -d --build
+
+# Xem trạng thái container
+docker compose ps
+
+# Dừng hệ thống
+docker compose stop
+```
+
+- **Web App (HTTPS + HTTP/2):** https://localhost:8443 *(cổng HTTP `http://localhost:8088` tự chuyển hướng `301` sang HTTPS)*
+- **Swagger API Docs (HTTPS):** https://localhost:8443/docs
+
+### 3. Cách 2 (Chế độ phát triển Dev cục bộ)
+
+```bash
+# Cài thư viện (lần đầu)
 python3.12 -m venv ml-service/.venv
 ml-service/.venv/bin/pip install -r ml-service/requirements.txt
+cd client && npm install && cd ..
 
-# Frontend (Node.js 18+)
-cd client && npm install
-```
+# Tab 1 — Backend FastAPI (:8000)
+ml-service/.venv/bin/uvicorn main:app --app-dir ml-service --host 127.0.0.1 --port 8000 --reload
 
-### 3. Khởi động dự án (Mở 2 tab Terminal)
-
-**Tab 1 — Backend FastAPI (Cổng `8000`):**
-```bash
-cd ml-service && .venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-**Tab 2 — Frontend React/Vite (Cổng `5173`):**
-```bash
+# Tab 2 — Frontend React/Vite (:5173)
 cd client && npm run dev
-```
-
-- **Web App:** http://localhost:5173
-- **API Docs (Swagger UI có nút `Authorize` JWT):** http://127.0.0.1:8000/docs
-- **Health Check:** http://127.0.0.1:8000/api/health
-
-### 4. Tắt dự án thủ công
-
-Bấm `Ctrl + C` ở từng tab Terminal, hoặc chạy lệnh tắt nhanh cả 2 cổng:
-```bash
-lsof -ti:8000,5173 | xargs kill -9 2>/dev/null || true
 ```
 
 ---
 
-## 🌐 Nhóm API Chính (46 Đường Dẫn · 57 Endpoint)
+## 📊 Kiểm Thử & Số Liệu Hiệu Năng Thực Tế
+
+### Chạy kiểm thử & đo hiệu năng
+```bash
+# Backend: 10 bài Unit Test tự động (JWT, Rule Scoring, Order/Stock, Community, Gatekeeper)
+ml-service/.venv/bin/python -m unittest discover -s ml-service/tests -v
+
+# Frontend: Kiểm tra tĩnh (0 warnings / 0 errors) & Production Build
+cd client && npm run lint && npm run build
+
+# Benchmark thực tế qua Nginx HTTPS (:8443)
+ml-service/.venv/bin/python ml-service/scripts/benchmark_system.py --runs 20
+```
+
+### Kết quả đo thực tế (Qua Nginx HTTPS + Docker Compose trên OrbStack)
+
+| Hạng mục đo kiểm | Trước tối ưu | Sau tối ưu | Cải thiện |
+|---|---:|---:|---:|
+| **`GET /api/pesticides`** (Avg / P95) | `165.84 ms` / `211.48 ms` | **`16.40 ms` / `8.34 ms`** | **-90% Avg (P95 nhanh 25x)** |
+| **`GET /api/shop/products`** (Avg / P95) | `98.53 ms` / `108.46 ms` | **`11.46 ms` / `8.36 ms`** | **-88% Avg (P95 nhanh 13x)** |
+| **Tải đồng thời** (20 luồng × 5 req = 100 req) | — | **`450 – 554 req/s`** | **0% lỗi (100% thành công)** |
+| **Nén Gzip Nginx** (JS / API Pesticides / Diseases) | `142.9` / `24.5` / `7.5 KB` | **`42.95` / `4.17` / `2.81 KB`** | **Giảm 62.7% – 83.0%** |
+| **Frontend Bundle** (`React.lazy` Code-Splitting) | `464.64 KB` | **`146.37 KB` (`44.13 KB` Gzip)** | **Giảm 68%** |
+| **Logo WebP & Ảnh lịch sử `diagnoses`** | `289 KB` / `~148 KB` | **`34.8 KB` / `~22 KB`** | **Giảm 88% / ~80%** |
+
+---
+
+## 🌐 Nhóm API Chính (46 Đường Dẫn · 34 Endpoint Khóa JWT `HTTPBearer`)
 
 | Nhóm | Endpoint tiêu biểu | Bảo mật |
 |---|---|---|
@@ -189,20 +235,8 @@ lsof -ti:8000,5173 | xargs kill -9 2>/dev/null || true
 | **Cố vấn AI** | `POST /api/ai/chat`, `GET /api/ai/knowledge-base` | Public |
 | **Khuyến nghị & Nông học** | `GET /api/recommendations`, `POST /api/recommendations/score`, `POST /api/recommendations/ai-tool`, `GET/POST/PUT/DELETE /api/pesticides`, `GET/POST/DELETE /api/map/zones` | Admin JWT (Write) |
 | **Cửa hàng Vật tư** | `GET /api/shop/products`, `POST/PUT/DELETE /api/shop/products`, `GET/POST /api/shop/orders`, `POST /api/shop/orders/{id}/cancel`, `PATCH /api/shop/orders/{id}/status` | User / Admin JWT |
-| **Cộng đồng** | `GET/POST /api/community/posts`, `POST .../vote`, `POST .../comments`, `DELETE /api/community/posts/{id}` | User / Admin JWT (Delete) |
+| **Cộng đồng** | `GET/POST /api/community/posts`, `POST .../vote`, `POST .../comments`, `DELETE /api/community/posts/{id}` | **User / Admin JWT** |
 | **Quản trị Admin** | `GET /api/admin/overview`, `GET/PUT/DELETE /api/admin/users`, `GET /api/admin/audit-logs`, `POST /api/admin/change-password`, `POST /api/ai/reload-model` | Admin JWT |
-
----
-
-## 🛠️ Công Nghệ Sử Dụng
-
-| Tầng | Công nghệ | Phiên bản |
-|---|---|---|
-| Frontend | React, Vite, oxlint | React `19.3`, Vite `8.3` |
-| Backend | FastAPI, Uvicorn, Pydantic v2 | FastAPI `0.115+`, Python `3.12` |
-| Thị giác máy tính & AI | Ultralytics YOLOv11n, OpenCV, Google Gemini | Ultralytics `8.3+`, OpenCV `4.10+` |
-| Bảo mật | Bcrypt, PyJWT (`HTTPBearer`), CORS Whitelist | PyJWT `2.8+`, Bcrypt `4.0+` |
-| Cơ sở dữ liệu & Email | Supabase PostgreSQL (13 bảng), Gmail SMTP | Supabase `2.9+` |
 
 ---
 
