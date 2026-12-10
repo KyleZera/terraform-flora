@@ -159,6 +159,118 @@ class TestAgriTechBackend(unittest.TestCase):
         self.assertTrue(q_dark["is_too_dark"])
         self.assertLess(q_dark["mean_brightness"], 22.0)
 
+    # ── 6. Order Lifecycle & Stock Restore on Cancel ─────────────────────────
+    def test_shop_order_lifecycle_and_stock_restore(self):
+        from app.core.database import safe_db_delete  # noqa: E402
+
+        prods_before = self.client.get("/api/shop/products").json().get("products", [])
+        target = next((p for p in prods_before if int(p.get("stock", 0)) >= 5), prods_before[0])
+        prod_id = target["id"]
+        stock_before = int(target.get("stock", 0))
+        created_order_id = None
+
+        try:
+            r_create = self.client.post(
+                "/api/shop/orders",
+                json={
+                    "user_email": "thanhdt.243@gmail.com",
+                    "customer_name": "UnitTest Farmer",
+                    "customer_phone": "0912345678",
+                    "shipping_address": "Cần Thơ",
+                    "items": [{"product_id": prod_id, "quantity": 2}],
+                },
+            )
+            self.assertEqual(r_create.status_code, 201)
+            order = r_create.json().get("order", {})
+            created_order_id = order.get("id")
+            self.assertTrue(bool(created_order_id))
+
+            prods_after_order = self.client.get("/api/shop/products").json().get("products", [])
+            stock_after_order = next(int(p.get("stock", 0)) for p in prods_after_order if p["id"] == prod_id)
+            self.assertEqual(stock_after_order, stock_before - 2)
+
+            # Hủy đơn có JWT -> trạng thái cancelled & hoàn lại đúng 2 sản phẩm vào kho
+            r_cancel = self.client.post(
+                f"/api/shop/orders/{created_order_id}/cancel",
+                headers=self.admin_headers,
+                json={"reason": "Unit test cleanup"},
+            )
+            self.assertEqual(r_cancel.status_code, 200)
+            self.assertEqual(r_cancel.json().get("order", {}).get("status"), "cancelled")
+
+            prods_after_cancel = self.client.get("/api/shop/products").json().get("products", [])
+            stock_after_cancel = next(int(p.get("stock", 0)) for p in prods_after_cancel if p["id"] == prod_id)
+            self.assertEqual(stock_after_cancel, stock_before)
+        finally:
+            if created_order_id:
+                safe_db_delete("shop_orders", str(created_order_id))
+
+    # ── 7. Community CRUD & JWT Authorization Flow ───────────────────────────
+    def test_community_jwt_post_comment_vote_and_delete(self):
+        # Thiếu JWT phải bị chặn 401
+        self.assertEqual(
+            self.client.post("/api/community/posts/fake-id/comments", json={"content": "hi"}).status_code,
+            401,
+        )
+        self.assertEqual(
+            self.client.post("/api/community/posts/fake-id/vote", json={"user_email": "x@y.com"}).status_code,
+            401,
+        )
+
+        # Có JWT: tạo bài -> bình luận -> vote -> xóa sạch
+        r_post = self.client.post(
+            "/api/community/posts",
+            headers=self.admin_headers,
+            json={
+                "title": "Unit test thảo luận đạo ôn lúa",
+                "content": "Nội dung kiểm thử tự động diễn đàn cộng đồng AgriTech OS.",
+                "topic": "Hỏi đáp",
+                "tags": ["dao-on", "test"],
+            },
+        )
+        self.assertEqual(r_post.status_code, 201)
+        post_id = r_post.json()["post"]["id"]
+        try:
+            r_cmt = self.client.post(
+                f"/api/community/posts/{post_id}/comments",
+                headers=self.admin_headers,
+                json={"content": "Phun Beam 75 WP sáng sớm rất hiệu quả."},
+            )
+            self.assertEqual(r_cmt.status_code, 201)
+            self.assertEqual(len(r_cmt.json()["post"]["comments"]), 1)
+
+            r_vote = self.client.post(
+                f"/api/community/posts/{post_id}/vote",
+                headers=self.admin_headers,
+                json={"user_email": "thanhdt.243@gmail.com"},
+            )
+            self.assertEqual(r_vote.status_code, 200)
+        finally:
+            r_del = self.client.delete(f"/api/community/posts/{post_id}", headers=self.admin_headers)
+            self.assertEqual(r_del.status_code, 200)
+
+    # ── 8. Predict Endpoint Input Validation & Gatekeeper Rejection ──────────
+    def test_predict_rejects_invalid_file_and_non_leaf_image(self):
+        import cv2
+
+        # File hỏng / không phải ảnh -> trả 400
+        r_bad = self.client.post(
+            "/api/predict",
+            files={"file": ("broken.jpg", b"not-a-valid-image-bytes", "image/jpeg")},
+        )
+        self.assertEqual(r_bad.status_code, 400)
+
+        # Ảnh đồ họa đỏ rực (phi thực vật) -> bị bộ lọc Gatekeeper từ chối (400 hoặc 422)
+        red_img = np.zeros((256, 256, 3), dtype=np.uint8)
+        red_img[:, :] = (20, 20, 230)
+        ok_enc, png_buf = cv2.imencode(".png", red_img)
+        self.assertTrue(ok_enc)
+        r_red = self.client.post(
+            "/api/predict",
+            files={"file": ("red_graphic.png", png_buf.tobytes(), "image/png")},
+        )
+        self.assertIn(r_red.status_code, (400, 422))
+
 
 if __name__ == "__main__":
     unittest.main()
