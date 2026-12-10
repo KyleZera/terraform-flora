@@ -806,7 +806,26 @@ def execute_diagnostic_pipeline(
         else:
             pesticide_type_val = "THUỐC TRỪ NẤM"
 
-        # 6. Lưu vào Supabase bảng diagnoses
+        # 6. Nén nhẹ bản thumbnail lưu DB (max 480px, JPEG q=72 -> giảm ~80% dung lượng bảng diagnoses,
+        #    trong khi ảnh trả về trực tiếp trên màn hình chẩn đoán vẫn giữ nguyên độ phân giải sắc nét)
+        annotated_img_db = annotated_img_full
+        if annotated_img_full and "base64," in annotated_img_full:
+            try:
+                raw_b64 = annotated_img_full.split("base64,", 1)[1]
+                arr = np.frombuffer(base64.b64decode(raw_b64), dtype=np.uint8)
+                dec = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+                if dec is not None and dec.size > 0:
+                    dh, dw = dec.shape[:2]
+                    if max(dh, dw) > 480:
+                        scale = 480.0 / float(max(dh, dw))
+                        dec = cv2.resize(dec, (max(1, int(dw * scale)), max(1, int(dh * scale))), interpolation=cv2.INTER_AREA)
+                    ok_enc, enc_buf = cv2.imencode(".jpg", dec, [int(cv2.IMWRITE_JPEG_QUALITY), 72])
+                    if ok_enc:
+                        annotated_img_db = "data:image/jpeg;base64," + base64.b64encode(enc_buf.tobytes()).decode("utf-8")
+            except Exception:
+                annotated_img_db = annotated_img_full
+
+        # Lưu vào Supabase bảng diagnoses
         record_payload = {
             "user_id": user_id,
             "crop_name": crop_name_str,
@@ -815,7 +834,7 @@ def execute_diagnostic_pipeline(
             "confidence": confidence_val,
             "box_count": box_count_val,
             "bounding_boxes": detection_result.get("bounding_boxes", []),
-            "annotated_image": annotated_img_full,
+            "annotated_image": annotated_img_db,
             "attention_image": attention_img_full,
             "severity": lesion_staging.get("severity_level", disease_info.get("severity", "Trung bình")),
             "pathogen": disease_info.get("pathogen", ""),

@@ -987,6 +987,7 @@ export default function App() {
   // ── Check API Health on Mount ──────────────────────────────────────────────
   useEffect(() => {
     const checkApi = async () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       try {
         const res = await fetch(`${API_BASE_URL}/api/health`, { method: 'GET' });
         if (res.ok) {
@@ -1002,41 +1003,37 @@ export default function App() {
           try {
             const savedRaw = localStorage.getItem('agritech_current_user');
             const savedParsed = savedRaw ? JSON.parse(savedRaw) : null;
-            if (savedParsed && savedParsed.loggedIn) {
-              if ((savedParsed.email || '').trim().toLowerCase() === MASTER_ADMIN_EMAIL) {
-                fetchAdminUsers();
-              } else {
-                const token = localStorage.getItem('agritech_access_token') || '';
-                if (token) {
-                  const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                  });
-                  if (meRes.status === 403) {
-                    handleLogoutRef.current('locked');
-                  } else if (meRes.status === 401) {
-                    handleLogoutRef.current('expired');
-                  } else if (meRes.ok) {
-                    const meData = await meRes.json();
-                    const meUser = meData?.user;
-                    if (meUser) {
-                      const normRole = (meUser.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User';
-                      setUser(prev => {
-                        if (!prev.loggedIn) return prev;
-                        const synced = {
-                          ...prev,
-                          id: meUser.id || prev.id,
-                          name: meUser.display_name || meUser.full_name || prev.name,
-                          displayName: meUser.display_name || meUser.full_name || prev.displayName,
-                          pronouns: meUser.pronouns || prev.pronouns,
-                          bio: meUser.bio || prev.bio,
-                          avatar: meUser.avatar || meUser.avatar_url || prev.avatar,
-                          role: normRole,
-                          status: 'Hoạt động'
-                        };
-                        try { localStorage.setItem('agritech_current_user', JSON.stringify(synced)); } catch { }
-                        return synced;
-                      });
-                    }
+            if (savedParsed && savedParsed.loggedIn && (savedParsed.email || '').trim().toLowerCase() !== MASTER_ADMIN_EMAIL) {
+              const token = localStorage.getItem('agritech_access_token') || '';
+              if (token) {
+                const meRes = await fetch(`${API_BASE_URL}/api/auth/me`, {
+                  headers: { Authorization: `Bearer ${token}` }
+                });
+                if (meRes.status === 403) {
+                  handleLogoutRef.current('locked');
+                } else if (meRes.status === 401) {
+                  handleLogoutRef.current('expired');
+                } else if (meRes.ok) {
+                  const meData = await meRes.json();
+                  const meUser = meData?.user;
+                  if (meUser) {
+                    const normRole = (meUser.role || '').toLowerCase() === 'expert' ? 'Expert' : 'User';
+                    setUser(prev => {
+                      if (!prev.loggedIn) return prev;
+                      const synced = {
+                        ...prev,
+                        id: meUser.id || prev.id,
+                        name: meUser.display_name || meUser.full_name || prev.name,
+                        displayName: meUser.display_name || meUser.full_name || prev.displayName,
+                        pronouns: meUser.pronouns || prev.pronouns,
+                        bio: meUser.bio || prev.bio,
+                        avatar: meUser.avatar || meUser.avatar_url || prev.avatar,
+                        role: normRole,
+                        status: 'Hoạt động'
+                      };
+                      try { localStorage.setItem('agritech_current_user', JSON.stringify(synced)); } catch { }
+                      return synced;
+                    });
                   }
                 }
               }
@@ -1050,7 +1047,7 @@ export default function App() {
       }
     };
     checkApi();
-    const timer = setInterval(checkApi, 20000);
+    const timer = setInterval(checkApi, 60000);
     return () => clearInterval(timer);
   }, []);
 
@@ -2777,7 +2774,7 @@ export default function App() {
       <header className="top-nav">
         <div className="brand-wrap" onClick={() => navigate('overview')}>
           <div className="brand-logo" style={{ background: 'transparent', border: 'none', padding: 0, overflow: 'visible' }}>
-            <img src="/logo-icon.png?v=2" alt="AgriTech Logo" style={{ width: 34, height: 34, objectFit: 'contain', display: 'block', borderRadius: '50%' }} />
+            <img src="/logo-icon.webp" alt="AgriTech Logo" style={{ width: 34, height: 34, objectFit: 'contain', display: 'block', borderRadius: '50%' }} />
           </div>
           <span className="brand-name" style={{ letterSpacing: '-0.02em' }}>
             <span style={{ color: '#45b633' }}>Agri</span>

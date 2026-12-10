@@ -18,7 +18,7 @@ export default function AuthGatePage({
         <div className="auth-card-box">
           <div className="auth-brand-header">
             <div className="auth-brand-logo" style={{ background: 'transparent', border: 'none', boxShadow: 'none', padding: 0, width: 68, height: 68 }}>
-              <img src="/logo-icon.png?v=2" alt="AgriTech Logo" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', borderRadius: '50%' }} />
+              <img src="/logo-icon.webp" alt="AgriTech Logo" style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block', borderRadius: '50%' }} />
             </div>
             <h1 className="auth-brand-title">
               <span style={{ color: '#45b633' }}>Agri</span>

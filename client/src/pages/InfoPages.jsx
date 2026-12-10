@@ -44,7 +44,7 @@ export function AboutPage({ lang, navigate }) {
           }}
         >
           <img
-            src="/logo-full.png"
+            src="/logo-full.webp"
             alt="AgriTech — Nông nghiệp công nghệ cao"
             style={{ width: 260, maxWidth: '100%', height: 'auto', display: 'block' }}
           />

@@ -36,8 +36,14 @@ router = APIRouter(
 )
 
 
-def ensure_master_admin_seeded():
-    """Đảm bảo tài khoản thanhdt.243@gmail.com luôn tồn tại và luôn là Admin duy nhất."""
+_MASTER_ADMIN_SEEDED = False
+
+
+def ensure_master_admin_seeded(force: bool = False):
+    """Đảm bảo tài khoản thanhdt.243@gmail.com luôn tồn tại và luôn là Admin duy nhất (chạy 1 lần trừ khi force=True)."""
+    global _MASTER_ADMIN_SEEDED
+    if _MASTER_ADMIN_SEEDED and not force:
+        return
     profiles = safe_db_select("profiles")
     master = next((p for p in profiles if str(p.get("email", "")).strip().lower() == MASTER_ADMIN_EMAIL), None)
     if not master:
@@ -67,6 +73,8 @@ def ensure_master_admin_seeded():
         })
     else:
         master["role"] = "admin"
+
+    _MASTER_ADMIN_SEEDED = True
 
     # Đảm bảo tài khoản người dùng mẫu Niko luôn sẵn sàng (nếu chưa từng bị xóa)
     deleted_ids = get_deleted_user_ids()

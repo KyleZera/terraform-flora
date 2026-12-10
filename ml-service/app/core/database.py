@@ -1,5 +1,6 @@
 import uuid
 import json
+import time
 import logging
 from datetime import datetime, timezone
 from typing import Optional, List, Dict, Any
@@ -485,8 +486,30 @@ TABLES_ORDER_CREATED_AT = {
     "library_articles",
 }
 
+# TTL Cache trong RAM (60 giây) cho các bảng danh mục đọc nhiều – ít sửa, tự động xóa khi ghi
+CACHEABLE_CATALOG_TABLES = {
+    "pesticide_library",
+    "shop_products",
+    "disease_assistant_profiles",
+    "library_articles",
+    "crops",
+}
+CATALOG_CACHE_TTL_SECONDS = 60.0
+_SELECT_TTL_CACHE: Dict[str, tuple[float, List[Dict[str, Any]]]] = {}
+
+
+def invalidate_table_cache(table_name: str) -> None:
+    """Xóa cache TTL của bảng ngay lập tức khi có thao tác insert/update/delete."""
+    _SELECT_TTL_CACHE.pop(table_name, None)
+
 
 def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = None, limit: int = 100) -> List[Dict[str, Any]]:
+    can_use_cache = (table_name in CACHEABLE_CATALOG_TABLES) and (not query_filter)
+    if can_use_cache:
+        cached = _SELECT_TTL_CACHE.get(table_name)
+        if cached and (time.monotonic() - cached[0]) < CATALOG_CACHE_TTL_SECONDS:
+            return [dict(r) for r in cached[1][:limit]]
+
     remote_data = []
     supabase_queried_ok = False
     if is_supabase_connected and supabase_client and table_name != "pest_map_zones":
@@ -606,6 +629,9 @@ def safe_db_select(table_name: str, query_filter: Optional[Dict[str, Any]] = Non
     if table_name in TABLES_ORDER_CREATED_AT:
         combined.sort(key=lambda r: str(r.get("created_at") or ""), reverse=True)
 
+    if can_use_cache:
+        _SELECT_TTL_CACHE[table_name] = (time.monotonic(), [dict(r) for r in combined])
+
     return combined[:limit]
 
 
@@ -628,6 +654,7 @@ def _persist_profile_cache_entry(record: Dict[str, Any]) -> None:
 
 
 def safe_db_insert(table_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
+    invalidate_table_cache(table_name)
     inserted_record = dict(record)
     if "id" not in inserted_record or not inserted_record["id"]:
         inserted_record["id"] = str(uuid.uuid4())
@@ -661,6 +688,7 @@ def safe_db_insert(table_name: str, record: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def safe_db_delete(table_name: str, record_id: str) -> bool:
+    invalidate_table_cache(table_name)
     uuid_id = _ensure_uuid(record_id)
     if is_supabase_connected and supabase_client and table_name != "pest_map_zones":
         try:
@@ -688,6 +716,7 @@ def safe_db_delete(table_name: str, record_id: str) -> bool:
 
 
 def safe_db_update(table_name: str, record_id: str, updates: Dict[str, Any]) -> bool:
+    invalidate_table_cache(table_name)
     uuid_id = _ensure_uuid(record_id)
     if is_supabase_connected and supabase_client and record_id and table_name != "pest_map_zones":
         try:

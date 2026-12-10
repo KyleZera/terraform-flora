@@ -228,6 +228,7 @@ def _build_default_products() -> List[Dict[str, Any]]:
 
 
 def _sync_product_to_supabase(prod: Dict[str, Any]) -> None:
+    _invalidate_products_cache()
     if db.is_supabase_connected and db.supabase_client:
         try:
             row = {k: prod.get(k) for k in ("id", "name", "category", "price", "original_price", "unit", "stock", "sold_count", "rating", "badge", "is_featured", "target_diseases", "description", "image_emoji") if k in prod}
@@ -247,17 +248,35 @@ def _sync_order_to_supabase(order: Dict[str, Any]) -> None:
             pass
 
 
+_PRODUCTS_TTL_CACHE: Dict[str, Any] = {"ts": 0.0, "data": None}
+_PRODUCTS_TTL_SECONDS = 60.0
+
+
+def _invalidate_products_cache() -> None:
+    _PRODUCTS_TTL_CACHE["ts"] = 0.0
+    _PRODUCTS_TTL_CACHE["data"] = None
+
+
 def _load_products() -> List[Dict[str, Any]]:
+    import time as _time
+    now = _time.monotonic()
+    if _PRODUCTS_TTL_CACHE["data"] is not None and (now - _PRODUCTS_TTL_CACHE["ts"]) < _PRODUCTS_TTL_SECONDS:
+        return [dict(item) for item in _PRODUCTS_TTL_CACHE["data"]]
+
     if db.is_supabase_connected and db.supabase_client:
         try:
             res = db.supabase_client.table("shop_products").select("*").limit(200).execute()
             if res and isinstance(res.data, list) and len(res.data) > 0:
+                _PRODUCTS_TTL_CACHE["ts"] = now
+                _PRODUCTS_TTL_CACHE["data"] = [dict(item) for item in res.data]
                 return res.data
             if res and isinstance(res.data, list) and len(res.data) == 0:
                 items = _build_default_products()
                 for item in items:
                     _sync_product_to_supabase(item)
                 _save_json_list(PRODUCTS_CACHE_FILE, items)
+                _PRODUCTS_TTL_CACHE["ts"] = now
+                _PRODUCTS_TTL_CACHE["data"] = [dict(item) for item in items]
                 return items
         except Exception:
             pass
@@ -266,11 +285,15 @@ def _load_products() -> List[Dict[str, Any]]:
             with open(PRODUCTS_CACHE_FILE, "r", encoding="utf-8") as f:
                 data = json.load(f)
                 if isinstance(data, list) and len(data) >= 20:
+                    _PRODUCTS_TTL_CACHE["ts"] = now
+                    _PRODUCTS_TTL_CACHE["data"] = [dict(item) for item in data]
                     return data
         except Exception:
             pass
     items = _build_default_products()
     _save_json_list(PRODUCTS_CACHE_FILE, items)
+    _PRODUCTS_TTL_CACHE["ts"] = now
+    _PRODUCTS_TTL_CACHE["data"] = [dict(item) for item in items]
     return items
 
 
@@ -288,6 +311,8 @@ def _load_json_list(path: str, default_items: List[Dict[str, Any]]) -> List[Dict
 
 
 def _save_json_list(path: str, items: List[Dict[str, Any]]) -> None:
+    if path == PRODUCTS_CACHE_FILE:
+        _invalidate_products_cache()
     try:
         with open(path, "w", encoding="utf-8") as f:
             json.dump(items, f, ensure_ascii=False, indent=2)
