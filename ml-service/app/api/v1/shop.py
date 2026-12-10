@@ -172,6 +172,16 @@ def _load_pesticide_meta_list() -> List[Dict[str, Any]]:
 
 
 def _enrich_product_metadata(item: Dict[str, Any]) -> Dict[str, Any]:
+    if item.get("description"):
+        item["description"] = (
+            str(item["description"])
+            .replace(" theo danh mục thuốc trừ bệnh hại lúa VAAS", " theo danh mục thuốc trừ bệnh hại lúa")
+            .replace(" theo danh mục VAAS", " theo danh mục Cục BVTV")
+            .replace(" chuẩn VAAS", " chuẩn Cục BVTV")
+            .replace(" (VAAS)", "")
+            .replace("VAAS", "")
+            .strip()
+        )
     name_low = str(item.get("name") or "").lower()
 
     # 1. Khớp với danh mục vật tư phụ (Giống, Phân bón, Nông cụ)
@@ -185,12 +195,12 @@ def _enrich_product_metadata(item: Dict[str, Any]) -> Dict[str, Any]:
                 item[key] = seed_match[key]
         return item
 
-    # 2. Khớp với danh mục thuốc BVTV chính thức VAAS
+    # 2. Khớp với danh mục thuốc BVTV chính thức
     for p in _load_pesticide_meta_list():
         pname = str(p.get("name") or "").strip().lower()
         if pname and pname in name_low:
-            raw_mfr = str(p.get("manufacturer") or "").replace("(VAAS)", "").strip()
-            item.setdefault("manufacturer", raw_mfr or "Danh mục BVTV VAAS")
+            raw_mfr = str(p.get("manufacturer") or "").replace("", "").strip()
+            item.setdefault("manufacturer", raw_mfr or "Danh mục Cục BVTV")
             item.setdefault("origin", _infer_origin_from_manufacturer(raw_mfr))
             item.setdefault("dosage", str(p.get("dosage") or "").strip())
             item.setdefault("isolation_period_days", int(p.get("isolation_period_days") or 14))
@@ -199,7 +209,7 @@ def _enrich_product_metadata(item: Dict[str, Any]) -> Dict[str, Any]:
             return item
 
     # 3. Giá trị mặc định cho sản phẩm Admin mới thêm
-    raw_mfr = str(item.get("manufacturer") or "AgriTech OS (Chuẩn VAAS)")
+    raw_mfr = str(item.get("manufacturer") or "AgriTech OS (Chuẩn)")
     item.setdefault("manufacturer", raw_mfr)
     item.setdefault("origin", _infer_origin_from_manufacturer(raw_mfr))
     item.setdefault("target_crops", "Cây lúa (Lúa nước)")

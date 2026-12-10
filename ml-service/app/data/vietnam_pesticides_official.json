@@ -7,8 +7,8 @@
     "target_diseases": "Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa (Rice Leaf Blast, Neck Blast)",
     "dosage": "15-20g / bình 16L nước (250-300g/ha)",
     "isolation_period_days": 14,
-    "manufacturer": "Dow AgroSciences B.V (VAAS)",
-    "description": "Thuốc trừ nấm nội hấp đặc hiệu theo danh mục VAAS, ức chế sinh tổng hợp melanin giúp phòng trừ triệt để đạo ôn lá và cổ bông lúa."
+    "manufacturer": "Dow AgroSciences B.V",
+    "description": "Thuốc trừ nấm nội hấp đặc hiệu theo danh mục Cục BVTV, ức chế sinh tổng hợp melanin giúp phòng trừ triệt để đạo ôn lá và cổ bông lúa."
   },
   {
     "name": "Filia 525 SE",
@@ -18,8 +18,8 @@
     "target_diseases": "Đạo ôn lá, đạo ôn cổ bông hại lúa (Rice Blast)",
     "dosage": "15-20ml / bình 16L nước (0.3-0.4 L/ha)",
     "isolation_period_days": 14,
-    "manufacturer": "Syngenta Vietnam Ltd (VAAS)",
-    "description": "Thuốc hỗn hợp tác động kép vừa trị đạo ôn vừa bảo vệ lá đòng xanh sạch theo danh mục thuốc trừ bệnh hại lúa VAAS."
+    "manufacturer": "Syngenta Vietnam Ltd",
+    "description": "Thuốc hỗn hợp tác động kép vừa trị đạo ôn vừa bảo vệ lá đòng xanh sạch theo danh mục thuốc trừ bệnh hại lúa."
   },
   {
     "name": "Fuan 40 EC",
@@ -29,7 +29,7 @@
     "target_diseases": "Bệnh đạo ôn lá, đạo ôn cổ bông hại lúa (Rice Blast)",
     "dosage": "25-30ml / bình 16L nước (1.0-1.2 L/ha)",
     "isolation_period_days": 14,
-    "manufacturer": "Công ty CP BVTV An Giang (VAAS)",
+    "manufacturer": "Công ty CP BVTV An Giang",
     "description": "Hoạt chất Isoprothiolane nội hấp nhanh qua lá và rễ, chặn đứng vết bệnh đạo ôn hình mắt én."
   },
   {
@@ -40,8 +40,8 @@
     "target_diseases": "Bệnh đạo ôn hại lúa (Rice Leaf Blast)",
     "dosage": "25-30ml / bình 16L nước (1.0-1.5 L/ha)",
     "isolation_period_days": 7,
-    "manufacturer": "Hokko Chem Ind Co., Ltd (VAAS)",
-    "description": "Kháng sinh nguồn gốc sinh học do Hokko đăng ký tại danh mục VAAS, an toàn cho cây lúa và thiên địch."
+    "manufacturer": "Hokko Chem Ind Co., Ltd",
+    "description": "Kháng sinh nguồn gốc sinh học do Hokko đăng ký tại danh mục, an toàn cho cây lúa và thiên địch."
   },
   {
     "name": "Kasai 21.2 WP",
@@ -51,7 +51,7 @@
     "target_diseases": "Bệnh đạo ôn, lem lép hạt, vàng lá hại lúa",
     "dosage": "25-30g / bình 16L nước (1.0-1.5 kg/ha)",
     "isolation_period_days": 14,
-    "manufacturer": "Hokko Chem Ind Co., Ltd (VAAS)",
+    "manufacturer": "Hokko Chem Ind Co., Ltd",
     "description": "Kết hợp Fthalide ngăn nấm xâm nhập và Kasugamycin tiêu diệt sợi nấm đạo ôn hại lúa."
   },
   {
@@ -62,8 +62,8 @@
     "target_diseases": "Đạo ôn lá, đạo ôn cổ bông hại lúa",
     "dosage": "20-25g / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "Công ty CP BVTV I TW (VAAS)",
-    "description": "Thuốc hỗn hợp đặc trị bệnh đạo ôn hại lúa theo danh mục VAAS, hiệu lực kéo dài ngay cả khi thời tiết ẩm sương."
+    "manufacturer": "Công ty CP BVTV I TW",
+    "description": "Thuốc hỗn hợp đặc trị bệnh đạo ôn hại lúa theo danh mục Cục BVTV, hiệu lực kéo dài ngay cả khi thời tiết ẩm sương."
   },
   {
     "name": "Difusan 40 EC",
@@ -73,7 +73,7 @@
     "target_diseases": "Bệnh đạo ôn hại lúa (Rice Blast)",
     "dosage": "20-25ml / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "Công ty CP BVTV I TW (VAAS)",
+    "manufacturer": "Công ty CP BVTV I TW",
     "description": "Tác động tiếp xúc nhanh kết hợp nội hấp luân phiên chống kháng cho bệnh đạo ôn lúa."
   },
   {
@@ -84,8 +84,8 @@
     "target_diseases": "Bệnh bạc lá (cháy bìa lá), lem lép hạt vi khuẩn hại lúa (Bacterial Leaf Blight)",
     "dosage": "15-20g / bình 16L nước (0.4-0.5 kg/ha)",
     "isolation_period_days": 7,
-    "manufacturer": "Sumitomo Chemical Co., Ltd. (VAAS)",
-    "description": "Thuốc đặc trị vi khuẩn Xanthomonas oryzae gây bạc lá lúa theo danh mục VAAS, chặn đứng giọt dịch vi khuẩn."
+    "manufacturer": "Sumitomo Chemical Co., Ltd.",
+    "description": "Thuốc đặc trị vi khuẩn Xanthomonas oryzae gây bạc lá lúa theo danh mục Cục BVTV, chặn đứng giọt dịch vi khuẩn."
   },
   {
     "name": "Bion 50 WG",
@@ -95,8 +95,8 @@
     "target_diseases": "Bệnh bạc lá hại lúa (Rice Bacterial Leaf Blight)",
     "dosage": "10-12g / bình 16L nước",
     "isolation_period_days": 7,
-    "manufacturer": "Syngenta Vietnam Ltd (VAAS)",
-    "description": "Hoạt chất kích kháng toàn thân từ danh mục VAAS, kích hoạt cơ chế tự phòng vệ của cây lúa chống lại vi khuẩn bạc lá."
+    "manufacturer": "Syngenta Vietnam Ltd",
+    "description": "Hoạt chất kích kháng toàn thân từ danh mục, kích hoạt cơ chế tự phòng vệ của cây lúa chống lại vi khuẩn bạc lá."
   },
   {
     "name": "Sasumi 70 WP",
@@ -106,7 +106,7 @@
     "target_diseases": "Bệnh bạc lá hại lúa (Rice Bacterial Leaf Blight)",
     "dosage": "20-25g / bình 16L nước",
     "isolation_period_days": 7,
-    "manufacturer": "Sumitomo Chemical Co., Ltd (VAAS)",
+    "manufacturer": "Sumitomo Chemical Co., Ltd",
     "description": "Phối hợp gốc đồng sát khuẩn bề mặt và Oxolinic acid nội hấp đặc trị bệnh bạc lá lúa."
   },
   {
@@ -117,8 +117,8 @@
     "target_diseases": "Bạc lá lúa, than lá lúa (Bacterial Leaf Blight, Leaf Smut)",
     "dosage": "25-30ml / bình 16L nước",
     "isolation_period_days": 7,
-    "manufacturer": "Nufarm Ltd (VAAS)",
-    "description": "Gốc đồng hạt siêu mịn đăng ký trên lúa tại danh mục VAAS, bám dính tốt trên lá lúa ít bị rửa trôi."
+    "manufacturer": "Nufarm Ltd",
+    "description": "Gốc đồng hạt siêu mịn đăng ký trên lúa tại danh mục, bám dính tốt trên lá lúa ít bị rửa trôi."
   },
   {
     "name": "Batocide 12 WP",
@@ -128,7 +128,7 @@
     "target_diseases": "Bệnh bạc lá hại lúa (Bacterial Leaf Blight)",
     "dosage": "20-25g / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "Công ty Thuốc sát trùng Việt Nam (VAAS)",
+    "manufacturer": "Công ty Thuốc sát trùng Việt Nam",
     "description": "Kết hợp kháng sinh diệt khuẩn và gốc đồng xử lý ổ dịch bạc lá hại lúa."
   },
   {
@@ -139,8 +139,8 @@
     "target_diseases": "Bạc lá hại lúa (Rice Bacterial Leaf Blight)",
     "dosage": "25-30ml / bình 16L nước",
     "isolation_period_days": 7,
-    "manufacturer": "Viện Di truyền Nông nghiệp (VAAS)",
-    "description": "Kháng sinh sinh học do Viện Di truyền Nông nghiệp nghiên cứu & đăng ký trong danh mục VAAS, hiệu quả cao với bạc lá lúa."
+    "manufacturer": "Viện Di truyền Nông nghiệp",
+    "description": "Kháng sinh sinh học do Viện Di truyền Nông nghiệp nghiên cứu & đăng ký trong danh mục, hiệu quả cao với bạc lá lúa."
   },
   {
     "name": "Xanthomix 20 WP",
@@ -150,8 +150,8 @@
     "target_diseases": "Bệnh bạc lá hại lúa (Bacterial Leaf Blight)",
     "dosage": "20g / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "Công ty CP Nicotex (VAAS)",
-    "description": "Chuyên trị vi khuẩn bạc lá hại lúa theo danh mục VAAS, nhanh chóng làm khô vết cháy mép lá."
+    "manufacturer": "Công ty CP Nicotex",
+    "description": "Chuyên trị vi khuẩn bạc lá hại lúa theo danh mục Cục BVTV, nhanh chóng làm khô vết cháy mép lá."
   },
   {
     "name": "TP - Zep 18 EC",
@@ -161,8 +161,8 @@
     "target_diseases": "Đạo ôn, bạc lá, lem lép hạt, đốm sọc vi khuẩn, khô vằn hại lúa",
     "dosage": "20-25ml / bình 16L nước",
     "isolation_period_days": 3,
-    "manufacturer": "Công ty TNHH Thành Phương (VAAS)",
-    "description": "Chế phẩm thảo mộc sinh học phổ rộng trên lúa từ danh mục VAAS, an toàn tuyệt đối cho môi trường và người sử dụng."
+    "manufacturer": "Công ty TNHH Thành Phương",
+    "description": "Chế phẩm thảo mộc sinh học phổ rộng trên lúa từ danh mục, an toàn tuyệt đối cho môi trường và người sử dụng."
   },
   {
     "name": "Vectra 200 EC",
@@ -172,8 +172,8 @@
     "target_diseases": "Đốm nâu, đạo ôn, khô vằn hại lúa (Brown Spot, Leaf Blast)",
     "dosage": "15-20ml / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "Bayer Vietnam Ltd (BVL) (VAAS)",
-    "description": "Thuốc đăng ký trực tiếp trừ đốm nâu và đạo ôn hại lúa trong danh mục VAAS của Bayer Vietnam."
+    "manufacturer": "Bayer Vietnam Ltd (BVL)",
+    "description": "Thuốc đăng ký trực tiếp trừ đốm nâu và đạo ôn hại lúa trong danh mục của Bayer Vietnam."
   },
   {
     "name": "Fortamin 2 L",
@@ -183,8 +183,8 @@
     "target_diseases": "Đốm nâu, đạo ôn, bạc lá hại lúa (Brown Spot, Blast, Bacterial Blight)",
     "dosage": "25-30ml / bình 16L nước",
     "isolation_period_days": 7,
-    "manufacturer": "Công ty TNHH – TM Tân Thành (VAAS)",
-    "description": "Đặc trị đồng thời đốm nâu, đạo ôn và bạc lá hại lúa theo danh mục thuốc BVTV VAAS."
+    "manufacturer": "Công ty TNHH – TM Tân Thành",
+    "description": "Đặc trị đồng thời đốm nâu, đạo ôn và bạc lá hại lúa theo danh mục thuốc BVTV."
   },
   {
     "name": "Carbenda 50 SC / 60 WP",
@@ -194,8 +194,8 @@
     "target_diseases": "Đốm nâu, đốm nâu hẹp, vàng lá, khô vằn, lem lép hạt hại lúa",
     "dosage": "20-25ml (hoặc g) / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "Công ty CP Nông dược H.A.I (VAAS)",
-    "description": "Thuốc trừ nấm phổ rộng trong danh mục VAAS đặc trị đốm nâu và bệnh vàng lá trên lúa."
+    "manufacturer": "Công ty CP Nông dược H.A.I",
+    "description": "Thuốc trừ nấm phổ rộng trong danh mục đặc trị đốm nâu và bệnh vàng lá trên lúa."
   },
   {
     "name": "Antracol 70 WP",
@@ -205,8 +205,8 @@
     "target_diseases": "Cháy lá, đốm nâu, đạo ôn, lem lép hạt, vàng lá lúa",
     "dosage": "40-50g / bình 16L nước (1.5-2 kg/ha)",
     "isolation_period_days": 7,
-    "manufacturer": "Bayer Vietnam Ltd (BVL) (VAAS)",
-    "description": "Thuốc trừ nấm tiếp xúc bổ sung kẽm bảo vệ lá lúa trong danh mục VAAS, giúp cứng lá và phục hồi nhanh."
+    "manufacturer": "Bayer Vietnam Ltd (BVL)",
+    "description": "Thuốc trừ nấm tiếp xúc bổ sung kẽm bảo vệ lá lúa trong danh mục, giúp cứng lá và phục hồi nhanh."
   },
   {
     "name": "Tilt Super 300 EC",
@@ -216,7 +216,7 @@
     "target_diseases": "Đốm nâu hẹp, cháy lá, than lá, khô vằn, lem lép hạt lúa",
     "dosage": "12-15ml / bình 16L nước (0.3-0.4 L/ha)",
     "isolation_period_days": 14,
-    "manufacturer": "Syngenta Vietnam Ltd (VAAS)",
+    "manufacturer": "Syngenta Vietnam Ltd",
     "description": "Thuốc trừ nấm lưu dẫn mạnh nhóm Triazole kép, bảo vệ lá đòng lúa sạch bệnh đến khi chín."
   },
   {
@@ -227,7 +227,7 @@
     "target_diseases": "Đốm nâu, đốm nâu hẹp, cháy lá, đạo ôn cổ bông, vàng lá chín sớm lúa",
     "dosage": "15ml / bình 16L nước (0.4-0.5 L/ha)",
     "isolation_period_days": 10,
-    "manufacturer": "Syngenta Vietnam Ltd (VAAS)",
+    "manufacturer": "Syngenta Vietnam Ltd",
     "description": "Thuốc trừ nấm Strobilurin + Triazole giúp lá lúa xanh lâu, tăng năng suất và chặn nấm gây đốm lá."
   },
   {
@@ -238,8 +238,8 @@
     "target_diseases": "Vàng lá, cháy lá, khô vằn, lem lép hạt hại lúa",
     "dosage": "12-15ml / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "Syngenta Vietnam Ltd (VAAS)",
-    "description": "Thuốc đăng ký trực tiếp cho lúa trong danh mục VAAS của Syngenta, quản lý các bệnh đốm và vàng lá."
+    "manufacturer": "Syngenta Vietnam Ltd",
+    "description": "Thuốc đăng ký trực tiếp cho lúa trong danh mục của Syngenta, quản lý các bệnh đốm và vàng lá."
   },
   {
     "name": "Anvil 5 SC",
@@ -249,8 +249,8 @@
     "target_diseases": "Đốm nâu hẹp, khô vằn, lem lép hạt lúa",
     "dosage": "20-25ml / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "Syngenta Vietnam Ltd (VAAS)",
-    "description": "Thuốc nội hấp kiểm soát nhanh sợi nấm trên thân và phiến lá lúa theo danh mục VAAS."
+    "manufacturer": "Syngenta Vietnam Ltd",
+    "description": "Thuốc nội hấp kiểm soát nhanh sợi nấm trên thân và phiến lá lúa theo danh mục Cục BVTV."
   },
   {
     "name": "Bemyl 50 WP",
@@ -260,8 +260,8 @@
     "target_diseases": "Vàng lá, cháy lá, đốm lá hại lúa (Leaf Scald, Leaf Spot)",
     "dosage": "15-20g / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "Công ty CP Nông dược H.A.I (VAAS)",
-    "description": "Thuốc trừ nấm truyền thống đăng ký phòng trừ bệnh vàng lá hại lúa trong danh mục VAAS."
+    "manufacturer": "Công ty CP Nông dược H.A.I",
+    "description": "Thuốc trừ nấm truyền thống đăng ký phòng trừ bệnh vàng lá hại lúa trong danh mục."
   },
   {
     "name": "Bavistin 50 FL (SC)",
@@ -271,8 +271,8 @@
     "target_diseases": "Vàng lá, cháy lá, lem lép hạt hại lúa",
     "dosage": "20-25ml / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "BASF Singapore Pte Ltd (VAAS)",
-    "description": "Chế phẩm dạng sữa lỏng dễ pha từ danh mục VAAS giúp phòng trừ nấm gây vàng lá và cháy lá lúa."
+    "manufacturer": "BASF Singapore Pte Ltd",
+    "description": "Chế phẩm dạng sữa lỏng dễ pha từ danh mục giúp phòng trừ nấm gây vàng lá và cháy lá lúa."
   },
   {
     "name": "Validacin 5 L",
@@ -282,8 +282,8 @@
     "target_diseases": "Khô vằn, cháy lá hại lúa",
     "dosage": "30-40ml / bình 16L nước",
     "isolation_period_days": 7,
-    "manufacturer": "Sumitomo Chemical Takeda Agro Co., Ltd (VAAS)",
-    "description": "Kháng sinh sinh học phổ biến trong danh mục VAAS dùng quản lý nấm hại bẹ và lá lúa."
+    "manufacturer": "Sumitomo Chemical Takeda Agro Co., Ltd",
+    "description": "Kháng sinh sinh học phổ biến trong danh mục dùng quản lý nấm hại bẹ và lá lúa."
   },
   {
     "name": "Ofatox 400 WP",
@@ -293,8 +293,8 @@
     "target_diseases": "Đặc trị sâu gai, bọ trĩ, bọ xít hại lúa (Rice Hispa)",
     "dosage": "25-30g / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "Công ty CP BVTV I TW (VAAS)",
-    "description": "Thuốc đăng ký đặc trị sâu gai hại lúa chính thức trong danh mục thuốc trừ sâu hại lúa VAAS."
+    "manufacturer": "Công ty CP BVTV I TW",
+    "description": "Thuốc đăng ký đặc trị sâu gai hại lúa chính thức trong danh mục thuốc trừ sâu hại lúa."
   },
   {
     "name": "Sherzol 205 EC",
@@ -304,7 +304,7 @@
     "target_diseases": "Sâu gai, sâu cuốn lá, sâu keo, bọ xít hại lúa (Rice Hispa)",
     "dosage": "20-25ml / bình 16L nước",
     "isolation_period_days": 14,
-    "manufacturer": "Công ty TNHH 1 TV BVTV Sài Gòn (VAAS)",
-    "description": "Thuốc trừ sâu tác động tiếp xúc và vị độc mạnh đăng ký đặc trị sâu gai hại lúa trong danh mục VAAS."
+    "manufacturer": "Công ty TNHH 1 TV BVTV Sài Gòn",
+    "description": "Thuốc trừ sâu tác động tiếp xúc và vị độc mạnh đăng ký đặc trị sâu gai hại lúa trong danh mục."
   }
 ]

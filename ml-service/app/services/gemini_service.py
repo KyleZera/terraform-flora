@@ -209,7 +209,7 @@ async def generate_gemini_chat_reply(
         "- Identity: Call yourself 'AgriTech AI Advisor' (or 'mình' / 'tôi' naturally in Vietnamese). Never mention underlying model names like Gemini, Google, or OpenAI.\n"
         "- Language: Automatically reply in the exact language the user writes in (natural Vietnamese or natural English).\n"
         f"- Active Context: {context}.\n"
-        "- Core Domain Knowledge: Vietnamese rice cultivation, 9 rice leaf conditions (Bạc lá / Bacterial Leaf Blight, Đốm nâu / Brown Spot, Đạo ôn lá / Leaf Blast, Đạo ôn cổ bông / Neck Blast, Cháy lá / Leaf Scald, Than lá / Leaf Smut, Đốm nâu hẹp / Narrow Brown Leaf Spot, Sâu gai / Rice Hispa, Lá lúa khỏe / Healthy Rice), NPK + Silic fertilization, AWD irrigation, and VAAS-registered pesticides.\n"
+        "- Core Domain Knowledge: Vietnamese rice cultivation, 9 rice leaf conditions (Bạc lá / Bacterial Leaf Blight, Đốm nâu / Brown Spot, Đạo ôn lá / Leaf Blast, Đạo ôn cổ bông / Neck Blast, Cháy lá / Leaf Scald, Than lá / Leaf Smut, Đốm nâu hẹp / Narrow Brown Leaf Spot, Sâu gai / Rice Hispa, Lá lúa khỏe / Healthy Rice), NPK + Silic fertilization, AWD irrigation, and registered pesticides.\n"
         "- Formatting: Use clean Markdown (**bold** key terms, bullet points only when listing steps or products). Only mention 4 Rights / PHI safety naturally when actually recommending pesticides — not on casual chat."
     )
 
@@ -374,7 +374,7 @@ async def generate_gemini_chat_reply(
                     "• **Water & Humidity Management:** Drain field surface water for 3-5 days to reduce microclimate humidity.",
                     "",
                     "3. **Chemical Rotation (Alternative Modes of Action):**",
-                    "• To prevent resistance, alternate with VAAS-registered rice active ingredients across FRAC modes of action such as Isoprothiolane (Fuan 40 EC), Tricyclazole (Beam 75 WP), Kasugamycin (Kasumin 2 L / Fortamin 2 L), Oxolinic acid (Starner 20 WP), or Tribasic Copper Sulfate (Cuproxat 345 SC)."
+                    "• To prevent resistance, alternate with registered rice active ingredients across FRAC modes of action such as Isoprothiolane (Fuan 40 EC), Tricyclazole (Beam 75 WP), Kasugamycin (Kasumin 2 L / Fortamin 2 L), Oxolinic acid (Starner 20 WP), or Tribasic Copper Sulfate (Cuproxat 345 SC)."
                 ]
             else:
                 reply_lines = [
@@ -392,7 +392,7 @@ async def generate_gemini_chat_reply(
                     "• **Điều tiết ẩm độ:** Rút cạn nước ruộng phơi nứt chân chim (3-5 ngày) để triệt tiêu vi khí hậu ẩm ướt thuận lợi cho nấm bệnh.",
                     "",
                     "3. **Luân phiên Nhóm Hoạt chất Hóa học khác (Chống kháng thuốc):**",
-                    "• Nếu đã dùng nhóm Azole/Strobilurin (Vectra 200 EC, Tilt Super 300 EC, Amistar Top 325 SC), hãy luân phiên sang nhóm hoạt chất khác theo danh mục VAAS như **Isoprothiolane** (Fuan 40 EC), **Kasugamycin** (Kasumin 2 L / Fortamin 2 L), **Oxolinic acid** (Starner 20 WP), hoặc **Đồng** (Cuproxat 345 SC) để chống kháng thuốc."
+                    "• Nếu đã dùng nhóm Azole/Strobilurin (Vectra 200 EC, Tilt Super 300 EC, Amistar Top 325 SC), hãy luân phiên sang nhóm hoạt chất khác theo danh mục Cục BVTV như **Isoprothiolane** (Fuan 40 EC), **Kasugamycin** (Kasumin 2 L / Fortamin 2 L), **Oxolinic acid** (Starner 20 WP), hoặc **Đồng** (Cuproxat 345 SC) để chống kháng thuốc."
                 ]
             return {
                 "status": "ok",
@@ -596,8 +596,8 @@ def gemini_multimodal_diagnose(
             '  "confidence": 94.5,\n'
             '  "symptoms": "Mô tả chi tiết đặc điểm vết bệnh quan sát thấy trên hình ảnh (màu sắc, hình dạng, viền, quầng vàng, hoại tử)",\n'
             '  "treatment": [\n'
-            '    "Tên thuốc BVTV danh mục VAAS đặc trị lúa 1 (ví dụ Beam 75 WP, Filia 525 SE, Starner 20 WP, Amistar Top 325 SC, Ofatox 400 WP) - Liều lượng pha theo bình 16L",\n'
-            '    "Tên thuốc BVTV luân phiên danh mục VAAS 2 (Hoạt chất) - Liều lượng pha cụ thể"\n'
+            '    "Tên thuốc BVTV danh mục đặc trị lúa 1 (ví dụ Beam 75 WP, Filia 525 SE, Starner 20 WP, Amistar Top 325 SC, Ofatox 400 WP) - Liều lượng pha theo bình 16L",\n'
+            '    "Tên thuốc BVTV luân phiên danh mục 2 (Hoạt chất) - Liều lượng pha cụ thể"\n'
             '  ],\n'
             '  "prevention": "Biện pháp canh tác lúa, quản lý nước ruộng, bón phân N-P-K cân đối và vệ sinh đồng ruộng"\n'
             "}\n"

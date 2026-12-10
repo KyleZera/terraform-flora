@@ -1,7 +1,7 @@
 # 🌿 AgriTech OS — Nền Tảng Web Chẩn Đoán Bệnh Lá Lúa & Quản Lý Vật Tư Nông Nghiệp
 
 > **Đồ Án Tốt Nghiệp · Bản quyền thuộc về TLA Group**  
-> Nền tảng Web theo mô hình **Client – Server** tích hợp dịch vụ suy luận **YOLOv11n (9 lớp bệnh lá lúa) + OpenCV**, hệ khuyến nghị phác đồ & **28 thuốc BVTV chuẩn VAAS**, Cố vấn AI đa lượt (**Google Gemini `gemini-3.5-flash-lite`**), Cửa hàng vật tư nông nghiệp, Bản đồ dịch tễ 21 tỉnh và Diễn đàn Cộng đồng — đóng gói **Docker Compose** phía sau **Nginx Reverse Proxy (HTTPS TLS 1.3 + HTTP/2 + Gzip)** và kiểm thử tự động bằng **GitHub Actions CI**.
+> Nền tảng Web theo mô hình **Client – Server** tích hợp dịch vụ suy luận **YOLOv11n (9 lớp bệnh lá lúa) + OpenCV**, hệ khuyến nghị phác đồ & **28 thuốc BVTV chuẩn Cục BVTV**, Cố vấn AI đa lượt (**Google Gemini `gemini-3.5-flash-lite`**), Cửa hàng vật tư nông nghiệp, Bản đồ dịch tễ 21 tỉnh và Diễn đàn Cộng đồng — đóng gói **Docker Compose** phía sau **Nginx Reverse Proxy (HTTPS TLS 1.3 + HTTP/2 + Gzip)** và kiểm thử tự động bằng **GitHub Actions CI**.
 
 [![AgriTech OS CI](https://github.com/KyleZera/terraform-flora/actions/workflows/ci.yml/badge.svg)](https://github.com/KyleZera/terraform-flora/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react)
@@ -58,7 +58,7 @@ Người dùng (Trình duyệt / Mobile)
 | **🔬 Chẩn Đoán AI** | Tải / kéo thả ảnh lá lúa → Tiền xử lý **Resize (`≤1280px`) + HSV Leaf Gatekeeper + Kiểm tra độ nét Laplacian & độ sáng + Bilateral Filter + LAB-CLAHE + PSNR** → Nhận diện 9 lớp bệnh lá lúa bằng **YOLOv11n (`best.pt`)** + **Class-agnostic NMS**, đồng bộ 1 màu khung ROI, chống cắt nhãn sát mép → Phân cấp tổn thương FAO, nén thumbnail lưu DB (`-80%` dung lượng), xuất **Phiếu Bệnh Án A4**. |
 | **💬 Cố Vấn AI (Chatbot)** | Hội thoại đa lượt tự nhiên (**Google Gemini `gemini-3.5-flash-lite`** + tri thức nông học cục bộ), lưu lịch sử riêng theo từng tài khoản, tìm kiếm/đổi tên/xóa phiên chat, nút **Dừng**, **Sao chép**, **Tạo lại**, nối trực tiếp ngữ cảnh từ kết quả Chẩn đoán. |
 | **🩺 Khuyến Nghị & Phác Đồ** | Bố cục 2 cột Master–Detail cho **9 hồ sơ bệnh lá lúa**, tự bật hộp **Xác nhận triệu chứng lâm sàng (Human-in-the-Loop)** khi độ tin cậy AI `< 50%`, bộ **Chấm điểm triệu chứng ngoài đồng (Rule-Based Scoring)** có lọc stop-words & loại trừ nhãn phủ định, bộ **Công cụ Phác đồ AI** và **In phiếu A4 trắng sạch**. |
-| **🧪 Thuốc BVTV & Bản Đồ** | Thư viện **28 thuốc đặc trị lúa chuẩn Cục BVTV (VAAS)** kèm ảnh bao bì thật WebP, hoạt chất, liều lượng, thời gian cách ly PHI + **Bản đồ dịch tễ số 21 tỉnh/vùng** Việt Nam. |
+| **🧪 Thuốc BVTV & Bản Đồ** | Thư viện **28 thuốc đặc trị lúa chuẩn Cục BVTV** kèm ảnh bao bì thật WebP, hoạt chất, liều lượng, thời gian cách ly PHI + **Bản đồ dịch tễ số 21 tỉnh/vùng** Việt Nam. |
 | **🛒 Cửa Hàng Vật Tư** | **33 sản phẩm** (28 thuốc BVTV lúa + 5 vật tư canh tác, **29 ảnh WebP tối ưu**), lọc theo bệnh AI vừa quét, Giỏ hàng Portal theo tài khoản, kiểm tra SĐT Việt Nam (`10 số`), tự nhớ địa chỉ, đặt hàng **COD** tự trừ tồn kho, **gửi Gmail xác nhận đơn tự động**, **Hủy đơn hoàn tồn kho** & **In hóa đơn A4**. |
 | **🗣️ Cộng Đồng Nông Dân** | Diễn đàn trao đổi kinh nghiệm trồng lúa: đăng bài, gắn thẻ, bình chọn (upvote), bình luận và quản trị nội dung — **bảo vệ bằng JWT `HTTPBearer`**. |
 | **👤 Cổng Người Dùng & ⚙️ Admin** | Đăng ký/đăng nhập **Bcrypt + JWT** (`JWT_SECRET_KEY` 64 ký tự), gửi email chào mừng qua Gmail SMTP, đổi mật khẩu, cập nhật hồ sơ/avatar; bảng quản trị Admin (**34 endpoint khóa JWT**) quản lý người dùng, đơn hàng, sản phẩm, cộng đồng, audit logs và thống kê đồ án. |
@@ -112,7 +112,7 @@ terraform-flora/
 │       ├── core/                     # config.py, database.py (TTL Cache 60s), security.py (HTTPBearer)
 │       ├── schemas/                  # Pydantic v2 schemas cho 7 nhóm API
 │       ├── services/                 # yolo_service.py, gemini_service.py, email_service.py, task_service.py
-│       ├── data/                     # 28 thuốc VAAS & 21 vùng dịch hại Việt Nam
+│       ├── data/                     # 28 thuốc & 21 vùng dịch hại Việt Nam
 │       └── api/v1/                   # auth, diagnosis, chatbot, agronomy, shop, community, admin
 └── README.md
 ```
@@ -139,7 +139,7 @@ terraform-flora/
 
 Chạy `ai-pipeline/supabase_schema.sql` và `deploy/db_indexes.sql` trong **Supabase SQL Editor**:
 - **Người dùng & Quản trị (3):** `profiles`, `admin_user_over`, `admin_audit_logs`
-- **Chẩn đoán & Nông học (6):** `crops`, `diagnoses` *(nén thumbnail 480px giảm ~80%)*, `disease_assistant_profiles` *(9 hồ sơ)*, `pesticide_library` *(28 thuốc VAAS)*, `library_articles`, `pest_map_zones` *(21 vùng VN)*
+- **Chẩn đoán & Nông học (6):** `crops`, `diagnoses` *(nén thumbnail 480px giảm ~80%)*, `disease_assistant_profiles` *(9 hồ sơ)*, `pesticide_library` *(28 thuốc)*, `library_articles`, `pest_map_zones` *(21 vùng VN)*
 - **Cửa hàng Vật tư (3):** `shop_products` *(33 sản phẩm)*, `shop_carts`, `shop_orders`
 - **Cộng đồng (2):** `community_posts`, `community_comments`
 

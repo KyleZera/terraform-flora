@@ -302,7 +302,7 @@ export default function AdminPage({
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'SMTP GMAIL GATEWAY' : 'HÒM THƯ SMTP GMAIL'}</div>
-                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#93c5fd' }}>{lang === 'en' ? 'Active (VAAS + Supabase)' : 'Hoạt động (VAAS + Supabase)'}</div>
+                    <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#93c5fd' }}>{lang === 'en' ? 'Active (+ Supabase)' : 'Hoạt động (+ Supabase)'}</div>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? '28 rice pesticides & 21 zones' : '28 thuốc lúa & 21 trạm dịch tễ'}</div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
@@ -554,7 +554,7 @@ export default function AdminPage({
                     style={{ padding: '7px 16px', fontSize: 12 }}
                     onClick={() => setApiImportTab('seed')}
                   >
-                    ⚡ {lang === 'en' ? '1-Click VAAS Seed' : 'Nạp Nhanh Dữ Liệu Chuẩn'}
+                    ⚡ {lang === 'en' ? '1-Click Seed' : 'Nạp Nhanh Dữ Liệu Chuẩn'}
                   </button>
                   <button
                     className={apiImportTab === 'bulk' ? 'btn-neon' : 'btn-dark'}
@@ -571,15 +571,15 @@ export default function AdminPage({
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 20 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                         <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-main)' }}>
-                          🧪 {lang === 'en' ? 'VAAS Rice Pesticides (28 Formulations)' : 'Danh Mục Thuốc Lúa VAAS (28 Chế Phẩm)'}
+                          🧪 {lang === 'en' ? 'Rice Pesticides (28 Formulations)' : 'Danh Mục Thuốc Lúa (28 Chế Phẩm)'}
                         </div>
                         <span className="pill-badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>POST /api/pesticides/seed</span>
                       </div>
                       <p style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16, lineHeight: 1.5 }}>
-                        Nạp 28 chế phẩm trừ bệnh & sâu gai hại lúa trích xuất từ danh mục VAAS (nhóm Trừ nấm, Trừ vi khuẩn, Trừ sâu hại lúa, Sinh học) kèm hoạt chất, liều pha và thời gian cách ly PHI.
+                        Nạp 28 chế phẩm trừ bệnh & sâu gai hại lúa trích xuất từ danh mục (nhóm Trừ nấm, Trừ vi khuẩn, Trừ sâu hại lúa, Sinh học) kèm hoạt chất, liều pha và thời gian cách ly PHI.
                       </p>
                       <button className="btn-neon" onClick={handleApiSeedPesticides} disabled={apiSeedLoading} style={{ width: '100%', padding: '10px 14px' }}>
-                        {apiSeedLoading ? 'Đang nạp qua API...' : '⚡ Nạp 28 Thuốc Lúa Chuẩn VAAS (Seed API)'}
+                        {apiSeedLoading ? 'Đang nạp qua API...' : '⚡ Nạp 28 Thuốc Lúa Chuẩn (Seed API)'}
                       </button>
                     </div>
 
@@ -634,7 +634,7 @@ export default function AdminPage({
                                 target_diseases: "Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa",
                                 category: "THUỐC TRỪ NẤM",
                                 isolation_days: "14 ngày",
-                                description: "Thuốc trừ nấm nội hấp đặc hiệu theo danh mục VAAS phòng trừ đạo ôn lá và cổ bông."
+                                description: "Thuốc trừ nấm nội hấp đặc hiệu theo danh mục Cục BVTV phòng trừ đạo ôn lá và cổ bông."
                               },
                               {
                                 name: "Starner 20 WP",
@@ -643,7 +643,7 @@ export default function AdminPage({
                                 target_diseases: "Bệnh bạc lá (cháy bìa lá), lem lép hạt vi khuẩn hại lúa",
                                 category: "THUỐC TRỪ VI KHUẨN",
                                 isolation_days: "7 ngày",
-                                description: "Thuốc đặc trị vi khuẩn Xanthomonas oryzae gây bạc lá hại lúa theo danh mục VAAS."
+                                description: "Thuốc đặc trị vi khuẩn Xanthomonas oryzae gây bạc lá hại lúa theo danh mục Cục BVTV."
                               }
                             ], null, 2));
                           } else {

@@ -26,8 +26,8 @@ export function AboutPage({ lang, navigate }) {
           </h1>
           <p style={{ fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.7, maxWidth: 680, margin: 0 }}>
             {isEn
-              ? 'AgriTech is an integrated web platform developed by TLA Group that bridges deep learning plant pathology with practical field operations — helping farmers detect rice leaf diseases early, follow official VAAS 4-Rights protocols, monitor regional outbreaks, and order verified agricultural supplies in one place.'
-              : 'AgriTech là nền tảng web nông nghiệp thông minh do TLA Group phát triển, kết nối trí tuệ nhân tạo nhận diện bệnh lá lúa với quy trình vận hành đồng ruộng thực tế — giúp bà con phát hiện sớm dịch bệnh, tra cứu phác đồ & 28 loại thuốc chuẩn VAAS, theo dõi bản đồ dịch tễ và đặt mua vật tư nông nghiệp ngay trên một hệ thống thống nhất.'}
+              ? 'AgriTech is an integrated web platform developed by TLA Group that bridges deep learning plant pathology with practical field operations — helping farmers detect rice leaf diseases early, follow official 4-Rights protocols, monitor regional outbreaks, and order verified agricultural supplies in one place.'
+              : 'AgriTech là nền tảng web nông nghiệp thông minh do TLA Group phát triển, kết nối trí tuệ nhân tạo nhận diện bệnh lá lúa với quy trình vận hành đồng ruộng thực tế — giúp bà con phát hiện sớm dịch bệnh, tra cứu phác đồ & 28 loại thuốc chuẩn Cục BVTV, theo dõi bản đồ dịch tễ và đặt mua vật tư nông nghiệp ngay trên một hệ thống thống nhất.'}
           </p>
         </div>
 
@@ -67,7 +67,7 @@ export function AboutPage({ lang, navigate }) {
         <div className="dark-card" style={{ padding: 22 }}>
           <div style={{ fontSize: 28, marginBottom: 10 }}>🌿</div>
           <h3 style={{ fontSize: 17, fontWeight: 800, color: '#fff', margin: '0 0 8px' }}>
-            {isEn ? 'VAAS Standard Protocols' : 'Chuẩn hóa theo VAAS'}
+            {isEn ? 'Standard Protocols' : 'Chuẩn hóa theo'}
           </h3>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>
             {isEn
@@ -131,8 +131,8 @@ export function TechnologyPage({ lang }) {
       title: 'Cloud Database',
       tech: 'Supabase PostgreSQL',
       desc: isEn
-        ? 'Relational PostgreSQL storage for user profiles, diagnostic history, VAAS pesticides, outbreak stations, and shop orders.'
-        : 'Lưu trữ quan hệ PostgreSQL tập trung cho hồ sơ người dùng, lịch sử chẩn đoán, kho thuốc VAAS, bản đồ dịch tễ và đơn hàng.',
+        ? 'Relational PostgreSQL storage for user profiles, diagnostic history, rice pesticides, outbreak stations, and shop orders.'
+        : 'Lưu trữ quan hệ PostgreSQL tập trung cho hồ sơ người dùng, lịch sử chẩn đoán, kho thuốc, bản đồ dịch tễ và đơn hàng.',
     },
     {
       icon: '🎯',

@@ -189,7 +189,7 @@ def send_order_confirmation_email(order: Dict[str, Any]) -> bool:
         </div>
         <div style="padding:24px;font-size:14px;line-height:1.6;">
           <p style="margin-top:0;">Xin chào <strong>{customer_name}</strong>,</p>
-          <p>Cảm ơn bạn đã đặt mua vật tư nông nghiệp chuẩn VAAS tại <strong>AgriTech</strong>. Đơn hàng của bạn đã được tiếp nhận với thông tin sau:</p>
+          <p>Cảm ơn bạn đã đặt mua vật tư nông nghiệp chuẩn Cục BVTV tại <strong>AgriTech</strong>. Đơn hàng của bạn đã được tiếp nhận với thông tin sau:</p>
 
           <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin:14px 0;font-size:13px;">
             <div><strong>Người nhận:</strong> {customer_name} — {customer_phone}</div>

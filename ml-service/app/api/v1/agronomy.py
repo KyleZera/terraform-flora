@@ -91,6 +91,18 @@ async def get_pesticides_list(
     for r in filtered:
         item = dict(r)
         item["image_url"] = _resolve_product_image(str(item.get("name") or ""), str(item.get("image_url") or ""))
+        for field in ("manufacturer", "description"):
+            if item.get(field):
+                item[field] = (
+                    str(item[field])
+                    .replace(" (VAAS)", "")
+                    .replace("(VAAS)", "")
+                    .replace(" theo danh mục thuốc trừ bệnh hại lúa VAAS", " theo danh mục thuốc trừ bệnh hại lúa")
+                    .replace(" theo danh mục VAAS", " theo danh mục Cục BVTV")
+                    .replace(" chuẩn VAAS", " chuẩn Cục BVTV")
+                    .replace("VAAS", "")
+                    .strip()
+                )
         enriched.append(item)
 
     return JSONResponse({"pesticides": enriched, "total": len(enriched)})
@@ -182,8 +194,8 @@ async def seed_pesticides():
                 "target_diseases": "Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa",
                 "dosage": "15-20g / bình 16L nước",
                 "isolation_period_days": 14,
-                "manufacturer": "Dow AgroSciences B.V (VAAS)",
-                "description": "Thuốc trừ nấm nội hấp cực mạnh theo danh mục VAAS."
+                "manufacturer": "Dow AgroSciences B.V",
+                "description": "Thuốc trừ nấm nội hấp cực mạnh theo danh mục Cục BVTV."
             }
         ]
 
@@ -556,7 +568,7 @@ async def delete_library_article(article_id: str):
     return JSONResponse({"status": "ok", "deleted": article_id})
 
 
-# ── Recommendations & Treatment Regimens (9 Rice Leaf Classes + VAAS) ────────
+# ── Recommendations & Treatment Regimens (9 Rice Leaf Classes +) ────────
 DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
     {
         "raw_label": "Rice__LeafBlast",
@@ -575,7 +587,7 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
             "Khoanh vùng ổ bệnh và chuẩn bị phun dập dịch trong vòng 24 giờ."
         ],
         "protocols": [
-            "Bước 1 — Dập dịch khẩn cấp: Phun Beam 75 WP (Tricyclazole: 15–20g/bình 16L) hoặc Filia 525 SE (25ml/bình 16L) theo danh mục VAAS.",
+            "Bước 1 — Dập dịch khẩn cấp: Phun Beam 75 WP (Tricyclazole: 15–20g/bình 16L) hoặc Filia 525 SE (25ml/bình 16L) theo danh mục Cục BVTV.",
             "Bước 2 — Phun đúng kỹ thuật: Phun vào sáng sớm khi sương vừa tan hoặc chiều mát, phủ đều 2 mặt tán lá.",
             "Bước 3 — Luân phiên hoạt chất: Nếu bệnh nặng, phun nhắc lại sau 5–7 ngày bằng Fuan 40 EC (Isoprothiolane) hoặc Kasai 21.2 WP.",
             "Bước 4 — Ổn định đồng ruộng: Khi vết bệnh khô hẳn mới bón bổ sung Kali và Silic giúp cứng cây."
@@ -606,7 +618,7 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
             "Ưu tiên phun kỹ trực tiếp vào vùng cổ bông và gié lúa."
         ],
         "protocols": [
-            "Bước 1 — Phun bảo vệ trỗ lẹt xẹt: Phun Beam 75 WP (Tricyclazole) hoặc Filia 525 SE (Tricyclazole + Propiconazole) chuẩn VAAS.",
+            "Bước 1 — Phun bảo vệ trỗ lẹt xẹt: Phun Beam 75 WP (Tricyclazole) hoặc Filia 525 SE (Tricyclazole + Propiconazole) chuẩn Cục BVTV.",
             "Bước 2 — Phun nhắc trỗ đều (sau 7 ngày): Luân phiên Kabim 30 WP hoặc Fuan 40 EC (Isoprothiolane) bảo vệ cổ bông.",
             "Bước 3 — Kỹ thuật phun: Dùng béc phun mịn, phun sáng sớm hoặc chiều mát, tránh phun lúc lúa đang phơi màu (9h–11h trưa).",
             "Bước 4 — Đảm bảo cách ly: Tuân thủ thời gian cách ly PHI tối thiểu 14 ngày trước khi thu hoạch."
@@ -637,7 +649,7 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
             "Phun thuốc đặc trị vi khuẩn (không dùng thuốc trừ nấm đơn thuần vì không hiệu quả)."
         ],
         "protocols": [
-            "Bước 1 — Diệt khuẩn đặc hiệu: Phun Starner 20 WP (Oxolinic acid) hoặc Bion 50 WG (Acibenzolar-S-methyl) theo danh mục VAAS.",
+            "Bước 1 — Diệt khuẩn đặc hiệu: Phun Starner 20 WP (Oxolinic acid) hoặc Bion 50 WG (Acibenzolar-S-methyl) theo danh mục Cục BVTV.",
             "Bước 2 — Phối hợp bảo vệ: Có thể dùng Sasumi 70 WP (Copper Oxychloride + Oxolinic acid) hoặc chế phẩm sinh học Ditacin 8 L (Ningnanmycin).",
             "Bước 3 — Điều tiết nước: Giữ nước nông ổn định 2–3 cm, tháo bớt nước khi mưa lớn kéo dài.",
             "Bước 4 — Tăng đề kháng: Sau 5–7 ngày khi vết bệnh khô mép, bổ sung Kali và Canxi-Silic giúp cứng thành tế bào lá."
@@ -668,7 +680,7 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
             "Phun thuốc trừ nấm đặc trị kết hợp phục hồi dinh dưỡng cho cây lúa."
         ],
         "protocols": [
-            "Bước 1 — Phun đặc trị đốm nâu: Phun Vectra 200 EC (Bromuconazole), Fortamin 2 L (Kasugamycin) hoặc Carbenda 50 SC chuẩn VAAS.",
+            "Bước 1 — Phun đặc trị đốm nâu: Phun Vectra 200 EC (Bromuconazole), Fortamin 2 L (Kasugamycin) hoặc Carbenda 50 SC chuẩn Cục BVTV.",
             "Bước 2 — Phun bổ trợ phổ rộng: Có thể luân phiên Tilt Super 300 EC hoặc Amistar Top 325 SC nếu kèm lem lép hạt.",
             "Bước 3 — Cải thiện dinh dưỡng: Bón bổ sung phân Kali, Lân và trung vi lượng (Silic, Kẽm) giúp lá dày và khỏe.",
             "Bước 4 — Cải tạo đất cuối vụ: Bón vôi nâng pH cho ruộng chua phèn trước vụ kế tiếp."
@@ -699,7 +711,7 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
             "Vệ sinh sạch cỏ dại quanh bờ ruộng để cắt nguồn ký chủ phụ."
         ],
         "protocols": [
-            "Bước 1 — Phun đặc trị sâu gai: Phun Ofatox 400 WP (25–30g/bình 16L) hoặc Sherzol 205 EC (20–25ml/bình 16L) theo danh mục VAAS.",
+            "Bước 1 — Phun đặc trị sâu gai: Phun Ofatox 400 WP (25–30g/bình 16L) hoặc Sherzol 205 EC (20–25ml/bình 16L) theo danh mục Cục BVTV.",
             "Bước 2 — Thời điểm phun: Phun vào sáng sớm hoặc chiều mát khi bọ trưởng thành hoạt động mạnh trên mặt lá.",
             "Bước 3 — Quản lý nước & cỏ dại: Giữ mực nước ruộng hợp lý, phát quang cỏ bờ và tiêu hủy lá bị hại nặng.",
             "Bước 4 — Bảo vệ thiên địch: Chỉ phun khi mật độ vượt ngưỡng kinh tế, không lạm dụng thuốc trừ sâu phổ rộng."
@@ -730,7 +742,7 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
             "Phun thuốc trừ nấm ngay khi vết bỏng nước mới xuất hiện ở chóp lá."
         ],
         "protocols": [
-            "Bước 1 — Phun thuốc trừ nấm: Phun Antracol 70 WP (Propineb), Bavistin 50 FL (Carbendazim) hoặc Nevo 330 EC chuẩn VAAS.",
+            "Bước 1 — Phun thuốc trừ nấm: Phun Antracol 70 WP (Propineb), Bavistin 50 FL (Carbendazim) hoặc Nevo 330 EC chuẩn Cục BVTV.",
             "Bước 2 — Luân phiên nếu cần: Có thể dùng Bemyl 50 WP (Benomyl) khi bệnh tiếp tục lan sang lá đòng.",
             "Bước 3 — Làm thông thoáng ruộng: Điều tiết nước theo kỹ thuật ướt khô xen kẽ (AWD).",
             "Bước 4 — Xử lý rơm rạ: Thu gom và cày vùi rơm rạ sau thu hoạch để cắt nguồn nấm."
@@ -761,7 +773,7 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
             "Bổ sung Kali để hạn chế lá bị cháy khô sớm ảnh hưởng vô gạo."
         ],
         "protocols": [
-            "Bước 1 — Phun đặc trị nấm: Phun Tilt Super 300 EC (Propiconazole + Difenoconazole) hoặc Carbenda 50 SC theo danh mục VAAS.",
+            "Bước 1 — Phun đặc trị nấm: Phun Tilt Super 300 EC (Propiconazole + Difenoconazole) hoặc Carbenda 50 SC theo danh mục Cục BVTV.",
             "Bước 2 — Phương án luân phiên: Sử dụng Anvil 5 SC (Hexaconazole) nếu cần phun nhắc sau 7–10 ngày.",
             "Bước 3 — Dinh dưỡng hỗ trợ: Bón tăng cường Kali giúp tăng sức bền của lá đòng.",
             "Bước 4 — Vệ sinh đồng ruộng: Dọn sạch tàn dư rơm rạ mang bào tử nấm sau vụ."
@@ -793,7 +805,7 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
         ],
         "protocols": [
             "Bước 1 — Đánh giá ngưỡng hại: Nếu tỷ lệ bệnh thấp, ưu tiên biện pháp canh tác không phun thuốc để tiết kiệm chi phí.",
-            "Bước 2 — Phun khi lan rộng: Dùng Cuproxat 345 SC (Copper Sulfate Tribasic) hoặc Tilt Super 300 EC chuẩn VAAS.",
+            "Bước 2 — Phun khi lan rộng: Dùng Cuproxat 345 SC (Copper Sulfate Tribasic) hoặc Tilt Super 300 EC chuẩn Cục BVTV.",
             "Bước 3 — Tăng độ dày lá: Bón bổ sung Kali giúp phiến lá dày và giảm nhiễm bào tử.",
             "Bước 4 — Xử lý rơm rạ: Cày vùi hoặc ủ phân vi sinh rơm rạ sau thu hoạch."
         ],
@@ -1005,7 +1017,7 @@ async def run_recommendation_ai_tool(payload: RecommendationAiToolRequest):
         result_text = (
             f"📋 **TÓM TẮT ƯU TIÊN 24H — {disease_name.upper()} ({crop_name})**\n\n"
             f"1. **Hành động tức thì**: {imm_first}\n"
-            f"2. **Thuốc đặc trị ưu tiên (VAAS)**: Sử dụng **{rec_pest}** đúng liều khuyến cáo, phun vào sáng sớm hoặc chiều mát.\n"
+            f"2. **Thuốc đặc trị ưu tiên**: Sử dụng **{rec_pest}** đúng liều khuyến cáo, phun vào sáng sớm hoặc chiều mát.\n"
             f"3. **Nguyên tắc 4 đúng**: Đúng thuốc – Đúng lúc – Đúng liều lượng & nồng độ – Đúng cách; tránh phun khi gió to hoặc sắp mưa."
         )
     elif tool_type == "safety_check":
@@ -1034,10 +1046,10 @@ async def run_recommendation_ai_tool(payload: RecommendationAiToolRequest):
             vaas_hint = (
                 "Lưu ý: Lá lúa đang khỏe mạnh, TUYỆT ĐỐI KHÔNG khuyến nghị phun thuốc BVTV."
                 if is_healthy_target
-                else f"Chỉ ưu tiên nhắc đúng các thuốc chuẩn VAAS của phác đồ: {rec_list or rec_pest}."
+                else f"Chỉ ưu tiên nhắc đúng các thuốc chuẩn Cục BVTV của phác đồ: {rec_list or rec_pest}."
             )
             prompt = (
-                f"Bạn là kỹ sư bảo vệ thực vật chuyên sâu về cây lúa tại Việt Nam (theo danh mục VAAS). "
+                f"Bạn là kỹ sư bảo vệ thực vật chuyên sâu về cây lúa tại Việt Nam (theo danh mục Cục BVTV). "
                 f"Hãy thực hiện nhiệm vụ: '{task_desc}' cho trạng thái '{disease_name}' trên cây '{crop_name}'. "
                 f"{vaas_hint} "
                 f"Viết thật ngắn gọn, thực tế cho nông dân (dưới 130 từ), định dạng gạch đầu dòng rõ ràng bằng tiếng Việt."

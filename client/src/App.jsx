@@ -655,8 +655,8 @@ export default function App() {
         type: "THUỐC TRỪ NẤM",
         crops: "Lúa (Rice)",
         isolation: "14 ngày (14 days)",
-        target: "Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa (VAAS)",
-        desc: "Thuốc trừ nấm nội hấp đặc hiệu theo danh mục VAAS, phòng trừ triệt để bệnh đạo ôn."
+        target: "Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa",
+        desc: "Thuốc trừ nấm nội hấp đặc hiệu theo danh mục Cục BVTV, phòng trừ triệt để bệnh đạo ôn."
       },
       {
         id: 2,
@@ -665,8 +665,8 @@ export default function App() {
         type: "THUỐC TRỪ NẤM",
         crops: "Lúa (Rice)",
         isolation: "14 ngày (14 days)",
-        target: "Đốm nâu, đạo ôn, khô vằn hại lúa (VAAS)",
-        desc: "Thuốc đăng ký chính thức trong danh mục VAAS đặc trị đốm nâu và đạo ôn hại lúa."
+        target: "Đốm nâu, đạo ôn, khô vằn hại lúa",
+        desc: "Thuốc đăng ký chính thức trong danh mục đặc trị đốm nâu và đạo ôn hại lúa."
       },
       {
         id: 3,
@@ -675,8 +675,8 @@ export default function App() {
         type: "THUỐC TRỪ VI KHUẨN",
         crops: "Lúa (Rice)",
         isolation: "7 ngày (7 days)",
-        target: "Đặc trị bạc lá, cháy bìa lá vi khuẩn hại lúa (VAAS)",
-        desc: "Thuốc đặc trị vi khuẩn Xanthomonas oryzae gây bạc lá lúa theo danh mục VAAS."
+        target: "Đặc trị bạc lá, cháy bìa lá vi khuẩn hại lúa",
+        desc: "Thuốc đặc trị vi khuẩn Xanthomonas oryzae gây bạc lá lúa theo danh mục Cục BVTV."
       }
     ];
   });
@@ -2406,10 +2406,10 @@ export default function App() {
     let promptText = '';
     let contextText = '';
     if (lang === 'en') {
-      promptText = `I just diagnosed ${crop} with "${disease}"${conf ? ` (AI Confidence: ${conf})` : ''} and detected ${boxCount} lesion spot(s)${lesionStr}${stageStr} (Severity: ${severity}${pathogen ? `, Pathogen: ${pathogen}` : ''}). Please advise on specific VAAS-registered treatment steps according to this disease stage, pesticide rotation, and paddy recovery practices.`;
+      promptText = `I just diagnosed ${crop} with "${disease}"${conf ? ` (AI Confidence: ${conf})` : ''} and detected ${boxCount} lesion spot(s)${lesionStr}${stageStr} (Severity: ${severity}${pathogen ? `, Pathogen: ${pathogen}` : ''}). Please advise on specific registered treatment steps according to this disease stage, pesticide rotation, and paddy recovery practices.`;
       contextText = `Clinical diagnosis of ${crop} with ${disease} (${boxCount} lesion spots detected, damage: ${lesionPct || 'N/A'}${stageName ? `, ${stageName}` : ''}).`;
     } else {
-      promptText = `Tôi vừa chẩn đoán cây ${crop} bị "${disease}"${conf ? ` (Độ tin cậy AI: ${conf})` : ''} với ${boxCount} vết tổn thương phát hiện${lesionStr}${stageStr} (Mức độ: ${severity}${pathogen ? `, Tác nhân: ${pathogen}` : ''}). Xin chuyên gia nông học hướng dẫn phác đồ điều trị chi tiết theo cấp độ bệnh này, thuốc BVTV chuẩn VAAS cần dùng và các biện pháp chăm sóc đồng ruộng phục hồi.`;
+      promptText = `Tôi vừa chẩn đoán cây ${crop} bị "${disease}"${conf ? ` (Độ tin cậy AI: ${conf})` : ''} với ${boxCount} vết tổn thương phát hiện${lesionStr}${stageStr} (Mức độ: ${severity}${pathogen ? `, Tác nhân: ${pathogen}` : ''}). Xin chuyên gia nông học hướng dẫn phác đồ điều trị chi tiết theo cấp độ bệnh này, thuốc BVTV chuẩn Cục BVTV cần dùng và các biện pháp chăm sóc đồng ruộng phục hồi.`;
       contextText = `Hồ sơ chẩn đoán lâm sàng cây ${crop} bị bệnh ${disease} (phát hiện ${boxCount} vết bệnh, tổn thương: ${lesionPct || 'chưa rõ'}${stageName ? `, ${stageName}` : ''}).`;
     }
 

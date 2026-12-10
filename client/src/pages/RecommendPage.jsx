@@ -96,7 +96,7 @@ const buildFallbackStagePlans = (disInfo = {}, isHealthy = false, isEn = false) 
     {
       phase: isEn ? 'Immediate (Day 1–2)' : 'Xử lý ngay (Ngày 1–2)',
       title: isEn ? 'Contain outbreak & first spray' : 'Khoanh vùng & phun dập dịch đợt 1',
-      action: disInfo.treatment?.[0] || (isEn ? 'Stop nitrogen fertilizer, stabilize water level, and spray VAAS-registered pesticide.' : 'Ngưng bón đạm, giữ mực nước ổn định và phun thuốc đặc trị theo danh mục VAAS.'),
+      action: disInfo.treatment?.[0] || (isEn ? 'Stop nitrogen fertilizer, stabilize water level, and spray registered pesticide.' : 'Ngưng bón đạm, giữ mực nước ổn định và phun thuốc đặc trị theo danh mục Cục BVTV.'),
     },
     {
       phase: isEn ? 'Control Spread (Day 5–7)' : 'Kiểm soát lây lan (Ngày 5–7)',
@@ -258,7 +258,7 @@ export default function RecommendPage({
       isEn
         ? 'Stop nitrogen (Urea) fertilization and stabilize paddy water level immediately.'
         : 'Ngưng bón phân đạm (Urê) và điều tiết mực nước ruộng ổn định.',
-      disInfo?.treatment?.[0] || (isEn ? 'Contain outbreak and spray VAAS-registered pesticide.' : 'Khoanh vùng và phun thuốc đặc trị theo danh mục VAAS.'),
+      disInfo?.treatment?.[0] || (isEn ? 'Contain outbreak and spray registered pesticide.' : 'Khoanh vùng và phun thuốc đặc trị theo danh mục Cục BVTV.'),
     ];
   }, [enriched.immediate_actions, disInfo, isHealthy, isEn]);
 
@@ -454,7 +454,7 @@ export default function RecommendPage({
       ? '<p>Không cần sử dụng thuốc bảo vệ thực vật.</p>'
       : matchedPesticides.length > 0
         ? `<ul>${matchedPesticides.slice(0, 5).map((p) => `<li><strong>${escapeHtml(p.name)}</strong> (${escapeHtml(p.ingredient || p.active_ingredient || '')}) — PHI: ${escapeHtml(p.isolation || p.quarantine_period || '14 ngày')}</li>`).join('')}</ul>`
-        : `<p>${escapeHtml(enriched.recommended_pesticide || 'Theo danh mục VAAS')}</p>`;
+        : `<p>${escapeHtml(enriched.recommended_pesticide || 'Theo danh mục')}</p>`;
 
     const html = `<!DOCTYPE html>
 <html lang="vi">
@@ -497,7 +497,7 @@ export default function RecommendPage({
   <div class="sec"><h2>3. Phác đồ theo giai đoạn</h2>
     ${stagePlans.map((sp) => `<div class="stage"><strong>${escapeHtml(sp.phase || sp.stage)}</strong>${sp.title ? ` — ${escapeHtml(sp.title)}` : ''}<br/>${escapeHtml(sp.action)}</div>`).join('')}
   </div>
-  <div class="sec"><h2>4. Thuốc BVTV chuẩn VAAS & Phòng ngừa</h2>
+  <div class="sec"><h2>4. Thuốc BVTV chuẩn Cục BVTV & Phòng ngừa</h2>
     ${pestHtml}
     <p style="font-size:13.5px;margin-top:8px;"><strong>Phòng ngừa lâu dài:</strong> ${escapeHtml(disInfo.prevention)}</p>
   </div>
@@ -957,8 +957,8 @@ export default function RecommendPage({
                         setShowExtraDetails(true);
                         showToast(
                           isEn
-                            ? 'Symptoms confirmed! Treatment protocol & VAAS pesticides unlocked.'
-                            : 'Đã xác nhận triệu chứng! Mở khóa phác đồ và danh mục thuốc BVTV chuẩn VAAS.'
+                            ? 'Symptoms confirmed! Treatment protocol & rice pesticides unlocked.'
+                            : 'Đã xác nhận triệu chứng! Mở khóa phác đồ và danh mục thuốc BVTV chuẩn Cục BVTV.'
                         );
                       }}
                     >
@@ -1061,7 +1061,7 @@ export default function RecommendPage({
                 </div>
               </div>
 
-              {/* Hàng 2 (Thu gọn bằng nút mũi tên): Phác đồ theo giai đoạn | Thuốc BVTV VAAS */}
+              {/* Hàng 2 (Thu gọn bằng nút mũi tên): Phác đồ theo giai đoạn | Thuốc BVTV */}
               <div style={{ marginBottom: 16 }}>
                 <button
                   type="button"
@@ -1086,8 +1086,8 @@ export default function RecommendPage({
                   <span>
                     🗓️ {isEn ? 'Staged Action Plan' : 'Phác đồ theo giai đoạn'} &nbsp;·&nbsp; 🧪{' '}
                     {isEn
-                      ? `VAAS Pesticides${!isHealthy && matchedPesticides.length ? ` (${matchedPesticides.length})` : ''}`
-                      : `Thuốc BVTV chuẩn VAAS${!isHealthy && matchedPesticides.length ? ` (${matchedPesticides.length})` : ''}`}
+                      ? `Rice Pesticides${!isHealthy && matchedPesticides.length ? ` (${matchedPesticides.length})` : ''}`
+                      : `Thuốc BVTV chuẩn Cục BVTV${!isHealthy && matchedPesticides.length ? ` (${matchedPesticides.length})` : ''}`}
                   </span>
                   <span
                     style={{
@@ -1143,7 +1143,7 @@ export default function RecommendPage({
                     <div style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                       <div>
                         <div style={{ fontSize: 13.5, fontWeight: 800, color: '#a7f3d0', marginBottom: 10 }}>
-                          🧪 {isEn ? 'VAAS Pesticides & Usage' : 'Thuốc BVTV chuẩn VAAS'}
+                          🧪 {isEn ? 'Rice Pesticides & Usage' : 'Thuốc BVTV chuẩn Cục BVTV'}
                         </div>
 
                         {isHealthy ? (
@@ -1179,7 +1179,7 @@ export default function RecommendPage({
                         ) : (
                           <div style={{ fontSize: 12.8, color: 'var(--text-light)', marginBottom: 10 }}>
                             {isEn ? 'Recommended:' : 'Khuyến cáo chính:'}{' '}
-                            <strong style={{ color: 'var(--neon)' }}>{enriched.recommended_pesticide || 'VAAS'}</strong>
+                            <strong style={{ color: 'var(--neon)' }}>{enriched.recommended_pesticide || 'Danh mục BVTV'}</strong>
                           </div>
                         )}
                       </div>

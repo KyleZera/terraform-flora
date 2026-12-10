@@ -51,17 +51,17 @@ export default function PesticideDetailModal({
     typeLabel = pesticide.type;
   }
 
-  // Nhà sản xuất mặc định nếu chưa có (theo danh mục VAAS)
+  // Nhà sản xuất mặc định nếu chưa có (theo danh mục Cục BVTV)
   const manufacturer = pesticide.manufacturer || (
     pesticide.name.includes('Amistar') || pesticide.name.includes('Tilt') || pesticide.name.includes('Anvil') || pesticide.name.includes('Filia') || pesticide.name.includes('Bion') || pesticide.name.includes('Nevo')
-      ? 'Syngenta Vietnam Ltd (VAAS)'
+      ? 'Syngenta Vietnam Ltd'
       : (pesticide.name.includes('Beam')
-        ? 'Dow AgroSciences B.V (VAAS)'
+        ? 'Dow AgroSciences B.V'
         : (pesticide.name.includes('Antracol') || pesticide.name.includes('Vectra')
-          ? 'Bayer Vietnam Ltd (VAAS)'
+          ? 'Bayer Vietnam Ltd'
           : (pesticide.name.includes('Starner') || pesticide.name.includes('Sasumi') || pesticide.name.includes('Validacin')
-            ? 'Sumitomo Chemical Co., Ltd (VAAS)'
-            : (isEn ? 'VAAS Authorized Agrochemical Provider' : 'Đơn vị đăng ký chính thức (Danh mục VAAS)'))))
+            ? 'Sumitomo Chemical Co., Ltd'
+            : (isEn ? 'Authorized Agrochemical Provider' : 'Đơn vị đăng ký chính thức (Danh mục)'))))
   );
 
   // Liều lượng chuẩn

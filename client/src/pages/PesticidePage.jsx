@@ -215,8 +215,8 @@ export default function PesticidePage({
                         ? 'No products matched the exact clinical criteria. You can clear the protocol filter to explore the full catalog.'
                         : 'Không tìm thấy thuốc đặc thù trong danh mục hiện tại. Bạn có thể bấm bỏ lọc để tra cứu toàn bộ danh mục thuốc.')
                       : (lang === 'en'
-                        ? 'The pesticide catalog is empty. You can automatically seed 28 VAAS rice formulations via the API button below.'
-                        : 'Danh mục thuốc bảo vệ thực vật hiện chưa có dữ liệu. Bạn có thể nạp ngay 28 thuốc hại lúa chuẩn VAAS qua API bên dưới.')}
+                        ? 'The pesticide catalog is empty. You can automatically seed 28 rice formulations via the API button below.'
+                        : 'Danh mục thuốc bảo vệ thực vật hiện chưa có dữ liệu. Bạn có thể nạp ngay 28 thuốc hại lúa chuẩn Cục BVTV qua API bên dưới.')}
                   </p>
                   {pesticideFilterContext ? (
                     <button className="btn-neon" onClick={() => setPesticideFilterContext(null)}>
@@ -224,7 +224,7 @@ export default function PesticidePage({
                     </button>
                   ) : (
                     <button className="btn-neon" onClick={handleApiSeedPesticides} disabled={apiSeedLoading}>
-                      {apiSeedLoading ? (lang === 'en' ? 'Seeding via API...' : 'Đang nạp qua API...') : (lang === 'en' ? '⚡ Seed 28 VAAS Formulations via API' : '⚡ Nạp 28 Thuốc Lúa VAAS qua API')}
+                      {apiSeedLoading ? (lang === 'en' ? 'Seeding via API...' : 'Đang nạp qua API...') : (lang === 'en' ? '⚡ Seed 28 Formulations via API' : '⚡ Nạp 28 Thuốc Lúa qua API')}
                     </button>
                   )}
                 </div>

@@ -289,7 +289,7 @@ export default function StorePage({
           <p style={{ fontSize: 13, color: '#475569', margin: 0, lineHeight: 1.55 }}>
             {lang === 'en'
               ? 'Order rice-specific treatments, fertilizers, seeds and sprayers individually based on your field needs. Free shipping on orders from 500,000đ (COD).'
-              : 'Đặt mua lẻ từng loại thuốc đặc trị chuẩn VAAS, phân bón, giống lúa xác nhận và bình phun theo đúng nhu cầu ruộng lúa của bạn. Miễn phí vận chuyển cho đơn từ 500.000đ (COD).'}
+              : 'Đặt mua lẻ từng loại thuốc đặc trị chuẩn Cục BVTV, phân bón, giống lúa xác nhận và bình phun theo đúng nhu cầu ruộng lúa của bạn. Miễn phí vận chuyển cho đơn từ 500.000đ (COD).'}
           </p>
         </div>
 
@@ -805,7 +805,7 @@ export default function StorePage({
                   <div style={{ padding: '8px 12px', borderRadius: 10, background: '#f8fafc', border: '1px solid #e2e8f0', fontSize: 12, color: '#334155', display: 'flex', flexDirection: 'column', gap: 4 }}>
                     <div>
                       <span style={{ color: '#64748b' }}>{lang === 'en' ? 'Manufacturer:' : 'Nhà sản xuất:'}</span>{' '}
-                      <strong>{detailProduct.manufacturer || 'Danh mục BVTV VAAS'}</strong>
+                      <strong>{detailProduct.manufacturer || 'Danh mục Cục BVTV'}</strong>
                     </div>
                     <div>
                       <span style={{ color: '#64748b' }}>{lang === 'en' ? 'Origin:' : 'Xuất xứ:'}</span>{' '}

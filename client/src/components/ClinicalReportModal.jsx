@@ -54,9 +54,9 @@ export default function ClinicalReportModal({
     : (isHealthyReport
         ? [lang === 'en' ? "No pesticide required; maintain balanced NPK & field monitoring." : "Lá lúa khỏe mạnh — Không cần phun thuốc BVTV, duy trì chăm sóc và thăm đồng định kỳ."]
         : [
-            lang === 'en' ? "Amistar Top 325 SC (Azoxystrobin + Difenoconazole): 15-20ml / 16L tank" : "Amistar Top 325 SC (Azoxystrobin + Difenoconazole): Pha 15-20ml / bình 16L (VAAS)",
-            lang === 'en' ? "Filia 525 SE (Propiconazole + Tricyclazole): 25ml / 16L tank" : "Filia 525 SE (Propiconazole + Tricyclazole): Pha 25ml / bình 16L (VAAS)",
-            lang === 'en' ? "Beam 75 WP (Tricyclazole): 8-10g / 16L tank for blast control" : "Beam 75 WP (Tricyclazole): Pha 8-10g / bình 16L đặc trị nấm hại lá lúa (VAAS)"
+            lang === 'en' ? "Amistar Top 325 SC (Azoxystrobin + Difenoconazole): 15-20ml / 16L tank" : "Amistar Top 325 SC (Azoxystrobin + Difenoconazole): Pha 15-20ml / bình 16L",
+            lang === 'en' ? "Filia 525 SE (Propiconazole + Tricyclazole): 25ml / 16L tank" : "Filia 525 SE (Propiconazole + Tricyclazole): Pha 25ml / bình 16L",
+            lang === 'en' ? "Beam 75 WP (Tricyclazole): 8-10g / 16L tank for blast control" : "Beam 75 WP (Tricyclazole): Pha 8-10g / bình 16L đặc trị nấm hại lá lúa"
           ]);
 
   // Định lượng diện tích tổn thương & Phân cấp lâm sàng
@@ -85,7 +85,7 @@ export default function ClinicalReportModal({
       : (Number(lesionPercentage) < 5
         ? "Giai đoạn đốm bệnh khởi phát. Ngưng bón thừa đạm (Urê), điều tiết mực nước ruộng 3-5cm và theo dõi sát."
         : (Number(lesionPercentage) < 15
-          ? "Vết bệnh bắt đầu mở rộng. Phun thuốc đặc trị danh mục VAAS đúng liều, ngưng bón đạm Urê."
+          ? "Vết bệnh bắt đầu mở rộng. Phun thuốc đặc trị danh mục đúng liều, ngưng bón đạm Urê."
           : (Number(lesionPercentage) < 30
             ? "Mô lá lúa bị hoại tử diện rộng. Phun thuốc lưu dẫn mạnh 2 lần (cách nhau 5-7 ngày), vệ sinh bờ ruộng."
             : "Khẩn cấp khoanh vùng ổ dịch trên ruộng lúa, phun dập dịch theo nguyên tắc 4 đúng và bổ sung Kali-Silic phục hồi.")))

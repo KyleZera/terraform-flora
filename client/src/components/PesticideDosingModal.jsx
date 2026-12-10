@@ -17,7 +17,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [20, 100],
     pricePerPack: 28000,
     isolationDays: 14,
-    targets: 'Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa (VAAS)',
+    targets: 'Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -32,7 +32,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 250],
     pricePerPack: 135000,
     isolationDays: 14,
-    targets: 'Đạo ôn lá, đạo ôn cổ bông hại lúa (VAAS)',
+    targets: 'Đạo ôn lá, đạo ôn cổ bông hại lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -47,7 +47,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 450],
     pricePerPack: 65000,
     isolationDays: 14,
-    targets: 'Bệnh đạo ôn lá, đạo ôn cổ bông hại lúa (VAAS)',
+    targets: 'Bệnh đạo ôn lá, đạo ôn cổ bông hại lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -62,7 +62,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 250],
     pricePerPack: 115000,
     isolationDays: 14,
-    targets: 'Đốm nâu, đạo ôn, khô vằn hại lúa (VAAS)',
+    targets: 'Đốm nâu, đạo ôn, khô vằn hại lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -77,7 +77,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 250],
     pricePerPack: 140000,
     isolationDays: 14,
-    targets: 'Đốm nâu hẹp, cháy lá, than lá, lem lép hạt lúa (VAAS)',
+    targets: 'Đốm nâu hẹp, cháy lá, than lá, lem lép hạt lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -92,7 +92,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 250],
     pricePerPack: 165000,
     isolationDays: 10,
-    targets: 'Đốm nâu, đốm nâu hẹp, cháy lá, đạo ôn cổ bông lúa (VAAS)',
+    targets: 'Đốm nâu, đốm nâu hẹp, cháy lá, đạo ôn cổ bông lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -107,7 +107,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 1000],
     pricePerPack: 45000,
     isolationDays: 7,
-    targets: 'Cháy lá, đốm nâu, đạo ôn, vàng lá lúa (VAAS)',
+    targets: 'Cháy lá, đốm nâu, đạo ôn, vàng lá lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -122,7 +122,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 1000],
     pricePerPack: 35000,
     isolationDays: 14,
-    targets: 'Đốm nâu hẹp, khô vằn, lem lép hạt lúa (VAAS)',
+    targets: 'Đốm nâu hẹp, khô vằn, lem lép hạt lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -137,7 +137,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [15, 100],
     pricePerPack: 48000,
     isolationDays: 7,
-    targets: 'Bệnh bạc lá (cháy bìa lá), lem lép hạt vi khuẩn hại lúa (VAAS)',
+    targets: 'Bệnh bạc lá (cháy bìa lá), lem lép hạt vi khuẩn hại lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -152,7 +152,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [25, 100],
     pricePerPack: 62000,
     isolationDays: 7,
-    targets: 'Bệnh bạc lá hại lúa - kích kháng nội sinh (VAAS)',
+    targets: 'Bệnh bạc lá hại lúa - kích kháng nội sinh',
     suitableCrops: ['Lúa']
   },
   {
@@ -167,7 +167,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [25, 100],
     pricePerPack: 55000,
     isolationDays: 7,
-    targets: 'Bệnh bạc lá hại lúa (VAAS)',
+    targets: 'Bệnh bạc lá hại lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -182,7 +182,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 450],
     pricePerPack: 42000,
     isolationDays: 7,
-    targets: 'Bệnh bạc lá lúa - kháng sinh sinh học (VAAS)',
+    targets: 'Bệnh bạc lá lúa - kháng sinh sinh học',
     suitableCrops: ['Lúa']
   },
   {
@@ -197,7 +197,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 250],
     pricePerPack: 58000,
     isolationDays: 7,
-    targets: 'Bạc lá lúa, than lá lúa (VAAS)',
+    targets: 'Bạc lá lúa, than lá lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -212,7 +212,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [25, 100],
     pricePerPack: 32000,
     isolationDays: 14,
-    targets: 'Đặc trị sâu gai (Rice Hispa), bọ trĩ, bọ xít hại lúa (VAAS)',
+    targets: 'Đặc trị sâu gai (Rice Hispa), bọ trĩ, bọ xít hại lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -227,7 +227,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 450],
     pricePerPack: 46000,
     isolationDays: 14,
-    targets: 'Sâu gai hại lúa, sâu cuốn lá, bọ xít hại lúa (VAAS)',
+    targets: 'Sâu gai hại lúa, sâu cuốn lá, bọ xít hại lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -242,7 +242,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 250],
     pricePerPack: 58000,
     isolationDays: 3,
-    targets: 'Đạo ôn, bạc lá, lem lép hạt, đốm sọc vi khuẩn hại lúa (VAAS)',
+    targets: 'Đạo ôn, bạc lá, lem lép hạt, đốm sọc vi khuẩn hại lúa',
     suitableCrops: ['Lúa']
   },
   {
@@ -300,8 +300,8 @@ export default function PesticideDosingModal({
           defaultDosagePerLiter: 1.4,
           unit: isGram ? 'g' : 'ml',
           isolationDays: parseInt(String(obj.isolation || obj.isolation_period_days || '7'), 10) || 7,
-          active_ingredient: obj.ingredient || obj.active_ingredient || 'Hoạt chất VAAS',
-          type: obj.type || 'THUỐC LÚA VAAS'
+          active_ingredient: obj.ingredient || obj.active_ingredient || 'Hoạt chất',
+          type: obj.type || 'THUỐC LÚA'
         };
       }
     }
@@ -319,7 +319,7 @@ export default function PesticideDosingModal({
       }
     }
 
-    // 3. Ánh xạ chuẩn theo 9 lớp bệnh lá lúa sang thuốc VAAS đặc trị
+    // 3. Ánh xạ chuẩn theo 9 lớp bệnh lá lúa sang thuốc đặc trị
     const findByName = (n) => POPULAR_PESTICIDES_PRESETS.find(p => p.name === n);
     if (diseaseStr.includes('bacterial') || diseaseStr.includes('bạc lá') || diseaseStr.includes('cháy bìa')) return findByName('Starner 20 WP');
     if (diseaseStr.includes('hispa') || diseaseStr.includes('sâu gai')) return findByName('Ofatox 400 WP');
@@ -352,7 +352,7 @@ export default function PesticideDosingModal({
     if (diagData && matchedPreset) {
       if (matchedPreset._fromCustomObj) {
         setSelectedPestName('Custom');
-        setCustomName(matchedPreset._customName || 'Thuốc VAAS');
+        setCustomName(matchedPreset._customName || 'Thuốc');
       } else {
         setSelectedPestName(matchedPreset.name);
       }
@@ -1475,7 +1475,7 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
               <input
                 type="text"
                 autoFocus
-                placeholder="🔍 Tìm theo tên thuốc VAAS (Beam, Filia, Starner, Vectra, Ofatox...), hoạt chất, hoặc bệnh lá lúa..."
+                placeholder="🔍 Tìm theo tên thuốc (Beam, Filia, Starner, Vectra, Ofatox...), hoạt chất, hoặc bệnh lá lúa..."
                 value={pickerSearch}
                 onChange={(e) => setPickerSearch(e.target.value)}
                 style={{

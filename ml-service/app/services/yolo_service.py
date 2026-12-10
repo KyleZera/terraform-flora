@@ -81,7 +81,7 @@ EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
         "spread_speed": "Rất nhanh",
         "symptoms": "Vết bệnh bắt đầu từ mép lá hoặc chóp lá, lan dọc theo gân lá tạo thành vệt vàng cam đến trắng xám, mép vết bệnh gợn sóng.",
         "treatment": [
-            "Phun thuốc đặc trị vi khuẩn theo danh mục VAAS: Starner 20 WP (Oxolinic acid), Bion 50 WG (Acibenzolar-S-methyl) hoặc Sasumi 70 WP (Copper Oxychloride + Oxolinic acid).",
+            "Phun thuốc đặc trị vi khuẩn theo danh mục Cục BVTV: Starner 20 WP (Oxolinic acid), Bion 50 WG (Acibenzolar-S-methyl) hoặc Sasumi 70 WP (Copper Oxychloride + Oxolinic acid).",
             "Có thể dùng chế phẩm sinh học Ditacin 8 L (Ningnanmycin) hoặc Cuproxat 345 SC, kết hợp ngưng bón phân đạm và giữ mực nước ruộng ổn định."
         ],
         "prevention": "Sử dụng giống lúa kháng bệnh bạc lá, gieo sạ mật độ hợp lý, bón phân cân đối N-P-K và tránh để ruộng bị ngập úng."
@@ -94,7 +94,7 @@ EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
         "spread_speed": "Trung bình",
         "symptoms": "Trên phiến lá xuất hiện nhiều đốm tròn hoặc bầu dục màu nâu sẫm giống hạt mè, xung quanh có quầng vàng nhạt.",
         "treatment": [
-            "Phun thuốc đặc trị đốm nâu theo danh mục VAAS: Vectra 200 EC (Bromuconazole), Fortamin 2 L (Kasugamycin) hoặc Carbenda 50 SC / 60 WP (Carbendazim).",
+            "Phun thuốc đặc trị đốm nâu theo danh mục Cục BVTV: Vectra 200 EC (Bromuconazole), Fortamin 2 L (Kasugamycin) hoặc Carbenda 50 SC / 60 WP (Carbendazim).",
             "Phun bổ trợ Tilt Super 300 EC hoặc Amistar Top 325 SC, kết hợp bón phân Kali và trung vi lượng (Silic, Kẽm) giúp cứng cây."
         ],
         "prevention": "Xử lý hạt giống bằng nước ấm 54°C hoặc thuốc trừ nấm trước khi gieo, cải tạo đất chua phèn và bón đủ phân lân, kali."
@@ -120,7 +120,7 @@ EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
         "spread_speed": "Nhanh",
         "symptoms": "Lá lúa có các vệt trắng mờ song song dọc theo gân lá do sâu non đục ăn biểu bì và bọ trưởng thành gặm phần xanh.",
         "treatment": [
-            "Phun thuốc đăng ký đặc trị sâu gai hại lúa theo danh mục VAAS: Ofatox 400 WP (Fenitrothion + Trichlorfon: 25-30g/bình 16L) hoặc Sherzol 205 EC (Phosalone + Cypermethrin: 20-25ml/bình 16L).",
+            "Phun thuốc đăng ký đặc trị sâu gai hại lúa theo danh mục Cục BVTV: Ofatox 400 WP (Fenitrothion + Trichlorfon: 25-30g/bình 16L) hoặc Sherzol 205 EC (Phosalone + Cypermethrin: 20-25ml/bình 16L).",
             "Cắt bỏ và tiêu hủy các chóp lá bị sâu non đục nặng nếu mật độ còn thấp."
         ],
         "prevention": "Vệ sinh bờ ruộng, diệt cỏ dại ký chủ, không bón thừa đạm và bảo vệ thiên địch tự nhiên trên đồng ruộng."
@@ -133,7 +133,7 @@ EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
         "spread_speed": "Rất nhanh",
         "symptoms": "Vết bệnh hình thoi (hình mắt én), tâm màu xám tro, viền nâu đỏ, hai đầu nhọn; nặng làm lá cháy rụi từng chòm.",
         "treatment": [
-            "Phun ngay thuốc đặc trị đạo ôn theo danh mục VAAS: Beam 75 WP (Tricyclazole: 15-20g/bình 16L), Filia 525 SE (Tricyclazole + Propiconazole), Fuan 40 EC (Isoprothiolane) hoặc Kasai 21.2 WP.",
+            "Phun ngay thuốc đặc trị đạo ôn theo danh mục Cục BVTV: Beam 75 WP (Tricyclazole: 15-20g/bình 16L), Filia 525 SE (Tricyclazole + Propiconazole), Fuan 40 EC (Isoprothiolane) hoặc Kasai 21.2 WP.",
             "Giữ nước xâm xấp mặt ruộng, tuyệt đối ngưng bón đạm và không phun chất kích thích sinh trưởng."
         ],
         "prevention": "Gieo sạ thưa hợp lý, chọn giống ít nhiễm đạo ôn, bón phân cân đối và thăm đồng thường xuyên khi trời âm u, sương mù nhiều."
@@ -146,7 +146,7 @@ EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
         "spread_speed": "Trung bình",
         "symptoms": "Vết bệnh thường xuất hiện từ chóp lá hoặc mép lá với các vòng đồng tâm màu nâu xen lẫn xám nhạt giống vết bỏng nước.",
         "treatment": [
-            "Phun thuốc trừ nấm theo danh mục VAAS: Antracol 70 WP (Propineb), Bavistin 50 FL (Carbendazim), Bemyl 50 WP (Benomyl) hoặc Nevo 330 EC khi bệnh mới xuất hiện.",
+            "Phun thuốc trừ nấm theo danh mục Cục BVTV: Antracol 70 WP (Propineb), Bavistin 50 FL (Carbendazim), Bemyl 50 WP (Benomyl) hoặc Nevo 330 EC khi bệnh mới xuất hiện.",
             "Thoát nước kịp thời nếu ruộng bị ngập úng và hạn chế bón đạm muộn."
         ],
         "prevention": "Bón phân cân đối N-P-K, tránh để ruộng quá rậm rạp và vệ sinh tàn dư rơm rạ sau thu hoạch."
@@ -159,7 +159,7 @@ EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
         "spread_speed": "Chậm",
         "symptoms": "Xuất hiện các đốm nhỏ màu đen nhánh hoặc nâu đen hơi nổi gồ trên bề mặt lá, nằm rải rác giữa các gân lá.",
         "treatment": [
-            "Bệnh thường nhẹ, ít gây hại kinh tế; nếu lan rộng có thể phun Cuproxat 345 SC (Copper Sulfate Tribasic) hoặc Tilt Super 300 EC trong danh mục VAAS.",
+            "Bệnh thường nhẹ, ít gây hại kinh tế; nếu lan rộng có thể phun Cuproxat 345 SC (Copper Sulfate Tribasic) hoặc Tilt Super 300 EC trong danh mục.",
             "Bón bổ sung Kali giúp lá lúa dày và tăng sức chống chịu."
         ],
         "prevention": "Thu gom và xử lý rơm rạ sau thu hoạch, không bón quá nhiều phân đạm vào giai đoạn cuối."
@@ -172,7 +172,7 @@ EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
         "spread_speed": "Trung bình",
         "symptoms": "Vết bệnh hẹp, dài, màu nâu đỏ chạy dọc theo gân lá, hai đầu nhọn, thường xuất hiện nhiều từ giai đoạn làm đòng đến trỗ.",
         "treatment": [
-            "Phun thuốc trừ nấm theo danh mục VAAS: Tilt Super 300 EC (Propiconazole + Difenoconazole), Carbenda 50 SC (Carbendazim) hoặc Anvil 5 SC (Hexaconazole).",
+            "Phun thuốc trừ nấm theo danh mục Cục BVTV: Tilt Super 300 EC (Propiconazole + Difenoconazole), Carbenda 50 SC (Carbendazim) hoặc Anvil 5 SC (Hexaconazole).",
             "Kết hợp bón bổ sung Kali để hạn chế lá bị cháy khô sớm."
         ],
         "prevention": "Chọn giống lúa khỏe, bón phân cân đối và vệ sinh đồng ruộng sạch sẽ sau mỗi vụ."
@@ -185,7 +185,7 @@ EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
         "spread_speed": "Rất nhanh",
         "symptoms": "Cổ bông có vết thâm nâu đen, teo thắt lại khiến bông lúa không vận chuyển được dinh dưỡng, hạt bị lép trắng hoàn toàn hoặc gãy gục.",
         "treatment": [
-            "Phun phòng trừ kịp thời bằng thuốc đặc trị danh mục VAAS: Beam 75 WP (Tricyclazole), Filia 525 SE, Kabim 30 WP hoặc Fuan 40 EC (Isoprothiolane) vào giai đoạn lúa trỗ lẹt xẹt và trỗ đều.",
+            "Phun phòng trừ kịp thời bằng thuốc đặc trị danh mục: Beam 75 WP (Tricyclazole), Filia 525 SE, Kabim 30 WP hoặc Fuan 40 EC (Isoprothiolane) vào giai đoạn lúa trỗ lẹt xẹt và trỗ đều.",
             "Phun kỹ vào vùng cổ bông vào sáng sớm hoặc chiều mát."
         ],
         "prevention": "Bắt buộc phun phòng ngừa ở giai đoạn trước và sau trỗ nếu ruộng đã từng bị đạo ôn lá hoặc thời tiết có sương mù, ẩm độ cao."
@@ -716,7 +716,7 @@ def compute_clinical_lesion_staging(lesion_percentage: float, box_count: int = 0
             "color": "#f59e0b",
             "badge_class": "warning",
             "risk_status": "Cảnh báo",
-            "action_guidance": "Vết bệnh bắt đầu mở rộng và liên kết thành mảng. Phun thuốc đặc trị danh mục VAAS đúng liều, giữ nước ruộng ổn định và ngưng bón thừa đạm (Urê)."
+            "action_guidance": "Vết bệnh bắt đầu mở rộng và liên kết thành mảng. Phun thuốc đặc trị danh mục đúng liều, giữ nước ruộng ổn định và ngưng bón thừa đạm (Urê)."
         }
     elif lesion_percentage < 30.0:
         return {

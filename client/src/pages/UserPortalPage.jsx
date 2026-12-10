@@ -146,7 +146,7 @@ export default function UserPortalPage({
     <div><span>Phí vận chuyển:</span><span>${Number(ord.shipping_fee || 0) === 0 ? 'Miễn phí' : `${Number(ord.shipping_fee).toLocaleString('vi-VN')}đ`}</span></div>
     <div class="grand"><span>Tổng thanh toán:</span><span>${Number(ord.total_amount || 0).toLocaleString('vi-VN')}đ</span></div>
   </div>
-  <div class="foot">Cảm ơn quý bà con đã tin tưởng sử dụng vật tư chuẩn VAAS từ AgriTech OS!</div>
+  <div class="foot">Cảm ơn quý bà con đã tin tưởng sử dụng vật tư chuẩn Cục BVTV từ AgriTech OS!</div>
 </body>
 </html>`;
     printWin.document.open();
