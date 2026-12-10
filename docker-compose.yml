@@ -17,6 +17,8 @@ services:
     volumes:
       # Mount thư mục trọng số ở chế độ chỉ đọc -> thay best.pt mới không cần build lại image
       - ./ml-service/weights:/app/weights:ro
+      # Lưu bền vững mật khẩu Bcrypt & hồ sơ người dùng (không mất khi rebuild container)
+      - ./ml-service/user_profiles_cache.json:/app/user_profiles_cache.json
     # KHÔNG mở cổng 8000 ra host (chỉ container web gọi nội bộ qua mạng agritech-net)
     expose:
       - "8000"
