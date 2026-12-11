@@ -5,8 +5,9 @@ Copyright (c) TLA Group. All rights reserved.
 """
 
 import logging
+import uuid
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -175,6 +176,22 @@ app.add_middleware(
 
 # ── GZip Compression Middleware (Tối ưu hóa nén JSON & dữ liệu đường truyền) ──
 app.add_middleware(GZipMiddleware, minimum_size=1000)
+
+
+# ── Request-ID Tracing Middleware (Truy vết yêu cầu xuyên suốt Nginx -> FastAPI) ──
+@app.middleware("http")
+async def attach_request_id(request: Request, call_next):
+    req_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex[:16]
+    request.state.request_id = req_id
+    try:
+        response = await call_next(request)
+    except Exception:
+        logging.getLogger("agritech.trace").exception(
+            f"[req_id={req_id}] Unhandled error on {request.method} {request.url.path}"
+        )
+        raise
+    response.headers["X-Request-ID"] = req_id
+    return response
 
 # ── Include Modular API Routers ───────────────────────────────────────────────
 app.include_router(api_router)
