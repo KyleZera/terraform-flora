@@ -451,10 +451,9 @@ def auth_me(current_user: Optional[dict] = Depends(get_current_user_optional)):
 )
 async def auth_change_password(
     payload: UserChangePasswordRequest,
-    current_user: Optional[dict] = Depends(get_current_user_optional)
+    current_user: dict = Depends(require_authenticated_user)
 ):
-    token_email = str(current_user.get("email") or "").strip().lower() if current_user else ""
-    email = token_email or (payload.email or "").strip().lower()
+    email = str(current_user.get("email") or "").strip().lower()
     if not email:
         raise HTTPException(status_code=401, detail="Vui lòng đăng nhập để đổi mật khẩu.")
 

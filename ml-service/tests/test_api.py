@@ -59,6 +59,13 @@ class TestAgriTechBackend(unittest.TestCase):
             self.client.post("/api/community/posts", json={"title": "Test", "content": "Test content"}).status_code,
             401,
         )
+        self.assertEqual(
+            self.client.post(
+                "/api/auth/change-password",
+                json={"email": "x@y.com", "current_password": "old", "new_password": "newpassword123"},
+            ).status_code,
+            401,
+        )
 
     def test_admin_authorized_routes(self):
         # Đảm bảo không thể bypass mật khẩu Admin qua cờ is_quick_admin rỗng
