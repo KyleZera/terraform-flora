@@ -157,19 +157,24 @@ export default function UserPortalPage({
   };
 
   useEffect(() => {
-    if (!user?.loggedIn || (!targetOrderEmail && !targetOrderId)) return;
-    const params = new URLSearchParams();
-    if (targetOrderId) params.set('user_id', targetOrderId);
-    if (targetOrderEmail) params.set('user_email', targetOrderEmail);
-    const token = localStorage.getItem('agritech_access_token') || '';
-    fetch(`${API_BASE_URL}/api/shop/orders?${params.toString()}`, {
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data && Array.isArray(data.orders)) setUserOrders(data.orders);
+    if (!user?.loggedIn || (!targetOrderEmail && !targetOrderId)) return undefined;
+    const loadUserOrders = () => {
+      const params = new URLSearchParams();
+      if (targetOrderId) params.set('user_id', targetOrderId);
+      if (targetOrderEmail) params.set('user_email', targetOrderEmail);
+      const token = localStorage.getItem('agritech_access_token') || '';
+      fetch(`${API_BASE_URL}/api/shop/orders?${params.toString()}`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
       })
-      .catch(() => { });
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data && Array.isArray(data.orders)) setUserOrders(data.orders);
+        })
+        .catch(() => { });
+    };
+    loadUserOrders();
+    window.addEventListener('agritech:shop-ws', loadUserOrders);
+    return () => window.removeEventListener('agritech:shop-ws', loadUserOrders);
   }, [user?.loggedIn, targetOrderId, targetOrderEmail]);
 
   if (!user.loggedIn) {

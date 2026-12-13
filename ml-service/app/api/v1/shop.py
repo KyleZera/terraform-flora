@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from app.core.security import require_admin_user, require_authenticated_user  # pyrefly: ignore[missing-import] # type: ignore
 from app.services.email_service import send_order_confirmation_email  # pyrefly: ignore[missing-import] # type: ignore
+from app.services.shop_ws import emit_shop_event, LOW_STOCK_THRESHOLD  # pyrefly: ignore[missing-import] # type: ignore
 from app.core import database as db  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import (  # pyrefly: ignore[missing-import] # type: ignore
     safe_db_select,
@@ -573,6 +574,7 @@ async def create_shop_product(payload: ProductCreateRequest):
         "status": "success",
         "created_at": utc_now_iso(),
     })
+    emit_shop_event("PRODUCT_UPDATED", {"action": "create", "product_id": new_prod["id"], "name": new_prod["name"]}, channel="store")
     return JSONResponse({"status": "ok", "product": new_prod}, status_code=201)
 
 
@@ -587,6 +589,7 @@ async def update_shop_product(product_id: str, payload: ProductUpdateRequest):
     target.update(updates)
     _save_json_list(PRODUCTS_CACHE_FILE, products)
     _sync_product_to_supabase(target)
+    emit_shop_event("PRODUCT_UPDATED", {"action": "update", "product_id": product_id, "name": target.get("name", ""), "price": target.get("price"), "stock": target.get("stock")}, channel="store")
     return JSONResponse({"status": "ok", "product": target})
 
 
@@ -602,6 +605,7 @@ async def delete_shop_product(product_id: str):
             db.supabase_client.table("shop_products").delete().eq("id", product_id).execute()
         except Exception:
             pass
+    emit_shop_event("PRODUCT_UPDATED", {"action": "delete", "product_id": product_id}, channel="store")
     return JSONResponse({"status": "ok", "deleted_id": product_id})
 
 
@@ -758,6 +762,29 @@ async def create_shop_order(payload: CreateOrderRequest, background_tasks: Backg
     if email_queued:
         background_tasks.add_task(send_order_confirmation_email, new_order)
 
+    # Post-commit WebSocket broadcasts: store inventory + admin new order + low-stock alerts
+    updated_stocks = [
+        {"product_id": it["product_id"], "stock": int(prod_map[it["product_id"]].get("stock", 0))}
+        for it in order_items
+    ]
+    emit_shop_event("INVENTORY_UPDATED", {"items": updated_stocks, "reason": "order_created"}, channel="store")
+    emit_shop_event("NEW_ORDER_CREATED", {
+        "order_id": new_order["id"],
+        "order_code": order_code,
+        "customer_name": new_order["customer_name"],
+        "user_email": new_order["user_email"],
+        "total_amount": total_amount,
+    }, channel="admin_store")
+    for it in order_items:
+        cur_stock = int(prod_map[it["product_id"]].get("stock", 0))
+        if cur_stock < LOW_STOCK_THRESHOLD:
+            emit_shop_event("LOW_STOCK_ALERT", {
+                "product_id": it["product_id"],
+                "name": it["name"],
+                "stock": cur_stock,
+                "threshold": LOW_STOCK_THRESHOLD,
+            }, channel="admin_store")
+
     return JSONResponse({"status": "ok", "order": new_order, "email_queued": email_queued}, status_code=201)
 
 
@@ -842,6 +869,17 @@ async def update_order_status(order_id: str, payload: OrderStatusUpdateRequest):
         "created_at": utc_now_iso(),
     })
 
+    buyer_email = str(target.get("user_email") or "").strip().lower()
+    if (prev_status != "cancelled" and new_status == "cancelled") or (prev_status == "cancelled" and new_status != "cancelled"):
+        emit_shop_event("INVENTORY_UPDATED", {"order_code": str(target.get("order_code") or ""), "reason": f"status_{new_status}"}, channel="store")
+    if buyer_email:
+        emit_shop_event("ORDER_STATUS_UPDATED", {
+            "order_id": str(target.get("id") or order_id),
+            "order_code": str(target.get("order_code") or ""),
+            "status": new_status,
+            "user_email": buyer_email,
+        }, channel="user", target_email=buyer_email)
+
     return JSONResponse({"status": "ok", "order": target})
 
 
@@ -902,5 +940,13 @@ async def cancel_shop_order(order_id: str, current_user: Dict[str, Any] = Depend
         "status": "success",
         "created_at": utc_now_iso(),
     })
+
+    emit_shop_event("INVENTORY_UPDATED", {"order_code": str(target.get("order_code") or ""), "reason": "order_cancelled"}, channel="store")
+    emit_shop_event("ORDER_STATUS_UPDATED", {
+        "order_id": str(target.get("id") or order_id),
+        "order_code": str(target.get("order_code") or ""),
+        "status": "cancelled",
+        "user_email": str(target.get("user_email") or "").strip().lower(),
+    }, channel="admin_store")
 
     return JSONResponse({"status": "ok", "order": target, "message": "Đã hủy đơn hàng và hoàn lại tồn kho."})

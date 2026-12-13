@@ -60,6 +60,16 @@ export default function AdminStorePanel({ lang, showToast }) {
     return () => clearTimeout(t);
   }, [fetchOrders, fetchProducts]);
 
+  // Tự động làm mới đơn hàng & tồn kho tức thì khi có sự kiện WebSocket (/ws/shop)
+  useEffect(() => {
+    const onShopWs = () => {
+      fetchOrders();
+      fetchProducts();
+    };
+    window.addEventListener('agritech:shop-ws', onShopWs);
+    return () => window.removeEventListener('agritech:shop-ws', onShopWs);
+  }, [fetchOrders, fetchProducts]);
+
   const handleStatusChange = async (orderId, nextStatus) => {
     try {
       const token = localStorage.getItem('agritech_access_token') || '';

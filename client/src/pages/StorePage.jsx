@@ -113,6 +113,13 @@ export default function StorePage({
     return () => clearTimeout(t);
   }, [fetchProducts]);
 
+  // Tự động cập nhật giá & tồn kho theo thời gian thực qua WebSocket (/ws/shop)
+  useEffect(() => {
+    const onShopWs = () => { fetchProducts(); };
+    window.addEventListener('agritech:shop-ws', onShopWs);
+    return () => window.removeEventListener('agritech:shop-ws', onShopWs);
+  }, [fetchProducts]);
+
   const categories = [
     'Tất cả',
     'Thuốc đặc trị lúa',

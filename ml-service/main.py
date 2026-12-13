@@ -7,7 +7,7 @@ Copyright (c) TLA Group. All rights reserved.
 import logging
 import uuid
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -195,6 +195,35 @@ async def attach_request_id(request: Request, call_next):
 
 # ── Include Modular API Routers ───────────────────────────────────────────────
 app.include_router(api_router)
+
+
+# ── Shop Real-Time WebSocket (/ws/shop) ───────────────────────────────────────
+@app.websocket("/ws/shop")
+async def shop_realtime_ws(websocket: WebSocket, token: str = ""):
+    """Kênh WebSocket phân kênh phía Server (store / admin_store / user) xác thực bằng JWT."""
+    from app.services.shop_ws import shop_ws_manager  # pyrefly: ignore[missing-import] # type: ignore
+    from app.core.security import decode_access_token  # pyrefly: ignore[missing-import] # type: ignore
+
+    role = "guest"
+    email = ""
+    if token:
+        claims = decode_access_token(token)
+        if claims and claims.get("email"):
+            email = str(claims.get("email") or "").strip().lower()
+            raw_role = str(claims.get("role") or "user").strip().lower()
+            role = "admin" if (email == MASTER_ADMIN_EMAIL or raw_role == "admin") else "user"
+
+    await shop_ws_manager.connect(websocket, role=role, email=email)
+    try:
+        await websocket.send_json({"event": "connected", "channel": "shop", "role": role})
+        while True:
+            msg = await websocket.receive_text()
+            if msg == "ping":
+                await websocket.send_text("pong")
+    except WebSocketDisconnect:
+        shop_ws_manager.disconnect(websocket)
+    except Exception:
+        shop_ws_manager.disconnect(websocket)
 
 
 # ── Root & Health Check ───────────────────────────────────────────────────────

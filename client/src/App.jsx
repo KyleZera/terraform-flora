@@ -1106,6 +1106,113 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
+  // ── Shop Real-Time WebSocket (/ws/shop) ───────────────────────────────────
+  const wsUserRef = useRef(user);
+  const wsLangRef = useRef(lang);
+  useEffect(() => {
+    wsUserRef.current = user;
+    wsLangRef.current = lang;
+  }, [user, lang]);
+
+  useEffect(() => {
+    let ws = null;
+    let reconnectTimer = null;
+    let pingTimer = null;
+    let stopped = false;
+
+    const getWsUrl = () => {
+      const token = localStorage.getItem('agritech_access_token') || '';
+      const q = token ? `?token=${encodeURIComponent(token)}` : '';
+      if (API_BASE_URL) {
+        return API_BASE_URL.replace(/^http/i, 'ws') + '/ws/shop' + q;
+      }
+      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${proto}//${window.location.host}/ws/shop${q}`;
+    };
+
+    const STATUS_VI = {
+      pending: 'Chờ xác nhận',
+      processing: 'Đang chuẩn bị',
+      shipping: 'Đang giao hàng',
+      completed: 'Hoàn thành',
+      cancelled: 'Đã hủy',
+    };
+
+    const connect = () => {
+      if (stopped) return;
+      try {
+        ws = new WebSocket(getWsUrl());
+      } catch {
+        reconnectTimer = setTimeout(connect, 5000);
+        return;
+      }
+
+      ws.onopen = () => {
+        pingTimer = setInterval(() => {
+          if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send('ping');
+          }
+        }, 25000);
+      };
+
+      ws.onmessage = (ev) => {
+        if (!ev.data || ev.data === 'pong') return;
+        try {
+          const msg = JSON.parse(ev.data);
+          if (!msg || !msg.event || msg.event === 'connected') return;
+          window.dispatchEvent(new CustomEvent('agritech:shop-ws', { detail: msg }));
+
+          const curUser = wsUserRef.current;
+          const isEn = wsLangRef.current === 'en';
+          if (!curUser?.loggedIn) return;
+          const d = msg.data || {};
+
+          if (msg.event === 'NEW_ORDER_CREATED') {
+            showToast(
+              isEn
+                ? `📦 New order ${d.order_code || ''} from ${d.customer_name || 'Customer'}!`
+                : `📦 Đơn hàng mới ${d.order_code || ''} từ ${d.customer_name || 'Khách hàng'}!`
+            );
+          } else if (msg.event === 'LOW_STOCK_ALERT') {
+            showToast(
+              isEn
+                ? `⚠️ Low stock alert: "${d.name || ''}" only has ${d.stock ?? 0} left!`
+                : `⚠️ Cảnh báo sắp hết hàng: "${d.name || ''}" chỉ còn ${d.stock ?? 0} sản phẩm!`
+            );
+          } else if (msg.event === 'ORDER_STATUS_UPDATED') {
+            const stLabel = isEn ? (d.status || '') : (STATUS_VI[d.status] || d.status || '');
+            showToast(
+              isEn
+                ? `🚚 Order ${d.order_code || ''} updated: ${stLabel}`
+                : `🚚 Đơn hàng ${d.order_code || ''} vừa cập nhật: ${stLabel}`
+            );
+          }
+        } catch { }
+      };
+
+      ws.onclose = () => {
+        if (pingTimer) clearInterval(pingTimer);
+        if (!stopped) reconnectTimer = setTimeout(connect, 5000);
+      };
+
+      ws.onerror = () => {
+        try { ws.close(); } catch { }
+      };
+    };
+
+    connect();
+    return () => {
+      stopped = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (pingTimer) clearInterval(pingTimer);
+      if (ws) {
+        try { ws.close(); } catch { }
+      }
+    };
+    // Kết nối lại khi đăng nhập/đăng xuất để Server phân đúng kênh (guest / user / admin_store)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user.loggedIn, user.email]);
+
   useEffect(() => {
     if (currentPage === 'admin') {
       const timer = setTimeout(() => {
