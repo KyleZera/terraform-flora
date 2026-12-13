@@ -17,7 +17,7 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-# ── 14 Bảng Hệ Thống Sạch (Đang Sử Dụng Thực Tế) ──────────────────────────────
+# ── 15 Bảng Hệ Thống Sạch (Đang Sử Dụng Thực Tế) ──────────────────────────────
 CLEAN_TABLES = [
     "profiles",
     "admin_user_over",
@@ -33,6 +33,7 @@ CLEAN_TABLES = [
     "shop_orders",
     "community_posts",
     "community_comments",
+    "chat_sessions",
 ]
 
 # ── In-Memory Fallback Stores (Đảm bảo chạy offline không bao giờ bị sập) ─────────
@@ -193,7 +194,8 @@ IN_MEMORY_STORES: Dict[str, List[Dict[str, Any]]] = {
     "disease_assistant_profiles": [],
     "pesticide_library": _load_initial_json("vietnam_pesticides_official.json"),
     "pest_map_zones": _load_initial_json("vietnam_pest_map_zones.json"),
-    "library_articles": []
+    "library_articles": [],
+    "chat_sessions": [],
 }
 
 # ── Supabase Client (Safe Initialization) ────────────────────────────────────

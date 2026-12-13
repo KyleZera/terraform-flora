@@ -421,6 +421,58 @@ export default function App() {
     } catch { }
   }, [chatSessions, chatUserKey]);
 
+  // Đồng bộ tải lịch sử phiên chat từ bảng chat_sessions trên Supabase khi đăng nhập
+  useEffect(() => {
+    if (!user?.loggedIn) return undefined;
+    const token = localStorage.getItem('agritech_access_token') || '';
+    if (!token) return undefined;
+    let cancelled = false;
+    fetch(`${API_BASE_URL}/api/ai/chat/sessions`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data || !Array.isArray(data.sessions) || data.sessions.length === 0) return;
+        const mapped = data.sessions.map((s) => ({
+          id: String(s.id),
+          title: s.title || 'Cuộc trò chuyện',
+          updatedAt: s.updated_at ? new Date(s.updated_at).getTime() : Date.now(),
+          messages: Array.isArray(s.messages) ? s.messages : [],
+        })).filter((s) => s.messages.length > 0);
+        if (mapped.length > 0) {
+          setChatSessions(mapped);
+          setActiveSessionId(mapped[0].id);
+        }
+      })
+      .catch(() => { });
+    return () => { cancelled = true; };
+  }, [user?.loggedIn, chatUserKey]);
+
+  // Tự động đồng bộ phiên chat đang mở lên Supabase (debounce 1.2s, chỉ lưu khi có hội thoại thật)
+  useEffect(() => {
+    if (!user?.loggedIn || !activeSession || !Array.isArray(activeSession.messages) || activeSession.messages.length <= 1) {
+      return undefined;
+    }
+    const token = localStorage.getItem('agritech_access_token') || '';
+    if (!token) return undefined;
+    const t = setTimeout(() => {
+      fetch(`${API_BASE_URL}/api/ai/chat/sessions/${encodeURIComponent(activeSession.id)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: activeSession.title || 'Cuộc trò chuyện mới',
+          messages: activeSession.messages,
+          context_snapshot: scanResult ? { disease: scanResult.disease_name || '', confidence: scanResult.confidence || 0 } : {},
+          diagnosis_id: scanResult?.record_id || null,
+        }),
+      }).catch(() => { });
+    }, 1200);
+    return () => clearTimeout(t);
+  }, [user?.loggedIn, activeSession, scanResult]);
+
   useEffect(() => {
     try {
       localStorage.setItem(`agritech_active_chat_session_${chatUserKey}`, resolvedActiveSessionId);
@@ -515,6 +567,15 @@ export default function App() {
     });
     if (nextActiveId) {
       setActiveSessionId(nextActiveId);
+    }
+    if (user?.loggedIn) {
+      const token = localStorage.getItem('agritech_access_token') || '';
+      if (token) {
+        fetch(`${API_BASE_URL}/api/ai/chat/sessions/${encodeURIComponent(sessionId)}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${token}` },
+        }).catch(() => { });
+      }
     }
   };
 

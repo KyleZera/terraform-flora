@@ -685,7 +685,7 @@ async def create_shop_order(payload: CreateOrderRequest, background_tasks: Backg
     # Gộp các sản phẩm trùng product_id trong cùng 1 đơn trước khi kiểm tra tồn kho
     aggregated_qty: Dict[str, int] = {}
     for req_item in payload.items:
-        pid = str(req_item.product_id)
+        pid = req_item.product_id
         aggregated_qty[pid] = aggregated_qty.get(pid, 0) + int(req_item.quantity)
 
     order_items: List[Dict[str, Any]] = []
