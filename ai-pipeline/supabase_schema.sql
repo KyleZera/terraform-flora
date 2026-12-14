@@ -583,3 +583,61 @@ CREATE POLICY "Allow authenticated insert" ON public.chat_sessions FOR INSERT WI
 
 DROP POLICY IF EXISTS "Allow authenticated update" ON public.chat_sessions;
 CREATE POLICY "Allow authenticated update" ON public.chat_sessions FOR UPDATE USING (true);
+
+-- ============================================================================
+-- 16. GIN INDEXES FOR JSONB COLUMNS & ATOMIC STOCK RPC FUNCTIONS
+-- ============================================================================
+CREATE INDEX IF NOT EXISTS shop_products_target_diseases_gin_idx
+  ON public.shop_products USING GIN (target_diseases);
+
+CREATE INDEX IF NOT EXISTS library_articles_tags_gin_idx
+  ON public.library_articles USING GIN (tags);
+
+CREATE INDEX IF NOT EXISTS community_posts_tags_gin_idx
+  ON public.community_posts USING GIN (tags);
+
+CREATE INDEX IF NOT EXISTS diagnoses_bounding_boxes_gin_idx
+  ON public.diagnoses USING GIN (bounding_boxes);
+
+CREATE OR REPLACE FUNCTION public.decrement_product_stock(p_id TEXT, p_qty INTEGER)
+RETURNS TABLE(new_stock INTEGER, new_sold_count INTEGER)
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+  IF p_qty IS NULL OR p_qty <= 0 THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  UPDATE public.shop_products
+  SET
+    stock = stock - p_qty,
+    sold_count = sold_count + p_qty,
+    updated_at = NOW()
+  WHERE id = p_id
+    AND stock >= p_qty
+  RETURNING stock, sold_count;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.increment_product_stock(p_id TEXT, p_qty INTEGER)
+RETURNS TABLE(new_stock INTEGER, new_sold_count INTEGER)
+LANGUAGE plpgsql
+SECURITY DEFINER
+AS $$
+BEGIN
+  IF p_qty IS NULL OR p_qty <= 0 THEN
+    RETURN;
+  END IF;
+
+  RETURN QUERY
+  UPDATE public.shop_products
+  SET
+    stock = stock + p_qty,
+    sold_count = GREATEST(0, sold_count - p_qty),
+    updated_at = NOW()
+  WHERE id = p_id
+  RETURNING stock, sold_count;
+END;
+$$;

@@ -437,6 +437,66 @@ def _save_json_list(path: str, items: List[Dict[str, Any]]) -> None:
         pass
 
 
+def _atomic_decrement_stock(prod: Dict[str, Any], qty: int) -> bool:
+    """Trừ tồn kho nguyên tử qua Supabase RPC decrement_product_stock (chống Race Condition).
+    Tự động fallback sang cập nhật cục bộ nếu Supabase chưa sẵn sàng hoặc chưa tạo RPC."""
+    qty_int = int(qty)
+    if qty_int <= 0:
+        return False
+
+    if db.is_supabase_connected and db.supabase_client:
+        try:
+            res = db.supabase_client.rpc(
+                "decrement_product_stock",
+                {"p_id": str(prod["id"]), "p_qty": qty_int},
+            ).execute()
+            rows = res.data if res and isinstance(res.data, list) else []
+            if len(rows) > 0:
+                row = rows[0]
+                prod["stock"] = int(row.get("new_stock", max(0, int(prod.get("stock", 0)) - qty_int)))
+                prod["sold_count"] = int(row.get("new_sold_count", int(prod.get("sold_count", 0)) + qty_int))
+                return True
+            # RPC chạy thành công nhưng trả về rỗng => stock trong DB không đủ (Race Condition bị chặn)
+            return False
+        except Exception as e:
+            print(f"[Shop Atomic Stock] RPC decrement_product_stock fallback: {e}")
+
+    # Fallback khi chạy offline hoặc chưa chạy SQL RPC trên Supabase
+    available = int(prod.get("stock", 0))
+    if qty_int > available:
+        return False
+    prod["stock"] = available - qty_int
+    prod["sold_count"] = int(prod.get("sold_count", 0)) + qty_int
+    _sync_product_to_supabase(prod)
+    return True
+
+
+def _atomic_increment_stock(prod: Dict[str, Any], qty: int) -> None:
+    """Hoàn tồn kho nguyên tử qua Supabase RPC increment_product_stock (khi hủy đơn / rollback)."""
+    qty_int = int(qty)
+    if qty_int <= 0:
+        return
+
+    if db.is_supabase_connected and db.supabase_client:
+        try:
+            res = db.supabase_client.rpc(
+                "increment_product_stock",
+                {"p_id": str(prod["id"]), "p_qty": qty_int},
+            ).execute()
+            rows = res.data if res and isinstance(res.data, list) else []
+            if len(rows) > 0:
+                row = rows[0]
+                prod["stock"] = int(row.get("new_stock", int(prod.get("stock", 0)) + qty_int))
+                prod["sold_count"] = int(row.get("new_sold_count", max(0, int(prod.get("sold_count", 0)) - qty_int)))
+                return
+        except Exception as e:
+            print(f"[Shop Atomic Stock] RPC increment_product_stock fallback: {e}")
+
+    prod["stock"] = int(prod.get("stock", 0)) + qty_int
+    prod["sold_count"] = max(0, int(prod.get("sold_count", 0)) - qty_int)
+    _sync_product_to_supabase(prod)
+
+
 class ProductCreateRequest(BaseModel):
     name: str = Field(..., min_length=2)
     category: str = Field("Thuốc đặc trị lúa")
@@ -713,12 +773,19 @@ async def create_shop_order(payload: CreateOrderRequest, background_tasks: Backg
             "image_emoji": prod.get("image_emoji", "🧪"),
         })
 
-    # Trừ tồn kho và tăng lượt bán
+    # Trừ tồn kho nguyên tử (Atomic RPC) & hoàn kho nếu món sau hết hàng do tranh chấp đồng thời
+    decremented_items: List[Dict[str, Any]] = []
     for item in order_items:
         prod = prod_map[item["product_id"]]
-        prod["stock"] = max(0, int(prod.get("stock", 0)) - item["quantity"])
-        prod["sold_count"] = int(prod.get("sold_count", 0)) + item["quantity"]
-        _sync_product_to_supabase(prod)
+        if not _atomic_decrement_stock(prod, item["quantity"]):
+            for prev_item in decremented_items:
+                _atomic_increment_stock(prod_map[prev_item["product_id"]], prev_item["quantity"])
+            _save_json_list(PRODUCTS_CACHE_FILE, products)
+            raise HTTPException(
+                status_code=400,
+                detail=f"Sản phẩm '{prod['name']}' vừa hết hàng hoặc không đủ tồn kho. Vui lòng thử lại."
+            )
+        decremented_items.append(item)
     _save_json_list(PRODUCTS_CACHE_FILE, products)
 
     shipping_fee = 0 if subtotal >= 500000 else 30000
@@ -814,7 +881,7 @@ async def update_order_status(order_id: str, payload: OrderStatusUpdateRequest):
 
     prev_status = str(target.get("status") or "").strip().lower()
 
-    # Tự động hoàn kho khi Admin hủy đơn, hoặc trừ lại kho nếu khôi phục từ đơn đã hủy
+    # Tự động hoàn kho nguyên tử khi Admin hủy đơn, hoặc trừ lại kho nếu khôi phục từ đơn đã hủy
     if prev_status != "cancelled" and new_status == "cancelled":
         products = _load_products()
         prod_map = {str(p["id"]): p for p in products}
@@ -822,32 +889,25 @@ async def update_order_status(order_id: str, payload: OrderStatusUpdateRequest):
             pid = str(item.get("product_id") or "")
             qty = int(item.get("quantity") or 0)
             if pid in prod_map and qty > 0:
-                prod = prod_map[pid]
-                prod["stock"] = int(prod.get("stock", 0)) + qty
-                prod["sold_count"] = max(0, int(prod.get("sold_count", 0)) - qty)
-                _sync_product_to_supabase(prod)
+                _atomic_increment_stock(prod_map[pid], qty)
         _save_json_list(PRODUCTS_CACHE_FILE, products)
     elif prev_status == "cancelled" and new_status != "cancelled":
         products = _load_products()
         prod_map = {str(p["id"]): p for p in products}
+        restored_items: List[Dict[str, Any]] = []
         for item in (target.get("items") or []):
             pid = str(item.get("product_id") or "")
             qty = int(item.get("quantity") or 0)
             if pid in prod_map and qty > 0:
-                available = int(prod_map[pid].get("stock", 0))
-                if qty > available:
+                if not _atomic_decrement_stock(prod_map[pid], qty):
+                    for prev_item in restored_items:
+                        _atomic_increment_stock(prod_map[str(prev_item["product_id"])], int(prev_item["quantity"]))
+                    _save_json_list(PRODUCTS_CACHE_FILE, products)
                     raise HTTPException(
                         status_code=400,
-                        detail=f"Không thể khôi phục đơn vì '{prod_map[pid]['name']}' chỉ còn {available} trong kho."
+                        detail=f"Không thể khôi phục đơn vì '{prod_map[pid]['name']}' không đủ tồn kho."
                     )
-        for item in (target.get("items") or []):
-            pid = str(item.get("product_id") or "")
-            qty = int(item.get("quantity") or 0)
-            if pid in prod_map and qty > 0:
-                prod = prod_map[pid]
-                prod["stock"] = max(0, int(prod.get("stock", 0)) - qty)
-                prod["sold_count"] = int(prod.get("sold_count", 0)) + qty
-                _sync_product_to_supabase(prod)
+                restored_items.append({"product_id": pid, "quantity": qty})
         _save_json_list(PRODUCTS_CACHE_FILE, products)
 
     target["status"] = new_status
@@ -914,17 +974,14 @@ async def cancel_shop_order(order_id: str, current_user: Dict[str, Any] = Depend
             detail="Chỉ có thể hủy đơn hàng khi đang ở trạng thái Chờ xác nhận."
         )
 
-    # Hoàn lại tồn kho cho từng sản phẩm trong đơn
+    # Hoàn lại tồn kho nguyên tử cho từng sản phẩm trong đơn
     products = _load_products()
     prod_map = {str(p["id"]): p for p in products}
     for item in (target.get("items") or []):
         pid = str(item.get("product_id") or "")
         qty = int(item.get("quantity") or 0)
         if pid in prod_map and qty > 0:
-            prod = prod_map[pid]
-            prod["stock"] = int(prod.get("stock", 0)) + qty
-            prod["sold_count"] = max(0, int(prod.get("sold_count", 0)) - qty)
-            _sync_product_to_supabase(prod)
+            _atomic_increment_stock(prod_map[pid], qty)
     _save_json_list(PRODUCTS_CACHE_FILE, products)
 
     target["status"] = "cancelled"
