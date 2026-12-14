@@ -5,6 +5,15 @@
 -- Run this script once in Supabase Dashboard -> SQL Editor
 -- ============================================================================
 
+-- Đảm bảo hàm Trigger tự cập nhật updated_at luôn tồn tại trước khi gắn Trigger
+CREATE OR REPLACE FUNCTION public.update_updated_at_column()
+RETURNS TRIGGER AS $$
+BEGIN
+  NEW.updated_at = now();
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
 -- ── DETAIL 1: INDEXES, TRIGGERS & RLS FOR STORE & COMMUNITY TABLES ──────────
 CREATE INDEX IF NOT EXISTS shop_products_category_idx ON public.shop_products (category);
 CREATE INDEX IF NOT EXISTS shop_orders_user_id_idx ON public.shop_orders (user_id);
