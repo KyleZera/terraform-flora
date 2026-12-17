@@ -1,7 +1,7 @@
-# 🌿 AgriTech OS — Nền Tảng Web Chẩn Đoán Bệnh Lá Lúa & Quản Lý Vật Tư Nông Nghiệp
+# 🌿 AgriTech OS — Nền Tảng Web Chẩn Đoán Bệnh Lá Cây Trồng & Quản Lý Vật Tư Nông Nghiệp
 
 > **Đồ Án Tốt Nghiệp · Bản quyền thuộc về TLA Group**  
-> Nền tảng Web theo mô hình **Client – Server** tích hợp dịch vụ suy luận **YOLOv11n (9 lớp bệnh lá lúa) + OpenCV**, hệ khuyến nghị phác đồ & **28 thuốc BVTV chuẩn Cục BVTV**, Cố vấn AI đa lượt (**Google Gemini `gemini-3.5-flash-lite`**), Cửa hàng vật tư nông nghiệp, Bản đồ dịch tễ 21 tỉnh và Diễn đàn Cộng đồng — đóng gói **Docker Compose** phía sau **Nginx Reverse Proxy (HTTPS TLS 1.3 + HTTP/2 + Gzip)** và kiểm thử tự động bằng **GitHub Actions CI**.
+> Nền tảng Web theo mô hình **Client – Server** tích hợp dịch vụ suy luận **YOLOv11n (9 lớp bệnh lá cây trồng) + OpenCV**, hệ khuyến nghị phác đồ & **28 thuốc BVTV chuẩn Cục BVTV**, Cố vấn AI đa lượt (**Google Gemini `gemini-3.5-flash-lite`**), Cửa hàng vật tư nông nghiệp, Bản đồ dịch tễ 21 tỉnh và Diễn đàn Cộng đồng — đóng gói **Docker Compose** phía sau **Nginx Reverse Proxy (HTTPS TLS 1.3 + HTTP/2 + Gzip)** và kiểm thử tự động bằng **GitHub Actions CI**.
 
 [![AgriTech OS CI](https://github.com/KyleZera/terraform-flora/actions/workflows/ci.yml/badge.svg)](https://github.com/KyleZera/terraform-flora/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react)
@@ -37,7 +37,7 @@ Người dùng (Trình duyệt / Mobile)
 ┌──────────────────────────────────────────────────────────┐
 │  agritech-backend (FastAPI v3 · Python 3.12 · non-root)  │
 │  • OpenCV Leaf Gatekeeper + Blur/Brightness + CLAHE      │
-│  • YOLOv11n (best.pt · 9 lớp lúa) + NMS + ROI 1 màu      │
+│  • YOLOv11n (best.pt · 9 lớp bệnh lá) + NMS + ROI 1 màu  │
 │  • WebSocket /ws/shop (3 kênh: store, admin_store, user) │
 │  • Rule-Based Scoring + Xác nhận lâm sàng < 50%          │
 │  • In-Memory TTL Cache (60s) tự xóa cache khi ghi        │
@@ -59,13 +59,13 @@ Người dùng (Trình duyệt / Mobile)
 
 | Phân hệ | Mô tả chi tiết |
 |---|---|
-| **🔬 Chẩn Đoán AI** | Tải / kéo thả ảnh lá lúa → Tiền xử lý **Resize (`≤1280px`) + HSV Leaf Gatekeeper + Kiểm tra độ nét Laplacian & độ sáng + Bilateral Filter + LAB-CLAHE + PSNR** → Nhận diện 9 lớp bệnh lá lúa bằng **YOLOv11n (`best.pt`)** + **Class-agnostic NMS**, đồng bộ 1 màu khung ROI, chống cắt nhãn sát mép → Phân cấp tổn thương FAO, nén thumbnail lưu DB (`-80%` dung lượng), xuất **Phiếu Bệnh Án A4**. |
+| **🔬 Chẩn Đoán AI** | Tải / kéo thả ảnh lá cây trồng → Tiền xử lý **Resize (`≤1280px`) + HSV Leaf Gatekeeper + Kiểm tra độ nét Laplacian & độ sáng + Bilateral Filter + LAB-CLAHE + PSNR** → Nhận diện 9 lớp bệnh lá cây trồng bằng **YOLOv11n (`best.pt`)** + **Class-agnostic NMS**, đồng bộ 1 màu khung ROI, chống cắt nhãn sát mép → Phân cấp tổn thương FAO, nén thumbnail lưu DB (`-80%` dung lượng), xuất **Phiếu Bệnh Án A4**. |
 | **💬 Cố Vấn AI (Chatbot)** | Hội thoại đa lượt tự nhiên (**Google Gemini `gemini-3.5-flash-lite`** + tri thức nông học cục bộ), **đồng bộ lịch sử hội thoại lên Supabase (`chat_sessions` JSONB)** theo từng tài khoản, tìm kiếm/đổi tên/xóa phiên chat, nút **Dừng**, **Sao chép**, **Tạo lại**, nối trực tiếp ngữ cảnh từ kết quả Chẩn đoán. |
-| **🩺 Khuyến Nghị & Phác Đồ** | Bố cục 2 cột Master–Detail cho **9 hồ sơ bệnh lá lúa**, tự bật hộp **Xác nhận triệu chứng lâm sàng (Human-in-the-Loop)** khi độ tin cậy AI `< 50%`, bộ **Chấm điểm triệu chứng ngoài đồng (Rule-Based Scoring)** có lọc stop-words & loại trừ nhãn phủ định, bộ **Công cụ Phác đồ AI** và **In phiếu A4 trắng sạch**. |
-| **🧪 Thuốc BVTV & Bản Đồ** | Thư viện **28 thuốc đặc trị lúa chuẩn Cục BVTV** kèm ảnh bao bì thật WebP, hoạt chất, liều lượng, thời gian cách ly PHI + **Máy tính liều lượng thuốc** + **Bản đồ dịch tễ số 21 tỉnh/vùng** Việt Nam. |
-| **🛒 Cửa Hàng Vật Tư** | **33 sản phẩm** (28 thuốc BVTV lúa + 5 vật tư canh tác, **29 ảnh WebP tối ưu**), lọc theo bệnh AI vừa quét, chi tiết sản phẩm 4 phần (công dụng, xuất xứ, hướng dẫn pha, sản phẩm liên quan), **đồng bộ realtime qua WebSocket (`/ws/shop` — 3 kênh, 5 sự kiện)**, **trừ tồn kho nguyên tử (Atomic RPC)** chống Race Condition, đặt hàng **COD** + **gửi Gmail xác nhận đơn tự động**, **Hủy đơn hoàn tồn kho** & **In hóa đơn A4**. |
-| **🗣️ Cộng Đồng Nông Dân** | Diễn đàn trao đổi kinh nghiệm trồng lúa: đăng bài, gắn thẻ, bình chọn (upvote), bình luận và quản trị nội dung — **bảo vệ bằng JWT `HTTPBearer`**. |
-| **👤 Cổng Người Dùng & ⚙️ Admin** | Đăng ký/đăng nhập **Bcrypt + JWT** (`JWT_SECRET_KEY` 64 ký tự), gửi email chào mừng qua Gmail SMTP, đổi mật khẩu, cập nhật hồ sơ/avatar; bảng quản trị Admin (**34 endpoint khóa JWT**) quản lý người dùng, đơn hàng, sản phẩm, cộng đồng, audit logs và thống kê đồ án. |
+| **🩺 Khuyến Nghị & Phác Đồ** | Bố cục 2 cột Master–Detail cho **9 hồ sơ bệnh lá cây trồng**, tự bật hộp **Xác nhận triệu chứng lâm sàng (Human-in-the-Loop)** khi độ tin cậy AI `< 50%`, bộ **Chấm điểm triệu chứng ngoài đồng (Rule-Based Scoring)** có lọc stop-words & loại trừ nhãn phủ định, bộ **Công cụ Phác đồ AI** và **In phiếu A4 trắng sạch**. |
+| **🧪 Thuốc BVTV & Bản Đồ** | Thư viện **28 thuốc đặc trị chuẩn Cục BVTV** kèm ảnh bao bì thật WebP, hoạt chất, liều lượng, thời gian cách ly PHI + **Máy tính liều lượng thuốc** + **Bản đồ dịch tễ số 21 tỉnh/vùng** Việt Nam. |
+| **🛒 Cửa Hàng Vật Tư** | **33 sản phẩm** (28 thuốc BVTV + 5 vật tư canh tác, **29 ảnh WebP tối ưu**), lọc theo bệnh AI vừa quét, chi tiết sản phẩm 4 phần (công dụng, xuất xứ, hướng dẫn pha, sản phẩm liên quan), **đồng bộ realtime qua WebSocket (`/ws/shop` — 3 kênh, 5 sự kiện)**, **trừ tồn kho nguyên tử (Atomic RPC)** chống Race Condition, đặt hàng **COD** + **gửi Gmail xác nhận đơn tự động**, **Hủy đơn hoàn tồn kho** & **In hóa đơn A4**. |
+| **🗣️ Cộng Đồng Nông Dân** | Diễn đàn trao đổi kinh nghiệm canh tác: đăng bài, gắn thẻ, bình chọn (upvote), bình luận và quản trị nội dung — **bảo vệ bằng JWT `HTTPBearer`**. |
+| **👤 Cổng Người Dùng & ⚙️ Admin** | Đăng ký/đăng nhập **Bcrypt + JWT** (`JWT_SECRET_KEY` 64 ký tự), gửi email chào mừng qua Gmail SMTP, đổi mật khẩu, cập nhật hồ sơ/avatar; bảng quản trị Admin (**44 endpoint khóa JWT**) quản lý người dùng, đơn hàng, sản phẩm, cộng đồng, audit logs và thống kê đồ án. |
 
 ---
 
@@ -86,15 +86,17 @@ terraform-flora/
 │   ├── db_upgrade_rls_chat.sql       # Nâng cấp RLS/Trigger cho 5 bảng + tạo bảng chat_sessions
 │   └── db_upgrade_gin_atomic_stock.sql # 4 GIN Index (JSONB) + 2 hàm RPC tồn kho nguyên tử
 │
-├── ai-pipeline/                      # Script huấn luyện YOLOv11n & Schema SQL
-│   ├── train_yolo11.py               # Huấn luyện YOLOv11n trên tập 9 lớp bệnh lá lúa
-│   ├── rice_leaf_yolo11.yaml         # Cấu hình dataset 9 lớp lúa
-│   ├── supabase_schema.sql           # Schema gốc PostgreSQL Supabase
+├── ai-pipeline/                      # Script huấn luyện YOLOv11n, OpenCV & Schema SQL
+│   ├── preprocess_opencv.py          # Tiền xử lý ảnh Bilateral Filter + CLAHE
+│   ├── eda_statistics.py             # Thống kê khám phá dữ liệu ảnh (EDA)
+│   ├── train_yolo11.py               # Huấn luyện YOLOv11n trên tập 9 lớp bệnh lá cây trồng
+│   ├── rice_leaf_yolo11.yaml         # Cấu hình dataset 9 lớp bệnh lá
+│   ├── supabase_schema.sql           # Schema gốc PostgreSQL Supabase (15 bảng)
 │   └── supabase_migration_sync.sql   # Migration đồng bộ & dọn bảng cũ
 │
 ├── chatbot/                          # Cơ sở tri thức Cố vấn AI & từ điển bệnh
-│   ├── chatbot_knowledge_base.json   # Intents, 9 lớp bệnh lúa, hoạt chất & FAQ
-│   └── diseases.json                 # Từ điển 9 lớp bệnh lá lúa
+│   ├── chatbot_knowledge_base.json   # Intents, 9 lớp bệnh lá cây trồng, hoạt chất & FAQ
+│   └── diseases.json                 # Từ điển 9 lớp bệnh lá cây trồng
 │
 ├── client/                           # Frontend React 19 + Vite 8
 │   ├── public/
@@ -102,7 +104,7 @@ terraform-flora/
 │   │   ├── logo-icon.png             # Favicon 64x64 tối ưu (9.28 KB)
 │   │   └── products/                 # 29 ảnh sản phẩm WebP đã tối ưu
 │   └── src/
-│       ├── App.jsx                   # Điều phối ứng dụng, React.lazy Code-Splitting & polling 60s
+│       ├── App.jsx                   # Điều phối ứng dụng, Code-Splitting, WS /ws/shop & chat_sessions
 │       ├── constants/                # config.js (auto Dev/Prod), i18n.js, productImages.js
 │       ├── pages/                    # 12 trang chức năng chính
 │       └── components/               # Modals, Bản đồ dịch hại, Admin Panels...
@@ -113,7 +115,7 @@ terraform-flora/
 │   ├── requirements.txt              # Thư viện Python gọn nhẹ
 │   ├── tests/test_api.py             # 10 bài kiểm thử tự động (unittest)
 │   ├── scripts/benchmark_system.py   # Script đo độ trễ, tải đồng thời & tỷ lệ nén Gzip
-│   ├── weights/                      # best.pt (9 lớp lúa), data.yaml, class_names.json
+│   ├── weights/                      # best.pt (9 lớp bệnh lá), data.yaml, class_names.json
 │   └── app/
 │       ├── core/                     # config.py, database.py (TTL Cache 60s), security.py (HTTPBearer)
 │       ├── schemas/                  # Pydantic v2 schemas cho 7 nhóm API
@@ -125,7 +127,7 @@ terraform-flora/
 
 ---
 
-## 🌾 9 Lớp Bệnh Lá Lúa Được Huấn Luyện (`best.pt`)
+## 🌾 9 Lớp Bệnh Lá Cây Trồng Được Huấn Luyện (`best.pt`)
 
 | ID | Nhãn Mô Hình (`raw_label`) | Tên Tiếng Việt | Tác nhân |
 |---|---|---|---|
@@ -232,7 +234,7 @@ ml-service/.venv/bin/python ml-service/scripts/benchmark_system.py --runs 20
 
 ---
 
-## 🌐 Nhóm API Chính (46 Đường Dẫn · 34 Endpoint Khóa JWT `HTTPBearer`)
+## 🌐 Nhóm API Chính (61 Đường Dẫn · 44 Endpoint Khóa JWT `HTTPBearer`)
 
 | Nhóm | Endpoint tiêu biểu | Bảo mật |
 |---|---|---|
