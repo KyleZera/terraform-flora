@@ -11,7 +11,8 @@
 ![YOLOv11](https://img.shields.io/badge/Ultralytics-YOLOv11n-FF6F00)
 ![Nginx](https://img.shields.io/badge/Nginx-HTTPS%20%2F%20HTTP2-009639?logo=nginx)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker)
-![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%2014%20Tables-3ECF8E?logo=supabase)
+![WebSocket](https://img.shields.io/badge/WebSocket-Real--Time%20Store-8A2BE2)
+![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%2015%20Tables-3ECF8E?logo=supabase)
 
 ---
 
@@ -26,8 +27,9 @@ Người dùng (Trình duyệt / Mobile)
 │  agritech-web (Nginx 1.27 Alpine · Multi-stage ~87.7 MB) │
 │  • Phục vụ React SPA tĩnh (client/dist · Code-Splitting) │
 │  • Nén Gzip (-50% đến -83%), Cache 30d, server_tokens off│
-│  • 4 Security Headers (HSTS, X-Frame, nosniff, Referrer) │
-│  • Reverse Proxy /api/* & /docs ──► mạng nội bộ Docker   │
+│  • 4 Security Headers + X-Request-ID Tracing             │
+│  • Rate Limiting 429 (auth_limit, ai_limit) & ẩn token   │
+│  • Reverse Proxy /api/*, /ws/* (WSS) & /docs ──► Docker  │
 └────────────────────────────┬─────────────────────────────┘
                              │ Docker Bridge (agritech-net)
                              │ Cổng 8000 cách ly hoàn toàn khỏi host
@@ -36,16 +38,18 @@ Người dùng (Trình duyệt / Mobile)
 │  agritech-backend (FastAPI v3 · Python 3.12 · non-root)  │
 │  • OpenCV Leaf Gatekeeper + Blur/Brightness + CLAHE      │
 │  • YOLOv11n (best.pt · 9 lớp lúa) + NMS + ROI 1 màu      │
+│  • WebSocket /ws/shop (3 kênh: store, admin_store, user) │
 │  • Rule-Based Scoring + Xác nhận lâm sàng < 50%          │
 │  • In-Memory TTL Cache (60s) tự xóa cache khi ghi        │
-│  • Bcrypt + PyJWT HTTPBearer (34/46 endpoint bảo vệ)     │
+│  • Bcrypt + PyJWT HTTPBearer + X-Request-ID Middleware   │
 │  • Gemini 3.5 Flash Lite + Gmail SMTP + Nén thumbnail DB │
 └────────────────────────────┬─────────────────────────────┘
-                             │ HTTPS / REST
+                             │ HTTPS / REST & RPC
                              ▼
 ┌──────────────────────────────────────────────────────────┐
 │  Supabase PostgreSQL Cloud                               │
-│  • 14 Bảng chuẩn hóa + 5 B-Tree Index tối ưu truy vấn    │
+│  • 15 Bảng (Quan hệ + JSONB) + B-Tree & 4 GIN Index      │
+│  • RLS + Triggers tự động + Atomic Stock RPC             │
 └──────────────────────────────────────────────────────────┘
 ```
 
@@ -56,10 +60,10 @@ Người dùng (Trình duyệt / Mobile)
 | Phân hệ | Mô tả chi tiết |
 |---|---|
 | **🔬 Chẩn Đoán AI** | Tải / kéo thả ảnh lá lúa → Tiền xử lý **Resize (`≤1280px`) + HSV Leaf Gatekeeper + Kiểm tra độ nét Laplacian & độ sáng + Bilateral Filter + LAB-CLAHE + PSNR** → Nhận diện 9 lớp bệnh lá lúa bằng **YOLOv11n (`best.pt`)** + **Class-agnostic NMS**, đồng bộ 1 màu khung ROI, chống cắt nhãn sát mép → Phân cấp tổn thương FAO, nén thumbnail lưu DB (`-80%` dung lượng), xuất **Phiếu Bệnh Án A4**. |
-| **💬 Cố Vấn AI (Chatbot)** | Hội thoại đa lượt tự nhiên (**Google Gemini `gemini-3.5-flash-lite`** + tri thức nông học cục bộ), lưu lịch sử riêng theo từng tài khoản, tìm kiếm/đổi tên/xóa phiên chat, nút **Dừng**, **Sao chép**, **Tạo lại**, nối trực tiếp ngữ cảnh từ kết quả Chẩn đoán. |
+| **💬 Cố Vấn AI (Chatbot)** | Hội thoại đa lượt tự nhiên (**Google Gemini `gemini-3.5-flash-lite`** + tri thức nông học cục bộ), **đồng bộ lịch sử hội thoại lên Supabase (`chat_sessions` JSONB)** theo từng tài khoản, tìm kiếm/đổi tên/xóa phiên chat, nút **Dừng**, **Sao chép**, **Tạo lại**, nối trực tiếp ngữ cảnh từ kết quả Chẩn đoán. |
 | **🩺 Khuyến Nghị & Phác Đồ** | Bố cục 2 cột Master–Detail cho **9 hồ sơ bệnh lá lúa**, tự bật hộp **Xác nhận triệu chứng lâm sàng (Human-in-the-Loop)** khi độ tin cậy AI `< 50%`, bộ **Chấm điểm triệu chứng ngoài đồng (Rule-Based Scoring)** có lọc stop-words & loại trừ nhãn phủ định, bộ **Công cụ Phác đồ AI** và **In phiếu A4 trắng sạch**. |
-| **🧪 Thuốc BVTV & Bản Đồ** | Thư viện **28 thuốc đặc trị lúa chuẩn Cục BVTV** kèm ảnh bao bì thật WebP, hoạt chất, liều lượng, thời gian cách ly PHI + **Bản đồ dịch tễ số 21 tỉnh/vùng** Việt Nam. |
-| **🛒 Cửa Hàng Vật Tư** | **33 sản phẩm** (28 thuốc BVTV lúa + 5 vật tư canh tác, **29 ảnh WebP tối ưu**), lọc theo bệnh AI vừa quét, Giỏ hàng Portal theo tài khoản, kiểm tra SĐT Việt Nam (`10 số`), tự nhớ địa chỉ, đặt hàng **COD** tự trừ tồn kho, **gửi Gmail xác nhận đơn tự động**, **Hủy đơn hoàn tồn kho** & **In hóa đơn A4**. |
+| **🧪 Thuốc BVTV & Bản Đồ** | Thư viện **28 thuốc đặc trị lúa chuẩn Cục BVTV** kèm ảnh bao bì thật WebP, hoạt chất, liều lượng, thời gian cách ly PHI + **Máy tính liều lượng thuốc** + **Bản đồ dịch tễ số 21 tỉnh/vùng** Việt Nam. |
+| **🛒 Cửa Hàng Vật Tư** | **33 sản phẩm** (28 thuốc BVTV lúa + 5 vật tư canh tác, **29 ảnh WebP tối ưu**), lọc theo bệnh AI vừa quét, chi tiết sản phẩm 4 phần (công dụng, xuất xứ, hướng dẫn pha, sản phẩm liên quan), **đồng bộ realtime qua WebSocket (`/ws/shop` — 3 kênh, 5 sự kiện)**, **trừ tồn kho nguyên tử (Atomic RPC)** chống Race Condition, đặt hàng **COD** + **gửi Gmail xác nhận đơn tự động**, **Hủy đơn hoàn tồn kho** & **In hóa đơn A4**. |
 | **🗣️ Cộng Đồng Nông Dân** | Diễn đàn trao đổi kinh nghiệm trồng lúa: đăng bài, gắn thẻ, bình chọn (upvote), bình luận và quản trị nội dung — **bảo vệ bằng JWT `HTTPBearer`**. |
 | **👤 Cổng Người Dùng & ⚙️ Admin** | Đăng ký/đăng nhập **Bcrypt + JWT** (`JWT_SECRET_KEY` 64 ký tự), gửi email chào mừng qua Gmail SMTP, đổi mật khẩu, cập nhật hồ sơ/avatar; bảng quản trị Admin (**34 endpoint khóa JWT**) quản lý người dùng, đơn hàng, sản phẩm, cộng đồng, audit logs và thống kê đồ án. |
 
@@ -75,10 +79,12 @@ terraform-flora/
 │
 ├── deploy/                           # Hạ tầng triển khai Nginx & tối ưu CSDL
 │   ├── Dockerfile.web                # Multi-stage build Frontend (node:22 -> nginx:1.27-alpine)
-│   ├── nginx.docker.conf             # Nginx Reverse Proxy + HTTPS/HTTP2/Gzip cho Docker
+│   ├── nginx.docker.conf             # Nginx Reverse Proxy + HTTPS/HTTP2/Gzip + Rate Limit + /ws/
 │   ├── nginx.conf                    # Nginx cấu hình chạy native cục bộ trên macOS/Linux
 │   ├── start_nginx.sh / stop_nginx.sh# Script bật/tắt Nginx native không cần sudo
-│   └── db_indexes.sql                # 5 câu lệnh PostgreSQL B-Tree Index cho Supabase
+│   ├── db_indexes.sql                # B-Tree Index tối ưu truy vấn cho Supabase
+│   ├── db_upgrade_rls_chat.sql       # Nâng cấp RLS/Trigger cho 5 bảng + tạo bảng chat_sessions
+│   └── db_upgrade_gin_atomic_stock.sql # 4 GIN Index (JSONB) + 2 hàm RPC tồn kho nguyên tử
 │
 ├── ai-pipeline/                      # Script huấn luyện YOLOv11n & Schema SQL
 │   ├── train_yolo11.py               # Huấn luyện YOLOv11n trên tập 9 lớp bệnh lá lúa
@@ -111,7 +117,7 @@ terraform-flora/
 │   └── app/
 │       ├── core/                     # config.py, database.py (TTL Cache 60s), security.py (HTTPBearer)
 │       ├── schemas/                  # Pydantic v2 schemas cho 7 nhóm API
-│       ├── services/                 # yolo_service.py, gemini_service.py, email_service.py, task_service.py
+│       ├── services/                 # yolo_service.py, gemini_service.py, email_service.py, task_service.py, shop_ws.py
 │       ├── data/                     # 28 thuốc & 21 vùng dịch hại Việt Nam
 │       └── api/v1/                   # auth, diagnosis, chatbot, agronomy, shop, community, admin
 └── README.md
@@ -135,13 +141,13 @@ terraform-flora/
 
 ---
 
-## 🗄️ Cơ Sở Dữ Liệu Supabase PostgreSQL (14 Bảng + 5 B-Tree Index)
+## 🗄️ Cơ Sở Dữ Liệu Supabase PostgreSQL (15 Bảng · GIN Index · RLS · Atomic RPC)
 
-Chạy `ai-pipeline/supabase_schema.sql` và `deploy/db_indexes.sql` trong **Supabase SQL Editor**:
+Chạy `ai-pipeline/supabase_schema.sql` (hoặc các file nâng cấp `deploy/db_upgrade_rls_chat.sql` và `deploy/db_upgrade_gin_atomic_stock.sql`) trong **Supabase SQL Editor**:
 - **Người dùng & Quản trị (3):** `profiles`, `admin_user_over`, `admin_audit_logs`
 - **Chẩn đoán & Nông học (6):** `crops`, `diagnoses` *(nén thumbnail 480px giảm ~80%)*, `disease_assistant_profiles` *(9 hồ sơ)*, `pesticide_library` *(28 thuốc)*, `library_articles`, `pest_map_zones` *(21 vùng VN)*
-- **Cửa hàng Vật tư (3):** `shop_products` *(33 sản phẩm)*, `shop_carts`, `shop_orders`
-- **Cộng đồng (2):** `community_posts`, `community_comments`
+- **Cửa hàng Vật tư (3):** `shop_products` *(33 sản phẩm + Atomic RPC `decrement_product_stock` / `increment_product_stock`)*, `shop_carts`, `shop_orders`
+- **Cộng đồng & Cố vấn AI (3):** `community_posts`, `community_comments`, `chat_sessions` *(lưu lịch sử hội thoại AI dạng JSONB)*
 
 ---
 
@@ -232,9 +238,9 @@ ml-service/.venv/bin/python ml-service/scripts/benchmark_system.py --runs 20
 |---|---|---|
 | **Auth** | `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/change-password`, `POST /api/profile/update` | Bcrypt + JWT |
 | **Chẩn đoán AI** | `POST /api/predict`, `POST /api/predict/async`, `GET /api/tasks/{id}`, `GET /api/diagnoses`, `DELETE /api/diagnoses/{id}` | JWT (Delete) |
-| **Cố vấn AI** | `POST /api/ai/chat`, `GET /api/ai/knowledge-base` | Public |
+| **Cố vấn AI** | `POST /api/ai/chat`, `GET /api/ai/knowledge-base`, `GET/PUT/DELETE /api/ai/chat/sessions` | Rate Limit + JWT (Sessions) |
 | **Khuyến nghị & Nông học** | `GET /api/recommendations`, `POST /api/recommendations/score`, `POST /api/recommendations/ai-tool`, `GET/POST/PUT/DELETE /api/pesticides`, `GET/POST/DELETE /api/map/zones` | Admin JWT (Write) |
-| **Cửa hàng Vật tư** | `GET /api/shop/products`, `POST/PUT/DELETE /api/shop/products`, `GET/POST /api/shop/orders`, `POST /api/shop/orders/{id}/cancel`, `PATCH /api/shop/orders/{id}/status` | User / Admin JWT |
+| **Cửa hàng Vật tư** | `GET /api/shop/products`, `POST/PUT/DELETE /api/shop/products`, `GET/POST /api/shop/orders`, `POST .../cancel`, `PATCH .../status`, `WS /ws/shop` | User / Admin JWT |
 | **Cộng đồng** | `GET/POST /api/community/posts`, `POST .../vote`, `POST .../comments`, `DELETE /api/community/posts/{id}` | **User / Admin JWT** |
 | **Quản trị Admin** | `GET /api/admin/overview`, `GET/PUT/DELETE /api/admin/users`, `GET /api/admin/audit-logs`, `POST /api/admin/change-password`, `POST /api/ai/reload-model` | Admin JWT |
 
