@@ -77,14 +77,11 @@ terraform-flora/
 ├── docker-compose.yml                # Điều phối 2 container (agritech-backend + agritech-web)
 ├── .dockerignore                     # Loại .env, .venv, node_modules, *.pt khỏi build context
 │
-├── deploy/                           # Hạ tầng triển khai Nginx & tối ưu CSDL
+├── deploy/                           # Hạ tầng triển khai Nginx & Docker Web
 │   ├── Dockerfile.web                # Multi-stage build Frontend (node:22 -> nginx:1.27-alpine)
 │   ├── nginx.docker.conf             # Nginx Reverse Proxy + HTTPS/HTTP2/Gzip + Rate Limit + /ws/
 │   ├── nginx.conf                    # Nginx cấu hình chạy native cục bộ trên macOS/Linux
-│   ├── start_nginx.sh / stop_nginx.sh# Script bật/tắt Nginx native không cần sudo
-│   ├── db_indexes.sql                # B-Tree Index tối ưu truy vấn cho Supabase
-│   ├── db_upgrade_rls_chat.sql       # Nâng cấp RLS/Trigger cho 5 bảng + tạo bảng chat_sessions
-│   └── db_upgrade_gin_atomic_stock.sql # 4 GIN Index (JSONB) + 2 hàm RPC tồn kho nguyên tử
+│   └── start_nginx.sh / stop_nginx.sh# Script bật/tắt Nginx native không cần sudo
 │
 ├── ai-pipeline/                      # Script huấn luyện YOLOv11n, OpenCV & Schema SQL
 │   ├── preprocess_opencv.py          # Tiền xử lý ảnh Bilateral Filter + CLAHE
@@ -145,7 +142,7 @@ terraform-flora/
 
 ## 🗄️ Cơ Sở Dữ Liệu Supabase PostgreSQL (15 Bảng · GIN Index · RLS · Atomic RPC)
 
-Chạy `ai-pipeline/supabase_schema.sql` (hoặc các file nâng cấp `deploy/db_upgrade_rls_chat.sql` và `deploy/db_upgrade_gin_atomic_stock.sql`) trong **Supabase SQL Editor**:
+Chạy duy nhất file `ai-pipeline/supabase_schema.sql` trong **Supabase SQL Editor** để khởi tạo toàn bộ 15 bảng, B-Tree/GIN Index, Triggers, RLS và 2 hàm RPC tồn kho nguyên tử:
 - **Người dùng & Quản trị (3):** `profiles`, `admin_user_over`, `admin_audit_logs`
 - **Chẩn đoán & Nông học (6):** `crops`, `diagnoses` *(nén thumbnail 480px giảm ~80%)*, `disease_assistant_profiles` *(9 hồ sơ)*, `pesticide_library` *(28 thuốc)*, `library_articles`, `pest_map_zones` *(21 vùng VN)*
 - **Cửa hàng Vật tư (3):** `shop_products` *(33 sản phẩm + Atomic RPC `decrement_product_stock` / `increment_product_stock`)*, `shop_carts`, `shop_orders`

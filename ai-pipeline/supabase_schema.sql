@@ -585,8 +585,20 @@ DROP POLICY IF EXISTS "Allow authenticated update" ON public.chat_sessions;
 CREATE POLICY "Allow authenticated update" ON public.chat_sessions FOR UPDATE USING (true);
 
 -- ============================================================================
--- 16. GIN INDEXES FOR JSONB COLUMNS & ATOMIC STOCK RPC FUNCTIONS
+-- 16. COMPOSITE B-TREE INDEXES, GIN INDEXES (JSONB) & ATOMIC STOCK RPC
 -- ============================================================================
+CREATE INDEX IF NOT EXISTS idx_diagnoses_user_created
+  ON public.diagnoses (user_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_profiles_email_lower
+  ON public.profiles (lower(email));
+
+CREATE INDEX IF NOT EXISTS idx_shop_orders_email_date
+  ON public.shop_orders (user_email, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created
+  ON public.admin_audit_logs (created_at DESC);
+
 CREATE INDEX IF NOT EXISTS shop_products_target_diseases_gin_idx
   ON public.shop_products USING GIN (target_diseases);
 
