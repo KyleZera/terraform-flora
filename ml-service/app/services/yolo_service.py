@@ -70,6 +70,28 @@ PLANTDOC_30_TO_DISEASE_KEY: Dict[str, str] = {
     "rice__neckblast": "Rice__NeckBlast",
     "rice neck blast": "Rice__NeckBlast",
     "neck blast": "Rice__NeckBlast",
+    "corn__commonrust": "Corn__CommonRust",
+    "corn common rust": "Corn__CommonRust",
+    "common rust": "Corn__CommonRust",
+    "corn__grayleafspot": "Corn__GrayLeafSpot",
+    "corn gray leaf spot": "Corn__GrayLeafSpot",
+    "gray leaf spot": "Corn__GrayLeafSpot",
+    "corn__healthy": "Corn__Healthy",
+    "healthy corn": "Corn__Healthy",
+    "corn leaf": "Corn__Healthy",
+    "corn__northernleafblight": "Corn__NorthernLeafBlight",
+    "corn northern leaf blight": "Corn__NorthernLeafBlight",
+    "northern leaf blight": "Corn__NorthernLeafBlight",
+    "tomato__bacterialspot": "Tomato__BacterialSpot",
+    "tomato__earlyblight": "Tomato__EarlyBlight",
+    "tomato__healthy": "Tomato__Healthy",
+    "tomato__lateblight": "Tomato__LateBlight",
+    "tomato__leafmold": "Tomato__LeafMold",
+    "tomato__mosaicvirus": "Tomato__MosaicVirus",
+    "tomato__septorialeafspot": "Tomato__SeptoriaLeafSpot",
+    "tomato__spidermites": "Tomato__SpiderMites",
+    "tomato__targetspot": "Tomato__TargetSpot",
+    "tomato__yellowleafcurlvirus": "Tomato__YellowLeafCurlVirus",
 }
 
 EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
@@ -190,12 +212,70 @@ EXTRA_CURATED_DISEASES: Dict[str, Dict[str, Any]] = {
         ],
         "prevention": "Bắt buộc phun phòng ngừa ở giai đoạn trước và sau trỗ nếu ruộng đã từng bị đạo ôn lá hoặc thời tiết có sương mù, ẩm độ cao."
     },
+    "Corn__CommonRust": {
+        "crop_name": "Ngô",
+        "disease_name": "Bệnh gỉ sắt ngô (Corn Common Rust)",
+        "pathogen": "Nấm Puccinia sorghi",
+        "severity": "Trung bình",
+        "spread_speed": "Nhanh",
+        "symptoms": "Trên cả hai mặt lá ngô xuất hiện nhiều ổ bào tử nhỏ màu nâu đỏ đến nâu quế, hơi gồ lên như gỉ sắt, sau vỡ ra lớp bụi phấn màu nâu và chuyển dần sang nâu đen.",
+        "treatment": [
+            "Phun thuốc trừ nấm đặc trị gỉ sắt theo danh mục Cục BVTV: Tilt Super 300 EC (Propiconazole + Difenoconazole), Amistar Top 325 SC (Azoxystrobin + Difenoconazole) hoặc Anvil 5 SC (Hexaconazole).",
+            "Phun sớm khi ổ gỉ sắt mới xuất hiện rải rác ở các lá tầng dưới, phun ướt đều 2 mặt lá vào sáng sớm hoặc chiều mát."
+        ],
+        "prevention": "Chọn giống ngô lai kháng bệnh gỉ sắt, gieo trồng đúng thời vụ, bón phân cân đối N-P-K (tăng cường Kali) và vệ sinh tàn dư cây ngô sau thu hoạch."
+    },
+    "Corn__GrayLeafSpot": {
+        "crop_name": "Ngô",
+        "disease_name": "Bệnh đốm lá xám ngô (Corn Gray Leaf Spot)",
+        "pathogen": "Nấm Cercospora zeae-maydis",
+        "severity": "Cao",
+        "spread_speed": "Nhanh",
+        "symptoms": "Vết bệnh hình chữ nhật dài, hẹp, chạy song song và bị giới hạn rõ bởi các gân lá, màu vàng nâu rồi chuyển sang xám tro; nặng khiến các vết liên kết làm khô cháy toàn bộ lá.",
+        "treatment": [
+            "Phun luân phiên thuốc trừ nấm phổ rộng theo danh mục Cục BVTV: Amistar Top 325 SC (Azoxystrobin + Difenoconazole), Tilt Super 300 EC hoặc Carbenda 50 SC khi bệnh chớm xuất hiện.",
+            "Tỉa bỏ các lá gốc bị bệnh nặng để tạo độ thông thoáng, giảm ẩm độ trong tán ruộng ngô."
+        ],
+        "prevention": "Luân canh cây trồng khác họ (đậu tương, lạc, rau màu), cày vùi tàn dư thân lá ngô sau vụ và tránh trồng mật độ quá dày ở vùng ẩm ướt."
+    },
+    "Corn__Healthy": {
+        "crop_name": "Ngô",
+        "disease_name": "Lá ngô khỏe mạnh (Healthy Corn)",
+        "pathogen": "Không có mầm bệnh",
+        "severity": "An toàn",
+        "spread_speed": "Không",
+        "symptoms": "Phiến lá ngô xanh đậm, bề mặt nguyên vẹn, không có ổ gỉ sắt, không có đốm xám hay vết cháy lá lớn.",
+        "treatment": [
+            "Không cần phun thuốc bảo vệ thực vật.",
+            "Tiếp tục duy trì chế độ tưới tiêu, vun gốc và bón phân cân đối theo các giai đoạn sinh trưởng của cây ngô."
+        ],
+        "prevention": "Thăm đồng định kỳ 5–7 ngày/lần, đặc biệt giai đoạn ngô xoáy nõn đến trỗ cờ – phun râu."
+    },
+    "Corn__NorthernLeafBlight": {
+        "crop_name": "Ngô",
+        "disease_name": "Bệnh cháy lá lớn ngô (Corn Northern Leaf Blight)",
+        "pathogen": "Nấm Exserohilum turcicum (Setosphaeria turcica)",
+        "severity": "Nghiêm trọng",
+        "spread_speed": "Rất nhanh",
+        "symptoms": "Xuất hiện các vết bệnh lớn hình điếu xì gà (thuôn dài hai đầu nhọn), dài 3–15 cm, màu xanh xám đến nâu nhạt; khi ẩm cao trên vết bệnh phủ lớp mốc bào tử màu xám đen gây cháy lá sớm và giảm năng suất hạt.",
+        "treatment": [
+            "Phun ngay thuốc trừ nấm đặc trị theo danh mục Cục BVTV: Amistar Top 325 SC (Azoxystrobin + Difenoconazole), Tilt Super 300 EC (Propiconazole + Difenoconazole), Antracol 70 WP (Propineb) hoặc Mancozeb 80 WP.",
+            "Nếu bệnh nặng và thời tiết ẩm kéo dài, phun nhắc lại sau 7–10 ngày kết hợp ngưng bón thừa đạm."
+        ],
+        "prevention": "Sử dụng giống ngô lai có tính kháng bệnh cháy lá lớn, luân canh cây trồng, thu gom tiêu hủy tàn dư bệnh và đảm bảo ruộng thoát nước tốt."
+    },
 }
 
 HEALTHY_PLANTDOC_LABELS = {
     "rice__healthy",
     "rice leaf",
     "healthy rice",
+    "corn__healthy",
+    "corn leaf",
+    "healthy corn",
+    "tomato__healthy",
+    "tomato leaf",
+    "healthy tomato",
 }
 
 
@@ -508,6 +588,8 @@ def find_best_available_model_path() -> Optional[Path]:
                 if p.is_file()
                 and p.name != "yolo11n.pt"
                 and "vit" not in p.name.lower()
+                and "corn" not in p.name.lower()
+                and "tomato" not in p.name.lower()
             ]
             if candidates:
                 # Ưu tiên file có mtime mới nhất
@@ -544,12 +626,182 @@ def find_best_available_model_path() -> Optional[Path]:
     return None
 
 
-def get_active_yolo_model() -> Any:
+CORN_YOLO_MODEL: Any = None
+CORN_MODEL_STATUS: str = "Not Loaded"
+LAST_LOADED_CORN_MODEL_PATH: Optional[str] = None
+LAST_LOADED_CORN_MODEL_MTIME: float = 0.0
+
+TOMATO_YOLO_MODEL: Any = None
+TOMATO_MODEL_STATUS: str = "Not Loaded"
+LAST_LOADED_TOMATO_MODEL_PATH: Optional[str] = None
+LAST_LOADED_TOMATO_MODEL_MTIME: float = 0.0
+
+
+def normalize_crop_key(crop_type: Optional[str]) -> str:
+    """Chuẩn hóa loại cây trồng người dùng chọn sang khóa mô hình ('rice', 'corn' hoặc 'tomato')."""
+    if not crop_type:
+        return "rice"
+    norm = crop_type.strip().lower()
+    if any(k in norm for k in ("tomato", "cà chua", "ca chua")):
+        return "tomato"
+    if any(k in norm for k in ("corn", "ngô", "ngo", "maize", "bắp", "bap")):
+        return "corn"
+    return "rice"
+
+
+def find_corn_model_path() -> Optional[Path]:
+    """Tìm tệp trọng số YOLOv11n chuyên sâu cho bệnh lá ngô (4 lớp)."""
+    root_dir = BASE_DIR.parent
+    candidates = [
+        BASE_DIR / "weights" / "corn_best.pt",
+        root_dir / "ml-service" / "weights" / "corn_best.pt",
+        root_dir / "ai-pipeline" / "resultscorn" / "runs" / "detect" / "corn_detection" / "yolo11n_train" / "weights" / "best.pt",
+    ]
+    for p in candidates:
+        if p and p.exists() and p.is_file():
+            return p
+    return None
+
+
+def find_tomato_model_path() -> Optional[Path]:
+    """Tìm tệp trọng số YOLOv11n chuyên sâu cho bệnh lá cà chua (10 lớp)."""
+    root_dir = BASE_DIR.parent
+    candidates = [
+        BASE_DIR / "weights" / "tomato_best.pt",
+        root_dir / "ml-service" / "weights" / "tomato_best.pt",
+        root_dir / "ai-pipeline" / "resultstomato" / "runs" / "detect" / "tomato_detection" / "yolo11n_train" / "weights" / "best.pt",
+    ]
+    for p in candidates:
+        if p and p.exists() and p.is_file():
+            return p
+    return None
+
+
+def get_corn_yolo_model() -> Any:
+    """Nạp và hot-reload mô hình YOLOv11n nhận diện 4 lớp bệnh lá ngô."""
+    global CORN_YOLO_MODEL, CORN_MODEL_STATUS, LAST_LOADED_CORN_MODEL_PATH, LAST_LOADED_CORN_MODEL_MTIME
+
+    corn_candidate = find_corn_model_path()
+    if not corn_candidate:
+        CORN_YOLO_MODEL = None
+        CORN_MODEL_STATUS = "Not Installed"
+        return None
+
+    candidate_str = str(corn_candidate.resolve())
+    current_mtime = corn_candidate.stat().st_mtime
+    if (
+        CORN_YOLO_MODEL is None
+        or candidate_str != LAST_LOADED_CORN_MODEL_PATH
+        or current_mtime > LAST_LOADED_CORN_MODEL_MTIME
+    ):
+        try:
+            from ultralytics import YOLO
+            log.info(f"🌽 Đang nạp mô hình AI bệnh lá ngô từ: {corn_candidate}...")
+            loaded_corn: Any = YOLO(candidate_str)
+            CORN_YOLO_MODEL = loaded_corn
+            LAST_LOADED_CORN_MODEL_PATH = candidate_str
+            LAST_LOADED_CORN_MODEL_MTIME = current_mtime
+            num_classes = len(getattr(loaded_corn, "names", {}))
+            CORN_MODEL_STATUS = f"Ultralytics YOLO11 Custom Trained ({corn_candidate.name} — {num_classes} classes)"
+            log.info(f"🎯 ĐÃ KÍCH HOẠT MÔ HÌNH NGÔ: {corn_candidate.name} ({num_classes} lớp bệnh)")
+        except Exception as e:
+            log.warning(f"⚠️ Lỗi khi nạp mô hình ngô từ {corn_candidate}: {e}")
+            CORN_MODEL_STATUS = f"Error: {e}"
+            return None
+
+    return CORN_YOLO_MODEL
+
+
+def get_tomato_yolo_model() -> Any:
+    """Nạp và hot-reload mô hình YOLOv11n nhận diện 10 lớp bệnh lá cà chua."""
+    global TOMATO_YOLO_MODEL, TOMATO_MODEL_STATUS, LAST_LOADED_TOMATO_MODEL_PATH, LAST_LOADED_TOMATO_MODEL_MTIME
+
+    tomato_candidate = find_tomato_model_path()
+    if not tomato_candidate:
+        TOMATO_YOLO_MODEL = None
+        TOMATO_MODEL_STATUS = "Not Installed"
+        return None
+
+    candidate_str = str(tomato_candidate.resolve())
+    current_mtime = tomato_candidate.stat().st_mtime
+    if (
+        TOMATO_YOLO_MODEL is None
+        or candidate_str != LAST_LOADED_TOMATO_MODEL_PATH
+        or current_mtime > LAST_LOADED_TOMATO_MODEL_MTIME
+    ):
+        try:
+            from ultralytics import YOLO
+            log.info(f"🍅 Đang nạp mô hình AI bệnh lá cà chua từ: {tomato_candidate}...")
+            loaded_tomato: Any = YOLO(candidate_str)
+            TOMATO_YOLO_MODEL = loaded_tomato
+            LAST_LOADED_TOMATO_MODEL_PATH = candidate_str
+            LAST_LOADED_TOMATO_MODEL_MTIME = current_mtime
+            num_classes = len(getattr(loaded_tomato, "names", {}))
+            TOMATO_MODEL_STATUS = f"Ultralytics YOLO11 Custom Trained ({tomato_candidate.name} — {num_classes} classes)"
+            log.info(f"🎯 ĐÃ KÍCH HOẠT MÔ HÌNH CÀ CHUA: {tomato_candidate.name} ({num_classes} lớp bệnh)")
+        except Exception as e:
+            log.warning(f"⚠️ Lỗi khi nạp mô hình cà chua từ {tomato_candidate}: {e}")
+            TOMATO_MODEL_STATUS = f"Error: {e}"
+            return None
+
+    return TOMATO_YOLO_MODEL
+
+
+def get_available_crop_models() -> Dict[str, Any]:
+    """Trả về thông tin tất cả các mô hình cây trồng đang sẵn sàng (Lúa, Ngô, Cà chua)."""
+    rice_model = get_active_yolo_model("rice")
+    corn_model = get_corn_yolo_model()
+    tomato_model = get_tomato_yolo_model()
+    rice_names = list(getattr(rice_model, "names", {}).values()) if rice_model else []
+    corn_names = list(getattr(corn_model, "names", {}).values()) if corn_model else []
+    tomato_names = list(getattr(tomato_model, "names", {}).values()) if tomato_model else []
+    return {
+        "rice": {
+            "crop_key": "rice",
+            "label_vi": "Lá Lúa",
+            "label_en": "Rice Leaf",
+            "ready": rice_model is not None,
+            "num_classes": len(rice_names),
+            "classes": rice_names,
+            "model_status": MODEL_STATUS,
+        },
+        "corn": {
+            "crop_key": "corn",
+            "label_vi": "Lá Ngô",
+            "label_en": "Corn Leaf",
+            "ready": corn_model is not None,
+            "num_classes": len(corn_names),
+            "classes": corn_names,
+            "model_status": CORN_MODEL_STATUS,
+        },
+        "tomato": {
+            "crop_key": "tomato",
+            "label_vi": "Lá Cà chua",
+            "label_en": "Tomato Leaf",
+            "ready": tomato_model is not None,
+            "num_classes": len(tomato_names),
+            "classes": tomato_names,
+            "model_status": TOMATO_MODEL_STATUS,
+        },
+    }
+
+
+def get_active_yolo_model(crop_type: str = "rice") -> Any:
     """
-    Trả về instance YOLO_MODEL đang hoạt động.
+    Trả về instance YOLO_MODEL đang hoạt động theo loại lá cây trồng ('rice', 'corn' hoặc 'tomato').
     Tự động phát hiện khi người dùng thêm/cập nhật file trained (.pt) hoặc file data.yaml mới
     và hot-reload ngay lập tức!
     """
+    ckey = normalize_crop_key(crop_type)
+    if ckey == "tomato":
+        tomato_m = get_tomato_yolo_model()
+        if tomato_m is not None:
+            return tomato_m
+    elif ckey == "corn":
+        corn_m = get_corn_yolo_model()
+        if corn_m is not None:
+            return corn_m
+
     global YOLO_MODEL, MODEL_STATUS, LAST_LOADED_MODEL_PATH, LAST_LOADED_MODEL_MTIME
     global LAST_LOADED_YAML_PATH, LAST_LOADED_YAML_CLASSES
 

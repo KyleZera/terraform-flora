@@ -49,15 +49,15 @@ export default function ChatbotPage({
   };
 
   const samplePrompts = lang === 'en' ? [
-    "Rice leaves have brown spots and yellow tips, what is the cause and treatment?",
     "My rice field has leaf blast and bacterial leaf blight, how should I spray?",
-    "What are the 4 Rights principles for spraying crop protection chemicals?",
-    "Fertilizer guide for rice plants during active tillering stage?"
+    "Corn leaves show reddish-brown rust pustules and cigar-shaped blight, what pesticide works best?",
+    "Tomato leaves have water-soaked gray spots with white mold underneath — how to treat late blight?",
+    "What are the 4 Rights principles and pre-harvest interval (PHI) rules for spraying?"
   ] : [
-    "Lá lúa bị đốm nâu và vàng đầu lá, nguyên nhân và cách xử lý?",
-    "Ruộng lúa bị đạo ôn lá và bạc lá vi khuẩn thì phun thuốc gì?",
-    "Nguyên tắc 4 đúng khi phun thuốc bảo vệ thực vật là gì?",
-    "Hướng dẫn bón phân cho lúa giai đoạn đẻ nhánh rộ?"
+    "Ruộng lúa bị đạo ôn lá và bạc lá vi khuẩn thì phun thuốc gì cho hiệu quả?",
+    "Lá ngô nổi ổ bào tử gỉ sắt và cháy lá lớn, nên dùng Nativo 750 WG hay Ridomil Gold?",
+    "Vườn cà chua bị mốc sương và xoăn vàng lá virus, cách xử lý triệt để thế nào?",
+    "Nguyên tắc 4 đúng và thời gian cách ly PHI khi phun thuốc BVTV là gì?"
   ];
 
   return (

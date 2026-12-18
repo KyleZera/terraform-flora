@@ -77,8 +77,8 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 250],
     pricePerPack: 140000,
     isolationDays: 14,
-    targets: 'Đốm nâu hẹp, cháy lá, than lá, lem lép hạt lúa',
-    suitableCrops: ['Lúa']
+    targets: 'Đốm nâu hẹp, cháy lá, than lá, lem lép hạt lúa; gỉ sắt, đốm xám, cháy lá lớn ngô',
+    suitableCrops: ['Lúa', 'Ngô']
   },
   {
     id: 'amistar_top_325sc',
@@ -87,13 +87,13 @@ const POPULAR_PESTICIDES_PRESETS = [
     formulation: 'liquid',
     type: 'THUỐC TRỪ NẤM',
     type_code: 'fungus',
-    defaultDosagePerLiter: 0.9, // 15ml / 16L
+    defaultDosagePerLiter: 0.95, // 15-20ml / 16-20L
     unit: 'ml',
     packSizes: [100, 250],
     pricePerPack: 165000,
     isolationDays: 10,
-    targets: 'Đốm nâu, đốm nâu hẹp, cháy lá, đạo ôn cổ bông lúa',
-    suitableCrops: ['Lúa']
+    targets: 'Đốm nâu, đạo ôn cổ bông lúa; đốm lá xám, cháy lá lớn, gỉ sắt ngô',
+    suitableCrops: ['Lúa', 'Ngô']
   },
   {
     id: 'antracol_70wp',
@@ -245,6 +245,233 @@ const POPULAR_PESTICIDES_PRESETS = [
     targets: 'Đạo ôn, bạc lá, lem lép hạt, đốm sọc vi khuẩn hại lúa',
     suitableCrops: ['Lúa']
   },
+  // ── THUỐC ĐẶC TRỊ NGÔ (6 sản phẩm chuẩn Cục BVTV) ────────────────────────────
+  {
+    id: 'nativo_750wg',
+    name: 'Nativo 750 WG',
+    active_ingredient: 'Tebuconazole 500g/kg + Trifloxystrobin 250g/kg',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 0.45, // 6-8g / 16L
+    unit: 'g',
+    packSizes: [10, 60],
+    pricePerPack: 32000,
+    isolationDays: 14,
+    targets: 'Gỉ sắt ngô, đốm lá xám ngô, cháy lá lớn ngô, khô vằn ngô',
+    suitableCrops: ['Ngô', 'Lúa']
+  },
+  {
+    id: 'ridomil_gold_68wg',
+    name: 'Ridomil Gold 68 WG',
+    active_ingredient: 'Metalaxyl-M 40g/kg + Mancozeb 640g/kg',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 2.8, // 40-50g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 78000,
+    isolationDays: 14,
+    targets: 'Cháy lá lớn ngô, sương mai ngô, thối thân, thối rễ; mốc sương cà chua',
+    suitableCrops: ['Ngô', 'Cà chua']
+  },
+  {
+    id: 'betakill_150sc',
+    name: 'Betakill 150 SC',
+    active_ingredient: 'Indoxacarb 150g/L',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ SÂU',
+    type_code: 'pest',
+    defaultDosagePerLiter: 0.95, // 10-20ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 95000,
+    isolationDays: 14,
+    targets: 'Sâu keo mùa thu, sâu đục thân, sâu ăn lá ngô; côn trùng chích hút',
+    suitableCrops: ['Ngô', 'Cà chua']
+  },
+  {
+    id: 'tiktot_60ec',
+    name: 'Tiktot 60 EC',
+    active_ingredient: 'Emamectin benzoate + hoạt chất đặc trị sâu ăn lá (60g/L)',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ SÂU',
+    type_code: 'pest',
+    defaultDosagePerLiter: 1.25, // 15-25ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 85000,
+    isolationDays: 14,
+    targets: 'Sâu keo mùa thu, sâu tơ, sâu xanh, sâu đục thân hại ngô',
+    suitableCrops: ['Ngô']
+  },
+  {
+    id: 'topzaza_9se',
+    name: 'Topzaza 9 SE',
+    active_ingredient: 'Hoạt chất đặc trị sâu miệng nhai kháng thuốc dạng SE (9%)',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ SÂU',
+    type_code: 'pest',
+    defaultDosagePerLiter: 1.25, // 15-25ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 82000,
+    isolationDays: 14,
+    targets: 'Sâu keo mùa thu, sâu xanh da láng, sâu đục thân hại ngô',
+    suitableCrops: ['Ngô']
+  },
+  {
+    id: 'envitein_50sc',
+    name: 'Envitein 50 SC',
+    active_ingredient: 'Hoạt chất chuyên dụng dạng huyền phù đậm đặc (50g/L)',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ SÂU',
+    type_code: 'pest',
+    defaultDosagePerLiter: 0.95, // 10-20ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 88000,
+    isolationDays: 14,
+    targets: 'Sâu hại và dịch hại trên cây trồng cạn như ngô',
+    suitableCrops: ['Ngô']
+  },
+  // ── THUỐC ĐẶC TRỊ CÀ CHUA (9 sản phẩm chuẩn Cục BVTV) ───────────────────────
+  {
+    id: 'envio_250sc',
+    name: 'Envio 250 SC',
+    active_ingredient: 'Azoxystrobin 250g/L',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 0.8, // 10-15ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 135000,
+    isolationDays: 7,
+    targets: 'Mốc sương, đốm đích, đốm lá Septoria, đốm vòng, thán thư cà chua',
+    suitableCrops: ['Cà chua']
+  },
+  {
+    id: 'ortiva_600sc',
+    name: 'Ortiva 600 SC',
+    active_ingredient: 'Azoxystrobin / Strobilurin đậm đặc (SC)',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 0.95, // 10-20ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 145000,
+    isolationDays: 7,
+    targets: 'Mốc lá, mốc sương, đốm lá, thán thư cà chua',
+    suitableCrops: ['Cà chua']
+  },
+  {
+    id: 'azosaic_16ml',
+    name: 'Azosaic 16ml',
+    active_ingredient: 'Azoxystrobin + hoạt chất phối trộn',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 1.0, // 1 gói 16ml / 16L
+    unit: 'ml',
+    packSizes: [16, 100],
+    pricePerPack: 25000,
+    isolationDays: 7,
+    targets: 'Đốm vòng, mốc sương, đốm mắt cua, phấn trắng cà chua',
+    suitableCrops: ['Cà chua']
+  },
+  {
+    id: 'phytocide_50wp',
+    name: 'Phytocide 50 WP',
+    active_ingredient: 'Dimethomorph 500g/kg',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 1.25, // 15-25g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 75000,
+    isolationDays: 7,
+    targets: 'Đặc trị mốc sương cà chua (Phytophthora infestans), thối thân, thối rễ',
+    suitableCrops: ['Cà chua']
+  },
+  {
+    id: 'thalonil_75wp',
+    name: 'Thalonil 75 WP',
+    active_ingredient: 'Chlorothalonil 750g/kg',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 2.2, // 30-40g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 58000,
+    isolationDays: 7,
+    targets: 'Đốm lá Septoria, mốc sương, đốm vòng, thán thư, thối quả cà chua',
+    suitableCrops: ['Cà chua']
+  },
+  {
+    id: 'anti_xo_200wp',
+    name: 'Anti XO 200 WP',
+    active_ingredient: 'Oxolinic acid 200g/kg',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ VI KHUẨN',
+    type_code: 'bacteria',
+    defaultDosagePerLiter: 1.25, // 15-25g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 65000,
+    isolationDays: 7,
+    targets: 'Đặc trị đốm vi khuẩn cà chua, héo xanh vi khuẩn, loét cà chua',
+    suitableCrops: ['Cà chua']
+  },
+  {
+    id: 'score_250ec',
+    name: 'Score 250 EC',
+    active_ingredient: 'Difenoconazole 250g/L',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 0.8, // 10-15ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 145000,
+    isolationDays: 7,
+    targets: 'Đặc trị đốm vòng, đốm lá Septoria, đốm mắt cua, thán thư cà chua',
+    suitableCrops: ['Cà chua']
+  },
+  {
+    id: 'norshield_862wg',
+    name: 'Norshield 86.2 WG',
+    active_ingredient: 'Cuprous Oxide 862g/kg (75% đồng nguyên chất)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ VI KHUẨN',
+    type_code: 'bacteria',
+    defaultDosagePerLiter: 1.25, // 15-25g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 85000,
+    isolationDays: 7,
+    targets: 'Đốm vi khuẩn cà chua, héo xanh, mốc sương, thán thư cà chua',
+    suitableCrops: ['Cà chua']
+  },
+  {
+    id: 'agrilife_100sl',
+    name: 'Agrilife 100 SL',
+    active_ingredient: 'Kasugamycin / hoạt chất sinh học dạng dung dịch (100g/L)',
+    formulation: 'liquid',
+    type: 'THUỐC SINH HỌC',
+    type_code: 'bio',
+    defaultDosagePerLiter: 1.55, // 20-30ml / 16L
+    unit: 'ml',
+    packSizes: [100, 450],
+    pricePerPack: 92000,
+    isolationDays: 3,
+    targets: 'Đốm vi khuẩn cà chua, héo xanh, thối nhũn, mốc sương cà chua',
+    suitableCrops: ['Cà chua']
+  },
   {
     id: 'custom_pest',
     name: 'Custom',
@@ -258,7 +485,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     pricePerPack: 50000,
     isolationDays: 7,
     targets: 'Tùy chỉnh theo đơn thuốc ngoài đại lý',
-    suitableCrops: ['Lúa']
+    suitableCrops: ['Lúa', 'Ngô', 'Cà chua']
   }
 ];
 
@@ -270,7 +497,13 @@ export default function PesticideDosingModal({
   onAskAI = null
 }) {
   // ── Khởi tạo tham số tính toán từ ngữ cảnh chẩn đoán ─────────────────────────
-  const initialCrop = diagData?.crop_name || diagData?.crop || 'Lúa';
+  const normalizeCropLabel = (val = '') => {
+    const s = String(val || '').toLowerCase();
+    if (s.includes('cà chua') || s.includes('tomato')) return 'Cà chua';
+    if (s.includes('ngô') || s.includes('bắp') || s.includes('corn')) return 'Ngô';
+    return 'Lúa';
+  };
+  const initialCrop = normalizeCropLabel(diagData?.crop_name || diagData?.crop || diagData?.raw_label || 'Lúa');
 
   // Tìm thuốc khuyến nghị phù hợp nhất từ kết quả chẩn đoán hoặc từ Modal Chi Tiết Thuốc
   const matchedPreset = useMemo(() => {
@@ -292,16 +525,25 @@ export default function PesticideDosingModal({
         const obj = diagData.pesticide_obj;
         const dosageStr = String(obj.dosage || '').toLowerCase();
         const isGram = dosageStr.includes('g /') || dosageStr.includes('g/') || String(obj.name || '').includes('WP') || String(obj.name || '').includes('WG');
+        // Tự bóc liều lượng từ chuỗi VD: "15-25g / bình 16-20L" -> ~1.25 g/L
+        let parsedPerLiter = 1.25;
+        const rangeMatch = dosageStr.match(/(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*(?:ml|g)/);
+        const singleMatch = dosageStr.match(/(\d+(?:\.\d+)?)\s*(?:ml|g)/);
+        if (rangeMatch) {
+          parsedPerLiter = Number((((parseFloat(rangeMatch[1]) + parseFloat(rangeMatch[2])) / 2) / 16).toFixed(2));
+        } else if (singleMatch) {
+          parsedPerLiter = Number((parseFloat(singleMatch[1]) / 16).toFixed(2));
+        }
         const customTemplate = POPULAR_PESTICIDES_PRESETS.find(p => p.name === 'Custom');
         return {
           ...customTemplate,
           _fromCustomObj: true,
           _customName: obj.name || directName,
-          defaultDosagePerLiter: 1.4,
+          defaultDosagePerLiter: Math.max(0.2, Math.min(5.0, parsedPerLiter)),
           unit: isGram ? 'g' : 'ml',
           isolationDays: parseInt(String(obj.isolation || obj.isolation_period_days || '7'), 10) || 7,
           active_ingredient: obj.ingredient || obj.active_ingredient || 'Hoạt chất',
-          type: obj.type || 'THUỐC LÚA'
+          type: obj.type || 'THUỐC BVTV'
         };
       }
     }
@@ -315,12 +557,26 @@ export default function PesticideDosingModal({
     for (const preset of POPULAR_PESTICIDES_PRESETS) {
       if (preset.name !== 'Custom') {
         const firstWord = preset.name.toLowerCase().split(' ')[0];
-        if (diseaseStr.includes(firstWord)) return preset;
+        if (firstWord.length >= 4 && diseaseStr.includes(firstWord)) return preset;
       }
     }
 
-    // 3. Ánh xạ chuẩn theo 9 lớp bệnh lá lúa sang thuốc đặc trị
+    // 3. Ánh xạ chuẩn theo 23 lớp bệnh lá cây trồng (Lúa · Ngô · Cà chua) sang thuốc đặc trị
     const findByName = (n) => POPULAR_PESTICIDES_PRESETS.find(p => p.name === n);
+    // Cà chua
+    if (diseaseStr.includes('lateblight') || diseaseStr.includes('mốc sương')) return findByName('Phytocide 50 WP');
+    if (diseaseStr.includes('earlyblight') || diseaseStr.includes('đốm vòng')) return findByName('Score 250 EC');
+    if (diseaseStr.includes('bacterialspot') || diseaseStr.includes('đốm vi khuẩn')) return findByName('Anti XO 200 WP');
+    if (diseaseStr.includes('leafmold') || diseaseStr.includes('mốc lá')) return findByName('Ortiva 600 SC');
+    if (diseaseStr.includes('septoria')) return findByName('Thalonil 75 WP');
+    if (diseaseStr.includes('targetspot') || diseaseStr.includes('đốm đích')) return findByName('Envio 250 SC');
+    if (diseaseStr.includes('spidermites') || diseaseStr.includes('nhện đỏ')) return findByName('Betakill 150 SC');
+    if (diseaseStr.includes('yellowleafcurl') || diseaseStr.includes('xoăn vàng') || diseaseStr.includes('mosaic') || diseaseStr.includes('khảm')) return findByName('Sherzol 205 EC');
+    // Ngô
+    if (diseaseStr.includes('commonrust') || diseaseStr.includes('gỉ sắt')) return findByName('Nativo 750 WG');
+    if (diseaseStr.includes('grayleafspot') || diseaseStr.includes('đốm lá xám')) return findByName('Amistar Top 325 SC');
+    if (diseaseStr.includes('northernleafblight') || diseaseStr.includes('cháy lá lớn')) return findByName('Ridomil Gold 68 WG');
+    // Lúa
     if (diseaseStr.includes('bacterial') || diseaseStr.includes('bạc lá') || diseaseStr.includes('cháy bìa')) return findByName('Starner 20 WP');
     if (diseaseStr.includes('hispa') || diseaseStr.includes('sâu gai')) return findByName('Ofatox 400 WP');
     if (diseaseStr.includes('narrow') || diseaseStr.includes('đốm nâu hẹp')) return findByName('Tilt Super 300 EC');
@@ -343,12 +599,15 @@ export default function PesticideDosingModal({
   // Modal bảng chọn thuốc BVTV chuyên dụng (Custom Pesticide Picker Modal)
   const [showPestPicker, setShowPestPicker] = useState(false);
   const [pickerSearch, setPickerSearch] = useState('');
+  const [pickerCrop, setPickerCrop] = useState('all'); // 'all' | 'Lúa' | 'Ngô' | 'Cà chua'
   const [pickerTab, setPickerTab] = useState('all'); // 'all' | 'fungus' | 'bacteria' | 'pest' | 'bio' | 'custom'
+  const [selectedCrop, setSelectedCrop] = useState(initialCrop); // 'Lúa' (450L/ha) | 'Ngô' (500L/ha) | 'Cà chua' (600L/ha)
 
   // Cập nhật khi diagData thay đổi (render-time sync theo chuẩn React)
   const [prevDiagData, setPrevDiagData] = useState(diagData);
   if (diagData !== prevDiagData) {
     setPrevDiagData(diagData);
+    setSelectedCrop(initialCrop);
     if (diagData && matchedPreset) {
       if (matchedPreset._fromCustomObj) {
         setSelectedPestName('Custom');
@@ -398,6 +657,9 @@ export default function PesticideDosingModal({
       setSelectedPestName(preset.name);
       setCustomDosage(preset.defaultDosagePerLiter);
       setCustomUnit(preset.unit);
+      if (Array.isArray(preset.suitableCrops) && preset.suitableCrops.length === 1) {
+        setSelectedCrop(preset.suitableCrops[0]);
+      }
     }
     setShowPestPicker(false);
   };
@@ -413,6 +675,10 @@ export default function PesticideDosingModal({
   // Danh sách thuốc được lọc trong Bảng chọn
   const filteredPresetsForPicker = useMemo(() => {
     return POPULAR_PESTICIDES_PRESETS.filter((p) => {
+      // Crop filter
+      if (pickerCrop !== 'all' && p.type_code !== 'custom' && !p.suitableCrops.includes(pickerCrop)) {
+        return false;
+      }
       // Tab filter
       if (pickerTab === 'fungus' && p.type_code !== 'fungus') return false;
       if (pickerTab === 'pest' && p.type_code !== 'pest') return false;
@@ -431,7 +697,7 @@ export default function PesticideDosingModal({
         p.suitableCrops.some((c) => c.toLowerCase().includes(q))
       );
     });
-  }, [pickerSearch, pickerTab]);
+  }, [pickerCrop, pickerSearch, pickerTab]);
 
   // ── Tính toán khoa học nông học & Quy đổi dụng cụ đong cho nông dân ────────────
   const calculation = useMemo(() => {
@@ -458,12 +724,13 @@ export default function PesticideDosingModal({
       else if (stageCode >= 4) stageMultiplier = 1.25;
     }
 
-    // 3. Định mức nước phun chuẩn cây Lúa (450 L/ha bằng bình thông thường; 25 L/ha với Drone ULV)
+    // 3. Định mức nước phun chuẩn theo loại cây trồng (Lúa 450 L/ha, Ngô 500 L/ha, Cà chua 600 L/ha; Drone ULV 25 L/ha)
     const isDrone = !isCustomTank && (effectiveTankCapacity === 30 || effectiveTankCapacity === 50);
-    const standardRiceWaterPerHa = 450;
-    const waterRateLitersPerHa = isDrone ? 25 : standardRiceWaterPerHa;
-    // Khi phun Drone ULV (25L/ha), tổng lượng thuốc trên 1 ha vẫn giữ nguyên nên nồng độ đậm đặc hơn (450/25 = 18 lần)
-    const ulvConcentrationFactor = isDrone ? (standardRiceWaterPerHa / waterRateLitersPerHa) : 1;
+    const cropWaterRates = { 'Lúa': 450, 'Ngô': 500, 'Cà chua': 600 };
+    const standardWaterPerHa = cropWaterRates[selectedCrop] || 450;
+    const waterRateLitersPerHa = isDrone ? 25 : standardWaterPerHa;
+    // Khi phun Drone ULV (25L/ha), tổng lượng thuốc trên 1 ha vẫn giữ nguyên nên nồng độ đậm đặc hơn
+    const ulvConcentrationFactor = isDrone ? (standardWaterPerHa / waterRateLitersPerHa) : 1;
 
     // 4. Lượng thuốc đong cho MỖI BÌNH (ml hoặc g)
     const effectiveDosagePerL = (Number(customDosage) || activePesticide.defaultDosagePerLiter) * stageMultiplier * ulvConcentrationFactor;
@@ -539,7 +806,7 @@ export default function PesticideDosingModal({
       estimatedCost,
       householdMeasure
     };
-  }, [areaValue, areaUnit, effectiveTankCapacity, isCustomTank, customDosage, activePesticide, diagData, calcMode]);
+  }, [areaValue, areaUnit, effectiveTankCapacity, isCustomTank, customDosage, activePesticide, diagData, calcMode, selectedCrop]);
 
   // Chốt kết quả chỉ khi người dùng bấm nút "Tính Liều Lượng" (tránh nhảy số khi đang chọn thông số)
   const [submittedSnapshot, setSubmittedSnapshot] = useState(null);
@@ -685,12 +952,12 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
           )}
 
           {/* Tabs chuyển đổi chế độ tính toán: Pha 1 bình vs Tính theo diện tích */}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => setCalcMode('single_tank')}
               style={{
-                flex: 1,
+                flex: '1 1 220px',
                 padding: '10px 14px',
                 borderRadius: 10,
                 background: calcMode === 'single_tank' ? 'rgba(16, 185, 129, 0.22)' : 'rgba(255,255,255,0.03)',
@@ -707,13 +974,13 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
               }}
             >
               <span>🧴</span>
-              <span>Pha theo 1 bình xịt (Nhanh & Tiện lợi cho bình nhỏ)</span>
+              <span>Pha theo 1 bình xịt</span>
             </button>
             <button
               type="button"
               onClick={() => setCalcMode('by_area')}
               style={{
-                flex: 1,
+                flex: '1 1 220px',
                 padding: '10px 14px',
                 borderRadius: 10,
                 background: calcMode === 'by_area' ? 'rgba(16, 185, 129, 0.22)' : 'rgba(255,255,255,0.03)',
@@ -729,13 +996,13 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                 transition: 'all 0.15s ease'
               }}
             >
-              <span>🌾</span>
-              <span>Tính theo diện tích ruộng (Sào / Công / Ha / Mua thuốc)</span>
+              <span>🌱</span>
+              <span>Tính theo diện tích (Sào / Ha)</span>
             </button>
           </div>
 
-          {/* Grid 2 Cột: Bên trái nhập liệu / Bên phải kết quả ra lò */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 1fr', gap: 18, alignItems: 'start' }}>
+          {/* Grid 2 Cột Responsive: Bên trái nhập liệu / Bên phải kết quả ra lò */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: 18, alignItems: 'start' }}>
             
             {/* ── CỘT TRÁI: NHẬP THAM SỐ THỰC ĐỊA ── */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -940,16 +1207,16 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                   </span>
                 </div>
 
-                {/* Phân nhóm rõ ràng: Bình ruộng lúa phổ biến / Bình nhỏ & Drone */}
+                {/* Phân nhóm rõ ràng: Bình phun phổ biến / Bình nhỏ & Drone */}
                 <div style={{ marginBottom: 6, fontSize: 10.5, color: '#9ca3af', fontWeight: 600 }}>
-                  🎒 BÌNH ĐEO VAI, MÁY XĂNG & THIẾT BỊ PHUN RUỘNG LÚA:
+                  🎒 BÌNH PHUN PHỔ BIẾN & DRONE:
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6, marginBottom: 10 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(84px, 1fr))', gap: 6, marginBottom: 10 }}>
                   {[
                     { cap: 16, label: 'Bình 16L', icon: '🎒', sub: 'Đeo vai chuẩn' },
                     { cap: 20, label: 'Bình 20L', icon: '⚡', sub: 'Bình điện' },
                     { cap: 25, label: 'Bình 25L', icon: '🚜', sub: 'Máy xăng' },
-                    { cap: 30, label: 'Drone 30L', icon: '🛸', sub: 'Phun ULV lúa' }
+                    { cap: 30, label: 'Drone 30L', icon: '🛸', sub: 'Phun ULV' }
                   ].map((item) => {
                     const isSelected = !isCustomTank && tankCapacity === item.cap;
                     return (
@@ -982,7 +1249,7 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                 <div style={{ marginBottom: 6, fontSize: 10.5, color: '#9ca3af', fontWeight: 600 }}>
                   🧴 BÌNH THỬ NGHIỆM NHỎ, PHUY LỚN & TÙY CHỈNH:
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 6 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(74px, 1fr))', gap: 6 }}>
                   {[
                     { cap: 2, label: 'Bình 2L', icon: '🧴', sub: 'Thử nghiệm' },
                     { cap: 5, label: 'Bình 5L', icon: '🪣', sub: 'Xách tay' },
@@ -1050,11 +1317,11 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                 )}
               </div>
 
-              {/* 3. NHẬP DIỆN TÍCH RUỘNG LÚA (Chỉ hiển thị khi chọn chế độ by_area) */}
+              {/* 3. NHẬP DIỆN TÍCH VƯỜN / RUỘNG (Chỉ hiển thị khi chọn chế độ by_area) */}
               {calcMode === 'by_area' && (
                 <div>
                   <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 6, color: '#a7f3d0' }}>
-                    3. Diện tích ruộng lúa cần phun:
+                    3. Diện tích vườn / ruộng cần phun:
                   </label>
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 8 }}>
                     <input
@@ -1115,9 +1382,40 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                     })}
                   </div>
 
+                  {/* Chọn loại cây trồng để tự động điều chỉnh định mức nước/ha */}
+                  <div style={{ display: 'flex', gap: 6, marginTop: 8, marginBottom: 4 }}>
+                    {[
+                      { id: 'Lúa', label: '🌾 Lúa (450L/ha)' },
+                      { id: 'Ngô', label: '🌽 Ngô (500L/ha)' },
+                      { id: 'Cà chua', label: '🍅 Cà chua (600L/ha)' }
+                    ].map((c) => {
+                      const isSel = selectedCrop === c.id;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => setSelectedCrop(c.id)}
+                          style={{
+                            flex: 1,
+                            padding: '6px 4px',
+                            borderRadius: 8,
+                            background: isSel ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.03)',
+                            border: isSel ? '1.5px solid #38bdf8' : '1px solid rgba(255,255,255,0.08)',
+                            color: isSel ? '#7dd3fc' : '#9ca3af',
+                            fontSize: 11,
+                            fontWeight: 700,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {c.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
                   {calculation && (
                     <div style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}>
-                      Quy đổi: <strong>{calculation.areaM2.toLocaleString('vi-VN')} m²</strong> (~{(calculation.areaHa).toFixed(3)} ha · Định mức {calculation.waterRateLitersPerHa}L nước/ha)
+                      Quy đổi: <strong>{calculation.areaM2.toLocaleString('vi-VN')} m²</strong> (~{(calculation.areaHa).toFixed(3)} ha · Định mức {calculation.waterRateLitersPerHa}L nước/ha cho cây {selectedCrop})
                     </div>
                   )}
                 </div>
@@ -1475,7 +1773,7 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
               <input
                 type="text"
                 autoFocus
-                placeholder="🔍 Tìm theo tên thuốc (Beam, Filia, Starner, Vectra, Ofatox...), hoạt chất, hoặc bệnh lá lúa..."
+                placeholder="🔍 Tìm theo tên thuốc (Beam, Nativo, Tilt Super, Amistar Top, Ridomil...), hoạt chất, hoặc bệnh lá cây trồng..."
                 value={pickerSearch}
                 onChange={(e) => setPickerSearch(e.target.value)}
                 style={{
@@ -1518,13 +1816,44 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
               )}
             </div>
 
+            {/* Lọc theo cây trồng (Lúa · Ngô · Cà chua) */}
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {[
+                { id: 'all', label: `Tất cả (${POPULAR_PESTICIDES_PRESETS.length - 1})` },
+                { id: 'Lúa', label: '🌾 Lúa' },
+                { id: 'Ngô', label: '🌽 Ngô' },
+                { id: 'Cà chua', label: '🍅 Cà chua' }
+              ].map((cp) => {
+                const isSel = pickerCrop === cp.id;
+                return (
+                  <button
+                    key={cp.id}
+                    type="button"
+                    onClick={() => setPickerCrop(cp.id)}
+                    style={{
+                      padding: '6px 12px',
+                      borderRadius: 999,
+                      background: isSel ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.03)',
+                      border: isSel ? '1.5px solid #38bdf8' : '1px solid rgba(255,255,255,0.08)',
+                      color: isSel ? '#7dd3fc' : '#9ca3af',
+                      fontWeight: 800,
+                      fontSize: 12,
+                      cursor: 'pointer'
+                    }}
+                  >
+                    {cp.label}
+                  </button>
+                );
+              })}
+            </div>
+
             {/* Tabs phân loại nhóm thuốc */}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {[
-                { id: 'all', label: 'Tất cả thuốc', icon: '🧪' },
-                { id: 'fungus', label: 'Trừ nấm lúa', icon: '🍄' },
+                { id: 'all', label: 'Tất cả nhóm', icon: '🧪' },
+                { id: 'fungus', label: 'Trừ nấm', icon: '🍄' },
                 { id: 'bacteria', label: 'Trừ vi khuẩn', icon: '🦠' },
-                { id: 'pest', label: 'Trừ sâu gai', icon: '🐛' },
+                { id: 'pest', label: 'Trừ sâu / Nhện', icon: '🐛' },
                 { id: 'bio', label: 'Sinh học', icon: '🌿' },
                 { id: 'custom', label: 'Tự nhập khác', icon: '⚙️' }
               ].map((tab) => {
@@ -1556,13 +1885,13 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
               })}
             </div>
 
-            {/* Danh sách thẻ thuốc dạng Grid 2 cột */}
+            {/* Danh sách thẻ thuốc dạng Grid Responsive */}
             <div style={{
               overflowY: 'auto',
               maxHeight: '52vh',
               paddingRight: 4,
               display: 'grid',
-              gridTemplateColumns: 'repeat(2, 1fr)',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))',
               gap: 12
             }}>
               {filteredPresetsForPicker.map((p) => {

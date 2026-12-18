@@ -41,10 +41,10 @@
         "bắt đầu trò chuyện",
         "giúp tôi với"
       ],
-      "response": "🌾 **Kính chào bà con! Tôi là AgriTech AI Advisor — Cố vấn AI Nông nghiệp Chuyên sâu Cây Lúa.**\n\nTôi ở đây để đồng hành và hỗ trợ bà con nhận diện bệnh lá lúa và quản lý dịch hại theo danh mục thuốc BVTV chính thống (VAAS).\n\nHôm nay bà con cần hỗ trợ vấn đề gì trên ruộng lúa?\n• 🔍 **Chẩn đoán 9 lớp bệnh lá lúa**: Đạo ôn lá, Đạo ôn cổ bông, Bạc lá (Cháy bìa lá), Đốm nâu, Đốm nâu hẹp, Cháy lá, Than lá, Sâu gai, Lá khỏe\n• 💊 **Phác đồ 4 Đúng (VAAS)**: Tên thuốc đăng ký cho lúa, liều lượng pha bình 16L/25L, thời gian cách ly (PHI)\n• 🧪 **Quản lý dinh dưỡng & nước**: Bón phân cân đối N-P-K, bổ sung Silic-Kali, điều tiết nước ướt khô xen kẽ",
+      "response": "🌾 **Kính chào bà con! Tôi là AgriTech AI Advisor — Cố vấn AI Nông nghiệp Chuyên sâu Cây Lúa.**\n\nTôi ở đây để đồng hành và hỗ trợ bà con nhận diện bệnh lá lúa và quản lý dịch hại theo danh mục thuốc BVTV chính thống .\n\nHôm nay bà con cần hỗ trợ vấn đề gì trên ruộng lúa?\n• 🔍 **Chẩn đoán 9 lớp bệnh lá lúa**: Đạo ôn lá, Đạo ôn cổ bông, Bạc lá (Cháy bìa lá), Đốm nâu, Đốm nâu hẹp, Cháy lá, Than lá, Sâu gai, Lá khỏe\n• 💊 **Phác đồ 4 Đúng **: Tên thuốc đăng ký cho lúa, liều lượng pha bình 16L/25L, thời gian cách ly (PHI)\n• 🧪 **Quản lý dinh dưỡng & nước**: Bón phân cân đối N-P-K, bổ sung Silic-Kali, điều tiết nước ướt khô xen kẽ",
       "quick_replies": [
         "Lá lúa bị đạo ôn thì xử lý thế nào?",
-        "Bệnh bạc lá hại lúa phun thuốc gì theo VAAS?",
+        "Bệnh bạc lá hại lúa phun thuốc gì theo Cục BVTV?",
         "Bón phân NPK cân đối cho lúa?",
         "Nguyên tắc 4 đúng trong BVTV là gì?"
       ]
@@ -62,10 +62,10 @@
         "chức năng của bạn",
         "công dụng của bot"
       ],
-      "response": "🤖 **Tôi là AgriTech AI Advisor — Trợ lý Nông nghiệp Thông minh chuyên về Cây Lúa.**\n\nTôi được xây dựng để số hóa tri thức bệnh học lúa và hỗ trợ bà con canh tác hiệu quả:\n1. **Phân tích bệnh lá lúa AI**: Tích hợp mô hình nhận diện YOLOv11n chuyên biệt 9 lớp trạng thái & bệnh hại trên lá lúa.\n2. **Cung cấp phác đồ chuẩn VAAS**: Đưa ra hoạt chất, thuốc thương phẩm chính thức trên lúa, liều lượng pha và thời gian cách ly PHI.\n3. **Hỗ trợ 4 chế độ chuyên sâu**: Tóm tắt (`summary`), Danh sách kiểm tra (`checklist`), Từng bước (`step_by_step`), và Lỗi cần tránh (`mistakes`).",
+      "response": "🤖 **Tôi là AgriTech AI Advisor — Trợ lý Nông nghiệp Thông minh chuyên về Cây Lúa.**\n\nTôi được xây dựng để số hóa tri thức bệnh học lúa và hỗ trợ bà con canh tác hiệu quả:\n1. **Phân tích bệnh lá lúa AI**: Tích hợp mô hình nhận diện YOLOv11n chuyên biệt 9 lớp trạng thái & bệnh hại trên lá lúa.\n2. **Cung cấp phác đồ chuẩn Cục BVTV**: Đưa ra hoạt chất, thuốc thương phẩm chính thức trên lúa, liều lượng pha và thời gian cách ly PHI.\n3. **Hỗ trợ 4 chế độ chuyên sâu**: Tóm tắt (`summary`), Danh sách kiểm tra (`checklist`), Từng bước (`step_by_step`), và Lỗi cần tránh (`mistakes`).",
       "quick_replies": [
         "Xem danh sách 9 bệnh lá lúa",
-        "Bảng tra cứu thuốc VAAS cho lúa",
+        "Bảng tra cứu thuốc Cục BVTV cho lúa",
         "Kiểm tra triệu chứng đạo ôn lá"
       ]
     },
@@ -166,10 +166,10 @@
         "rất hữu ích",
         "ok cảm ơn"
       ],
-      "response": "🤝 **Rất vui được hỗ trợ bà con!**\n\nChúc bà con một vụ lúa bội thu, đồng ruộng xanh tốt và sạch sâu bệnh. Bất cứ khi nào cần kiểm tra lá lúa hay tra cứu phác đồ VAAS, AgriTech AI Advisor luôn sẵn sàng đồng hành!",
+      "response": "🤝 **Rất vui được hỗ trợ bà con!**\n\nChúc bà con một vụ lúa bội thu, đồng ruộng xanh tốt và sạch sâu bệnh. Bất cứ khi nào cần kiểm tra lá lúa hay tra cứu phác đồ Cục BVTV, AgriTech AI Advisor luôn sẵn sàng đồng hành!",
       "quick_replies": [
         "Kiểm tra bệnh khác trên lá lúa",
-        "Bảng tra cứu thuốc VAAS cho lúa"
+        "Bảng tra cứu thuốc Cục BVTV cho lúa"
       ]
     },
     "farewell": {
@@ -210,7 +210,7 @@
       ],
       "treatment": {
         "chemical": [
-          "Phun thuốc đặc trị vi khuẩn theo danh mục VAAS: Starner 20 WP (Oxolinic acid), Bion 50 WG (Acibenzolar-S-methyl) hoặc Sasumi 70 WP (Copper Oxychloride + Oxolinic acid).",
+          "Phun thuốc đặc trị vi khuẩn theo danh mục Cục BVTV: Starner 20 WP (Oxolinic acid), Bion 50 WG (Acibenzolar-S-methyl) hoặc Sasumi 70 WP (Copper Oxychloride + Oxolinic acid).",
           "Có thể dùng chế phẩm sinh học Ditacin 8 L (Ningnanmycin) hoặc Cuproxat 345 SC, kết hợp ngưng bón đạm và giữ mực nước ổn định."
         ],
         "biological": [
@@ -239,7 +239,7 @@
       ],
       "treatment": {
         "chemical": [
-          "Phun thuốc đặc trị đốm nâu theo danh mục VAAS: Vectra 200 EC (Bromuconazole), Fortamin 2 L (Kasugamycin) hoặc Carbenda 50 SC / 60 WP (Carbendazim).",
+          "Phun thuốc đặc trị đốm nâu theo danh mục Cục BVTV: Vectra 200 EC (Bromuconazole), Fortamin 2 L (Kasugamycin) hoặc Carbenda 50 SC / 60 WP (Carbendazim).",
           "Phun bổ trợ Tilt Super 300 EC hoặc Amistar Top 325 SC, kết hợp bón Kali và trung vi lượng (Silic, Kẽm) giúp cứng cây."
         ],
         "biological": [
@@ -293,7 +293,7 @@
       ],
       "treatment": {
         "chemical": [
-          "Phun thuốc đăng ký đặc trị sâu gai hại lúa theo danh mục VAAS: Ofatox 400 WP (Fenitrothion + Trichlorfon: 25-30g/bình 16L) hoặc Sherzol 205 EC (Phosalone + Cypermethrin: 20-25ml/bình 16L).",
+          "Phun thuốc đăng ký đặc trị sâu gai hại lúa theo danh mục Cục BVTV: Ofatox 400 WP (Fenitrothion + Trichlorfon: 25-30g/bình 16L) hoặc Sherzol 205 EC (Phosalone + Cypermethrin: 20-25ml/bình 16L).",
           "Cắt bỏ và tiêu hủy các chóp lá bị sâu non đục nặng nếu mật độ còn thấp."
         ],
         "biological": [
@@ -321,7 +321,7 @@
       ],
       "treatment": {
         "chemical": [
-          "Phun ngay thuốc đặc trị đạo ôn theo danh mục VAAS: Beam 75 WP (Tricyclazole: 15-20g/bình 16L), Filia 525 SE (Tricyclazole + Propiconazole), Fuan 40 EC (Isoprothiolane) hoặc Kasai 21.2 WP.",
+          "Phun ngay thuốc đặc trị đạo ôn theo danh mục Cục BVTV: Beam 75 WP (Tricyclazole: 15-20g/bình 16L), Filia 525 SE (Tricyclazole + Propiconazole), Fuan 40 EC (Isoprothiolane) hoặc Kasai 21.2 WP.",
           "Giữ nước xâm xấp mặt ruộng, tuyệt đối ngưng bón đạm và không phun chất kích thích sinh trưởng."
         ],
         "biological": [
@@ -349,7 +349,7 @@
       ],
       "treatment": {
         "chemical": [
-          "Phun thuốc trừ nấm theo danh mục VAAS: Antracol 70 WP (Propineb), Bavistin 50 FL (Carbendazim), Bemyl 50 WP (Benomyl) hoặc Nevo 330 EC khi bệnh mới xuất hiện.",
+          "Phun thuốc trừ nấm theo danh mục Cục BVTV: Antracol 70 WP (Propineb), Bavistin 50 FL (Carbendazim), Bemyl 50 WP (Benomyl) hoặc Nevo 330 EC khi bệnh mới xuất hiện.",
           "Thoát nước kịp thời nếu ruộng bị ngập úng và hạn chế bón đạm muộn."
         ],
         "biological": [
@@ -376,7 +376,7 @@
       ],
       "treatment": {
         "chemical": [
-          "Bệnh thường nhẹ, ít gây hại kinh tế; nếu lan rộng có thể phun Cuproxat 345 SC (Copper Sulfate Tribasic) hoặc Tilt Super 300 EC (Propiconazole + Difenoconazole) trong danh mục VAAS.",
+          "Bệnh thường nhẹ, ít gây hại kinh tế; nếu lan rộng có thể phun Cuproxat 345 SC (Copper Sulfate Tribasic) hoặc Tilt Super 300 EC (Propiconazole + Difenoconazole) trong danh mục Cục BVTV.",
           "Bón bổ sung Kali giúp lá lúa dày và tăng sức chống chịu."
         ],
         "biological": [
@@ -403,7 +403,7 @@
       ],
       "treatment": {
         "chemical": [
-          "Phun thuốc trừ nấm theo danh mục VAAS: Tilt Super 300 EC (Propiconazole + Difenoconazole), Carbenda 50 SC (Carbendazim) hoặc Anvil 5 SC (Hexaconazole).",
+          "Phun thuốc trừ nấm theo danh mục Cục BVTV: Tilt Super 300 EC (Propiconazole + Difenoconazole), Carbenda 50 SC (Carbendazim) hoặc Anvil 5 SC (Hexaconazole).",
           "Kết hợp bón bổ sung Kali để hạn chế lá bị cháy khô sớm."
         ],
         "biological": [
@@ -430,7 +430,7 @@
       ],
       "treatment": {
         "chemical": [
-          "Phun phòng trừ kịp thời bằng thuốc đặc trị danh mục VAAS: Beam 75 WP (Tricyclazole), Filia 525 SE (Tricyclazole + Propiconazole), Kabim 30 WP hoặc Fuan 40 EC (Isoprothiolane) lúc lúa trỗ lẹt xẹt và trỗ đều.",
+          "Phun phòng trừ kịp thời bằng thuốc đặc trị danh mục Cục BVTV: Beam 75 WP (Tricyclazole), Filia 525 SE (Tricyclazole + Propiconazole), Kabim 30 WP hoặc Fuan 40 EC (Isoprothiolane) lúc lúa trỗ lẹt xẹt và trỗ đều.",
           "Phun kỹ vào vùng cổ bông vào sáng sớm hoặc chiều mát."
         ],
         "biological": [
@@ -443,6 +443,356 @@
         "Bắt buộc phun phòng ngừa 2 lần (trỗ lẹt xẹt và trỗ đều) nếu vùng có áp lực đạo ôn cao.",
         "Cắt nguồn lây từ đạo ôn lá sớm."
       ]
+    },
+    "Corn__CommonRust": {
+      "crop_name": "Ngô",
+      "disease_name": "Bệnh gỉ sắt ngô (Corn Common Rust)",
+      "pathogen_type": "Nấm",
+      "pathogen": "Puccinia sorghi",
+      "severity": "Trung bình",
+      "favorable_conditions": "Thời tiết mát mẻ (16–23°C), ẩm độ cao và nhiều sương đêm.",
+      "symptoms": [
+        "Trên cả hai mặt lá ngô xuất hiện nhiều ổ bào tử nhỏ màu nâu đỏ đến nâu quế, hơi gồ lên như gỉ sắt.",
+        "Ổ bào tử vỡ ra lớp bụi phấn màu nâu và chuyển dần sang nâu đen."
+      ],
+      "treatment": {
+        "chemical": [
+          "Phun thuốc trừ nấm đặc trị theo danh mục Cục BVTV: Tilt Super 300 EC (Propiconazole + Difenoconazole), Amistar Top 325 SC (Azoxystrobin + Difenoconazole) hoặc Anvil 5 SC (Hexaconazole)."
+        ],
+        "biological": [
+          "Tăng cường bón Kali giúp lá ngô dày và giảm nhiễm bào tử, hạn chế bón thừa đạm."
+        ],
+        "dosage": "Phun ướt đều cả 2 mặt lá vào sáng sớm hoặc chiều mát.",
+        "phi_days": "14 ngày."
+      },
+      "prevention": [
+        "Chọn giống ngô lai kháng bệnh gỉ sắt, gieo trồng đúng thời vụ.",
+        "Vệ sinh tàn dư thân lá ngô sau thu hoạch."
+      ]
+    },
+    "Corn__GrayLeafSpot": {
+      "crop_name": "Ngô",
+      "disease_name": "Bệnh đốm lá xám ngô (Corn Gray Leaf Spot)",
+      "pathogen_type": "Nấm",
+      "pathogen": "Cercospora zeae-maydis",
+      "severity": "Cao",
+      "favorable_conditions": "Ẩm độ không khí cao kéo dài, ruộng trồng mật độ dày và còn nhiều tàn dư ngô vụ trước.",
+      "symptoms": [
+        "Vết bệnh hình chữ nhật dài, hẹp, chạy song song và bị giới hạn rõ bởi các gân lá.",
+        "Màu vàng nâu chuyển dần sang xám tro; nặng làm khô cháy toàn bộ phiến lá."
+      ],
+      "treatment": {
+        "chemical": [
+          "Phun luân phiên Amistar Top 325 SC (Azoxystrobin + Difenoconazole), Tilt Super 300 EC hoặc Carbenda 50 SC theo danh mục Cục BVTV."
+        ],
+        "biological": [
+          "Tỉa bỏ các lá gốc bị bệnh nặng để tạo độ thông thoáng trong tán ruộng ngô."
+        ],
+        "dosage": "Phun kỹ tầng lá giữa và lá quanh bắp khi bệnh mới chớm xuất hiện.",
+        "phi_days": "14 ngày."
+      },
+      "prevention": [
+        "Luân canh cây trồng khác họ (đậu tương, lạc, rau màu) và cày vùi tàn dư sau thu hoạch."
+      ]
+    },
+    "Corn__Healthy": {
+      "crop_name": "Ngô",
+      "disease_name": "Lá ngô khỏe mạnh (Healthy Corn)",
+      "pathogen_type": "Không có mầm bệnh",
+      "pathogen": "Không có",
+      "severity": "An toàn",
+      "favorable_conditions": "Chăm sóc cân đối, thoát nước tốt.",
+      "symptoms": [
+        "Phiến lá ngô xanh đậm, bề mặt nguyên vẹn, không có ổ gỉ sắt, đốm xám hay vết cháy lá lớn."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần phun thuốc bảo vệ thực vật."
+        ],
+        "biological": [
+          "Tiếp tục vun gốc, tưới tiêu và bón phân cân đối theo giai đoạn sinh trưởng của cây ngô."
+        ],
+        "dosage": "Không áp dụng.",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Thăm đồng định kỳ 5–7 ngày/lần, đặc biệt giai đoạn xoáy nõn đến trỗ cờ – phun râu."
+      ]
+    },
+    "Corn__NorthernLeafBlight": {
+      "crop_name": "Ngô",
+      "disease_name": "Bệnh cháy lá lớn ngô (Corn Northern Leaf Blight)",
+      "pathogen_type": "Nấm",
+      "pathogen": "Exserohilum turcicum (Setosphaeria turcica)",
+      "severity": "Nghiêm trọng",
+      "favorable_conditions": "Mưa ẩm kéo dài, gió lớn ở giai đoạn ngô xoáy nõn đến trỗ cờ – phun râu.",
+      "symptoms": [
+        "Vết bệnh lớn hình điếu xì gà (thuôn dài hai đầu nhọn), dài 3–15 cm, màu xanh xám đến nâu nhạt.",
+        "Khi ẩm cao trên vết bệnh phủ lớp mốc bào tử màu xám đen gây cháy lá sớm."
+      ],
+      "treatment": {
+        "chemical": [
+          "Phun ngay Amistar Top 325 SC, Tilt Super 300 EC hoặc Antracol 70 WP (Propineb) theo danh mục Cục BVTV."
+        ],
+        "biological": [
+          "Ngưng bón thừa đạm, bổ sung Kali và đảm bảo rãnh ruộng thoát nước tốt."
+        ],
+        "dosage": "Phun nhắc lại sau 7–10 ngày nếu thời tiết mưa ẩm kéo dài.",
+        "phi_days": "14 ngày."
+      },
+      "prevention": [
+        "Sử dụng giống ngô lai kháng bệnh cháy lá lớn, luân canh cây trồng và thu gom tiêu hủy tàn dư bệnh."
+      ]
+    },
+    "Tomato__BacterialSpot": {
+      "crop_name": "Cà chua",
+      "disease_name": "Bệnh đốm vi khuẩn cà chua (Tomato Bacterial Spot)",
+      "pathogen_type": "BACTERIA",
+      "pathogen": "Vi khuẩn Xanthomonas campestris pv. vesicatoria",
+      "severity": "Cao",
+      "favorable_conditions": "Vi khuẩn Xanthomonas xâm nhập qua lỗ khí và vết thương cơ giới, lây lan cực nhanh qua mưa tạt và nước tưới phun mưa.",
+      "symptoms": [
+        "Trên lá xuất hiện các đốm nhỏ màu nâu đen ướt nước, xung quanh có quầng vàng; nặng làm lá vàng rụng sớm và tạo vết ghẻ sần trên quả."
+      ],
+      "treatment": {
+        "chemical": [
+          "Bước 1 — Diệt khuẩn đặc hiệu: Phun Kasumin 2 L (Kasugamycin), Cuproxat 345 SC (Copper Sulfate Tribasic) hoặc Starner 20 WP theo danh mục Cục BVTV.",
+          "Bước 2 — Phun nhắc bảo vệ: Nếu trời tiếp tục mưa ẩm, phun nhắc sau 5–7 ngày bằng Sasumi 70 WP hoặc chế phẩm sinh học Ditacin 8 L."
+        ],
+        "biological": [
+          "Ngưng tưới phun mưa lên tán lá, chuyển sang tưới gốc nhỏ giọt hoặc tưới rãnh."
+        ],
+        "dosage": "Pha đúng liều khuyến cáo theo danh mục Cục BVTV.",
+        "phi_days": "7-14 ngày."
+      },
+      "prevention": [
+        "Sử dụng hạt giống sạch bệnh, tưới gốc thay vì tưới phun mưa, vệ sinh tàn dư sau thu hoạch và luân canh 2–3 vụ."
+      ]
+    },
+    "Tomato__EarlyBlight": {
+      "crop_name": "Cà chua",
+      "disease_name": "Bệnh đốm vòng cà chua (Tomato Early Blight)",
+      "pathogen_type": "FUNGAL",
+      "pathogen": "Nấm Alternaria solani",
+      "severity": "Cao",
+      "favorable_conditions": "Nấm Alternaria solani lưu tồn trong đất và tàn dư cây, tấn công mạnh từ lá già lên lá non khi nhiệt độ ấm (24–29°C) và ẩm độ cao.",
+      "symptoms": [
+        "Vết bệnh hình tròn hoặc bầu dục màu nâu sẫm trên các lá già tầng dưới, bên trong có các vòng đồng tâm rõ nét như bia bắn, xung quanh có quầng vàng."
+      ],
+      "treatment": {
+        "chemical": [
+          "Bước 1 — Phun đặc trị nấm: Dùng Amistar Top 325 SC, Tilt Super 300 EC hoặc Antracol 70 WP theo danh mục Cục BVTV.",
+          "Bước 2 — Luân phiên hoạt chất: Sau 7–10 ngày phun luân phiên Nativo 750 WG hoặc Ridomil Gold 68 WG để tránh kháng thuốc."
+        ],
+        "biological": [
+          "Tỉa sạch các lá già sát gốc đã bị đốm vòng và mang tiêu hủy ngoài vườn."
+        ],
+        "dosage": "Pha đúng liều khuyến cáo theo danh mục Cục BVTV.",
+        "phi_days": "7-14 ngày."
+      },
+      "prevention": [
+        "Phủ luống bằng màng phủ nông nghiệp, tỉa lá gốc thông thoáng, luân canh cây trồng khác họ và bón phân cân đối."
+      ]
+    },
+    "Tomato__LateBlight": {
+      "crop_name": "Cà chua",
+      "disease_name": "Bệnh mốc sương cà chua (Tomato Late Blight)",
+      "pathogen_type": "FUNGAL",
+      "pathogen": "Nấm Phytophthora infestans",
+      "severity": "Nghiêm trọng",
+      "favorable_conditions": "Nấm Phytophthora infestans bùng phát dữ dội trong thời tiết mát ẩm (15–22°C), sương mù dày và mưa phùn kéo dài, có thể phá hủy cả ruộng trong 3–5 ngày.",
+      "symptoms": [
+        "Vết bệnh lớn không định hình ở mép hoặc chóp lá màu xanh xám như bị nước sôi, mặt dưới lá có lớp mốc trắng mịn vào sáng sớm; bệnh lan cực nhanh làm thối đen cả thân và quả."
+      ],
+      "treatment": {
+        "chemical": [
+          "Bước 1 — Dập dịch khẩn cấp: Phun Ridomil Gold 68 WG (Metalaxyl-M + Mancozeb: 40–50g/bình 16L) theo danh mục Cục BVTV.",
+          "Bước 2 — Phun nhắc chống tái phát: Sau 5–7 ngày phun luân phiên Amistar Top 325 SC hoặc Antracol 70 WP phủ kín mặt dưới lá."
+        ],
+        "biological": [
+          "Phun thuốc đặc trị mốc sương ngay lập tức (không chờ đợi), ưu tiên hoạt chất lưu dẫn hai chiều."
+        ],
+        "dosage": "Pha đúng liều khuyến cáo theo danh mục Cục BVTV.",
+        "phi_days": "7-14 ngày."
+      },
+      "prevention": [
+        "Lên luống cao thoát nước tốt, trồng thưa thoáng, chọn giống chống chịu và phun phòng khi trời chuyển mát ẩm nhiều sương."
+      ]
+    },
+    "Tomato__LeafMold": {
+      "crop_name": "Cà chua",
+      "disease_name": "Bệnh mốc lá cà chua (Tomato Leaf Mold)",
+      "pathogen_type": "FUNGAL",
+      "pathogen": "Nấm Passalora fulva (Fulvia fulva)",
+      "severity": "Trung bình",
+      "favorable_conditions": "Nấm Passalora fulva phát triển mạnh trong nhà màng hoặc ruộng ẩm độ > 85%, thiếu thông gió.",
+      "symptoms": [
+        "Mặt trên lá xuất hiện các mảng vàng nhạt không rõ ranh giới; tương ứng ở mặt dưới lá phủ lớp mốc mịn màu xanh ô-liu đến nâu tím giống nhung."
+      ],
+      "treatment": {
+        "chemical": [
+          "Bước 1 — Phun đặc trị mặt dưới lá: Dùng Amistar Top 325 SC, Nativo 750 WG hoặc Carbenda 50 SC theo danh mục Cục BVTV.",
+          "Bước 2 — Phun nhắc: Sau 7–10 ngày kiểm tra mặt dưới lá và phun nhắc nếu ẩm độ còn cao."
+        ],
+        "biological": [
+          "Tăng thông gió (mở cửa nhà màng, tỉa lá già tầng dưới) để hạ ẩm độ xuống dưới 80%."
+        ],
+        "dosage": "Pha đúng liều khuyến cáo theo danh mục Cục BVTV.",
+        "phi_days": "7-14 ngày."
+      },
+      "prevention": [
+        "Trồng mật độ thoáng, tỉa lá già định kỳ, tăng cường thông gió nhà màng và tưới gốc vào buổi sáng."
+      ]
+    },
+    "Tomato__SeptoriaLeafSpot": {
+      "crop_name": "Cà chua",
+      "disease_name": "Bệnh đốm lá Septoria cà chua (Tomato Septoria Leaf Spot)",
+      "pathogen_type": "FUNGAL",
+      "pathogen": "Nấm Septoria lycopersici",
+      "severity": "Cao",
+      "favorable_conditions": "Nấm Septoria lycopersici lây lan mạnh qua giọt nước mưa bắn từ đất lên các lá gốc trong mùa mưa ẩm.",
+      "symptoms": [
+        "Rất nhiều đốm tròn nhỏ (2–3 mm) trên lá tầng dưới, viền nâu sẫm, tâm màu xám trắng có chấm nhỏ li ti màu đen ở giữa; lá nhanh chóng vàng và rụng hàng loạt."
+      ],
+      "treatment": {
+        "chemical": [
+          "Bước 1 — Phun đặc trị: Dùng Antracol 70 WP, Amistar Top 325 SC hoặc Tilt Super 300 EC theo danh mục Cục BVTV.",
+          "Bước 2 — Phun nhắc bảo vệ lá trên: Phun lại sau 7–10 ngày nếu trời tiếp tục mưa ẩm."
+        ],
+        "biological": [
+          "Cắt bỏ toàn bộ lá tầng dưới bị đốm dày đặc và tiêu hủy xa vườn."
+        ],
+        "dosage": "Pha đúng liều khuyến cáo theo danh mục Cục BVTV.",
+        "phi_days": "7-14 ngày."
+      },
+      "prevention": [
+        "Luân canh tối thiểu 2 năm không trồng cây họ cà, phủ luống chống bắn đất và làm giàn cao."
+      ]
+    },
+    "Tomato__TargetSpot": {
+      "crop_name": "Cà chua",
+      "disease_name": "Bệnh đốm mắt cua cà chua (Tomato Target Spot)",
+      "pathogen_type": "FUNGAL",
+      "pathogen": "Nấm Corynespora cassiicola",
+      "severity": "Trung bình",
+      "favorable_conditions": "Nấm Corynespora cassiicola phát triển mạnh ở điều kiện nóng ẩm (25–30°C) và tán cây rậm rạp.",
+      "symptoms": [
+        "Vết bệnh tròn màu nâu sẫm có vòng đồng tâm nhạt, tâm vết dễ khô giòn và thủng lỗ; bệnh xuất hiện trên lá, cuống và có thể gây đốm lõm trên quả."
+      ],
+      "treatment": {
+        "chemical": [
+          "Bước 1 — Phun đặc trị: Dùng Amistar Top 325 SC, Nativo 750 WG hoặc Antracol 70 WP.",
+          "Bước 2 — Phun nhắc: Sau 7–10 ngày luân phiên hoạt chất khác nhóm nếu thời tiết còn nóng ẩm."
+        ],
+        "biological": [
+          "Tỉa bớt lá già và nhánh phụ tạo độ thông thoáng trong tán cây."
+        ],
+        "dosage": "Pha đúng liều khuyến cáo theo danh mục Cục BVTV.",
+        "phi_days": "7-14 ngày."
+      },
+      "prevention": [
+        "Vệ sinh tàn dư thực vật sau thu hoạch, trồng mật độ hợp lý và luân canh cây trồng."
+      ]
+    },
+    "Tomato__SpiderMites": {
+      "crop_name": "Cà chua",
+      "disease_name": "Nhện đỏ hại cà chua (Tomato Two-Spotted Spider Mites)",
+      "pathogen_type": "PEST",
+      "pathogen": "Nhện đỏ hai chấm Tetranychus urticae",
+      "severity": "Cao",
+      "favorable_conditions": "Nhện đỏ Tetranychus urticae bùng phát mạnh trong điều kiện thời tiết nắng nóng, khô hạn và ít mưa.",
+      "symptoms": [
+        "Mặt trên lá xuất hiện vô số chấm vàng li ti như bị kim châm khiến lá bạc màu, khô giòn; mặt dưới lá có nhiều nhện nhỏ li ti và mạng tơ mỏng khi mật độ cao."
+      ],
+      "treatment": {
+        "chemical": [
+          "Bước 1 — Diệt nhện đặc hiệu: Dùng chế phẩm đặc trị nhện đỏ gốc Abamectin/Emamectin (TP - Zep 18 EC hoặc Tiktot 60 EC) theo danh mục Cục BVTV.",
+          "Bước 2 — Phun kỹ mặt dưới lá: Hướng béc phun từ dưới lên trên để thuốc tiếp xúc trực tiếp với ổ nhện và trứng."
+        ],
+        "biological": [
+          "Kiểm tra kỹ mặt dưới lá bằng kính lúp hoặc quan sát mạng tơ mịn."
+        ],
+        "dosage": "Pha đúng liều khuyến cáo theo danh mục Cục BVTV.",
+        "phi_days": "7-14 ngày."
+      },
+      "prevention": [
+        "Giữ ẩm đất ổn định mùa nắng nóng, vệ sinh cỏ dại quanh vườn và kiểm tra sớm mặt dưới lá định kỳ."
+      ]
+    },
+    "Tomato__MosaicVirus": {
+      "crop_name": "Cà chua",
+      "disease_name": "Bệnh khảm virus cà chua (Tomato Mosaic Virus)",
+      "pathogen_type": "BACTERIA",
+      "pathogen": "Virus ToMV / TMV (Tobacco/Tomato Mosaic Virus)",
+      "severity": "Cao",
+      "favorable_conditions": "Virus lây lan cực dễ qua tiếp xúc cơ giới (tay người, kéo cắt tỉa, hạt giống nhiễm bệnh) và không có thuốc hóa học chữa khỏi hoàn toàn.",
+      "symptoms": [
+        "Lá loang lổ xanh đậm xen xanh nhạt (hình khảm), phiến lá biến dạng, nhăn nheo hoặc thu nhỏ dạng dương xỉ; cây còi cọc và giảm năng suất quả."
+      ],
+      "treatment": {
+        "chemical": [
+          "Bước 1 — Cô lập & tiêu hủy nguồn bệnh: Nhổ bỏ cây nhiễm nặng cho vào túi kín mang ra khỏi vườn.",
+          "Bước 2 — Khử trùng dụng cụ: Sát khuẩn kéo, dao tỉa giữa các luống cây."
+        ],
+        "biological": [
+          "Nhổ bỏ và tiêu hủy ngay các cây bị nặng ngay khi phát hiện (tránh chạm vào cây khỏe)."
+        ],
+        "dosage": "Pha đúng liều khuyến cáo theo danh mục Cục BVTV.",
+        "phi_days": "7-14 ngày."
+      },
+      "prevention": [
+        "Dùng hạt giống kháng virus, không hút thuốc lá khi chăm sóc cà chua và sát khuẩn dụng cụ tỉa cành thường xuyên."
+      ]
+    },
+    "Tomato__YellowLeafCurlVirus": {
+      "crop_name": "Cà chua",
+      "disease_name": "Bệnh xoăn vàng lá virus cà chua (Tomato Yellow Leaf Curl Virus)",
+      "pathogen_type": "BACTERIA",
+      "pathogen": "Virus TYLCV (truyền qua bọ phấn trắng Bemisia tabaci)",
+      "severity": "Nghiêm trọng",
+      "favorable_conditions": "Virus TYLCV lây truyền chủ yếu qua côn trùng môi giới là bọ phấn trắng (Bemisia tabaci), đặc biệt bùng phát mạnh vào mùa khô nắng nóng.",
+      "symptoms": [
+        "Lá ngọn nhỏ lại, mép lá cong cuốn lên trên hình thìa và chuyển màu vàng rực; đốt thân ngắn, cây chùn lùn và hoa rụng hàng loạt không đậu quả."
+      ],
+      "treatment": {
+        "chemical": [
+          "Bước 1 — Diệt môi giới bọ phấn trắng: Phun luân phiên thuốc trừ sâu chích hút theo danh mục Cục BVTV vào sáng sớm hoặc chiều mát.",
+          "Bước 2 — Kết hợp bẫy sinh học: Treo bẫy dính vàng (20–30 bẫy/1.000m²) cách ngọn cây 15–20 cm."
+        ],
+        "biological": [
+          "Phun thuốc trừ bọ phấn trắng ngay lập tức để cắt đứt đường truyền virus sang các cây khỏe."
+        ],
+        "dosage": "Pha đúng liều khuyến cáo theo danh mục Cục BVTV.",
+        "phi_days": "7-14 ngày."
+      },
+      "prevention": [
+        "Chọn giống cà chua kháng TYLCV, ươm cây con trong nhà lưới chắn côn trùng, phủ màng phản quang và diệt sạch cỏ dại ký chủ."
+      ]
+    },
+    "Tomato__Healthy": {
+      "crop_name": "Cà chua",
+      "disease_name": "Lá cà chua khỏe mạnh (Healthy Tomato)",
+      "pathogen_type": "HEALTHY",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Cây cà chua sinh trưởng khỏe mạnh, chưa phát hiện nấm bệnh, vi khuẩn hay côn trùng hại lá.",
+      "symptoms": [
+        "Lá cà chua xanh đậm, phiến lá phẳng mịn, không có đốm vòng, mốc sương, chấm nhện đỏ hay biểu hiện xoăn vàng virus."
+      ],
+      "treatment": {
+        "chemical": [
+          "Bước 1 — Duy trì chăm sóc chuẩn: Tưới gốc vào sáng sớm, tránh làm ướt tán lá vào ban đêm.",
+          "Bước 2 — Tỉa lá già thông thoáng: Cắt tỉa lá sát gốc khi cây bắt đầu đóng chùm quả."
+        ],
+        "biological": [
+          "Không cần phun thuốc bảo vệ thực vật."
+        ],
+        "dosage": "Pha đúng liều khuyến cáo theo danh mục Cục BVTV.",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Thăm vườn định kỳ 3–5 ngày/lần, giữ giàn thông thoáng và luân canh cây trồng giữa các vụ."
+      ]
     }
   },
   "pesticides_reference_table": [
@@ -453,7 +803,7 @@
       "target_diseases": "Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa (Rice Leaf Blast, Neck Blast)",
       "dosage": "15-20g / bình 16L nước (250-300g/ha)",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Filia 525 SE",
@@ -462,7 +812,7 @@
       "target_diseases": "Đạo ôn lá, đạo ôn cổ bông hại lúa (Rice Blast)",
       "dosage": "15-20ml / bình 16L nước (0.3-0.4 L/ha)",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Fuan 40 EC",
@@ -471,7 +821,7 @@
       "target_diseases": "Bệnh đạo ôn lá, đạo ôn cổ bông hại lúa (Rice Blast)",
       "dosage": "25-30ml / bình 16L nước (1.0-1.2 L/ha)",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Kasumin 2 L",
@@ -480,7 +830,7 @@
       "target_diseases": "Bệnh đạo ôn hại lúa (Rice Leaf Blast)",
       "dosage": "25-30ml / bình 16L nước (1.0-1.5 L/ha)",
       "phi_days": "7 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Kasai 21.2 WP",
@@ -489,7 +839,7 @@
       "target_diseases": "Bệnh đạo ôn, lem lép hạt, vàng lá hại lúa",
       "dosage": "25-30g / bình 16L nước (1.0-1.5 kg/ha)",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Kabim 30 WP",
@@ -498,7 +848,7 @@
       "target_diseases": "Đạo ôn lá, đạo ôn cổ bông hại lúa",
       "dosage": "20-25g / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Difusan 40 EC",
@@ -507,7 +857,7 @@
       "target_diseases": "Bệnh đạo ôn hại lúa (Rice Blast)",
       "dosage": "20-25ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Starner 20 WP",
@@ -516,7 +866,7 @@
       "target_diseases": "Bệnh bạc lá (cháy bìa lá), lem lép hạt vi khuẩn hại lúa (Bacterial Leaf Blight)",
       "dosage": "15-20g / bình 16L nước (0.4-0.5 kg/ha)",
       "phi_days": "7 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Bion 50 WG",
@@ -525,7 +875,7 @@
       "target_diseases": "Bệnh bạc lá hại lúa (Rice Bacterial Leaf Blight)",
       "dosage": "10-12g / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Sasumi 70 WP",
@@ -534,7 +884,7 @@
       "target_diseases": "Bệnh bạc lá hại lúa (Rice Bacterial Leaf Blight)",
       "dosage": "20-25g / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Cuproxat 345 SC",
@@ -543,7 +893,7 @@
       "target_diseases": "Bạc lá lúa, than lá lúa (Bacterial Leaf Blight, Leaf Smut)",
       "dosage": "25-30ml / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Batocide 12 WP",
@@ -552,7 +902,7 @@
       "target_diseases": "Bệnh bạc lá hại lúa (Bacterial Leaf Blight)",
       "dosage": "20-25g / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Ditacin 8 L",
@@ -561,7 +911,7 @@
       "target_diseases": "Bạc lá hại lúa (Rice Bacterial Leaf Blight)",
       "dosage": "25-30ml / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Xanthomix 20 WP",
@@ -570,7 +920,7 @@
       "target_diseases": "Bệnh bạc lá hại lúa (Bacterial Leaf Blight)",
       "dosage": "20g / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "TP - Zep 18 EC",
@@ -579,7 +929,7 @@
       "target_diseases": "Đạo ôn, bạc lá, lem lép hạt, đốm sọc vi khuẩn, khô vằn hại lúa",
       "dosage": "20-25ml / bình 16L nước",
       "phi_days": "3 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Vectra 200 EC",
@@ -588,7 +938,7 @@
       "target_diseases": "Đốm nâu, đạo ôn, khô vằn hại lúa (Brown Spot, Leaf Blast)",
       "dosage": "15-20ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Fortamin 2 L",
@@ -597,7 +947,7 @@
       "target_diseases": "Đốm nâu, đạo ôn, bạc lá hại lúa (Brown Spot, Blast, Bacterial Blight)",
       "dosage": "25-30ml / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Carbenda 50 SC / 60 WP",
@@ -606,7 +956,7 @@
       "target_diseases": "Đốm nâu, đốm nâu hẹp, vàng lá, khô vằn, lem lép hạt hại lúa",
       "dosage": "20-25ml (hoặc g) / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Antracol 70 WP",
@@ -615,7 +965,7 @@
       "target_diseases": "Cháy lá, đốm nâu, đạo ôn, lem lép hạt, vàng lá lúa",
       "dosage": "40-50g / bình 16L nước (1.5-2 kg/ha)",
       "phi_days": "7 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Tilt Super 300 EC",
@@ -624,7 +974,7 @@
       "target_diseases": "Đốm nâu hẹp, cháy lá, than lá, khô vằn, lem lép hạt lúa",
       "dosage": "12-15ml / bình 16L nước (0.3-0.4 L/ha)",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Amistar Top 325 SC",
@@ -633,7 +983,7 @@
       "target_diseases": "Đốm nâu, đốm nâu hẹp, cháy lá, đạo ôn cổ bông, vàng lá chín sớm lúa",
       "dosage": "15ml / bình 16L nước (0.4-0.5 L/ha)",
       "phi_days": "10 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Nevo 330 EC",
@@ -642,7 +992,7 @@
       "target_diseases": "Vàng lá, cháy lá, khô vằn, lem lép hạt hại lúa",
       "dosage": "12-15ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Anvil 5 SC",
@@ -651,7 +1001,7 @@
       "target_diseases": "Đốm nâu hẹp, khô vằn, lem lép hạt lúa",
       "dosage": "20-25ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Bemyl 50 WP",
@@ -660,7 +1010,7 @@
       "target_diseases": "Vàng lá, cháy lá, đốm lá hại lúa (Leaf Scald, Leaf Spot)",
       "dosage": "15-20g / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Bavistin 50 FL (SC)",
@@ -669,7 +1019,7 @@
       "target_diseases": "Vàng lá, cháy lá, lem lép hạt hại lúa",
       "dosage": "20-25ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Validacin 5 L",
@@ -678,7 +1028,7 @@
       "target_diseases": "Khô vằn, cháy lá hại lúa",
       "dosage": "30-40ml / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Ofatox 400 WP",
@@ -687,7 +1037,7 @@
       "target_diseases": "Đặc trị sâu gai, bọ trĩ, bọ xít hại lúa (Rice Hispa)",
       "dosage": "25-30g / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     },
     {
       "name": "Sherzol 205 EC",
@@ -696,13 +1046,13 @@
       "target_diseases": "Sâu gai, sâu cuốn lá, sâu keo, bọ xít hại lúa (Rice Hispa)",
       "dosage": "20-25ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "VAAS Danh mục thuốc BVTV hại lúa"
+      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
     }
   ],
   "faq": [
     {
       "question": "Khi nào nên phun thuốc phòng và khi nào nên phun thuốc trị?",
-      "answer": "Thuốc phòng tiếp xúc/bảo vệ (như Antracol 70 WP, Cuproxat 345 SC) phun khi điều kiện thời tiết sương mù, ẩm độ cao trước khi bệnh bùng phát. Thuốc đặc trị nội hấp lưu dẫn theo danh mục VAAS (như Beam 75 WP, Filia 525 SE cho đạo ôn; Vectra 200 EC, Tilt Super 300 EC cho đốm nâu; Starner 20 WP, Bion 50 WG cho bạc lá) phun ngay khi phát hiện vết bệnh đầu tiên để chặn đứng dịch hại."
+      "answer": "Thuốc phòng tiếp xúc/bảo vệ (như Antracol 70 WP, Cuproxat 345 SC) phun khi điều kiện thời tiết sương mù, ẩm độ cao trước khi bệnh bùng phát. Thuốc đặc trị nội hấp lưu dẫn theo danh mục Cục BVTV (như Beam 75 WP, Filia 525 SE cho đạo ôn; Vectra 200 EC, Tilt Super 300 EC cho đốm nâu; Starner 20 WP, Bion 50 WG cho bạc lá) phun ngay khi phát hiện vết bệnh đầu tiên để chặn đứng dịch hại."
     },
     {
       "question": "Có nên pha trộn chung thuốc trừ nấm với phân bón lá không?",

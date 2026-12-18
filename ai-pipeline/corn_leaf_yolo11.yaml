@@ -1,0 +1,17 @@
+# ==============================================================================
+# AgriTech — Corn Leaf Disease 4-Class Dataset Configuration for YOLOv11n
+# Bản quyền thuộc về TLA Group © 2026
+# ==============================================================================
+
+path: ../datasets/corn_leaf_disease
+train: train/images
+val: valid/images
+test: test/images
+
+# 4 Lớp trạng thái & bệnh hại trên lá ngô (Corn Leaf Disease Dataset)
+nc: 4
+names:
+  0: Corn__CommonRust
+  1: Corn__GrayLeafSpot
+  2: Corn__Healthy
+  3: Corn__NorthernLeafBlight

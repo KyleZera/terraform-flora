@@ -1,0 +1,23 @@
+# ==============================================================================
+# AgriTech — Tomato Leaf Disease 10-Class Dataset Configuration for YOLOv11n
+# Bản quyền thuộc về TLA Group © 2026
+# ==============================================================================
+
+path: ../datasets/tomato_leaf_disease
+train: train/images
+val: valid/images
+test: test/images
+
+# 10 Lớp trạng thái & bệnh hại trên lá cà chua (Tomato Leaf Disease Dataset)
+nc: 10
+names:
+  0: Tomato__BacterialSpot
+  1: Tomato__EarlyBlight
+  2: Tomato__Healthy
+  3: Tomato__LateBlight
+  4: Tomato__LeafMold
+  5: Tomato__MosaicVirus
+  6: Tomato__SeptoriaLeafSpot
+  7: Tomato__SpiderMites
+  8: Tomato__TargetSpot
+  9: Tomato__YellowLeafCurlVirus

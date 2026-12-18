@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { resolvePesticideImage } from '../constants/productImages';
 import DigitalPestMap from '../components/DigitalPestMap';
 
@@ -53,10 +53,20 @@ export default function PesticidePage({
     return matchQ && matchType;
   });
 
+  const [mapCropFilter, setMapCropFilter] = useState('ALL');
+
+  const getZoneCropKey = (z) => {
+    const txt = `${z?.crop || ''} ${z?.disease || ''}`.toLowerCase();
+    if (txt.includes('cà chua') || txt.includes('tomato')) return 'Cà chua';
+    if (txt.includes('ngô') || txt.includes('bắp') || txt.includes('corn')) return 'Ngô';
+    return 'Lúa';
+  };
+
   const filteredMapZones = mapZones.filter(z => {
     const matchRegion = !mapRegion || mapRegion === 'Toàn quốc' || (z.region || '').toLowerCase().includes(mapRegion.toLowerCase()) || (z.province || '').toLowerCase().includes(mapRegion.toLowerCase());
     const matchSeverity = mapSeverityFilter === 'ALL' || (z.severity || '').toLowerCase() === mapSeverityFilter.toLowerCase();
-    return matchRegion && matchSeverity;
+    const matchCrop = mapCropFilter === 'ALL' || getZoneCropKey(z) === mapCropFilter;
+    return matchRegion && matchSeverity && matchCrop;
   });
 
   return (
@@ -215,8 +225,8 @@ export default function PesticidePage({
                         ? 'No products matched the exact clinical criteria. You can clear the protocol filter to explore the full catalog.'
                         : 'Không tìm thấy thuốc đặc thù trong danh mục hiện tại. Bạn có thể bấm bỏ lọc để tra cứu toàn bộ danh mục thuốc.')
                       : (lang === 'en'
-                        ? 'The pesticide catalog is empty. You can automatically seed 28 rice formulations via the API button below.'
-                        : 'Danh mục thuốc bảo vệ thực vật hiện chưa có dữ liệu. Bạn có thể nạp ngay 28 thuốc hại lúa chuẩn Cục BVTV qua API bên dưới.')}
+                        ? 'The pesticide catalog is empty. You can automatically seed 43 BVTV formulations via the API button below.'
+                        : 'Danh mục thuốc bảo vệ thực vật hiện chưa có dữ liệu. Bạn có thể nạp ngay 43 thuốc BVTV chuẩn Cục BVTV qua API bên dưới.')}
                   </p>
                   {pesticideFilterContext ? (
                     <button className="btn-neon" onClick={() => setPesticideFilterContext(null)}>
@@ -335,7 +345,25 @@ export default function PesticidePage({
                 <option value="Trung du & Miền núi phía Bắc">{lang === 'en' ? '⛰️ Northern Midlands & Mountains' : '⛰️ Trung du & Miền núi phía Bắc (Sơn La, Bắc Giang)'}</option>
               </select>
 
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {[
+                  { id: 'ALL', label: lang === 'en' ? '🌱 All Crops' : '🌱 Tất cả cây' },
+                  { id: 'Lúa', label: lang === 'en' ? '🌾 Rice' : '🌾 Lúa' },
+                  { id: 'Ngô', label: lang === 'en' ? '🌽 Corn' : '🌽 Ngô' },
+                  { id: 'Cà chua', label: lang === 'en' ? '🍅 Tomato' : '🍅 Cà chua' },
+                ].map((cp) => (
+                  <button
+                    key={cp.id}
+                    className={mapCropFilter === cp.id ? 'btn-neon' : 'btn-dark'}
+                    style={{ padding: '6px 12px', fontSize: 11 }}
+                    onClick={() => setMapCropFilter(cp.id)}
+                  >
+                    {cp.label}
+                  </button>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 <button className={mapSeverityFilter === 'ALL' ? 'btn-neon' : 'btn-dark'} style={{ padding: '6px 12px', fontSize: 11 }} onClick={() => setMapSeverityFilter('ALL')}>
                   {lang === 'en' ? 'All Risks' : 'Tất cả mức độ'}
                 </button>
@@ -355,14 +383,14 @@ export default function PesticidePage({
             </div>
 
             <button className="btn-neon" onClick={handleApiSeedMapZones} disabled={apiSeedLoading}>
-              {apiSeedLoading ? (lang === 'en' ? 'Seeding Map...' : 'Đang nạp dữ liệu...') : (lang === 'en' ? '⚡ Seed 21 Zones via API' : '⚡ Nạp 21 Vùng Dịch Hại (Seed API)')}
+              {apiSeedLoading ? (lang === 'en' ? 'Seeding Map...' : 'Đang nạp dữ liệu...') : (lang === 'en' ? '⚡ Seed 27 Zones via API' : '⚡ Nạp 27 Vùng Dịch Hại (Seed API)')}
             </button>
           </div>
 
           {/* ── HYBRID LEAFLET GIS & OPEN-METEO WEATHER AI ENGINE ── */}
           <div style={{ marginBottom: 22 }}>
             <DigitalPestMap
-              zones={mapZones}
+              zones={filteredMapZones}
               selectedRegion={mapRegion}
               focusedZone={focusedMapZone}
               lang={lang}
@@ -421,7 +449,13 @@ export default function PesticidePage({
                         </div>
 
                         <div style={{ background: '#fbfbf7', padding: '10px 12px', borderRadius: 8, border: '1px solid var(--border-light)', marginBottom: 12, fontSize: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
-                          <div><strong>🌾 {lang === 'en' ? 'Crop:' : 'Cây trồng:'}</strong> {zone.crop}</div>
+                          <div>
+                            <strong>
+                              {getZoneCropKey(zone) === 'Cà chua' ? '🍅' : getZoneCropKey(zone) === 'Ngô' ? '🌽' : '🌾'}{' '}
+                              {lang === 'en' ? 'Crop:' : 'Cây trồng:'}
+                            </strong>{' '}
+                            {zone.crop}
+                          </div>
                           <div><strong>🐛 {lang === 'en' ? 'Prevalent Disease:' : 'Dịch bệnh:'}</strong> <span style={{ color: '#b91c1c', fontWeight: 600 }}>{zone.disease}</span></div>
                           <div><strong>📐 {lang === 'en' ? 'Affected Area:' : 'Diện tích nhiễm:'}</strong> {zone.affected_area_ha} ha</div>
                           <div><strong>🧪 {lang === 'en' ? 'Pesticide:' : 'Thuốc khuyến cáo:'}</strong> <span style={{ color: '#047857', fontWeight: 600 }}>{zone.recommended_pesticide || 'Đang cập nhật'}</span></div>

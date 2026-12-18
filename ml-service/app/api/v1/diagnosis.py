@@ -217,14 +217,14 @@ def _validate_rice_leaf_image(img_bgr: np.ndarray) -> tuple[bool, str, Dict[str,
     if green_ratio < 0.04:
         return (
             False,
-            "Ảnh tải lên không phải là lá lúa hoặc cây trồng (không phát hiện sắc tố lá tự nhiên). Vui lòng chụp cận cảnh lá lúa rõ nét để chẩn đoán!",
+            "Ảnh tải lên không phải là lá cây trồng (không phát hiện sắc tố lá tự nhiên). Vui lòng chụp cận cảnh lá cây trồng rõ nét để chẩn đoán!",
             stats,
         )
 
     if non_plant_ratio > 0.22 and green_ratio < 0.25:
         return (
             False,
-            "Ảnh tải lên có đặc trưng đồ họa / vật thể không phải lá lúa. Vui lòng chọn đúng ảnh lá lúa ngoài đồng ruộng!",
+            "Ảnh tải lên có đặc trưng đồ họa / vật thể không phải lá cây trồng. Vui lòng chọn đúng ảnh lá cây trồng ngoài đồng ruộng!",
             stats,
         )
 
@@ -317,21 +317,33 @@ def execute_diagnostic_pipeline(
         # 1C. Đánh giá chất lượng ảnh (Độ nét Laplacian Variance & Độ sáng trung bình)
         image_quality = _assess_image_quality(img_bgr)
         if image_quality["mean_brightness"] < 22.0:
-            raise ValueError("Ảnh quá tối (thiếu sáng nghiêm trọng), không thể nhận diện vết bệnh trên lá lúa. Vui lòng chụp lại ở nơi đủ sáng tự nhiên!")
+            raise ValueError("Ảnh quá tối (thiếu sáng nghiêm trọng), không thể nhận diện vết bệnh trên lá cây trồng. Vui lòng chụp lại ở nơi đủ sáng tự nhiên!")
 
-        # Trích xuất gợi ý cây trồng từ tên tệp (chuyên biệt 9 lớp bệnh lá lúa)
+        # Trích xuất gợi ý cây trồng từ tên tệp (hỗ trợ Lúa 9 lớp, Ngô 4 lớp & Cà chua 10 lớp)
         fn_lower = filename.lower() if filename else ""
-        file_crop_hint = "Lúa" if any(
-            k in fn_lower for k in ["rice", "lua", "lúa", "brown_spot", "brownspot", "blast", "blight", "hispa", "scald", "smut", "healthy"]
-        ) else None
+        if any(k in fn_lower for k in ["tomato", "ca_chua", "cachua", "septoria", "spidermite", "leafmold", "yellowleafcurl", "earlyblight", "lateblight", "targetspot", "mosaicvirus"]):
+            file_crop_hint = "Cà chua"
+        elif any(k in fn_lower for k in ["corn", "ngo", "ngô", "maize", "commonrust", "grayleafspot", "northernleafblight"]):
+            file_crop_hint = "Ngô"
+        elif any(k in fn_lower for k in ["rice", "lua", "lúa", "brown_spot", "brownspot", "blast", "hispa", "scald", "smut"]):
+            file_crop_hint = "Lúa"
+        else:
+            file_crop_hint = None
 
         passed_crop = crop_name.strip() if isinstance(crop_name, str) and crop_name.strip() else ""
         if passed_crop and passed_crop.lower() not in ["auto", "cây trồng", ""]:
-            crop_name_str: str = passed_crop
+            if passed_crop.lower() in ["tomato", "cà chua", "ca chua"]:
+                crop_name_str: str = "Cà chua"
+            elif passed_crop.lower() in ["corn", "ngô", "ngo", "maize", "bắp"]:
+                crop_name_str = "Ngô"
+            elif passed_crop.lower() in ["rice", "lúa", "lua"]:
+                crop_name_str = "Lúa"
+            else:
+                crop_name_str = passed_crop
         elif file_crop_hint:
             crop_name_str = file_crop_hint
         else:
-            crop_name_str = "auto"
+            crop_name_str = "Lúa"
 
         # 2. Tiền xử lý OpenCV (Bilateral + CLAHE) & Đo chất lượng PSNR
         if task_id:
@@ -340,23 +352,24 @@ def execute_diagnostic_pipeline(
         img_preprocessed = preprocess_image(img_bgr)
         psnr_db = compute_psnr(img_bgr, img_preprocessed)
 
-        # 3. Suy luận AI Kép (YOLO11 Foundation/Custom + OpenCV Fallback)
+        # 3. Suy luận AI Kép (YOLO11 Multi-Crop Rice/Corn + OpenCV Fallback)
         if task_id:
-            update_task_progress(task_id, 80, "ai_inference", "Đang chạy mô hình AI YOLO11 phát hiện đốm bệnh...")
+            update_task_progress(task_id, 80, "ai_inference", f"Đang chạy mô hình AI YOLO11 ({crop_name_str}) phát hiện đốm bệnh...")
 
-        active_yolo = get_active_yolo_model()
+        active_yolo = get_active_yolo_model(crop_name_str)
         detection_result: Dict[str, Any] = {}
         detected_crop_from_yolo: str = crop_name_str
         yolo_base_frame: Optional[np.ndarray] = None
         yolo_kept_cls_ids: list = []
         yolo_primary_cls_id: int = 0
+        selected_yolo_max_conf: float = 0.0
 
-        # Kiểm tra xem mô hình YOLO đang dùng là mô hình chuyên sâu bệnh lá lúa / bệnh cây
+        # Kiểm tra xem mô hình YOLO đang dùng là mô hình chuyên sâu bệnh lá cây trồng
         names_dict = getattr(active_yolo, "names", {}) if active_yolo else {}
         is_plant_disease_model = (
             active_yolo is not None and (
                 len(names_dict) != 80 or
-                any("Rice__" in str(v) or "___" in str(v) for v in names_dict.values())
+                any("Rice__" in str(v) or "Corn__" in str(v) or "Tomato__" in str(v) or "___" in str(v) for v in names_dict.values())
             )
         )
 
@@ -419,6 +432,7 @@ def execute_diagnostic_pipeline(
 
                     best_cls_name = primary_item["name"]
                     best_conf = primary_item["conf"]
+                    selected_yolo_max_conf = max((float(b["conf"]) for b in raw_boxes_data), default=0.0)
                     # Giữ đầy đủ các vết bệnh phát hiện được (hạ ngưỡng phụ xuống 0.18 để không bỏ sót đốm rõ)
                     # đồng thời lọc trùng khung chồng lấn giữa các lớp bằng NMS (IoU >= 0.50)
                     min_keep_conf = 0.18 if best_conf >= 0.45 else 0.15
@@ -516,6 +530,50 @@ def execute_diagnostic_pipeline(
             if detection_result.get("crop_name"):
                 detected_crop_from_yolo = detection_result["crop_name"]
 
+        # 3.5. Đối chiếu chéo 3 mô hình (Lúa <-> Ngô <-> Cà chua): Chặn và nhắc đổi loại lá nếu người dùng chọn nhầm
+        if active_yolo is not None and is_plant_disease_model:
+            from app.services.yolo_service import normalize_crop_key
+            selected_crop_key = normalize_crop_key(crop_name_str)
+            crop_display = {
+                "rice": ("Lá Lúa", "🌾 Lá Lúa"),
+                "corn": ("Lá Ngô", "🌽 Lá Ngô"),
+                "tomato": ("Lá Cà chua", "🍅 Lá Cà chua"),
+            }
+            best_other_key = ""
+            best_other_conf = 0.0
+            for candidate_key in ("rice", "corn", "tomato"):
+                if candidate_key == selected_crop_key:
+                    continue
+                other_yolo = get_active_yolo_model(candidate_key)
+                if other_yolo is None or other_yolo is active_yolo:
+                    continue
+                try:
+                    other_res_list = other_yolo(img_preprocessed, conf=0.25, verbose=False)
+                    other_boxes = other_res_list[0].boxes if (other_res_list and len(other_res_list) > 0) else []
+                    if not other_boxes or len(other_boxes) == 0:
+                        other_res_list = other_yolo(img_bgr, conf=0.25, verbose=False)
+                        other_boxes = other_res_list[0].boxes if (other_res_list and len(other_res_list) > 0) else []
+                    if other_boxes and len(other_boxes) > 0:
+                        c_max = max(float(b.conf[0]) for b in other_boxes)
+                        if c_max > best_other_conf:
+                            best_other_conf = c_max
+                            best_other_key = candidate_key
+                except Exception as cross_err:
+                    log.debug(f"Cross-crop validation skipped ({candidate_key}): {cross_err}")
+
+            is_mismatch = bool(best_other_key) and (
+                (best_other_conf >= 0.55 and best_other_conf >= selected_yolo_max_conf + 0.15)
+                or (selected_yolo_max_conf < 0.25 and best_other_conf >= 0.45)
+            )
+            if is_mismatch:
+                other_pct = round(best_other_conf * 100, 1)
+                sel_label = crop_display.get(selected_crop_key, ("Lá cây trồng", "🌱"))[0]
+                oth_label, oth_btn = crop_display.get(best_other_key, ("loại lá khác", "🌱"))
+                raise ValueError(
+                    f"Ảnh tải lên có đặc trưng của {oth_label} (độ tin cậy {other_pct}%) thay vì {sel_label} đang chọn. "
+                    f"Vui lòng chuyển mục 'Loại lá chẩn đoán' sang {oth_btn} rồi bấm chẩn đoán lại!"
+                )
+
         # 3A. Dự án chuyên sâu 9 lớp bệnh lá lúa (YOLOv11n) — không sử dụng mô hình ViT PlantDoc đa cây trồng cũ
         active_vit = None
         vit_top_predictions: list = []
@@ -562,10 +620,21 @@ def execute_diagnostic_pipeline(
 
         raw_label_str: str = vit_chosen_label if vit_authoritative else str(detection_result.get("raw_label", "unknown"))
         disease_info = get_disease_profile_info(raw_label_str)
+        is_corn_model_active = any("Corn__" in str(v) for v in names_dict.values())
+        is_tomato_model_active = any("Tomato__" in str(v) for v in names_dict.values())
+        from app.services import yolo_service as _ys
         active_engine_mode = (
             "Two-Stage Deep Learning (YOLOv11 + ViT-Base/16)"
             if vit_authoritative
-            else ("YOLOv11n Rice Leaf Detector" if is_rice_model_active else MODEL_STATUS)
+            else (
+                _ys.TOMATO_MODEL_STATUS
+                if is_tomato_model_active
+                else (
+                    _ys.CORN_MODEL_STATUS
+                    if is_corn_model_active
+                    else ("YOLOv11n Rice Leaf Detector" if is_rice_model_active else _ys.MODEL_STATUS)
+                )
+            )
         )
 
         if gemini_vision_res and gemini_vision_res.get("disease_name"):
@@ -1158,11 +1227,11 @@ async def delete_diagnosis_record(diagnosis_id: str):
 
 @router.get(
     "/api/diseases",
-    summary="Tra cứu từ điển 9 lớp bệnh hại & lá lúa khỏe mạnh",
-    description="Danh mục 9 lớp bệnh học và lá lúa khỏe mạnh (Rice Leaf Disease) được chuẩn hóa nhãn tiếng Anh và tiếng Việt."
+    summary="Tra cứu từ điển 23 lớp bệnh lá cây trồng (Lúa, Ngô, Cà chua)",
+    description="Danh mục 23 lớp bệnh học và lá khỏe mạnh (9 lớp Lúa, 4 lớp Ngô, 10 lớp Cà chua) được chuẩn hóa nhãn tiếng Anh và tiếng Việt."
 )
 async def get_diseases():
-    """Từ điển 9 lớp bệnh lá lúa."""
+    """Từ điển 23 lớp bệnh lá cây trồng."""
     return JSONResponse(DISEASES)
 
 
@@ -1176,9 +1245,10 @@ async def get_model_status():
     from app.services.yolo_service import (
         LAST_LOADED_MODEL_PATH, MODEL_STATUS,
         LAST_LOADED_YAML_PATH, LAST_LOADED_YAML_CLASSES,
-        find_dataset_yaml_path
+        find_dataset_yaml_path, get_available_crop_models
     )
-    active_yolo = get_active_yolo_model()
+    active_yolo = get_active_yolo_model("rice")
+    available_models = get_available_crop_models()
     model_path = LAST_LOADED_MODEL_PATH
     active_names: dict = getattr(active_yolo, "names", {}) if (active_yolo is not None and hasattr(active_yolo, "names")) else {}
     num_classes = len(active_names)
@@ -1206,6 +1276,7 @@ async def get_model_status():
         "model_filename": model_filename,
         "num_classes": num_classes,
         "classes": classes_list,
+        "available_models": available_models,
         "yaml_config": {
             "detected": yaml_file is not None,
             "yaml_path": str(yaml_file) if yaml_file is not None else None,

@@ -846,17 +846,429 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
         "recommended_pesticide": "Không cần dùng thuốc BVTV",
         "recommended_pesticides": [],
         "prevention": "Thăm đồng định kỳ 3–5 ngày/lần để phát hiện sớm sâu bệnh hại."
+    },
+    {
+        "raw_label": "Corn__CommonRust",
+        "disease_name": "Bệnh gỉ sắt ngô (Corn Common Rust)",
+        "crop_name": "Ngô",
+        "pathogen": "Nấm Puccinia sorghi",
+        "group": "FUNGAL",
+        "severity": "Trung bình",
+        "spread_speed": "Nhanh",
+        "symptoms": "Trên cả hai mặt lá ngô xuất hiện nhiều ổ bào tử nhỏ màu nâu đỏ đến nâu quế, hơi gồ lên như gỉ sắt, sau vỡ ra lớp bụi phấn màu nâu và chuyển dần sang nâu đen.",
+        "symptom_tags": ["gỉ sắt ngô", "ổ bào tử nâu đỏ", "bụi phấn nâu", "đốm nổi gồ hai mặt lá", "nấm puccinia"],
+        "cause": "Nấm Puccinia sorghi phát triển mạnh trong điều kiện thời tiết mát mẻ (16–23°C), ẩm độ cao và nhiều sương đêm, bào tử phát tán xa theo gió.",
+        "immediate_actions": [
+            "Thăm ruộng sớm ở các lá tầng dưới để đánh giá mật độ ổ bào tử gỉ sắt.",
+            "Hạn chế bón thừa đạm, tăng cường bón Kali giúp lá ngô dày và giảm nhiễm bào tử.",
+            "Phun thuốc trừ nấm đặc trị ngay khi ổ gỉ sắt bắt đầu lan lên các lá bánh tẻ quanh bắp."
+        ],
+        "protocols": [
+            "Bước 1 — Phun đặc trị gỉ sắt: Dùng Tilt Super 300 EC (Propiconazole + Difenoconazole) hoặc Amistar Top 325 SC (Azoxystrobin + Difenoconazole) theo danh mục Cục BVTV.",
+            "Bước 2 — Phun ướt đều 2 mặt lá: Vì ổ bào tử mọc ở cả mặt trên và mặt dưới lá ngô, cần chỉnh béc phun sương mịn phủ đều hai mặt.",
+            "Bước 3 — Luân phiên hoạt chất: Nếu thời tiết ẩm kéo dài, phun nhắc sau 7–10 ngày bằng Anvil 5 SC (Hexaconazole).",
+            "Bước 4 — Vệ sinh đồng ruộng: Thu gom tàn dư thân lá ngô sau thu hoạch để cắt nguồn bào tử lưu tồn."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý ngay (Ngày 1–2)", "title": "Chặn ổ bào tử trên lá tầng dưới", "action": "Phun Tilt Super 300 EC hoặc Amistar Top 325 SC ướt đều 2 mặt lá vào sáng sớm hoặc chiều mát."},
+            {"phase": "Kiểm soát lây lan (Ngày 7–10)", "title": "Bảo vệ lá bi & lá quanh bắp", "action": "Kiểm tra các lá mới; nếu ổ gỉ còn hoạt động, phun luân phiên Anvil 5 SC."},
+            {"phase": "Phục hồi & phòng ngừa", "title": "Bón cân đối Kali & vệ sinh ruộng", "action": "Bổ sung Kali giúp cây cứng cáp và tuân thủ thời gian cách ly PHI trước khi thu hoạch bắp."}
+        ],
+        "recommended_pesticide": "Nativo 750 WG / Tilt Super 300 EC",
+        "recommended_pesticides": ["Nativo 750 WG", "Tilt Super 300 EC", "Amistar Top 325 SC", "Anvil 5 SC"],
+        "prevention": "Chọn giống ngô lai kháng bệnh gỉ sắt, gieo trồng đúng thời vụ, bón phân cân đối N-P-K và vệ sinh tàn dư cây ngô sau thu hoạch."
+    },
+    {
+        "raw_label": "Corn__GrayLeafSpot",
+        "disease_name": "Bệnh đốm lá xám ngô (Corn Gray Leaf Spot)",
+        "crop_name": "Ngô",
+        "pathogen": "Nấm Cercospora zeae-maydis",
+        "group": "FUNGAL",
+        "severity": "Cao",
+        "spread_speed": "Nhanh",
+        "symptoms": "Vết bệnh hình chữ nhật dài, hẹp, chạy song song và bị giới hạn rõ bởi các gân lá, màu vàng nâu rồi chuyển sang xám tro; nặng khiến các vết liên kết làm khô cháy toàn bộ lá.",
+        "symptom_tags": ["đốm lá xám ngô", "vết hình chữ nhật", "chạy song song gân lá", "màu xám tro", "khô cháy lá ngô"],
+        "cause": "Nấm Cercospora zeae-maydis tồn tại trên tàn dư thân lá ngô vụ trước, bùng phát mạnh khi ẩm độ không khí cao kéo dài và ruộng trồng mật độ dày.",
+        "immediate_actions": [
+            "Tỉa bỏ các lá gốc đã cháy khô nặng để tăng thông thoáng và giảm ẩm độ trong tán ngô.",
+            "Kiểm tra thoát nước ruộng ngô, tránh đọng nước kéo dài sau mưa.",
+            "Phun ngay thuốc trừ nấm phổ rộng trước khi bệnh lan lên tầng lá quanh bắp."
+        ],
+        "protocols": [
+            "Bước 1 — Dập dịch sớm: Phun Amistar Top 325 SC (Azoxystrobin + Difenoconazole) hoặc Tilt Super 300 EC theo danh mục Cục BVTV.",
+            "Bước 2 — Phun nhắc bảo vệ lá bắp: Sau 7–10 ngày, nếu ẩm độ còn cao, luân phiên Carbenda 50 SC hoặc Anvil 5 SC.",
+            "Bước 3 — Cải thiện vi khí hậu ruộng: Làm sạch cỏ dại và giữ luống thoát nước tốt.",
+            "Bước 4 — Xử lý sau thu hoạch: Cày vùi hoặc thu gom tàn dư cây ngô, luân canh với cây họ đậu."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý ngay (Ngày 1–2)", "title": "Tỉa lá gốc & phun trừ nấm phổ rộng", "action": "Tỉa lá bệnh nặng dưới gốc, phun Amistar Top 325 SC phủ đều tầng lá giữa và lá quanh bắp."},
+            {"phase": "Kiểm soát lây lan (Ngày 7–10)", "title": "Luân phiên hoạt chất chống kháng", "action": "Đánh giá vết xám đã dừng lan chưa; phun nhắc Tilt Super 300 EC nếu trời tiếp tục mưa ẩm."},
+            {"phase": "Phòng ngừa vụ sau", "title": "Luân canh & cày vùi tàn dư", "action": "Luân canh cây trồng khác họ và không trồng mật độ quá dày ở vùng trũng ẩm."}
+        ],
+        "recommended_pesticide": "Amistar Top 325 SC / Nativo 750 WG",
+        "recommended_pesticides": ["Amistar Top 325 SC", "Nativo 750 WG", "Tilt Super 300 EC", "Carbenda 50 SC"],
+        "prevention": "Luân canh cây trồng khác họ (đậu tương, lạc, rau màu), cày vùi tàn dư thân lá ngô sau vụ và tránh trồng mật độ quá dày ở vùng ẩm ướt."
+    },
+    {
+        "raw_label": "Corn__NorthernLeafBlight",
+        "disease_name": "Bệnh cháy lá lớn ngô (Corn Northern Leaf Blight)",
+        "crop_name": "Ngô",
+        "pathogen": "Nấm Exserohilum turcicum (Setosphaeria turcica)",
+        "group": "FUNGAL",
+        "severity": "Nghiêm trọng",
+        "spread_speed": "Rất nhanh",
+        "symptoms": "Xuất hiện các vết bệnh lớn hình điếu xì gà (thuôn dài hai đầu nhọn), dài 3–15 cm, màu xanh xám đến nâu nhạt; khi ẩm cao trên vết bệnh phủ lớp mốc bào tử màu xám đen gây cháy lá sớm.",
+        "symptom_tags": ["cháy lá lớn ngô", "vết hình điếu xì gà", "vết bệnh lớn dài", "mốc bào tử xám đen", "cháy khô sớm lá ngô"],
+        "cause": "Nấm Exserohilum turcicum lây lan cực nhanh qua gió và mưa tạt ở giai đoạn ngô xoáy nõn đến trỗ cờ – phun râu, gây suy giảm quang hợp và lép hạt nghiêm trọng.",
+        "immediate_actions": [
+            "Ngưng bón thêm phân đạm khi phát hiện vết cháy hình điếu xì gà xuất hiện trên ruộng.",
+            "Phun ngay thuốc đặc trị để bảo vệ bộ lá công năng quanh bắp giai đoạn trước và sau trỗ cờ.",
+            "Đảm bảo rãnh thoát nước thông thoáng, hạn chế ẩm độ cao kéo dài ban đêm."
+        ],
+        "protocols": [
+            "Bước 1 — Phun chặn dịch cấp tốc: Dùng Amistar Top 325 SC hoặc Tilt Super 300 EC theo danh mục Cục BVTV ngay khi bệnh mới xuất hiện.",
+            "Bước 2 — Phối hợp bảo vệ bề mặt: Có thể kết hợp hoặc luân phiên Antracol 70 WP (Propineb) để ngăn bào tử mới nảy mầm.",
+            "Bước 3 — Phun nhắc định kỳ: Nếu thời tiết mưa ẩm kéo dài, phun nhắc lại sau 7–10 ngày.",
+            "Bước 4 — Chăm sóc phục hồi: Bổ sung Kali giúp tăng độ bền bộ lá và thúc đẩy vào hạt."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý ngay (Trong 24–48h)", "title": "Phun dập vết cháy hình điếu xì gà", "action": "Ngưng bón đạm, phun Amistar Top 325 SC hoặc Tilt Super 300 EC đều khắp tán lá ngô."},
+            {"phase": "Kiểm soát lây lan (Ngày 7–10)", "title": "Chặn mốc bào tử thứ cấp", "action": "Kiểm tra các lá trên bắp; nếu còn vết mới, phun luân phiên Antracol 70 WP."},
+            {"phase": "Phục hồi & bảo vệ năng suất", "title": "Dưỡng hạt & xử lý tàn dư", "action": "Bổ sung Kali, đảm bảo cách ly PHI và thu gom tiêu hủy tàn dư bệnh sau thu hoạch."}
+        ],
+        "recommended_pesticide": "Amistar Top 325 SC / Nativo 750 WG",
+        "recommended_pesticides": ["Amistar Top 325 SC", "Nativo 750 WG", "Tilt Super 300 EC", "Ridomil Gold 68 WG", "Antracol 70 WP"],
+        "prevention": "Sử dụng giống ngô lai có tính kháng bệnh cháy lá lớn, luân canh cây trồng, thu gom tiêu hủy tàn dư bệnh và đảm bảo ruộng thoát nước tốt."
+    },
+    {
+        "raw_label": "Corn__Healthy",
+        "disease_name": "Lá ngô khỏe mạnh (Healthy Corn)",
+        "crop_name": "Ngô",
+        "pathogen": "Không có mầm bệnh",
+        "group": "HEALTHY",
+        "severity": "An toàn",
+        "spread_speed": "Không",
+        "symptoms": "Phiến lá ngô xanh đậm, bề mặt nguyên vẹn, không có ổ gỉ sắt, không có đốm xám hay vết cháy lá lớn.",
+        "symptom_tags": ["lá ngô khỏe mạnh", "lá xanh đậm", "không có đốm", "ngô khỏe"],
+        "cause": "Cây ngô sinh trưởng khỏe mạnh, chưa phát hiện dấu hiệu nấm bệnh hay sâu hại lá.",
+        "immediate_actions": [
+            "Không cần phun thuốc bảo vệ thực vật.",
+            "Tiếp tục duy trì chế độ tưới tiêu, vun gốc và bón phân cân đối theo từng giai đoạn sinh trưởng của cây ngô."
+        ],
+        "protocols": [
+            "Bước 1 — Duy trì canh tác bền vững: Không phun thuốc hóa học phòng ngừa khi cây đang khỏe mạnh.",
+            "Bước 2 — Quản lý dinh dưỡng & nước: Bón thúc đúng thời điểm (7–9 lá và xoáy nõn), giữ độ ẩm đất ổn định khi trỗ cờ – phun râu.",
+            "Bước 3 — Thăm đồng định kỳ: Kiểm tra ruộng ngô 5–7 ngày/lần để phát hiện sớm gỉ sắt hoặc cháy lá lớn."
+        ],
+        "stage_plans": [
+            {"phase": "Duy trì hiện tại", "title": "Chăm sóc chuẩn nông học cây ngô", "action": "Không dùng thuốc BVTV; tiếp tục vun gốc, thoát nước tốt và bón phân cân đối N-P-K."},
+            {"phase": "Theo dõi định kỳ (5–7 ngày/lần)", "title": "Giám sát sớm bằng Chẩn đoán AI", "action": "Dùng tính năng Chẩn đoán AI (chọn Lá Ngô) quét ngay khi thấy đốm lạ trên phiến lá."}
+        ],
+        "recommended_pesticide": "Không cần dùng thuốc BVTV",
+        "recommended_pesticides": [],
+        "prevention": "Thăm đồng định kỳ 5–7 ngày/lần, đặc biệt giai đoạn ngô xoáy nõn đến trỗ cờ – phun râu."
+    },
+    {
+        "raw_label": "Tomato__BacterialSpot",
+        "disease_name": "Bệnh đốm vi khuẩn cà chua (Tomato Bacterial Spot)",
+        "crop_name": "Cà chua",
+        "pathogen": "Vi khuẩn Xanthomonas campestris pv. vesicatoria",
+        "group": "BACTERIA",
+        "severity": "Cao",
+        "spread_speed": "Rất nhanh",
+        "symptoms": "Trên lá xuất hiện các đốm nhỏ màu nâu đen ướt nước, xung quanh có quầng vàng; nặng làm lá vàng rụng sớm và tạo vết ghẻ sần trên quả.",
+        "symptom_tags": ["đốm vi khuẩn cà chua", "đốm nâu đen ướt nước", "quầng vàng lá cà chua", "ghẻ sần quả cà chua"],
+        "cause": "Vi khuẩn Xanthomonas xâm nhập qua lỗ khí và vết thương cơ giới, lây lan cực nhanh qua mưa tạt và nước tưới phun mưa.",
+        "immediate_actions": [
+            "Ngưng tưới phun mưa lên tán lá, chuyển sang tưới gốc nhỏ giọt hoặc tưới rãnh.",
+            "Tỉa bỏ các lá gốc bị bệnh nặng, không chăm sóc vườn khi lá còn ướt sương.",
+            "Phun thuốc đặc trị vi khuẩn gốc Đồng hoặc Kasugamycin theo danh mục Cục BVTV."
+        ],
+        "protocols": [
+            "Bước 1 — Diệt khuẩn đặc hiệu: Phun Kasumin 2 L (Kasugamycin), Cuproxat 345 SC (Copper Sulfate Tribasic) hoặc Starner 20 WP theo danh mục Cục BVTV.",
+            "Bước 2 — Phun nhắc bảo vệ: Nếu trời tiếp tục mưa ẩm, phun nhắc sau 5–7 ngày bằng Sasumi 70 WP hoặc chế phẩm sinh học Ditacin 8 L.",
+            "Bước 3 — Vệ sinh tán cây: Tỉa nhánh gốc thông thoáng, giảm ẩm độ bề mặt lá."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý ngay (Ngày 1–2)", "title": "Chặn lây lan vi khuẩn", "action": "Ngưng tưới lên lá, tỉa lá bệnh nặng và phun Kasumin 2 L hoặc Cuproxat 345 SC."},
+            {"phase": "Kiểm soát ổ dịch (Ngày 5–7)", "title": "Phun nhắc & giữ khô tán", "action": "Kiểm tra vết đốm đã khô mép chưa; phun nhắc nếu còn mưa kéo dài."},
+            {"phase": "Phòng ngừa", "title": "Xử lý hạt giống & luân canh", "action": "Dùng hạt giống sạch bệnh và luân canh cây trồng khác họ cà."}
+        ],
+        "recommended_pesticide": "Norshield 86.2 WG / Anti XO 200 WP / Agrilife 100 SL",
+        "recommended_pesticides": ["Norshield 86.2 WG", "Anti XO 200 WP", "Agrilife 100 SL", "Kasumin 2 L"],
+        "prevention": "Sử dụng hạt giống sạch bệnh, tưới gốc thay vì tưới phun mưa, vệ sinh tàn dư sau thu hoạch và luân canh 2–3 vụ."
+    },
+    {
+        "raw_label": "Tomato__EarlyBlight",
+        "disease_name": "Bệnh đốm vòng cà chua (Tomato Early Blight)",
+        "crop_name": "Cà chua",
+        "pathogen": "Nấm Alternaria solani",
+        "group": "FUNGAL",
+        "severity": "Cao",
+        "spread_speed": "Nhanh",
+        "symptoms": "Vết bệnh hình tròn hoặc bầu dục màu nâu sẫm trên các lá già tầng dưới, bên trong có các vòng đồng tâm rõ nét như bia bắn, xung quanh có quầng vàng.",
+        "symptom_tags": ["đốm vòng cà chua", "cháy lá sớm cà chua", "vòng đồng tâm bia bắn", "nấm alternaria"],
+        "cause": "Nấm Alternaria solani lưu tồn trong đất và tàn dư cây, tấn công mạnh từ lá già lên lá non khi nhiệt độ ấm (24–29°C) và ẩm độ cao.",
+        "immediate_actions": [
+            "Tỉa sạch các lá già sát gốc đã bị đốm vòng và mang tiêu hủy ngoài vườn.",
+            "Không để tán cây rậm rạp, tăng cường bón Kali giúp lá cứng cáp.",
+            "Phun thuốc trừ nấm đặc trị phủ đều từ tầng lá dưới lên ngọn."
+        ],
+        "protocols": [
+            "Bước 1 — Phun đặc trị nấm: Dùng Amistar Top 325 SC, Tilt Super 300 EC hoặc Antracol 70 WP theo danh mục Cục BVTV.",
+            "Bước 2 — Luân phiên hoạt chất: Sau 7–10 ngày phun luân phiên Nativo 750 WG hoặc Ridomil Gold 68 WG để tránh kháng thuốc.",
+            "Bước 3 — Quản lý dinh dưỡng: Bón cân đối N-P-K, tránh để cây suy yếu giai đoạn nuôi quả."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý ngay (Ngày 1–2)", "title": "Tỉa lá gốc & phun dập nấm", "action": "Tỉa bỏ lá già nhiễm nặng, phun Amistar Top 325 SC hoặc Antracol 70 WP."},
+            {"phase": "Kiểm soát lây lan (Ngày 7–10)", "title": "Bảo vệ tầng lá nuôi quả", "action": "Phun luân phiên Nativo 750 WG hoặc Tilt Super 300 EC."},
+            {"phase": "Phòng ngừa", "title": "Phủ màng nông nghiệp & luân canh", "action": "Dùng màng phủ hạn chế bào tử từ đất bắn lên lá khi mưa."}
+        ],
+        "recommended_pesticide": "Score 250 EC / Azosaic 16ml / Thalonil 75 WP",
+        "recommended_pesticides": ["Score 250 EC", "Azosaic 16ml", "Thalonil 75 WP", "Amistar Top 325 SC"],
+        "prevention": "Phủ luống bằng màng phủ nông nghiệp, tỉa lá gốc thông thoáng, luân canh cây trồng khác họ và bón phân cân đối."
+    },
+    {
+        "raw_label": "Tomato__LateBlight",
+        "disease_name": "Bệnh mốc sương cà chua (Tomato Late Blight)",
+        "crop_name": "Cà chua",
+        "pathogen": "Nấm Phytophthora infestans",
+        "group": "FUNGAL",
+        "severity": "Nghiêm trọng",
+        "spread_speed": "Rất nhanh",
+        "symptoms": "Vết bệnh lớn không định hình ở mép hoặc chóp lá màu xanh xám như bị nước sôi, mặt dưới lá có lớp mốc trắng mịn vào sáng sớm; bệnh lan cực nhanh làm thối đen cả thân và quả.",
+        "symptom_tags": ["mốc sương cà chua", "sương mai cà chua", "vết úng nước xanh xám", "mốc trắng mặt dưới lá", "thối đen thân quả"],
+        "cause": "Nấm Phytophthora infestans bùng phát dữ dội trong thời tiết mát ẩm (15–22°C), sương mù dày và mưa phùn kéo dài, có thể phá hủy cả ruộng trong 3–5 ngày.",
+        "immediate_actions": [
+            "Phun thuốc đặc trị mốc sương ngay lập tức (không chờ đợi), ưu tiên hoạt chất lưu dẫn hai chiều.",
+            "Cắt bỏ và tiêu hủy các cành, quả bị thối nhũn để cắt nguồn bào tử.",
+            "Tháo nước rãnh luống nhanh, tuyệt đối ngưng bón đạm và tưới lên lá."
+        ],
+        "protocols": [
+            "Bước 1 — Dập dịch khẩn cấp: Phun Ridomil Gold 68 WG (Metalaxyl-M + Mancozeb: 40–50g/bình 16L) theo danh mục Cục BVTV.",
+            "Bước 2 — Phun nhắc chống tái phát: Sau 5–7 ngày phun luân phiên Amistar Top 325 SC hoặc Antracol 70 WP phủ kín mặt dưới lá.",
+            "Bước 3 — Thoát ẩm & vệ sinh vườn: Làm giàn cao thoáng, thu gom tiêu hủy tàn dư bị bệnh."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý khẩn cấp (Trong 24h)", "title": "Phun Ridomil Gold 68 WG chặn mốc sương", "action": "Ngưng tưới lá, phun phủ ướt đều 2 mặt lá bằng Ridomil Gold 68 WG."},
+            {"phase": "Kiểm soát lây lan (Ngày 5–7)", "title": "Đánh giá lớp mốc trắng & phun nhắc", "action": "Nếu thời tiết còn sương mù ẩm lạnh, phun nhắc luân phiên Amistar Top 325 SC."},
+            {"phase": "Phòng ngừa", "title": "Làm giàn thoáng & thoát nước tốt", "action": "Trồng mật độ hợp lý, lên luống cao và phun phòng trước các đợt mưa phùn rét ẩm."}
+        ],
+        "recommended_pesticide": "Phytocide 50 WP / Ridomil Gold 68 WG / Ortiva 600 SC",
+        "recommended_pesticides": ["Phytocide 50 WP", "Ridomil Gold 68 WG", "Ortiva 600 SC", "Envio 250 SC", "Thalonil 75 WP"],
+        "prevention": "Lên luống cao thoát nước tốt, trồng thưa thoáng, chọn giống chống chịu và phun phòng khi trời chuyển mát ẩm nhiều sương."
+    },
+    {
+        "raw_label": "Tomato__LeafMold",
+        "disease_name": "Bệnh mốc lá cà chua (Tomato Leaf Mold)",
+        "crop_name": "Cà chua",
+        "pathogen": "Nấm Passalora fulva (Fulvia fulva)",
+        "group": "FUNGAL",
+        "severity": "Trung bình",
+        "spread_speed": "Nhanh",
+        "symptoms": "Mặt trên lá xuất hiện các mảng vàng nhạt không rõ ranh giới; tương ứng ở mặt dưới lá phủ lớp mốc mịn màu xanh ô-liu đến nâu tím giống nhung.",
+        "symptom_tags": ["mốc lá cà chua", "mảng vàng mặt trên", "mốc nhung xanh ô-liu mặt dưới lá"],
+        "cause": "Nấm Passalora fulva phát triển mạnh trong nhà màng hoặc ruộng ẩm độ > 85%, thiếu thông gió.",
+        "immediate_actions": [
+            "Tăng thông gió (mở cửa nhà màng, tỉa lá già tầng dưới) để hạ ẩm độ xuống dưới 80%.",
+            "Tránh tưới nước vào chiều tối làm lá ẩm qua đêm.",
+            "Phun thuốc trừ nấm kỹ vào mặt dưới lá nơi tập trung lớp mốc bào tử."
+        ],
+        "protocols": [
+            "Bước 1 — Phun đặc trị mặt dưới lá: Dùng Amistar Top 325 SC, Nativo 750 WG hoặc Carbenda 50 SC theo danh mục Cục BVTV.",
+            "Bước 2 — Phun nhắc: Sau 7–10 ngày kiểm tra mặt dưới lá và phun nhắc nếu ẩm độ còn cao.",
+            "Bước 3 — Quản lý ẩm độ: Tỉa nhánh vô hiệu và giữ luống khô ráo."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý ngay (Ngày 1–2)", "title": "Thông gió tán lá & phun trừ nấm", "action": "Tỉa lá gốc, phun Amistar Top 325 SC hoặc Nativo 750 WG tập trung mặt dưới lá."},
+            {"phase": "Theo dõi (Ngày 7–10)", "title": "Kiểm soát ẩm độ vườn", "action": "Tưới gốc vào sáng sớm để tán lá khô hoàn toàn trước tối."}
+        ],
+        "recommended_pesticide": "Amistar Top 325 SC / Nativo 750 WG",
+        "recommended_pesticides": ["Amistar Top 325 SC", "Nativo 750 WG", "Carbenda 50 SC"],
+        "prevention": "Trồng mật độ thoáng, tỉa lá già định kỳ, tăng cường thông gió nhà màng và tưới gốc vào buổi sáng."
+    },
+    {
+        "raw_label": "Tomato__SeptoriaLeafSpot",
+        "disease_name": "Bệnh đốm lá Septoria cà chua (Tomato Septoria Leaf Spot)",
+        "crop_name": "Cà chua",
+        "pathogen": "Nấm Septoria lycopersici",
+        "group": "FUNGAL",
+        "severity": "Cao",
+        "spread_speed": "Nhanh",
+        "symptoms": "Rất nhiều đốm tròn nhỏ (2–3 mm) trên lá tầng dưới, viền nâu sẫm, tâm màu xám trắng có chấm nhỏ li ti màu đen ở giữa; lá nhanh chóng vàng và rụng hàng loạt.",
+        "symptom_tags": ["đốm lá septoria", "đốm tròn nhỏ tâm xám", "chấm đen li ti giữa vết bệnh", "vàng rụng lá cà chua"],
+        "cause": "Nấm Septoria lycopersici lây lan mạnh qua giọt nước mưa bắn từ đất lên các lá gốc trong mùa mưa ẩm.",
+        "immediate_actions": [
+            "Cắt bỏ toàn bộ lá tầng dưới bị đốm dày đặc và tiêu hủy xa vườn.",
+            "Phủ rơm rạ hoặc màng phủ gốc để ngăn đất mang bào tử bắn lên lá.",
+            "Phun thuốc trừ nấm phổ rộng phủ kín cả 2 mặt lá."
+        ],
+        "protocols": [
+            "Bước 1 — Phun đặc trị: Dùng Antracol 70 WP, Amistar Top 325 SC hoặc Tilt Super 300 EC theo danh mục Cục BVTV.",
+            "Bước 2 — Phun nhắc bảo vệ lá trên: Phun lại sau 7–10 ngày nếu trời tiếp tục mưa ẩm.",
+            "Bước 3 — Vệ sinh dụng cụ: Khử trùng kéo tỉa và không đi vào vườn khi lá ướt."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý ngay (Ngày 1–2)", "title": "Tỉa lá nhiễm nặng & phun phủ nấm", "action": "Tỉa lá gốc, phun Antracol 70 WP hoặc Amistar Top 325 SC."},
+            {"phase": "Kiểm soát (Ngày 7–10)", "title": "Ngăn lan lên tầng lá ngọn", "action": "Phun luân phiên Tilt Super 300 EC kết hợp giữ gốc khô thoáng."}
+        ],
+        "recommended_pesticide": "Envio 250 SC / Ortiva 600 SC / Score 250 EC",
+        "recommended_pesticides": ["Envio 250 SC", "Ortiva 600 SC", "Score 250 EC", "Thalonil 75 WP"],
+        "prevention": "Luân canh tối thiểu 2 năm không trồng cây họ cà, phủ luống chống bắn đất và làm giàn cao."
+    },
+    {
+        "raw_label": "Tomato__TargetSpot",
+        "disease_name": "Bệnh đốm mắt cua cà chua (Tomato Target Spot)",
+        "crop_name": "Cà chua",
+        "pathogen": "Nấm Corynespora cassiicola",
+        "group": "FUNGAL",
+        "severity": "Trung bình",
+        "spread_speed": "Nhanh",
+        "symptoms": "Vết bệnh tròn màu nâu sẫm có vòng đồng tâm nhạt, tâm vết dễ khô giòn và thủng lỗ; bệnh xuất hiện trên lá, cuống và có thể gây đốm lõm trên quả.",
+        "symptom_tags": ["đốm mắt cua cà chua", "target spot", "đốm nâu thủng lỗ", "nấm corynespora"],
+        "cause": "Nấm Corynespora cassiicola phát triển mạnh ở điều kiện nóng ẩm (25–30°C) và tán cây rậm rạp.",
+        "immediate_actions": [
+            "Tỉa bớt lá già và nhánh phụ tạo độ thông thoáng trong tán cây.",
+            "Ngưng bón thừa đạm, bổ sung Kali và Canxi giúp mô lá cứng chắc.",
+            "Phun thuốc trừ nấm đặc trị theo danh mục Cục BVTV."
+        ],
+        "protocols": [
+            "Bước 1 — Phun đặc trị: Dùng Amistar Top 325 SC, Nativo 750 WG hoặc Antracol 70 WP.",
+            "Bước 2 — Phun nhắc: Sau 7–10 ngày luân phiên hoạt chất khác nhóm nếu thời tiết còn nóng ẩm."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý ngay (Ngày 1–2)", "title": "Tỉa tán & phun trừ nấm", "action": "Phun Amistar Top 325 SC hoặc Nativo 750 WG phủ đều hai mặt lá."},
+            {"phase": "Theo dõi (Ngày 7–10)", "title": "Đánh giá vết bệnh & dưỡng quả", "action": "Kiểm tra các chùm quả non và bổ sung Kali-Canxi."}
+        ],
+        "recommended_pesticide": "Amistar Top 325 SC / Nativo 750 WG",
+        "recommended_pesticides": ["Amistar Top 325 SC", "Nativo 750 WG", "Antracol 70 WP"],
+        "prevention": "Vệ sinh tàn dư thực vật sau thu hoạch, trồng mật độ hợp lý và luân canh cây trồng."
+    },
+    {
+        "raw_label": "Tomato__SpiderMites",
+        "disease_name": "Nhện đỏ hại cà chua (Tomato Two-Spotted Spider Mites)",
+        "crop_name": "Cà chua",
+        "pathogen": "Nhện đỏ hai chấm Tetranychus urticae",
+        "group": "PEST",
+        "severity": "Cao",
+        "spread_speed": "Rất nhanh",
+        "symptoms": "Mặt trên lá xuất hiện vô số chấm vàng li ti như bị kim châm khiến lá bạc màu, khô giòn; mặt dưới lá có nhiều nhện nhỏ li ti và mạng tơ mỏng khi mật độ cao.",
+        "symptom_tags": ["nhện đỏ cà chua", "chấm vàng li ti kim châm", "mạng tơ mặt dưới lá", "lá bạc màu khô giòn"],
+        "cause": "Nhện đỏ Tetranychus urticae bùng phát mạnh trong điều kiện thời tiết nắng nóng, khô hạn và ít mưa.",
+        "immediate_actions": [
+            "Kiểm tra kỹ mặt dưới lá bằng kính lúp hoặc quan sát mạng tơ mịn.",
+            "Tăng độ ẩm vườn hợp lý, tưới đủ nước tránh để cây bị stress khô hạn.",
+            "Phun thuốc đặc trị nhện/sâu chích hút trực tiếp vào mặt dưới lá."
+        ],
+        "protocols": [
+            "Bước 1 — Diệt nhện đặc hiệu: Dùng chế phẩm đặc trị nhện đỏ gốc Abamectin/Emamectin (TP - Zep 18 EC hoặc Tiktot 60 EC) theo danh mục Cục BVTV.",
+            "Bước 2 — Phun kỹ mặt dưới lá: Hướng béc phun từ dưới lên trên để thuốc tiếp xúc trực tiếp với ổ nhện và trứng.",
+            "Bước 3 — Phun nhắc sau 5–7 ngày: Diệt lứa nhện mới nở từ trứng, luân phiên hoạt chất để tránh kháng thuốc."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý ngay (Ngày 1–2)", "title": "Phun diệt nhện mặt dưới lá", "action": "Phun TP - Zep 18 EC (Abamectin) hướng vòi từ dưới tán lá lên."},
+            {"phase": "Diệt lứa kế tiếp (Ngày 5–7)", "title": "Phun nhắc diệt nhện mới nở", "action": "Kiểm tra mật độ nhện sống, phun nhắc nếu còn trên 3–5 con/lá."}
+        ],
+        "recommended_pesticide": "TP - Zep 18 EC (Abamectin)",
+        "recommended_pesticides": ["TP - Zep 18 EC", "Tiktot 60 EC", "Sherzol 205 EC"],
+        "prevention": "Giữ ẩm đất ổn định mùa nắng nóng, vệ sinh cỏ dại quanh vườn và kiểm tra sớm mặt dưới lá định kỳ."
+    },
+    {
+        "raw_label": "Tomato__MosaicVirus",
+        "disease_name": "Bệnh khảm virus cà chua (Tomato Mosaic Virus)",
+        "crop_name": "Cà chua",
+        "pathogen": "Virus ToMV / TMV (Tobacco/Tomato Mosaic Virus)",
+        "group": "BACTERIA",
+        "severity": "Cao",
+        "spread_speed": "Nhanh",
+        "symptoms": "Lá loang lổ xanh đậm xen xanh nhạt (hình khảm), phiến lá biến dạng, nhăn nheo hoặc thu nhỏ dạng dương xỉ; cây còi cọc và giảm năng suất quả.",
+        "symptom_tags": ["khảm virus cà chua", "lá loang lổ xanh vàng", "lá biến dạng nhăn nheo", "cây còi cọc"],
+        "cause": "Virus lây lan cực dễ qua tiếp xúc cơ giới (tay người, kéo cắt tỉa, hạt giống nhiễm bệnh) và không có thuốc hóa học chữa khỏi hoàn toàn.",
+        "immediate_actions": [
+            "Nhổ bỏ và tiêu hủy ngay các cây bị nặng ngay khi phát hiện (tránh chạm vào cây khỏe).",
+            "Rửa tay bằng xà phòng và khử trùng kéo cắt tỉa bằng cồn 70° hoặc dung dịch sữa tách béo.",
+            "Không dùng thuốc trừ nấm/vi khuẩn để chữa virus; tập trung quản lý côn trùng chích hút và tăng sức đề kháng cây khỏe."
+        ],
+        "protocols": [
+            "Bước 1 — Cô lập & tiêu hủy nguồn bệnh: Nhổ bỏ cây nhiễm nặng cho vào túi kín mang ra khỏi vườn.",
+            "Bước 2 — Khử trùng dụng cụ: Sát khuẩn kéo, dao tỉa giữa các luống cây.",
+            "Bước 3 — Chăm sóc cây khỏe còn lại: Bổ sung phân bón lá vi lượng, Kali-Silic tăng đề kháng và diệt rầy/rệp môi giới."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý ngay", "title": "Cô lập cây bệnh & sát khuẩn dụng cụ", "action": "Nhổ bỏ cây nhiễm nặng, rửa tay/dụng cụ bằng xà phòng trước khi chạm cây khỏe."},
+            {"phase": "Bảo vệ vườn", "title": "Tăng đề kháng & kiểm soát môi giới", "action": "Bổ sung vi lượng và quản lý sạch rệp, bọ phấn trong vườn."}
+        ],
+        "recommended_pesticide": "Không có thuốc đặc trị virus (Cô lập & diệt môi giới)",
+        "recommended_pesticides": ["Sherzol 205 EC", "Ofatox 400 WP"],
+        "prevention": "Dùng hạt giống kháng virus, không hút thuốc lá khi chăm sóc cà chua và sát khuẩn dụng cụ tỉa cành thường xuyên."
+    },
+    {
+        "raw_label": "Tomato__YellowLeafCurlVirus",
+        "disease_name": "Bệnh xoăn vàng lá virus cà chua (Tomato Yellow Leaf Curl Virus)",
+        "crop_name": "Cà chua",
+        "pathogen": "Virus TYLCV (truyền qua bọ phấn trắng Bemisia tabaci)",
+        "group": "BACTERIA",
+        "severity": "Nghiêm trọng",
+        "spread_speed": "Rất nhanh",
+        "symptoms": "Lá ngọn nhỏ lại, mép lá cong cuốn lên trên hình thìa và chuyển màu vàng rực; đốt thân ngắn, cây chùn lùn và hoa rụng hàng loạt không đậu quả.",
+        "symptom_tags": ["xoăn vàng lá cà chua", "lá cuốn hình thìa", "ngọn vàng rực chùn lùn", "bọ phấn trắng"],
+        "cause": "Virus TYLCV lây truyền chủ yếu qua côn trùng môi giới là bọ phấn trắng (Bemisia tabaci), đặc biệt bùng phát mạnh vào mùa khô nắng nóng.",
+        "immediate_actions": [
+            "Phun thuốc trừ bọ phấn trắng ngay lập tức để cắt đứt đường truyền virus sang các cây khỏe.",
+            "Nhổ bỏ và tiêu hủy các cây bị xoăn vàng nặng ở giai đoạn sớm trước khi ra hoa.",
+            "Treo bẫy dính màu vàng xung quanh vườn để thu hút và giảm mật độ bọ phấn trắng."
+        ],
+        "protocols": [
+            "Bước 1 — Diệt môi giới bọ phấn trắng: Phun luân phiên thuốc trừ sâu chích hút theo danh mục Cục BVTV vào sáng sớm hoặc chiều mát.",
+            "Bước 2 — Kết hợp bẫy sinh học: Treo bẫy dính vàng (20–30 bẫy/1.000m²) cách ngọn cây 15–20 cm.",
+            "Bước 3 — Loại bỏ nguồn virus: Nhổ bỏ cây bệnh nặng, không để tồn lưu cỏ dại ký chủ quanh bờ."
+        ],
+        "stage_plans": [
+            {"phase": "Xử lý ngay (Trong 24h)", "title": "Diệt bọ phấn trắng & nhổ cây nặng", "action": "Phun thuốc diệt bọ phấn trắng trước, sau đó nhổ bỏ cây xoăn vàng nặng cho vào bao kín."},
+            {"phase": "Kiểm soát liên tục", "title": "Treo bẫy dính vàng & che lưới chắn côn trùng", "action": "Theo dõi mật độ bọ phấn trắng hàng tuần để ngăn virus lây rộng."}
+        ],
+        "recommended_pesticide": "Diệt bọ phấn trắng môi giới + Bẫy dính vàng",
+        "recommended_pesticides": ["Sherzol 205 EC", "Ofatox 400 WP", "Betakill 150 SC"],
+        "prevention": "Chọn giống cà chua kháng TYLCV, ươm cây con trong nhà lưới chắn côn trùng, phủ màng phản quang và diệt sạch cỏ dại ký chủ."
+    },
+    {
+        "raw_label": "Tomato__Healthy",
+        "disease_name": "Lá cà chua khỏe mạnh (Healthy Tomato)",
+        "crop_name": "Cà chua",
+        "pathogen": "Không có mầm bệnh",
+        "group": "HEALTHY",
+        "severity": "An toàn",
+        "spread_speed": "Không",
+        "symptoms": "Lá cà chua xanh đậm, phiến lá phẳng mịn, không có đốm vòng, mốc sương, chấm nhện đỏ hay biểu hiện xoăn vàng virus.",
+        "symptom_tags": ["lá cà chua khỏe mạnh", "lá xanh đậm phẳng mịn", "cà chua khỏe"],
+        "cause": "Cây cà chua sinh trưởng khỏe mạnh, chưa phát hiện nấm bệnh, vi khuẩn hay côn trùng hại lá.",
+        "immediate_actions": [
+            "Không cần phun thuốc bảo vệ thực vật.",
+            "Tiếp tục duy trì chế độ tưới gốc ổn định, tỉa nhánh hợp lý và bón phân cân đối N-P-K + Canxi."
+        ],
+        "protocols": [
+            "Bước 1 — Duy trì chăm sóc chuẩn: Tưới gốc vào sáng sớm, tránh làm ướt tán lá vào ban đêm.",
+            "Bước 2 — Tỉa lá già thông thoáng: Cắt tỉa lá sát gốc khi cây bắt đầu đóng chùm quả.",
+            "Bước 3 — Giám sát định kỳ: Thăm vườn 3–5 ngày/lần và quét AI ngay khi thấy đốm lạ."
+        ],
+        "stage_plans": [
+            {"phase": "Duy trì hiện tại", "title": "Chăm sóc cân đối dinh dưỡng & nước", "action": "Không phun thuốc BVTV; giữ ẩm đất ổn định và bổ sung Canxi-Bo giai đoạn nuôi quả."},
+            {"phase": "Theo dõi định kỳ", "title": "Kiểm tra sớm bọ phấn & nấm lá", "action": "Dùng Chẩn đoán AI (chọn Lá Cà chua) ngay khi phát hiện dấu hiệu bất thường."}
+        ],
+        "recommended_pesticide": "Không cần dùng thuốc BVTV",
+        "recommended_pesticides": [],
+        "prevention": "Thăm vườn định kỳ 3–5 ngày/lần, giữ giàn thông thoáng và luân canh cây trồng giữa các vụ."
     }
 ]
 
 
 @router.get(
     "/api/recommendations",
-    summary="Danh sách hồ sơ phác đồ điều trị chuẩn 9 bệnh lá lúa"
+    summary="Danh sách hồ sơ phác đồ điều trị chuẩn 23 bệnh lá cây trồng (Lúa, Ngô, Cà chua)"
 )
 async def get_all_recommendations():
     db_records = safe_db_select("disease_assistant_profiles")
-    # Merge: prioritize our 9 canonical Rice profiles, enriching with any DB metadata if present
+    # Merge: prioritize our 23 canonical multi-crop profiles, enriching with any DB metadata if present
     by_label: dict[str, dict[str, Any]] = {str(p["raw_label"]): dict(p) for p in DEFAULT_RICE_PROTOCOLS}
     for rec in (db_records or []):
         lbl = str(rec.get("raw_label") or rec.get("disease_code") or "")
@@ -871,10 +1283,10 @@ async def get_all_recommendations():
     "/api/recommendations/score",
     response_model=RecommendationScoreResponse,
     summary="Chấm điểm phác đồ điều trị theo triệu chứng quan sát (Rule-Based Scoring)",
-    description="So khớp triệu chứng thực tế trên đồng ruộng với cơ sở dữ liệu 9 bệnh lá lúa để xếp hạng phác đồ phù hợp nhất."
+    description="So khớp triệu chứng thực tế trên đồng ruộng với cơ sở dữ liệu 23 bệnh lá cây trồng (Lúa, Ngô, Cà chua) để xếp hạng phác đồ phù hợp nhất."
 )
 async def score_recommendation(payload: RecommendationScoreRequest):
-    crop_name = (payload.crop_name or "Lúa").lower()
+    crop_name = (payload.crop_name or "").strip().lower()
     symptoms = [s.lower().strip() for s in (payload.symptoms or []) if s and s.strip()]
 
     profiles = DEFAULT_RICE_PROTOCOLS
@@ -891,7 +1303,7 @@ async def score_recommendation(payload: RecommendationScoreRequest):
         "bình thường",
     )
     stopwords = {
-        "lá", "lúa", "vết", "bệnh", "có", "không", "của", "trên",
+        "lá", "lúa", "ngô", "cà", "chua", "vết", "bệnh", "có", "không", "của", "trên",
         "màu", "dọc", "hình", "từ", "bị", "nhỏ", "các", "hay",
         "và", "như", "gân", "ở", "ra", "vào", "lớn", "một", "nên",
     }
@@ -901,7 +1313,9 @@ async def score_recommendation(payload: RecommendationScoreRequest):
     )
 
     for prof in profiles:
-        is_healthy_profile = prof["raw_label"] == "Rice__Healthy"
+        raw_lbl = str(prof.get("raw_label") or "")
+        prof_crop = str(prof.get("crop_name") or "").lower()
+        is_healthy_profile = raw_lbl.endswith("__Healthy")
         raw_tags = [str(t).lower() for t in prof.get("symptom_tags", [])]
         p_symptoms = f"{prof.get('symptoms', '')} {prof.get('disease_name', '')} {prof.get('pathogen', '')} {' '.join(raw_tags)}".lower()
 
@@ -911,7 +1325,7 @@ async def score_recommendation(payload: RecommendationScoreRequest):
 
         if is_healthy_profile and has_disease_symptom:
             # Khi đã ghi nhận bất kỳ triệu chứng bệnh lý nào trên lá,
-            # tuyệt đối không xếp hạng "Lá lúa khỏe mạnh" (tránh khớp nhầm cụm phủ định "không cháy bìa lá").
+            # tuyệt đối không xếp hạng các lớp "Lá khỏe mạnh".
             raw_points = 0
             matched_symptoms = []
         else:
@@ -935,11 +1349,20 @@ async def score_recommendation(payload: RecommendationScoreRequest):
                         raw_points += 18
                         matched_symptoms.append(sym)
 
+        crop_matches = (
+            not crop_name
+            or crop_name in ("tất cả", "all")
+            or (prof_crop and (crop_name in prof_crop or prof_crop in crop_name))
+            or ("rice" in crop_name and raw_lbl.startswith("Rice__"))
+            or ("corn" in crop_name and raw_lbl.startswith("Corn__"))
+            or ("tomato" in crop_name and raw_lbl.startswith("Tomato__"))
+        )
+
         if not symptoms:
-            match_pct = 50 if not is_healthy_profile else 90
+            match_pct = (50 if not is_healthy_profile else 90) if crop_matches else 0
         else:
             base_pct = round((raw_points / max_possible) * 85)
-            crop_bonus = 10 if ("lúa" in crop_name or "rice" in crop_name) and raw_points > 0 else 0
+            crop_bonus = 10 if (crop_name and crop_name not in ("tất cả", "all") and crop_matches and raw_points > 0) else 0
             sev_bonus = 5 if raw_points > 0 and prof.get("severity") in ("Nghiêm trọng", "Cao") else 0
             match_pct = min(99, base_pct + crop_bonus + sev_bonus) if raw_points > 0 else 0
 
@@ -971,19 +1394,19 @@ async def score_recommendation(payload: RecommendationScoreRequest):
     "/api/recommendations/ai-tool",
     response_model=RecommendationAiToolResponse,
     summary="Công cụ AI chuyên sâu (Tóm tắt ưu tiên, Kiểm tra an toàn, Lập lịch theo dõi)",
-    description="Sử dụng trí tuệ nhân tạo để đưa ra hướng dẫn khẩn cấp trong 24 giờ đầu, kiểm tra tương thích hoạt chất PHI và lập lịch theo dõi hồi phục cây lúa."
+    description="Sử dụng trí tuệ nhân tạo để đưa ra hướng dẫn khẩn cấp trong 24 giờ đầu, kiểm tra tương thích hoạt chất PHI và lập lịch theo dõi hồi phục cây trồng."
 )
 async def run_recommendation_ai_tool(payload: RecommendationAiToolRequest):
     tool_type = payload.tool_type or "priority_summary"
-    disease_name = payload.disease_name or "Bệnh hại lá lúa"
-    crop_name = payload.crop_name or "Lúa"
+    disease_name = payload.disease_name or "Bệnh hại lá cây trồng"
+    crop_name = payload.crop_name or "Cây trồng"
 
     matched_prof = next(
         (p for p in DEFAULT_RICE_PROTOCOLS if p["disease_name"].lower() in disease_name.lower() or disease_name.lower() in p["disease_name"].lower() or p["raw_label"].lower() == disease_name.lower()),
         None
     )
     is_healthy_target = bool(
-        (matched_prof and matched_prof.get("raw_label") == "Rice__Healthy")
+        (matched_prof and str(matched_prof.get("raw_label") or "").endswith("__Healthy"))
         or "khỏe" in disease_name.lower()
         or "healthy" in disease_name.lower()
     )

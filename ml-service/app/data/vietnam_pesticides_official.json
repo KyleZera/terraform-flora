@@ -212,23 +212,23 @@
     "name": "Tilt Super 300 EC",
     "active_ingredient": "Propiconazole 150g/L + Difenoconazole 150g/L",
     "type": "THUỐC TRỪ NẤM",
-    "target_crops": "Lúa (Rice)",
-    "target_diseases": "Đốm nâu hẹp, cháy lá, than lá, khô vằn, lem lép hạt lúa",
-    "dosage": "12-15ml / bình 16L nước (0.3-0.4 L/ha)",
+    "target_crops": "Lúa (Rice), Ngô (Corn)",
+    "target_diseases": "Đốm nâu hẹp, cháy lá, than lá, khô vằn lúa; gỉ sắt ngô, đốm lá xám ngô, cháy lá lớn ngô",
+    "dosage": "10-15ml / bình 16-20L nước (0.3-0.5 L/ha)",
     "isolation_period_days": 14,
     "manufacturer": "Syngenta Vietnam Ltd",
-    "description": "Thuốc trừ nấm lưu dẫn mạnh nhóm Triazole kép, bảo vệ lá đòng lúa sạch bệnh đến khi chín."
+    "description": "Thuốc trừ nấm nội hấp, lưu dẫn mạnh nhóm Triazole kép, đặc trị các bệnh nấm hại lá lúa và lá ngô (khô vằn, đốm lá lớn, đốm lá nhỏ, gỉ sắt)."
   },
   {
     "name": "Amistar Top 325 SC",
     "active_ingredient": "Azoxystrobin 200g/L + Difenoconazole 125g/L",
     "type": "THUỐC TRỪ NẤM",
-    "target_crops": "Lúa (Rice)",
-    "target_diseases": "Đốm nâu, đốm nâu hẹp, cháy lá, đạo ôn cổ bông, vàng lá chín sớm lúa",
-    "dosage": "15ml / bình 16L nước (0.4-0.5 L/ha)",
+    "target_crops": "Lúa (Rice), Ngô (Corn)",
+    "target_diseases": "Đốm nâu, đốm nâu hẹp, cháy lá, đạo ôn cổ bông lúa; đốm lá xám ngô, cháy lá lớn ngô, gỉ sắt ngô, khô vằn ngô",
+    "dosage": "15-20ml / bình 16-20L nước (0.4-0.5 L/ha)",
     "isolation_period_days": 10,
     "manufacturer": "Syngenta Vietnam Ltd",
-    "description": "Thuốc trừ nấm Strobilurin + Triazole giúp lá lúa xanh lâu, tăng năng suất và chặn nấm gây đốm lá."
+    "description": "Thuốc trừ nấm phổ rộng Strobilurin + Triazole giúp lá lúa và lá ngô xanh bền, tăng năng suất, chắc hạt và chặn đứng nấm gây đốm lá, gỉ sắt."
   },
   {
     "name": "Nevo 330 EC",
@@ -306,5 +306,170 @@
     "isolation_period_days": 14,
     "manufacturer": "Công ty TNHH 1 TV BVTV Sài Gòn",
     "description": "Thuốc trừ sâu tác động tiếp xúc và vị độc mạnh đăng ký đặc trị sâu gai hại lúa trong danh mục."
+  },
+  {
+    "name": "Nativo 750 WG",
+    "active_ingredient": "Tebuconazole 500g/kg + Trifloxystrobin 250g/kg",
+    "type": "THUỐC TRỪ NẤM",
+    "target_crops": "Ngô (Corn)",
+    "target_diseases": "Gỉ sắt ngô, đốm lá xám ngô, cháy lá lớn ngô, khô vằn ngô (Corn Common Rust, Gray Leaf Spot, Northern Leaf Blight)",
+    "dosage": "6-8g / bình 16-20L nước (0.15-0.2 kg/ha)",
+    "isolation_period_days": 14,
+    "manufacturer": "Bayer CropScience",
+    "description": "Thuốc trừ nấm dạng cốm phân tán (WG) đặc trị bệnh khô vằn, đốm lá, gỉ sắt trên ngô; giúp xanh lá, giữ bộ lá bền và tăng năng suất hạt."
+  },
+  {
+    "name": "Ridomil Gold 68 WG",
+    "active_ingredient": "Metalaxyl-M 40g/kg + Mancozeb 640g/kg",
+    "type": "THUỐC TRỪ NẤM",
+    "target_crops": "Ngô (Corn)",
+    "target_diseases": "Sương mai ngô, cháy lá lớn ngô, thối thân, thối rễ, chết cây con trên ngô",
+    "dosage": "40-50g / bình 16L nước (1.5-2.0 kg/ha)",
+    "isolation_period_days": 14,
+    "manufacturer": "Syngenta",
+    "description": "Thuốc trừ nấm dạng cốm (WG) tác động tiếp xúc và lưu dẫn hai chiều, phòng trị bệnh sương mai, thối thân, thối rễ, chết cây con hại ngô."
+  },
+  {
+    "name": "Betakill 150 SC",
+    "active_ingredient": "Indoxacarb 150g/L",
+    "type": "THUỐC TRỪ SÂU",
+    "target_crops": "Ngô (Corn)",
+    "target_diseases": "Sâu keo mùa thu, sâu đục thân, sâu ăn lá hại ngô",
+    "dosage": "10-20ml / bình 16-20L nước",
+    "isolation_period_days": 14,
+    "manufacturer": "Công ty CP Kỹ nghệ Hoàng Gia Anh",
+    "description": "Thuốc trừ sâu dạng huyền phù đậm đặc (SC) phòng trừ hiệu quả sâu hại miệng nhai trên ngô như sâu keo mùa thu, sâu đục thân, sâu ăn lá."
+  },
+  {
+    "name": "Tiktot 60 EC",
+    "active_ingredient": "Emamectin benzoate + hoạt chất đặc trị sâu ăn lá (60g/L)",
+    "type": "THUỐC TRỪ SÂU",
+    "target_crops": "Ngô (Corn)",
+    "target_diseases": "Sâu keo mùa thu, sâu tơ, sâu xanh, sâu đục thân hại ngô",
+    "dosage": "15-25ml / bình 16-20L nước",
+    "isolation_period_days": 14,
+    "manufacturer": "Zenta Thụy Sỹ",
+    "description": "Thuốc trừ sâu dạng nhũ dầu (EC) chuyên phòng trừ sâu keo mùa thu, sâu tơ, sâu xanh và sâu đục thân gây hại trên cây ngô."
+  },
+  {
+    "name": "Topzaza 9 SE",
+    "active_ingredient": "Hoạt chất đặc trị sâu miệng nhai kháng thuốc dạng SE (9%)",
+    "type": "THUỐC TRỪ SÂU",
+    "target_crops": "Ngô (Corn)",
+    "target_diseases": "Sâu keo mùa thu, sâu xanh da láng, sâu đục thân hại ngô",
+    "dosage": "15-25ml / bình 16-20L nước",
+    "isolation_period_days": 14,
+    "manufacturer": "Công ty TNHH Nam Bắc",
+    "description": "Thuốc trừ sâu dạng nhũ tương đậm đặc (SE) đặc trị nhóm sâu miệng nhai kháng thuốc như sâu keo mùa thu, sâu xanh da láng, sâu đục thân hại ngô."
+  },
+  {
+    "name": "Envitein 50 SC",
+    "active_ingredient": "Hoạt chất chuyên dụng dạng huyền phù đậm đặc (50g/L)",
+    "type": "THUỐC TRỪ SÂU",
+    "target_crops": "Ngô (Corn)",
+    "target_diseases": "Sâu hại và dịch hại trên cây trồng cạn như ngô",
+    "dosage": "10-20ml / bình 16-20L nước",
+    "isolation_period_days": 14,
+    "manufacturer": "Công ty Cổ phần Tập đoàn Lộc Trời",
+    "description": "Thuốc BVTV dạng huyền phù đậm đặc (SC) của Tập đoàn Lộc Trời dùng phòng trừ sâu hại trên cây trồng cạn như ngô."
+  },
+  {
+    "name": "Envio 250 SC",
+    "active_ingredient": "Azoxystrobin 250g/L",
+    "type": "THUỐC TRỪ NẤM",
+    "target_crops": "Cà chua (Tomato)",
+    "target_diseases": "Mốc sương cà chua, đốm lá Septoria, đốm vòng, thán thư cà chua",
+    "dosage": "10-15ml / bình 16-20L nước",
+    "isolation_period_days": 7,
+    "manufacturer": "Công ty Cổ phần Hợp Trí Summit",
+    "description": "Thuốc trừ nấm dạng huyền phù đậm đặc (SC) tác động lưu dẫn phổ rộng, phòng trị hiệu quả mốc sương, đốm lá, thán thư trên cà chua."
+  },
+  {
+    "name": "Ortiva 600 SC",
+    "active_ingredient": "Azoxystrobin / Strobilurin đậm đặc (SC)",
+    "type": "THUỐC TRỪ NẤM",
+    "target_crops": "Cà chua (Tomato)",
+    "target_diseases": "Mốc sương cà chua, đốm lá, mốc lá, thán thư cà chua",
+    "dosage": "10-20ml / bình 16-20L nước",
+    "isolation_period_days": 7,
+    "manufacturer": "Syngenta",
+    "description": "Thuốc trừ nấm phổ rộng dạng huyền phù đậm đặc (SC) phòng trị bệnh sương mai (mốc sương), thán thư, đốm lá, giúp lá cà chua xanh và quả đẹp."
+  },
+  {
+    "name": "Azosaic 16ml",
+    "active_ingredient": "Azoxystrobin + hoạt chất phối trộn",
+    "type": "THUỐC TRỪ NẤM",
+    "target_crops": "Cà chua (Tomato)",
+    "target_diseases": "Đốm vòng cà chua, mốc sương, đốm mắt cua, thán thư, phấn trắng cà chua",
+    "dosage": "1 gói 16ml / bình 16-20L nước",
+    "isolation_period_days": 7,
+    "manufacturer": "Công ty CP Hóa chất Nông nghiệp và Công nghiệp AIC",
+    "description": "Chế phẩm trừ nấm đóng gói tiện dụng 16ml chuyên phòng trị thán thư, sương mai, đốm vòng và phấn trắng trên cà chua."
+  },
+  {
+    "name": "Phytocide 50 WP",
+    "active_ingredient": "Dimethomorph 500g/kg",
+    "type": "THUỐC TRỪ NẤM",
+    "target_crops": "Cà chua (Tomato)",
+    "target_diseases": "Mốc sương cà chua (Phytophthora infestans), thối thân, thối rễ cà chua",
+    "dosage": "15-25g / bình 16-20L nước (0.4-0.5 kg/ha)",
+    "isolation_period_days": 7,
+    "manufacturer": "Công ty Cổ phần Hợp Trí Summit",
+    "description": "Thuốc trừ nấm dạng bột thấm nước (WP) tác động nội hấp, lưu dẫn, đặc trị bệnh mốc sương (sương mai), thối thân, thối rễ do nấm Phytophthora."
+  },
+  {
+    "name": "Thalonil 75 WP",
+    "active_ingredient": "Chlorothalonil 750g/kg",
+    "type": "THUỐC TRỪ NẤM",
+    "target_crops": "Cà chua (Tomato)",
+    "target_diseases": "Mốc sương cà chua, đốm lá Septoria, đốm vòng, thán thư, thối quả cà chua",
+    "dosage": "30-40g / bình 16-20L nước (1.0-1.5 kg/ha)",
+    "isolation_period_days": 7,
+    "manufacturer": "Công ty TNHH Agriscience",
+    "description": "Thuốc trừ nấm tiếp xúc phổ rộng giúp phòng trị hiệu quả sương mai, đốm lá, thán thư, thối quả và hạn chế nấm kháng thuốc."
+  },
+  {
+    "name": "Anti XO 200 WP",
+    "active_ingredient": "Oxolinic acid 200g/kg",
+    "type": "THUỐC TRỪ VI KHUẨN",
+    "target_crops": "Cà chua (Tomato)",
+    "target_diseases": "Đốm vi khuẩn cà chua, héo xanh vi khuẩn, loét cà chua",
+    "dosage": "15-25g / bình 16-20L nước",
+    "isolation_period_days": 7,
+    "manufacturer": "Công ty TNHH Phú Nông",
+    "description": "Thuốc đặc trị vi khuẩn dạng bột thấm nước (WP) phòng trị bệnh héo xanh vi khuẩn, đốm vi khuẩn và loét trên cây cà chua."
+  },
+  {
+    "name": "Score 250 EC",
+    "active_ingredient": "Difenoconazole 250g/L",
+    "type": "THUỐC TRỪ NẤM",
+    "target_crops": "Cà chua (Tomato)",
+    "target_diseases": "Đốm vòng cà chua, đốm lá Septoria, đốm mắt cua, phấn trắng, thán thư cà chua",
+    "dosage": "10-15ml / bình 16-20L nước (0.3-0.5 L/ha)",
+    "isolation_period_days": 7,
+    "manufacturer": "Syngenta",
+    "description": "Thuốc trừ nấm nội hấp và lưu dẫn mạnh dạng nhũ dầu (EC) đặc trị bệnh đốm vòng, đốm lá, thán thư và phấn trắng trên cà chua."
+  },
+  {
+    "name": "Norshield 86.2 WG",
+    "active_ingredient": "Cuprous Oxide 862g/kg (75% đồng nguyên chất)",
+    "type": "THUỐC TRỪ VI KHUẨN",
+    "target_crops": "Cà chua (Tomato)",
+    "target_diseases": "Đốm vi khuẩn cà chua, héo xanh, mốc sương, thán thư cà chua",
+    "dosage": "15-25g / bình 16-20L nước (0.8-1.2 kg/ha)",
+    "isolation_period_days": 7,
+    "manufacturer": "Nordox AS",
+    "description": "Thuốc gốc đồng dạng cốm (WG) phổ rộng của Nordox AS (Na Uy), phòng trị đồng thời cả nấm và vi khuẩn (héo xanh, đốm vi khuẩn, sương mai, thán thư)."
+  },
+  {
+    "name": "Agrilife 100 SL",
+    "active_ingredient": "Kasugamycin / hoạt chất sinh học dạng dung dịch (100g/L)",
+    "type": "THUỐC TRỪ VI KHUẨN",
+    "target_crops": "Cà chua (Tomato)",
+    "target_diseases": "Đốm vi khuẩn cà chua, héo xanh, thối nhũn, mốc sương cà chua",
+    "dosage": "20-30ml / bình 16-20L nước",
+    "isolation_period_days": 7,
+    "manufacturer": "Công ty Cổ phần Hợp Trí Summit",
+    "description": "Thuốc trừ bệnh dạng dung dịch (SL) đặc trị các bệnh do vi khuẩn và nấm hại như héo xanh, đốm lá vi khuẩn, thối nhũn và sương mai trên cà chua."
   }
 ]

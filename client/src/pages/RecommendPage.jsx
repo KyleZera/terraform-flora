@@ -16,24 +16,50 @@ const getSeverityMeta = (severity = '') => {
   return { dot: '#10b981', bg: 'rgba(16,185,129,0.14)', text: '#6ee7b7', border: 'rgba(16,185,129,0.35)' };
 };
 
+const getCropCode = (key = '') => {
+  if (key.startsWith('Corn__')) return 'Corn';
+  if (key.startsWith('Tomato__')) return 'Tomato';
+  return 'Rice';
+};
+
+const getCropNameVi = (key = '') => {
+  const c = getCropCode(key);
+  if (c === 'Corn') return 'Ngô';
+  if (c === 'Tomato') return 'Cà chua';
+  return 'Lúa';
+};
+
 const getPathogenGroup = (key = '', entry = {}) => {
   const txt = `${key} ${entry.pathogen || ''} ${entry.disease_name || ''}`.toLowerCase();
-  if (txt.includes('healthy') || txt.includes('khỏe') || txt.includes('không có')) return 'HEALTHY';
+  if (key.endsWith('__Healthy') || txt.includes('healthy') || txt.includes('khỏe') || txt.includes('không có')) return 'HEALTHY';
+  if (txt.includes('virus') || txt.includes('khảm') || txt.includes('xoăn vàng')) return 'VIRUS';
   if (txt.includes('bacterial') || txt.includes('xanthomonas') || txt.includes('bạc lá') || txt.includes('vi khuẩn')) return 'BACTERIA';
-  if (txt.includes('hispa') || txt.includes('sâu gai') || txt.includes('bọ cánh cứng')) return 'PEST';
+  if (txt.includes('hispa') || txt.includes('sâu gai') || txt.includes('bọ cánh cứng') || txt.includes('spider') || txt.includes('nhện đỏ') || txt.includes('tetranychus')) return 'PEST';
   return 'FUNGAL';
 };
 
 const SYMPTOM_PRESETS = [
-  { id: 'mat_en', vi: 'Vết hình mắt én, tâm xám tro', en: 'Spindle-shaped lesions, gray center', keyword: 'hình mắt én' },
-  { id: 'co_bong', vi: 'Cổ bông thâm nâu đen, gãy gục', en: 'Dark brown neck rot, empty panicle', keyword: 'thâm cổ bông' },
-  { id: 'chay_bia', vi: 'Mép lá cháy vàng cam, gợn sóng', en: 'Wavy yellow-orange leaf margin blight', keyword: 'cháy bìa lá' },
-  { id: 'hat_me', vi: 'Đốm tròn nâu sẫm giống hạt mè', en: 'Sesame-like dark brown oval spots', keyword: 'đốm nâu hạt mè' },
-  { id: 'vet_trang', vi: 'Vệt trắng song song dọc gân lá', en: 'Parallel white scraped streaks', keyword: 'vệt trắng song song' },
-  { id: 'bong_nuoc', vi: 'Vòng đồng tâm như vết bỏng nước', en: 'Concentric water-scald rings at tip', keyword: 'vòng đồng tâm' },
-  { id: 'soc_nau', vi: 'Vết sọc nâu đỏ hẹp chạy dọc gân', en: 'Narrow reddish-brown linear stripes', keyword: 'vết sọc nâu hẹp' },
-  { id: 'dom_den', vi: 'Đốm đen nhánh nổi gồ rải rác', en: 'Raised glossy black smut dots', keyword: 'đốm đen nhánh' },
-  { id: 'la_khoe', vi: 'Lá xanh tươi, không có đốm lạ', en: 'Lush green leaf, no lesions', keyword: 'lá xanh tươi' },
+  { id: 'mat_en', crop: 'Rice', vi: 'Vết hình mắt én, tâm xám tro', en: 'Spindle-shaped lesions, gray center', keyword: 'hình mắt én' },
+  { id: 'co_bong', crop: 'Rice', vi: 'Cổ bông thâm nâu đen, gãy gục', en: 'Dark brown neck rot, empty panicle', keyword: 'thâm cổ bông' },
+  { id: 'chay_bia', crop: 'Rice', vi: 'Mép lá cháy vàng cam, gợn sóng', en: 'Wavy yellow-orange leaf margin blight', keyword: 'cháy bìa lá' },
+  { id: 'hat_me', crop: 'Rice', vi: 'Đốm tròn nâu sẫm giống hạt mè', en: 'Sesame-like dark brown oval spots', keyword: 'đốm nâu hạt mè' },
+  { id: 'vet_trang', crop: 'Rice', vi: 'Vệt trắng song song dọc gân lá', en: 'Parallel white scraped streaks', keyword: 'vệt trắng song song' },
+  { id: 'bong_nuoc', crop: 'Rice', vi: 'Vòng đồng tâm như vết bỏng nước', en: 'Concentric water-scald rings at tip', keyword: 'vòng đồng tâm' },
+  { id: 'soc_nau', crop: 'Rice', vi: 'Vết sọc nâu đỏ hẹp chạy dọc gân', en: 'Narrow reddish-brown linear stripes', keyword: 'vết sọc nâu hẹp' },
+  { id: 'dom_den', crop: 'Rice', vi: 'Đốm đen nhánh nổi gồ rải rác', en: 'Raised glossy black smut dots', keyword: 'đốm đen nhánh' },
+  { id: 'gi_sat_ngo', crop: 'Corn', vi: 'Ổ bào tử nâu đỏ nổi gồ hai mặt lá ngô', en: 'Reddish-brown raised rust pustules on corn leaf', keyword: 'gỉ sắt ngô' },
+  { id: 'dom_xam_ngo', crop: 'Corn', vi: 'Vết chữ nhật xám tro song song gân lá ngô', en: 'Rectangular gray lesions between corn veins', keyword: 'đốm lá xám ngô' },
+  { id: 'chay_la_ngo', crop: 'Corn', vi: 'Vết cháy lớn hình điếu xì gà trên lá ngô', en: 'Large cigar-shaped blight lesions on corn leaf', keyword: 'cháy lá lớn ngô' },
+  { id: 'moc_suong_ca_chua', crop: 'Tomato', vi: 'Vết úng nước xanh xám, mốc trắng mặt dưới lá cà chua', en: 'Water-soaked gray-green blight with white mold on tomato leaf', keyword: 'mốc sương cà chua' },
+  { id: 'dom_vong_ca_chua', crop: 'Tomato', vi: 'Đốm tròn nâu có vòng đồng tâm như bia bắn trên cà chua', en: 'Concentric target-ring brown spots on tomato leaf', keyword: 'đốm vòng cà chua' },
+  { id: 'dom_vi_khuan_ca_chua', crop: 'Tomato', vi: 'Đốm đen nhỏ úng nước có quầng vàng trên lá cà chua', en: 'Small water-soaked dark bacterial spots with yellow halo on tomato', keyword: 'đốm vi khuẩn cà chua' },
+  { id: 'moc_la_ca_chua', crop: 'Tomato', vi: 'Mặt trên vàng nhạt, mặt dưới có lớp mốc nhung màu ô liu', en: 'Pale yellow upper spots with olive-brown velvety mold underneath', keyword: 'mốc lá cà chua' },
+  { id: 'septoria_ca_chua', crop: 'Tomato', vi: 'Nhiều đốm tròn nhỏ tâm xám trắng chấm đen trên lá già cà chua', en: 'Numerous tiny gray-center spots with black specks on lower tomato leaves', keyword: 'đốm lá septoria cà chua' },
+  { id: 'dom_dich_ca_chua', crop: 'Tomato', vi: 'Đốm nâu sẫm đồng tâm giống mắt bò dễ rách thủng trên cà chua', en: 'Bullseye dark brown target spots prone to tearing on tomato', keyword: 'đốm đích cà chua' },
+  { id: 'kham_virus_ca_chua', crop: 'Tomato', vi: 'Lá cà chua loang lổ khảm xanh đậm nhạt, biến dạng hình dương xỉ', en: 'Mottled light/dark green mosaic pattern and fern-like distortion', keyword: 'khảm virus cà chua' },
+  { id: 'xoan_vang_ca_chua', crop: 'Tomato', vi: 'Lá ngọn cà chua cuốn hình thìa, xoăn vàng rực', en: 'Upward curled yellow tomato top leaves', keyword: 'xoăn vàng lá cà chua' },
+  { id: 'nhen_do_ca_chua', crop: 'Tomato', vi: 'Chấm vàng li ti kim châm, mạng tơ mặt dưới lá cà chua', en: 'Tiny yellow stippling and webbing under tomato leaf', keyword: 'nhện đỏ cà chua' },
+  { id: 'la_khoe', crop: 'ALL', vi: 'Lá xanh tươi, không có đốm lạ', en: 'Lush green leaf, no lesions', keyword: 'lá xanh tươi' },
 ];
 
 const CLINICAL_CONFIRM_QUESTIONS = {
@@ -70,6 +96,47 @@ const CLINICAL_CONFIRM_QUESTIONS = {
   Rice__Hispa: [
     { vi: 'Trên mặt lá có các vệt trắng mờ song song dọc gân do bị cạo biểu bì không?', en: 'Are there parallel pale white scraped streaks along the leaf veins?' },
     { vi: 'Có quan sát thấy bọ cánh cứng nhỏ màu đen có gai trên lá vào sáng sớm không?', en: 'Are small spiny black beetles observed on the leaves in the morning?' },
+  ],
+  Corn__CommonRust: [
+    { vi: 'Trên cả hai mặt lá ngô có các ổ bào tử nhỏ màu nâu đỏ hơi gồ lên như gỉ sắt không?', en: 'Are small reddish-brown raised rust pustules visible on both sides of the corn leaf?' },
+    { vi: 'Khi chạm vào ổ bệnh có thấy lớp bụi phấn màu nâu dính lên tay không?', en: 'Do the pustules release rusty brown powdery spores when touched?' },
+  ],
+  Corn__GrayLeafSpot: [
+    { vi: 'Vết bệnh trên lá ngô có hình chữ nhật hẹp, chạy song song và bị chặn bởi các gân lá không?', en: 'Are the corn leaf lesions narrow rectangles running parallel between the veins?' },
+    { vi: 'Màu vết bệnh có chuyển dần từ vàng nâu sang xám tro không?', en: 'Do the lesions turn from tan/brown to ash-gray?' },
+  ],
+  Corn__NorthernLeafBlight: [
+    { vi: 'Trên lá ngô có các vết cháy lớn hình điếu xì gà (thuôn dài 3–15 cm, hai đầu nhọn) không?', en: 'Are there large cigar-shaped lesions (3–15 cm long, tapered ends) on the corn leaf?' },
+    { vi: 'Khi trời ẩm có thấy lớp mốc bào tử màu xám đen phủ trên vết bệnh không?', en: 'In humid weather, is a dark gray spore mold layer visible on the lesion?' },
+  ],
+  Tomato__LateBlight: [
+    { vi: 'Lá cà chua có vết úng nước màu xanh xám như bị nước sôi và mốc trắng mịn ở mặt dưới không?', en: 'Are there water-soaked gray-green lesions with fine white mold underneath?' },
+    { vi: 'Thời tiết gần đây có mát ẩm, nhiều sương mù hoặc mưa phùn kéo dài không?', en: 'Has recent weather been cool, foggy, or persistently drizzly?' },
+  ],
+  Tomato__EarlyBlight: [
+    { vi: 'Vết đốm nâu trên lá già cà chua có các vòng tròn đồng tâm giống bia bắn không?', en: 'Do brown lesions on older tomato leaves show concentric target-like rings?' },
+  ],
+  Tomato__YellowLeafCurlVirus: [
+    { vi: 'Lá ngọn cà chua có nhỏ lại, cong cuốn lên hình thìa và vàng rực không?', en: 'Are top tomato leaves small, curled upward like a spoon, and bright yellow?' },
+    { vi: 'Trong vườn có xuất hiện bọ phấn trắng nhỏ bay lên khi rung tán cây không?', en: 'Do tiny whiteflies flutter up when shaking the canopy?' },
+  ],
+  Tomato__SpiderMites: [
+    { vi: 'Mặt trên lá cà chua có vô số chấm vàng li ti như kim châm và mạng tơ mỏng mặt dưới không?', en: 'Are there tiny yellow stipples on top and fine webbing underneath?' },
+  ],
+  Tomato__BacterialSpot: [
+    { vi: 'Trên lá cà chua có nhiều đốm nhỏ màu nâu đen, hơi úng nước và có quầng vàng bao quanh không?', en: 'Are there many small dark brown water-soaked spots with yellow halos?' },
+  ],
+  Tomato__LeafMold: [
+    { vi: 'Mặt trên lá có đốm vàng nhạt còn mặt dưới phủ lớp mốc nhung màu xanh ô liu hoặc nâu tím không?', en: 'Are there pale yellow upper spots with olive-green/brown velvety mold underneath?' },
+  ],
+  Tomato__SeptoriaLeafSpot: [
+    { vi: 'Trên lá già gần gốc có hàng loạt đốm tròn nhỏ (1–3 mm) tâm xám trắng có chấm đen li ti không?', en: 'Are there numerous tiny round spots (1–3 mm) with gray centers and black specks on lower leaves?' },
+  ],
+  Tomato__TargetSpot: [
+    { vi: 'Vết đốm nâu sẫm có vòng đồng tâm rõ như mắt bò và dễ khô rách thủng phần tâm không?', en: 'Do dark brown spots show distinct bullseye rings and tear easily at the center?' },
+  ],
+  Tomato__MosaicVirus: [
+    { vi: 'Phiến lá cà chua có bị loang lổ xanh đậm xen vàng nhạt và biến dạng xoắn hẹp như lá dương xỉ không?', en: 'Are leaves mottled dark/light green and narrowed into fern-like shapes?' },
   ],
 };
 
@@ -153,6 +220,7 @@ export default function RecommendPage({
 }) {
   const isEn = lang === 'en';
   const [viewMode, setViewMode] = useState('library'); // 'library' | 'scorer'
+  const [cropFilter, setCropFilter] = useState('ALL'); // 'ALL' | 'Rice' | 'Corn' | 'Tomato'
   const [groupFilter, setGroupFilter] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [backendProfiles, setBackendProfiles] = useState({});
@@ -161,6 +229,7 @@ export default function RecommendPage({
   const [checkedConfirmItems, setCheckedConfirmItems] = useState({});
 
   // Rule-Based Scoring states
+  const [scorerCrop, setScorerCrop] = useState('ALL'); // 'ALL' | 'Rice' | 'Corn' | 'Tomato'
   const [selectedSymptoms, setSelectedSymptoms] = useState([]);
   const [customSymptom, setCustomSymptom] = useState('');
   const [scoringLoading, setScoringLoading] = useState(false);
@@ -196,12 +265,13 @@ export default function RecommendPage({
     const q = searchQuery.trim().toLowerCase();
     return diseaseKeys.filter((k) => {
       const entry = diseases[k] || {};
+      if (cropFilter !== 'ALL' && getCropCode(k) !== cropFilter) return false;
       if (groupFilter !== 'ALL' && getPathogenGroup(k, entry) !== groupFilter) return false;
       if (!q) return true;
       const hay = `${k} ${entry.disease_name || ''} ${entry.pathogen || ''} ${entry.symptoms || ''}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [diseaseKeys, diseases, groupFilter, searchQuery]);
+  }, [diseaseKeys, diseases, cropFilter, groupFilter, searchQuery]);
 
   const selectedKey = (activeDiseaseKey && diseases[activeDiseaseKey])
     ? activeDiseaseKey
@@ -209,7 +279,7 @@ export default function RecommendPage({
 
   const disInfo = selectedKey ? diseases[selectedKey] : null;
   const enriched = selectedKey ? (backendProfiles[selectedKey] || {}) : {};
-  const isHealthy = selectedKey === 'Rice__Healthy';
+  const isHealthy = Boolean(selectedKey && selectedKey.endsWith('__Healthy'));
   const sevMeta = getSeverityMeta(disInfo?.severity);
 
   // Phát hiện ca chẩn đoán AI có độ tin cậy thấp (< 50%) khớp với bệnh đang xem -> bật hộp Xác nhận triệu chứng
@@ -287,11 +357,12 @@ export default function RecommendPage({
       return;
     }
     setScoringLoading(true);
+    const cropPayloadName = scorerCrop === 'Rice' ? 'Lúa' : scorerCrop === 'Corn' ? 'Ngô' : scorerCrop === 'Tomato' ? 'Cà chua' : '';
     try {
       const res = await fetch(`${API_BASE_URL}/api/recommendations/score`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ crop_name: 'Lúa', symptoms: allSymptoms }),
+        body: JSON.stringify({ crop_name: cropPayloadName, symptoms: allSymptoms }),
       });
       if (res.ok) {
         const data = await res.json();
@@ -306,13 +377,13 @@ export default function RecommendPage({
       }
     } catch {
       const healthyKeys = ['lá xanh tươi', 'không đốm', 'không có đốm', 'khỏe mạnh', 'healthy'];
-      const stopWords = new Set(['lá', 'lúa', 'vết', 'bệnh', 'có', 'không', 'của', 'trên', 'màu', 'dọc', 'hình', 'từ', 'bị', 'nhỏ', 'các', 'hay', 'và', 'như', 'gân']);
+      const stopWords = new Set(['lá', 'lúa', 'ngô', 'cà', 'chua', 'vết', 'bệnh', 'có', 'không', 'của', 'trên', 'màu', 'dọc', 'hình', 'từ', 'bị', 'nhỏ', 'các', 'hay', 'và', 'như', 'gân']);
       const hasDiseaseSym = allSymptoms.some((s) => !healthyKeys.some((hk) => s.toLowerCase().includes(hk)));
 
       const scored = diseaseKeys
         .map((k) => {
           const entry = diseases[k] || {};
-          if (k === 'Rice__Healthy' && hasDiseaseSym) {
+          if (k.endsWith('__Healthy') && hasDiseaseSym) {
             return {
               profile: { raw_label: k, disease_name: entry.disease_name || k, severity: entry.severity, symptoms: entry.symptoms },
               match_score: 0,
@@ -353,7 +424,7 @@ export default function RecommendPage({
         body: JSON.stringify({
           tool_type: toolType,
           disease_name: disInfo.disease_name || selectedKey,
-          crop_name: 'Lúa',
+          crop_name: getCropNameVi(selectedKey || ''),
         }),
       });
       if (res.ok) {
@@ -503,7 +574,7 @@ export default function RecommendPage({
   </div>
   <div class="foot">
     <span>Tuân thủ nguyên tắc 4 đúng & thời gian cách ly PHI trước thu hoạch.</span>
-    <span>AgriTech OS — Rice Pathology Protocol</span>
+    <span>AgriTech OS — Crop Pathology Protocol</span>
   </div>
 </body>
 </html>`;
@@ -514,13 +585,26 @@ export default function RecommendPage({
     setTimeout(() => printWin.print(), 250);
   };
 
-  const filterPills = [
+  const cropPills = [
     { id: 'ALL', label: isEn ? `All (${diseaseKeys.length})` : `Tất cả (${diseaseKeys.length})` },
+    { id: 'Rice', label: isEn ? '🌾 Rice' : '🌾 Lúa' },
+    { id: 'Corn', label: isEn ? '🌽 Corn' : '🌽 Ngô' },
+    { id: 'Tomato', label: isEn ? '🍅 Tomato' : '🍅 Cà chua' },
+  ];
+
+  const filterPills = [
+    { id: 'ALL', label: isEn ? 'All' : 'Tất cả' },
     { id: 'FUNGAL', label: isEn ? 'Fungal' : 'Nấm' },
     { id: 'BACTERIA', label: isEn ? 'Bacteria' : 'Vi khuẩn' },
-    { id: 'PEST', label: isEn ? 'Insect' : 'Sâu hại' },
+    { id: 'VIRUS', label: 'Virus' },
+    { id: 'PEST', label: isEn ? 'Pest/Mite' : 'Sâu/Nhện' },
     { id: 'HEALTHY', label: isEn ? 'Healthy' : 'Lá khỏe' },
   ];
+
+  const visibleSymptomPresets = useMemo(
+    () => SYMPTOM_PRESETS.filter((p) => scorerCrop === 'ALL' || p.crop === 'ALL' || p.crop === scorerCrop),
+    [scorerCrop]
+  );
 
   const aiToolLabelMap = {
     priority_summary: isEn ? 'AI 24h Priority Summary' : 'AI Tóm tắt ưu tiên 24h',
@@ -545,7 +629,7 @@ export default function RecommendPage({
               {isEn ? 'RECOMMENDATION & PROTOCOL CENTER' : 'TRUNG TÂM KHUYẾN NGHỊ & PHÁC ĐỒ'}
             </div>
             <h2 style={{ fontSize: 24, fontWeight: 800, margin: 0, color: '#fff' }}>
-              {isEn ? 'Rice Leaf Disease Protocols' : 'Phác đồ Điều trị Bệnh Lá Lúa'}
+              {isEn ? 'Crop Leaf Disease Protocols' : 'Phác đồ Điều trị Bệnh Lá Cây Trồng'}
             </h2>
           </div>
 
@@ -610,12 +694,36 @@ export default function RecommendPage({
               {isEn ? 'RULE-BASED SYMPTOM SCORING' : 'CHẤM ĐIỂM TRIỆU CHỨNG NGOÀI ĐỒNG (RULE-BASED SCORING)'}
             </div>
             <h3 style={{ fontSize: 19, fontWeight: 800, margin: '4px 0 4px', color: '#fff' }}>
-              {isEn ? 'Select observed rice leaf symptoms to match the right protocol' : 'Chọn các dấu hiệu quan sát trên lá lúa để hệ thống xếp hạng phác đồ khớp nhất'}
+              {isEn ? 'Select observed crop leaf symptoms to match the right protocol' : 'Chọn các dấu hiệu quan sát trên lá cây trồng để hệ thống xếp hạng phác đồ khớp nhất'}
             </h3>
           </div>
 
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+            {cropPills.map((cp) => {
+              const isAct = scorerCrop === cp.id;
+              return (
+                <button
+                  key={cp.id}
+                  onClick={() => setScorerCrop(cp.id)}
+                  style={{
+                    padding: '5px 12px',
+                    borderRadius: 999,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    background: isAct ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.04)',
+                    color: isAct ? '#7dd3fc' : 'var(--text-muted)',
+                    border: `1px solid ${isAct ? '#38bdf8' : 'rgba(255,255,255,0.1)'}`,
+                  }}
+                >
+                  {cp.label}
+                </button>
+              );
+            })}
+          </div>
+
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 14 }}>
-            {SYMPTOM_PRESETS.map((preset) => {
+            {visibleSymptomPresets.map((preset) => {
               const picked = selectedSymptoms.includes(preset.keyword);
               return (
                 <button
@@ -694,7 +802,7 @@ export default function RecommendPage({
                       ⚠️{' '}
                       {isEn
                         ? 'No rice leaf disease matched your custom symptoms. Please select one of the preset chips above or run AI Image Scan for accurate diagnosis.'
-                        : 'Chưa tìm thấy bệnh lá lúa khớp với triệu chứng vừa nhập. Vui lòng chọn thêm thẻ triệu chứng gợi ý ở trên hoặc dùng Chẩn đoán ảnh AI.'}
+                        : 'Chưa tìm thấy bệnh lá cây trồng khớp với triệu chứng vừa nhập. Vui lòng chọn thêm thẻ triệu chứng gợi ý ở trên hoặc dùng Chẩn đoán ảnh AI.'}
                     </div>
                     <button type="button" className="btn-neon" style={{ fontSize: 12, padding: '7px 12px' }} onClick={() => navigate('scanner')}>
                       📷 {isEn ? 'AI Image Scan' : 'Quét ảnh AI ngay'}
@@ -764,7 +872,7 @@ export default function RecommendPage({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={isEn ? 'Search 9 rice diseases...' : 'Tìm trong 9 bệnh lá lúa...'}
+              placeholder={isEn ? `Search ${diseaseKeys.length} crop leaf diseases...` : `Tìm trong ${diseaseKeys.length} bệnh lá cây trồng...`}
               style={{
                 width: '100%',
                 boxSizing: 'border-box',
@@ -777,6 +885,30 @@ export default function RecommendPage({
                 marginBottom: 10,
               }}
             />
+
+            <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 8 }}>
+              {cropPills.map((cp) => {
+                const isAct = cropFilter === cp.id;
+                return (
+                  <button
+                    key={cp.id}
+                    onClick={() => setCropFilter(cp.id)}
+                    style={{
+                      padding: '4px 9px',
+                      borderRadius: 999,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: isAct ? 'rgba(56, 189, 248, 0.2)' : 'rgba(255,255,255,0.04)',
+                      color: isAct ? '#7dd3fc' : 'var(--text-muted)',
+                      border: `1px solid ${isAct ? '#38bdf8' : 'rgba(255,255,255,0.08)'}`,
+                    }}
+                  >
+                    {cp.label}
+                  </button>
+                );
+              })}
+            </div>
 
             <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginBottom: 12 }}>
               {filterPills.map((pill) => {
@@ -1086,7 +1218,7 @@ export default function RecommendPage({
                   <span>
                     🗓️ {isEn ? 'Staged Action Plan' : 'Phác đồ theo giai đoạn'} &nbsp;·&nbsp; 🧪{' '}
                     {isEn
-                      ? `Rice Pesticides${!isHealthy && matchedPesticides.length ? ` (${matchedPesticides.length})` : ''}`
+                      ? `Crop Pesticides${!isHealthy && matchedPesticides.length ? ` (${matchedPesticides.length})` : ''}`
                       : `Thuốc BVTV chuẩn Cục BVTV${!isHealthy && matchedPesticides.length ? ` (${matchedPesticides.length})` : ''}`}
                   </span>
                   <span
@@ -1143,14 +1275,14 @@ export default function RecommendPage({
                     <div style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: 16, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                       <div>
                         <div style={{ fontSize: 13.5, fontWeight: 800, color: '#a7f3d0', marginBottom: 10 }}>
-                          🧪 {isEn ? 'Rice Pesticides & Usage' : 'Thuốc BVTV chuẩn Cục BVTV'}
+                          🧪 {isEn ? 'Crop Pesticides & Usage' : 'Thuốc BVTV chuẩn Cục BVTV'}
                         </div>
 
                         {isHealthy ? (
                           <div style={{ padding: 12, borderRadius: 10, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.28)', fontSize: 12.8, color: '#a7f3d0' }}>
                             {isEn
-                              ? 'Healthy rice leaf — no chemical pesticide needed.'
-                              : 'Lá lúa khỏe mạnh — không cần sử dụng thuốc BVTV.'}
+                              ? 'Healthy crop leaf — no chemical pesticide needed.'
+                              : 'Lá cây trồng khỏe mạnh — không cần sử dụng thuốc BVTV.'}
                           </div>
                         ) : matchedPesticides.length > 0 ? (
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 10 }}>

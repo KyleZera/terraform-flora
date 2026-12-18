@@ -123,6 +123,8 @@ export default function StorePage({
   const categories = [
     'Tất cả',
     'Thuốc đặc trị lúa',
+    'Thuốc đặc trị ngô',
+    'Thuốc đặc trị cà chua',
     'Phân bón lúa',
     'Giống lúa',
     'Nông cụ & Phun xịt',
@@ -286,17 +288,17 @@ export default function StorePage({
       >
         <div style={{ maxWidth: 660 }}>
           <div style={{ fontSize: 11, fontWeight: 800, color: '#047857', letterSpacing: '0.06em', marginBottom: 4 }}>
-            🌾 {lang === 'en' ? 'AGRITECH RICE SUPPLY STOREFRONT' : 'CỬA HÀNG VẬT TƯ NÔNG NGHIỆP CHUYÊN LÚA'}
+            🌱 {lang === 'en' ? 'AGRITECH AGRICULTURAL SUPPLY STOREFRONT' : 'CỬA HÀNG VẬT TƯ NÔNG NGHIỆP AGRITECH'}
           </div>
           <h2 style={{ fontSize: 28, fontWeight: 900, margin: '0 0 6px', color: '#0f172a' }}>
             {lang === 'en'
-              ? 'Rice Pesticides, Fertilizers & Certified Seeds'
-              : 'Vật tư & Thuốc BVTV chuẩn phác đồ cho cây lúa'}
+              ? 'Crop Protection Pesticides, Fertilizers & Certified Seeds'
+              : 'Vật tư & Thuốc BVTV chuẩn phác đồ (Lúa · Ngô · Cà chua)'}
           </h2>
           <p style={{ fontSize: 13, color: '#475569', margin: 0, lineHeight: 1.55 }}>
             {lang === 'en'
-              ? 'Order rice-specific treatments, fertilizers, seeds and sprayers individually based on your field needs. Free shipping on orders from 500,000đ (COD).'
-              : 'Đặt mua lẻ từng loại thuốc đặc trị chuẩn Cục BVTV, phân bón, giống lúa xác nhận và bình phun theo đúng nhu cầu ruộng lúa của bạn. Miễn phí vận chuyển cho đơn từ 500.000đ (COD).'}
+              ? 'Order crop-specific treatments (Rice, Corn, Tomato), fertilizers, certified seeds and sprayers based on your field needs. Free shipping on orders from 500,000đ (COD).'
+              : 'Đặt mua lẻ từng loại thuốc đặc trị chuẩn Cục BVTV cho Lúa, Ngô, Cà chua cùng phân bón, hạt giống và bình phun theo đúng nhu cầu vườn / ruộng. Miễn phí vận chuyển cho đơn từ 500.000đ (COD).'}
           </p>
         </div>
 
@@ -398,7 +400,7 @@ export default function StorePage({
           <input
             className="input-field"
             style={{ flex: 1, minWidth: 220, padding: '10px 14px', background: '#f8fafc', color: '#0f172a', border: '1px solid #e2e8f0' }}
-            placeholder={lang === 'en' ? '🔍 Search rice pesticides, seeds, fertilizers, diseases...' : '🔍 Tìm thuốc đặc trị, phân bón, giống lúa, tên bệnh...'}
+            placeholder={lang === 'en' ? '🔍 Search crop pesticides (rice, corn, tomato), seeds, fertilizers, diseases...' : '🔍 Tìm thuốc đặc trị (lúa, ngô, cà chua), phân bón, giống, tên bệnh...'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -788,12 +790,12 @@ export default function StorePage({
                       {lang === 'en' ? 'Short Description & Benefits' : 'Mô tả ngắn & Công dụng'}
                     </div>
                     <p style={{ fontSize: 12.5, color: '#334155', margin: '0 0 8px', lineHeight: 1.55 }}>
-                      {detailProduct.description || (lang === 'en' ? 'Certified agricultural supply for rice cultivation.' : 'Vật tư nông nghiệp chuẩn phác đồ dành cho cây lúa.')}
+                      {detailProduct.description || (lang === 'en' ? 'Certified agricultural supply following official protocols.' : 'Vật tư nông nghiệp chuẩn phác đồ Cục BVTV.')}
                     </p>
                     <div style={{ fontSize: 12, color: '#475569', display: 'flex', flexDirection: 'column', gap: 4 }}>
                       <div>
-                        🌾 <strong>{lang === 'en' ? 'Target crop:' : 'Cây trồng:'}</strong>{' '}
-                        {detailProduct.target_crops || 'Cây lúa (Lúa nước)'}
+                        🌱 <strong>{lang === 'en' ? 'Target crop:' : 'Cây trồng:'}</strong>{' '}
+                        {detailProduct.target_crops || 'Cây trồng (Lúa · Ngô · Cà chua)'}
                       </div>
                       {Array.isArray(detailProduct.target_diseases) && detailProduct.target_diseases.length > 0 && (
                         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center', marginTop: 2 }}>
@@ -845,7 +847,7 @@ export default function StorePage({
                     {isolationDays > 0
                       ? (lang === 'en'
                         ? `Stop spraying at least ${isolationDays} days before harvest. Spray early morning or late afternoon, avoid flowering hours.`
-                        : `Ngưng sử dụng tối thiểu ${isolationDays} ngày trước khi thu hoạch. Phun vào sáng sớm hoặc chiều mát, tránh phun khi lúa đang phơi màu.`)
+                        : `Ngưng sử dụng tối thiểu ${isolationDays} ngày trước khi thu hoạch. Phun vào sáng sớm hoặc chiều mát, tránh phun khi cây đang nở hoa / phơi màu.`)
                       : (lang === 'en'
                         ? 'No pre-harvest isolation required. Store in a dry, cool place away from children.'
                         : 'Không yêu cầu thời gian cách ly thu hoạch. Bảo quản nơi khô ráo, thoáng mát, tránh xa tầm tay trẻ em.')}

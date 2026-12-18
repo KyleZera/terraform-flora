@@ -1,9 +1,19 @@
 import React from 'react';
 
+const isChunkLoadError = (err) => {
+  const msg = String(err?.message || err || '').toLowerCase();
+  return (
+    msg.includes('dynamically imported module') ||
+    msg.includes('importing a module script failed') ||
+    msg.includes('loading chunk') ||
+    msg.includes('chunkloaderror')
+  );
+};
+
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { hasError: false, error: null };
+    this.state = { hasError: false, error: null, isAutoReloading: false };
   }
 
   static getDerivedStateFromError(error) {
@@ -12,6 +22,14 @@ export default class ErrorBoundary extends React.Component {
 
   componentDidCatch(error, errorInfo) {
     console.error("AgriTech Application Crash caught by ErrorBoundary:", error, errorInfo);
+    if (isChunkLoadError(error)) {
+      const last = Number(sessionStorage.getItem('agritech_chunk_reloaded_at') || 0);
+      if (Date.now() - last > 10000) {
+        sessionStorage.setItem('agritech_chunk_reloaded_at', String(Date.now()));
+        this.setState({ isAutoReloading: true });
+        window.location.reload();
+      }
+    }
   }
 
   handleReload = () => {
@@ -19,11 +37,28 @@ export default class ErrorBoundary extends React.Component {
   };
 
   handleReset = () => {
-    this.setState({ hasError: false, error: null });
+    this.setState({ hasError: false, error: null, isAutoReloading: false });
     window.location.hash = '';
   };
 
   render() {
+    if (this.state.isAutoReloading) {
+      return (
+        <div style={{
+          minHeight: '100vh',
+          background: '#07100b',
+          color: '#6ee7b7',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: 15,
+          fontWeight: 700,
+          fontFamily: "'Be Vietnam Pro', system-ui, sans-serif",
+        }}>
+          🔄 Đang cập nhật phiên bản giao diện mới...
+        </div>
+      );
+    }
     if (this.state.hasError) {
       return (
         <div style={{

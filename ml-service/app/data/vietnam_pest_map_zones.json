@@ -250,5 +250,77 @@
     "affected_area_ha": 460.0,
     "recommended_pesticide": "Không cần phun thuốc (Thăm đồng định kỳ)",
     "status": "Sinh trưởng tốt"
+  },
+  {
+    "province": "Sơn La — Mai Sơn",
+    "region": "Trung du & Miền núi phía Bắc",
+    "crop": "Ngô lai NK7328 & CP511",
+    "disease": "Bệnh gỉ sắt ngô (Corn Common Rust)",
+    "severity": "Cao",
+    "lat": 21.1995,
+    "lng": 104.0956,
+    "affected_area_ha": 420.0,
+    "recommended_pesticide": "Nativo 750 WG + Tilt Super 300 EC",
+    "status": "Đang phun dập ổ bệnh"
+  },
+  {
+    "province": "Đắk Lắk — Ea Kar",
+    "region": "Tây Nguyên",
+    "crop": "Ngô lai đơn LVN10 & DK9955",
+    "disease": "Bệnh cháy lá lớn ngô (Corn Northern Leaf Blight)",
+    "severity": "Cảnh báo",
+    "lat": 12.8247,
+    "lng": 108.4589,
+    "affected_area_ha": 380.0,
+    "recommended_pesticide": "Ridomil Gold 68 WG + Amistar Top 325 SC",
+    "status": "Khuyến cáo phun luân phiên"
+  },
+  {
+    "province": "Đồng Nai — Xuân Lộc",
+    "region": "Đông Nam Bộ",
+    "crop": "Ngô sinh khối & Ngô nếp lai",
+    "disease": "Bệnh đốm lá xám ngô (Corn Gray Leaf Spot)",
+    "severity": "Trung bình",
+    "lat": 10.9286,
+    "lng": 107.4022,
+    "affected_area_ha": 290.0,
+    "recommended_pesticide": "Amistar Top 325 SC + Nativo 750 WG",
+    "status": "Đang theo dõi mật độ"
+  },
+  {
+    "province": "Lâm Đồng — Đơn Dương",
+    "region": "Tây Nguyên",
+    "crop": "Cà chua Rita & Anna F1",
+    "disease": "Bệnh mốc sương cà chua (Tomato Late Blight)",
+    "severity": "Cảnh báo",
+    "lat": 11.7894,
+    "lng": 108.5326,
+    "affected_area_ha": 215.0,
+    "recommended_pesticide": "Phytocide 50 WP + Envio 250 SC",
+    "status": "Cảnh báo sương mù sáng sớm"
+  },
+  {
+    "province": "Hải Dương — Gia Lộc",
+    "region": "Đồng bằng Bắc Bộ",
+    "crop": "Cà chua Savior & HT160",
+    "disease": "Bệnh đốm vòng cà chua (Tomato Early Blight)",
+    "severity": "Cao",
+    "lat": 20.8712,
+    "lng": 106.2998,
+    "affected_area_ha": 165.0,
+    "recommended_pesticide": "Score 250 EC + Thalonil 75 WP",
+    "status": "Tỉa lá gốc & phun phòng"
+  },
+  {
+    "province": "Hà Nội — Đông Anh",
+    "region": "Đồng bằng Bắc Bộ",
+    "crop": "Cà chua bi & Cà chua ghép vụ Đông",
+    "disease": "Bệnh xoăn vàng lá virus cà chua (Tomato Yellow Leaf Curl Virus)",
+    "severity": "Trung bình",
+    "lat": 21.1408,
+    "lng": 105.8476,
+    "affected_area_ha": 120.0,
+    "recommended_pesticide": "Sherzol 205 EC + Bẫy dính vàng diệt bọ phấn",
+    "status": "Kiểm soát bọ phấn trắng"
   }
 ]

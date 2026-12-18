@@ -218,14 +218,15 @@ export const CROP_NAME_MAP = {
 
 export const SYMPTOM_KEYWORDS = [
   "đạo ôn", "mốc sương", "sương mai", "thán thư", "rỉ sắt", "gỉ sắt",
-  "đốm lá", "cháy lá", "khảm", "loét", "ghẻ", "nhện đỏ", "bọ trĩ",
-  "sâu cuốn lá", "rầy nâu", "thối đen", "thối gốc", "chết ẻo",
-  "bạc lá", "phấn trắng", "đốm vòng", "đốm nâu", "đốm mắt cua", "vàng lá", "sâu xanh"
+  "đốm lá", "đốm xám", "đốm đích", "đốm vi khuẩn", "mốc lá", "septoria",
+  "cháy lá", "cháy bìa", "khảm", "xoăn vàng", "loét", "ghẻ", "nhện đỏ", "bọ trĩ", "bọ phấn",
+  "sâu cuốn lá", "sâu gai", "rầy nâu", "thối đen", "thối gốc", "chết ẻo",
+  "bạc lá", "phấn trắng", "đốm vòng", "đốm nâu", "đốm mắt cua", "vàng lá", "sâu xanh", "than lá"
 ];
 
 export function matchPesticidesForDisease(diseaseKey, disInfo, allPests) {
   if (!disInfo || !Array.isArray(allPests)) return [];
-  const cropCode = diseaseKey ? diseaseKey.split("___")[0] : "";
+  const cropCode = diseaseKey ? diseaseKey.split(/_{2,3}/)[0] : "";
   const cropKws = CROP_NAME_MAP[cropCode] || [cropCode.toLowerCase()];
   const dName = (disInfo.disease_name || "").toLowerCase();
   const treatments = (disInfo.treatment || []).join(" ").toLowerCase();
@@ -248,7 +249,7 @@ export function matchPesticidesForDisease(diseaseKey, disInfo, allPests) {
     if (pIngBase.length >= 4 && treatments.includes(pIngBase)) return true;
 
     // 3. Khớp chính xác đối tượng sâu/côn trùng/nhện đặc thù
-    for (const pestKw of ["nhện đỏ", "bọ trĩ", "rầy nâu", "sâu cuốn lá", "ốc bươu vàng"]) {
+    for (const pestKw of ["nhện đỏ", "bọ trĩ", "bọ phấn", "rầy nâu", "sâu cuốn lá", "sâu gai", "ốc bươu vàng"]) {
       if ((dName.includes(pestKw) || pathogen.includes(pestKw)) && (pTarget.includes(pestKw) || pDesc.includes(pestKw))) {
         return true;
       }

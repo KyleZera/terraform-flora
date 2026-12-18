@@ -1,0 +1,13 @@
+# AgriTech OS — Tomato Leaf Disease 10-Class Dataset Configuration (Synced with Trained YOLOv11n)
+nc: 10
+names:
+  0: Tomato__BacterialSpot
+  1: Tomato__EarlyBlight
+  2: Tomato__Healthy
+  3: Tomato__LateBlight
+  4: Tomato__LeafMold
+  5: Tomato__MosaicVirus
+  6: Tomato__SeptoriaLeafSpot
+  7: Tomato__SpiderMites
+  8: Tomato__TargetSpot
+  9: Tomato__YellowLeafCurlVirus

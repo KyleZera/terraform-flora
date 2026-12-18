@@ -1,0 +1,7 @@
+# AgriTech OS — Corn Leaf Disease 4-Class Dataset Configuration (Synced with Trained YOLOv11n)
+nc: 4
+names:
+  0: Corn__CommonRust
+  1: Corn__GrayLeafSpot
+  2: Corn__Healthy
+  3: Corn__NorthernLeafBlight

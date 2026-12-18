@@ -24,7 +24,7 @@ SEED_COMMUNITY_POSTS: List[Dict[str, Any]] = [
         "id": "post-seed-1",
         "title": "Ruộng lúa ST25 giai đoạn 35 ngày xuất hiện vết chấm hình thoi màu nâu, có phải đạo ôn lá không?",
         "content": "Sáng nay đi thăm đồng thấy nhiều lá lúa có chấm nhỏ hình thoi, giữa màu xám tro viền nâu. Mấy hôm nay trời âm u có sương mù nhiều. Xin hỏi bà con và chuyên gia nên phun thuốc gì và có cần ngưng bón Urê không?",
-        "topic": "Sâu bệnh lúa",
+        "topic": "Sâu bệnh cây trồng",
         "tags": ["st25", "dao-on", "hoi-dap"],
         "author_name": "Nguyễn Văn An",
         "author_email": "farmer.an@gmail.com",
@@ -91,8 +91,8 @@ SEED_COMMUNITY_POSTS: List[Dict[str, Any]] = [
     },
     {
         "id": "post-seed-4",
-        "title": "Lưu ý nguyên tắc 4 Đúng và thời gian cách ly PHI trước thu hoạch lúa",
-        "content": "Nhắc nhẹ bà con gần ngày thu hoạch tuyệt đối tuân thủ thời gian cách ly (thường 7–14 ngày tùy hoạt chất) để đảm bảo an toàn sức khỏe và đạt chuẩn thu mua gạo sạch.",
+        "title": "Lưu ý nguyên tắc 4 Đúng và thời gian cách ly PHI trước thu hoạch nông sản",
+        "content": "Nhắc nhẹ bà con gần ngày thu hoạch lúa, ngô hay cà chua tuyệt đối tuân thủ thời gian cách ly (thường 7–14 ngày tùy hoạt chất) để đảm bảo an toàn sức khỏe và đạt chuẩn thu mua nông sản sạch.",
         "topic": "Thuốc BVTV",
         "tags": ["4-dung", "phi", "an-toan"],
         "author_name": "KyleZera",
@@ -102,6 +102,52 @@ SEED_COMMUNITY_POSTS: List[Dict[str, Any]] = [
         "upvoted_by": [],
         "created_at": "2026-12-02T09:00:00Z",
         "comments": [],
+    },
+    {
+        "id": "post-seed-5",
+        "title": "Lá ngô giai đoạn 45 ngày nổi nhiều ổ bào tử nâu đỏ hai mặt lá, xử lý gỉ sắt ngô thế nào?",
+        "content": "Đồi ngô lai NK7328 nhà mình ở Mai Sơn mấy hôm nay sương nhiều, sáng ra chạm vào lá thấy dính bụi phấn nâu đỏ rải rác dọc phiến lá. Mình quét AI báo Bệnh gỉ sắt ngô (Corn Common Rust), xin hỏi nên dùng Nativo 750 WG hay Tilt Super 300 EC thì hiệu quả hơn ạ?",
+        "topic": "Sâu bệnh cây trồng",
+        "tags": ["ngo", "gi-sat-ngo", "nativo"],
+        "author_name": "Lò Văn Hùng",
+        "author_email": "hung.sonla@gmail.com",
+        "author_role": "User",
+        "upvotes": 16,
+        "upvoted_by": [],
+        "created_at": "2026-12-06T08:15:00Z",
+        "comments": [
+            {
+                "id": "cmt-seed-5",
+                "author_name": "KS. Trần Minh Khôi",
+                "author_email": "expert.khoi@agritech.vn",
+                "author_role": "Expert",
+                "content": "Đúng triệu chứng Gỉ sắt ngô (Puccinia sorghi) rồi anh nhé! Anh phun sớm Nativo 750 WG (6–8g/bình 16L) hoặc luân phiên Tilt Super 300 EC (12–15ml/bình 16L) phun ướt đều 2 mặt lá vào sáng sớm. Nếu có vết cháy dài hình điếu xì gà kèm theo thì luân phiên thêm Ridomil Gold 68 WG.",
+                "created_at": "2026-12-06T09:00:00Z",
+            }
+        ],
+    },
+    {
+        "id": "post-seed-6",
+        "title": "Vườn cà chua ở Đơn Dương gặp sương mù sáng sớm bị vết úng nước xanh xám, cách chặn mốc sương?",
+        "content": "Mấy ngày nay trời mát ẩm có mưa phùn, lá cà chua bắt đầu xuất hiện mảng úng nước màu xanh xám, lật mặt dưới thấy lớp mốc trắng mịn. Xin bà con kinh nghiệm phun chặn bệnh mốc sương (Phytophthora) để không lây sang chùm quả non!",
+        "topic": "Sâu bệnh cây trồng",
+        "tags": ["ca-chua", "moc-suong", "phytocide"],
+        "author_name": "Nguyễn Thị Mai",
+        "author_email": "mai.lamdong@gmail.com",
+        "author_role": "User",
+        "upvotes": 23,
+        "upvoted_by": [],
+        "created_at": "2026-12-07T06:45:00Z",
+        "comments": [
+            {
+                "id": "cmt-seed-6",
+                "author_name": "KS. Trần Minh Khôi",
+                "author_email": "expert.khoi@agritech.vn",
+                "author_role": "Expert",
+                "content": "Mốc sương cà chua lây rất nhanh khi ẩm độ > 85%. Chị cần ngưng tưới phun mưa lên tán lá (chỉ tưới gốc buổi sáng), tỉa bỏ lá già sát gốc bị bệnh nặng cho vào bao kín rồi phun ngay Phytocide 50 WP (Dimethomorph) hoặc Envio 250 SC / Thalonil 75 WP theo nguyên tắc 4 đúng nhé!",
+                "created_at": "2026-12-07T07:20:00Z",
+            }
+        ],
     },
 ]
 
@@ -207,7 +253,10 @@ async def list_community_posts(
 
     if topic and topic.lower() not in ("all", "tất cả"):
         tl = topic.strip().lower()
-        result = [p for p in result if str(p.get("topic", "")).lower() == tl]
+        if tl == "sâu bệnh cây trồng":
+            result = [p for p in result if str(p.get("topic", "")).lower() in ("sâu bệnh cây trồng", "sâu bệnh lúa")]
+        else:
+            result = [p for p in result if str(p.get("topic", "")).lower() == tl]
 
     if q and q.strip():
         kw = q.strip().lower()

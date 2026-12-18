@@ -21,13 +21,13 @@ export function AboutPage({ lang, navigate }) {
           </div>
           <h1 style={{ fontSize: 32, fontWeight: 900, margin: '6px 0 12px', color: '#fff' }}>
             {isEn
-              ? 'Smart Agricultural Operating System for Modern Rice Farming'
-              : 'Nền tảng Nông nghiệp Thông minh cho canh tác lúa hiện đại'}
+              ? 'Smart Agricultural Operating System for Modern Crop Farming'
+              : 'Nền tảng Nông nghiệp Thông minh cho canh tác cây trồng hiện đại'}
           </h1>
           <p style={{ fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.7, maxWidth: 680, margin: 0 }}>
             {isEn
-              ? 'AgriTech is an integrated web platform developed by TLA Group that bridges deep learning plant pathology with practical field operations — helping farmers detect rice leaf diseases early, follow official 4-Rights protocols, monitor regional outbreaks, and order verified agricultural supplies in one place.'
-              : 'AgriTech là nền tảng web nông nghiệp thông minh do TLA Group phát triển, kết nối trí tuệ nhân tạo nhận diện bệnh lá lúa với quy trình vận hành đồng ruộng thực tế — giúp bà con phát hiện sớm dịch bệnh, tra cứu phác đồ & 28 loại thuốc chuẩn Cục BVTV, theo dõi bản đồ dịch tễ và đặt mua vật tư nông nghiệp ngay trên một hệ thống thống nhất.'}
+              ? 'AgriTech is an integrated web platform developed by TLA Group that bridges deep learning plant pathology with practical field operations — helping farmers detect crop leaf diseases (Rice, Corn & Tomato) early, follow official 4-Rights protocols with 43 BVTV pesticides, monitor regional outbreaks, and order verified agricultural supplies in one place.'
+              : 'AgriTech là nền tảng web nông nghiệp thông minh do TLA Group phát triển, kết nối trí tuệ nhân tạo nhận diện bệnh lá cây trồng (Lúa, Ngô & Cà chua) với quy trình vận hành đồng ruộng thực tế — giúp bà con phát hiện sớm dịch bệnh, tra cứu phác đồ & 43 loại thuốc chuẩn Cục BVTV, theo dõi bản đồ dịch tễ và đặt mua vật tư nông nghiệp ngay trên một hệ thống thống nhất.'}
           </p>
         </div>
 
@@ -59,20 +59,20 @@ export function AboutPage({ lang, navigate }) {
           </h3>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>
             {isEn
-              ? 'Specialized 9-class rice leaf AI diagnosis combined with OpenCV leaf validation and clinical severity staging.'
-              : 'Chẩn đoán chuyên sâu 9 trạng thái lá lúa kết hợp bộ lọc ảnh lá OpenCV và phân cấp mức độ tổn thương mô lá.'}
+              ? 'Specialized 23-class multi-crop leaf AI diagnosis (Rice, Corn & Tomato) combined with OpenCV leaf validation and clinical severity staging.'
+              : 'Chẩn đoán chuyên sâu 23 trạng thái bệnh lá cây trồng (9 lớp Lúa, 4 lớp Ngô & 10 lớp Cà chua) kết hợp bộ lọc ảnh lá OpenCV và phân cấp mức độ tổn thương mô lá.'}
           </p>
         </div>
 
         <div className="dark-card" style={{ padding: 22 }}>
           <div style={{ fontSize: 28, marginBottom: 10 }}>🌿</div>
           <h3 style={{ fontSize: 17, fontWeight: 800, color: '#fff', margin: '0 0 8px' }}>
-            {isEn ? 'Standard Protocols' : 'Chuẩn hóa theo'}
+            {isEn ? 'Standard Protocols' : 'Phác đồ chuẩn Cục BVTV'}
           </h3>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>
             {isEn
-              ? '28 official rice crop protection formulations with safe pre-harvest intervals (PHI) and tank-mix dosing calculator.'
-              : 'Danh mục 28 chế phẩm thuốc BVTV chuẩn Viện Khoa học Nông nghiệp Việt Nam kèm thời gian cách ly và máy tính liều pha.'}
+              ? '43 official crop protection formulations with safe pre-harvest intervals (PHI) and tank-mix dosing calculator.'
+              : 'Danh mục 43 chế phẩm thuốc BVTV chuẩn Cục Bảo vệ Thực vật kèm thời gian cách ly và máy tính liều pha.'}
           </p>
         </div>
 
@@ -83,7 +83,7 @@ export function AboutPage({ lang, navigate }) {
           </h3>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>
             {isEn
-              ? 'From AI Vision scanning and AI Agronomist chat to GIS pest surveillance and direct rice supply ordering.'
+              ? 'From AI Vision scanning and AI Agronomist chat to GIS pest surveillance and direct agricultural supply ordering.'
               : 'Kết nối liền mạch từ Chẩn đoán AI, Cố vấn Chatbot, Bản đồ dịch tễ đến Cửa hàng vật tư và quản trị đơn hàng.'}
           </p>
         </div>
@@ -95,7 +95,7 @@ export function AboutPage({ lang, navigate }) {
             {isEn ? 'Ready to test the platform?' : 'Sẵn sàng trải nghiệm hệ thống?'}
           </div>
           <div style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4 }}>
-            {isEn ? 'Start scanning rice leaf images or consult our AI Agronomist.' : 'Bắt đầu quét ảnh lá lúa hoặc trò chuyện ngay với Cố vấn AI.'}
+            {isEn ? 'Start scanning crop leaf images or consult our AI Agronomist.' : 'Bắt đầu quét ảnh lá cây trồng hoặc trò chuyện ngay với Cố vấn AI.'}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
@@ -131,7 +131,7 @@ export function TechnologyPage({ lang }) {
       title: 'Cloud Database',
       tech: 'Supabase PostgreSQL',
       desc: isEn
-        ? 'Relational PostgreSQL storage for user profiles, diagnostic history, rice pesticides, outbreak stations, and shop orders.'
+        ? 'Relational PostgreSQL storage for user profiles, diagnostic history, crop pesticides, outbreak stations, and shop orders.'
         : 'Lưu trữ quan hệ PostgreSQL tập trung cho hồ sơ người dùng, lịch sử chẩn đoán, kho thuốc, bản đồ dịch tễ và đơn hàng.',
     },
     {
@@ -139,8 +139,8 @@ export function TechnologyPage({ lang }) {
       title: 'Computer Vision & AI Engine',
       tech: 'YOLOv11n · OpenCV CLAHE · HSV Gatekeeper',
       desc: isEn
-        ? '9-class rice leaf disease detector paired with CLAHE contrast enhancement, HSV non-leaf rejection filter, and lesion staging.'
-        : 'Mô hình YOLOv11n 9 lớp bệnh lá lúa kết hợp tăng cường tương phản CLAHE, bộ lọc ảnh lá HSV chặn ảnh ngoài miền và đo tỷ lệ tổn thương.',
+        ? '23-class multi-crop leaf disease detector (Rice, Corn & Tomato) paired with CLAHE contrast enhancement, HSV non-leaf rejection filter, and lesion staging.'
+        : 'Mô hình YOLOv11n Multi-Crop (23 lớp bệnh lá cây trồng: Lúa, Ngô & Cà chua) kết hợp tăng cường tương phản CLAHE, bộ lọc ảnh lá HSV chặn ảnh ngoài miền và đo tỷ lệ tổn thương.',
     },
     {
       icon: '💬',

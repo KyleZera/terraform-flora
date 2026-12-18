@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { API_BASE_URL, MASTER_ADMIN_EMAIL } from '../constants/config';
 
-const TOPICS = ['Tất cả', 'Sâu bệnh lúa', 'Kỹ thuật canh tác', 'Thuốc BVTV', 'Hỏi đáp'];
+const TOPICS = ['Tất cả', 'Sâu bệnh cây trồng', 'Kỹ thuật canh tác', 'Thuốc BVTV', 'Hỏi đáp'];
 
 function RoleBadge({ role, lang }) {
   const lower = String(role || '').toLowerCase();
@@ -37,7 +37,7 @@ export default function CommunityPage({ lang, user, showToast }) {
   const [sort, setSort] = useState('latest');
   const [composerOpen, setComposerOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [newPost, setNewPost] = useState({ title: '', topic: 'Sâu bệnh lúa', tags: '', content: '' });
+  const [newPost, setNewPost] = useState({ title: '', topic: 'Sâu bệnh cây trồng', tags: '', content: '' });
 
   const [expandedPostId, setExpandedPostId] = useState(null);
   const [commentInputs, setCommentInputs] = useState({});
@@ -60,9 +60,9 @@ export default function CommunityPage({ lang, user, showToast }) {
   }, [topic, search, sort]);
 
   useEffect(() => {
-    const t = setTimeout(() => { fetchPosts(); }, 0);
+    const t = setTimeout(() => { fetchPosts(); }, search.trim() ? 300 : 0);
     return () => clearTimeout(t);
-  }, [fetchPosts]);
+  }, [fetchPosts, search]);
 
   const handleCreatePost = async (e) => {
     e.preventDefault();
@@ -88,7 +88,7 @@ export default function CommunityPage({ lang, user, showToast }) {
         }),
       });
       if (res.ok) {
-        setNewPost({ title: '', topic: 'Sâu bệnh lúa', tags: '', content: '' });
+        setNewPost({ title: '', topic: 'Sâu bệnh cây trồng', tags: '', content: '' });
         setComposerOpen(false);
         fetchPosts();
         showToast?.(isEn ? '✅ Post published!' : '✅ Đã đăng bài thảo luận thành công!');
@@ -193,7 +193,7 @@ export default function CommunityPage({ lang, user, showToast }) {
             🗣️ {isEn ? 'AGRITECH COMMUNITY FORUM' : 'DIỄN ĐÀN CỘNG ĐỒNG NÔNG NGHIỆP'}
           </div>
           <h2 style={{ fontSize: 26, fontWeight: 900, margin: 0, color: '#0f172a' }}>
-            {isEn ? 'Rice Farming Discussions & Q&A' : 'Thảo luận & Hỏi đáp canh tác lúa'}
+            {isEn ? 'Crop Farming Discussions & Q&A' : 'Thảo luận & Hỏi đáp canh tác cây trồng'}
           </h2>
         </div>
 
@@ -216,7 +216,7 @@ export default function CommunityPage({ lang, user, showToast }) {
                 className="input-field"
                 style={{ background: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1' }}
                 required
-                placeholder={isEn ? 'Discussion title (e.g. Yellow spots on ST25 leaves...)' : 'Tiêu đề câu hỏi / chia sẻ (VD: Lúa 35 ngày bị chấm nâu hình thoi...)'}
+                placeholder={isEn ? 'Discussion title (e.g. Yellow spots on rice/corn/tomato leaves...)' : 'Tiêu đề câu hỏi / chia sẻ (VD: Lá lúa, ngô hoặc cà chua xuất hiện đốm lạ...)'}
                 value={newPost.title}
                 onChange={(e) => setNewPost({ ...newPost, title: e.target.value })}
               />
@@ -236,7 +236,7 @@ export default function CommunityPage({ lang, user, showToast }) {
               style={{ background: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1' }}
               rows={4}
               required
-              placeholder={isEn ? 'Describe field conditions, rice variety, symptoms or farming experience...' : 'Mô tả rõ giống lúa, ngày tuổi, triệu chứng hoặc kinh nghiệm canh tác để cộng đồng & chuyên gia hỗ trợ nhanh...'}
+              placeholder={isEn ? 'Describe field conditions, crop variety (rice, corn, tomato), symptoms or experience...' : 'Mô tả rõ loại cây trồng (lúa, ngô, cà chua), ngày tuổi, triệu chứng hoặc kinh nghiệm canh tác để cộng đồng & chuyên gia hỗ trợ nhanh...'}
               value={newPost.content}
               onChange={(e) => setNewPost({ ...newPost, content: e.target.value })}
             />
@@ -244,7 +244,7 @@ export default function CommunityPage({ lang, user, showToast }) {
               <input
                 className="input-field"
                 style={{ flex: 1, minWidth: 220, background: '#f8fafc', color: '#0f172a', border: '1px solid #cbd5e1' }}
-                placeholder={isEn ? 'Tags separated by commas (e.g. st25, blast)' : 'Thẻ từ khóa cách nhau bằng dấu phẩy (VD: st25, dao-on)'}
+                placeholder={isEn ? 'Tags separated by commas (e.g. rice, corn, tomato, blight)' : 'Thẻ từ khóa cách nhau bằng dấu phẩy (VD: lua, ngo, ca-chua, moc-suong)'}
                 value={newPost.tags}
                 onChange={(e) => setNewPost({ ...newPost, tags: e.target.value })}
               />
@@ -368,9 +368,15 @@ export default function CommunityPage({ lang, user, showToast }) {
                 {Array.isArray(post.tags) && post.tags.length > 0 && (
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
                     {post.tags.map((tg, i) => (
-                      <span key={i} style={{ fontSize: 11, color: '#047857', background: '#f0fdf4', border: '1px solid #dcfce7', padding: '2px 8px', borderRadius: 6, fontWeight: 600 }}>
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setSearch(String(tg))}
+                        title={isEn ? `Filter by #${tg}` : `Lọc nhanh theo #${tg}`}
+                        style={{ fontSize: 11, color: '#047857', background: '#f0fdf4', border: '1px solid #dcfce7', padding: '2px 8px', borderRadius: 6, fontWeight: 600, cursor: 'pointer' }}
+                      >
                         #{tg}
-                      </span>
+                      </button>
                     ))}
                   </div>
                 )}

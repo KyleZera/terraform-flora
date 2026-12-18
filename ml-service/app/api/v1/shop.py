@@ -149,6 +149,8 @@ def _infer_origin_from_manufacturer(manufacturer: str) -> str:
         return "Úc"
     if "adama" in m:
         return "Israel"
+    if "nordox" in m:
+        return "Na Uy"
     if "upl" in m:
         return "Ấn Độ"
     return "Việt Nam"
@@ -251,6 +253,21 @@ PRODUCT_IMAGE_KEYWORDS: List[tuple] = [
     ("validacin", "/products/validacin-5-l.webp"),
     ("ofatox", "/products/ofatox-400-wp.webp"),
     ("sherzol", "/products/sherzol-205-ec.webp"),
+    ("nativo", "/products/nativo-750-wg.webp"),
+    ("ridomil", "/products/ridomil-gold-68-wg.webp"),
+    ("betakill", "/products/betakill-150-sc.webp"),
+    ("tiktot", "/products/tiktot-60-ec.webp"),
+    ("topzaza", "/products/topzaza-9-se.webp"),
+    ("envitein", "/products/envitein-50-sc.webp"),
+    ("envio", "/products/envio-250-sc.webp"),
+    ("ortiva", "/products/ortiva-600-sc.webp"),
+    ("azosaic", "/products/azosaic-16ml.webp"),
+    ("phytocide", "/products/phytocide-50-wp.webp"),
+    ("thalonil", "/products/thalonil-75-wp.webp"),
+    ("anti xo", "/products/anti-xo-200-wp.webp"),
+    ("score 250", "/products/score-250-ec.webp"),
+    ("norshield", "/products/norshield-86-2-wg.webp"),
+    ("agrilife", "/products/agrilife-100-sl.webp"),
     ("st25", "/products/st25-seed.webp"),
     ("om18", "/products/om18-seed.webp"),
     ("npk 20-20-15", "/products/npk-20-20-15.webp"),
@@ -311,13 +328,24 @@ def _pesticide_to_product(p: Dict[str, Any], idx: int) -> Dict[str, Any]:
     if dosage:
         full_desc = full_desc + f" Liều lượng: {dosage}."
 
+    crops_low = str(p.get("target_crops") or "").lower()
+    if ("cà chua" in crops_low or "tomato" in crops_low) and "lúa" not in crops_low:
+        prod_category = "Thuốc đặc trị cà chua"
+        prod_id = f"prod-tomato-{idx + 1}"
+    elif ("ngô" in crops_low or "corn" in crops_low) and "lúa" not in crops_low:
+        prod_category = "Thuốc đặc trị ngô"
+        prod_id = f"prod-corn-{idx + 1}"
+    else:
+        prod_category = "Thuốc đặc trị lúa"
+        prod_id = f"prod-vaas-{idx + 1}"
+
     return {
-        "id": f"prod-vaas-{idx + 1}",
+        "id": prod_id,
         "pesticide_id": str(p.get("id") or ""),
         "name": f"{name} ({unit})",
-        "category": "Thuốc đặc trị lúa",
+        "category": prod_category,
         "price": base_price,
-        "original_price": int(round(base_price * 1.12 / 1000) * 1000),
+        "original_price": round(base_price * 1.12 / 1000) * 1000,
         "unit": unit,
         "stock": stock,
         "sold_count": sold,
@@ -440,21 +468,20 @@ def _save_json_list(path: str, items: List[Dict[str, Any]]) -> None:
 def _atomic_decrement_stock(prod: Dict[str, Any], qty: int) -> bool:
     """Trừ tồn kho nguyên tử qua Supabase RPC decrement_product_stock (chống Race Condition).
     Tự động fallback sang cập nhật cục bộ nếu Supabase chưa sẵn sàng hoặc chưa tạo RPC."""
-    qty_int = int(qty)
-    if qty_int <= 0:
+    if qty <= 0:
         return False
 
     if db.is_supabase_connected and db.supabase_client:
         try:
             res = db.supabase_client.rpc(
                 "decrement_product_stock",
-                {"p_id": str(prod["id"]), "p_qty": qty_int},
+                {"p_id": str(prod["id"]), "p_qty": qty},
             ).execute()
             rows = res.data if res and isinstance(res.data, list) else []
             if len(rows) > 0:
                 row = rows[0]
-                prod["stock"] = int(row.get("new_stock", max(0, int(prod.get("stock", 0)) - qty_int)))
-                prod["sold_count"] = int(row.get("new_sold_count", int(prod.get("sold_count", 0)) + qty_int))
+                prod["stock"] = int(row.get("new_stock", max(0, int(prod.get("stock", 0)) - qty)))
+                prod["sold_count"] = int(row.get("new_sold_count", int(prod.get("sold_count", 0)) + qty))
                 return True
             # RPC chạy thành công nhưng trả về rỗng => stock trong DB không đủ (Race Condition bị chặn)
             return False
@@ -463,37 +490,36 @@ def _atomic_decrement_stock(prod: Dict[str, Any], qty: int) -> bool:
 
     # Fallback khi chạy offline hoặc chưa chạy SQL RPC trên Supabase
     available = int(prod.get("stock", 0))
-    if qty_int > available:
+    if qty > available:
         return False
-    prod["stock"] = available - qty_int
-    prod["sold_count"] = int(prod.get("sold_count", 0)) + qty_int
+    prod["stock"] = available - qty
+    prod["sold_count"] = int(prod.get("sold_count", 0)) + qty
     _sync_product_to_supabase(prod)
     return True
 
 
 def _atomic_increment_stock(prod: Dict[str, Any], qty: int) -> None:
     """Hoàn tồn kho nguyên tử qua Supabase RPC increment_product_stock (khi hủy đơn / rollback)."""
-    qty_int = int(qty)
-    if qty_int <= 0:
+    if qty <= 0:
         return
 
     if db.is_supabase_connected and db.supabase_client:
         try:
             res = db.supabase_client.rpc(
                 "increment_product_stock",
-                {"p_id": str(prod["id"]), "p_qty": qty_int},
+                {"p_id": str(prod["id"]), "p_qty": qty},
             ).execute()
             rows = res.data if res and isinstance(res.data, list) else []
             if len(rows) > 0:
                 row = rows[0]
-                prod["stock"] = int(row.get("new_stock", int(prod.get("stock", 0)) + qty_int))
-                prod["sold_count"] = int(row.get("new_sold_count", max(0, int(prod.get("sold_count", 0)) - qty_int)))
+                prod["stock"] = int(row.get("new_stock", int(prod.get("stock", 0)) + qty))
+                prod["sold_count"] = int(row.get("new_sold_count", max(0, int(prod.get("sold_count", 0)) - qty)))
                 return
         except Exception as e:
             print(f"[Shop Atomic Stock] RPC increment_product_stock fallback: {e}")
 
-    prod["stock"] = int(prod.get("stock", 0)) + qty_int
-    prod["sold_count"] = max(0, int(prod.get("sold_count", 0)) - qty_int)
+    prod["stock"] = int(prod.get("stock", 0)) + qty
+    prod["sold_count"] = max(0, int(prod.get("sold_count", 0)) - qty)
     _sync_product_to_supabase(prod)
 
 
@@ -746,7 +772,7 @@ async def create_shop_order(payload: CreateOrderRequest, background_tasks: Backg
     aggregated_qty: Dict[str, int] = {}
     for req_item in payload.items:
         pid = req_item.product_id
-        aggregated_qty[pid] = aggregated_qty.get(pid, 0) + int(req_item.quantity)
+        aggregated_qty[pid] = aggregated_qty.get(pid, 0) + req_item.quantity
 
     order_items: List[Dict[str, Any]] = []
     subtotal = 0

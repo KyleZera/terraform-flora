@@ -320,7 +320,7 @@ export default function App() {
     }
   };
 
-  const [scanCropHint] = useState('auto');
+  const [scanCropHint, setScanCropHint] = useState('rice');
 
   // ── Diagnosis History States ───────────────────────────────────────────────
   const [diagnosisHistory, setDiagnosisHistory] = useState([]);
@@ -2742,6 +2742,8 @@ export default function App() {
             lang={lang}
             navigate={navigate}
             previewUrl={previewUrl}
+            scanCropHint={scanCropHint}
+            setScanCropHint={setScanCropHint}
             scanResult={scanResult}
             setActiveDiseaseKey={setActiveDiseaseKey}
             setClinicalModalOpen={setClinicalModalOpen}

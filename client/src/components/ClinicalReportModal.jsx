@@ -52,7 +52,7 @@ export default function ClinicalReportModal({
   const treatments = parsedTreatments.length > 0
     ? parsedTreatments
     : (isHealthyReport
-        ? [lang === 'en' ? "No pesticide required; maintain balanced NPK & field monitoring." : "Lá lúa khỏe mạnh — Không cần phun thuốc BVTV, duy trì chăm sóc và thăm đồng định kỳ."]
+        ? [lang === 'en' ? "No pesticide required; maintain balanced NPK & field monitoring." : "Lá cây trồng khỏe mạnh — Không cần phun thuốc BVTV, duy trì chăm sóc và thăm đồng định kỳ."]
         : [
             lang === 'en' ? "Amistar Top 325 SC (Azoxystrobin + Difenoconazole): 15-20ml / 16L tank" : "Amistar Top 325 SC (Azoxystrobin + Difenoconazole): Pha 15-20ml / bình 16L",
             lang === 'en' ? "Filia 525 SE (Propiconazole + Tricyclazole): 25ml / 16L tank" : "Filia 525 SE (Propiconazole + Tricyclazole): Pha 25ml / bình 16L",
@@ -81,13 +81,13 @@ export default function ClinicalReportModal({
 
   const actionGuidance = data.action_guidance || data.lesion_staging?.action_guidance || (
     isHealthyReport || Number(lesionPercentage) <= 0
-      ? "Lá lúa khỏe mạnh, chưa phát hiện ổ bệnh. Tiếp tục thăm đồng định kỳ và điều tiết nước ruộng hợp lý."
+      ? "Lá cây trồng khỏe mạnh, chưa phát hiện ổ bệnh. Tiếp tục thăm đồng định kỳ và điều tiết chăm sóc hợp lý."
       : (Number(lesionPercentage) < 5
         ? "Giai đoạn đốm bệnh khởi phát. Ngưng bón thừa đạm (Urê), điều tiết mực nước ruộng 3-5cm và theo dõi sát."
         : (Number(lesionPercentage) < 15
           ? "Vết bệnh bắt đầu mở rộng. Phun thuốc đặc trị danh mục đúng liều, ngưng bón đạm Urê."
           : (Number(lesionPercentage) < 30
-            ? "Mô lá lúa bị hoại tử diện rộng. Phun thuốc lưu dẫn mạnh 2 lần (cách nhau 5-7 ngày), vệ sinh bờ ruộng."
+            ? "Mô lá bị hoại tử diện rộng. Phun thuốc lưu dẫn mạnh 2 lần (cách nhau 5-7 ngày), vệ sinh đồng ruộng."
             : "Khẩn cấp khoanh vùng ổ dịch trên ruộng lúa, phun dập dịch theo nguyên tắc 4 đúng và bổ sung Kali-Silic phục hồi.")))
   );
 
@@ -243,7 +243,7 @@ export default function ClinicalReportModal({
                   <td className="tbl-label" style={{ width: '22%' }}>Cây trồng mục tiêu:</td>
                   <td className="tbl-val" style={{ width: '28%' }}><strong className="hl-green">{cropName}</strong></td>
                   <td className="tbl-label" style={{ width: '22%' }}>Mẫu bệnh phẩm:</td>
-                  <td className="tbl-val" style={{ width: '28%' }}>Mô biểu bì lá lúa</td>
+                  <td className="tbl-val" style={{ width: '28%' }}>Mô biểu bì lá cây trồng</td>
                 </tr>
                 <tr>
                   <td className="tbl-label">Kết luận bệnh hại:</td>

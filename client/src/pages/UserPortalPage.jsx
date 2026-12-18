@@ -435,7 +435,7 @@ export default function UserPortalPage({
                     style={{ fontSize: 11.5, padding: '6px 12px', fontWeight: 800 }}
                     onClick={() => navigate('scanner')}
                   >
-                    🔬 {lang === 'en' ? 'New AI Scan' : 'Quét lá lúa mới'}
+                    🔬 {lang === 'en' ? 'New AI Scan' : 'Quét lá cây mới'}
                   </button>
                 )}
               </div>
@@ -450,14 +450,14 @@ export default function UserPortalPage({
                     <div>
                       {lang === 'en'
                         ? 'Upload a rice leaf photo in AI Scanner to record your first diagnostic log.'
-                        : 'Hãy tải ảnh lá lúa tại phân hệ Chẩn đoán AI để lưu ca bệnh đầu tiên vào nhật ký.'}
+                        : 'Hãy tải ảnh lá cây trồng tại phân hệ Chẩn đoán AI để lưu ca bệnh đầu tiên vào nhật ký.'}
                     </div>
                   </div>
                 ) : (
                   targetDiags.slice(0, 8).map((item, idx) => {
                     const diseaseLabel = lang === 'en'
                       ? (item.disease_en || item.disease || 'Rice Disease')
-                      : (item.disease_vi || item.disease || 'Bệnh lá lúa');
+                      : (item.disease_vi || item.disease || 'Bệnh lá cây trồng');
                     const confVal = typeof item.confidence === 'number'
                       ? (item.confidence <= 1 ? (item.confidence * 100).toFixed(1) : item.confidence.toFixed(1))
                       : item.confidence;

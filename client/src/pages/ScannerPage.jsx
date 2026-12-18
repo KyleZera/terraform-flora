@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 
 export default function ScannerPage({
   activeTask,
@@ -20,6 +20,8 @@ export default function ScannerPage({
   lang,
   navigate,
   previewUrl,
+  scanCropHint = 'rice',
+  setScanCropHint,
   scanResult,
   setActiveDiseaseKey,
   setClinicalModalOpen,
@@ -31,7 +33,52 @@ export default function ScannerPage({
   setSelectedFile,
   triggerAnalyze,
 }) {
+  const [cropMenuOpen, setCropMenuOpen] = useState(false);
+  const cropMenuRef = useRef(null);
+
+  useEffect(() => {
+    const onDocClick = (e) => {
+      if (cropMenuRef.current && !cropMenuRef.current.contains(e.target)) {
+        setCropMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setCropMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onDocClick);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onDocClick);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  const cropOptions = [
+    {
+      key: 'rice',
+      icon: '🌾',
+      title: lang === 'en' ? 'Rice Leaf' : 'Lúa',
+    },
+    {
+      key: 'corn',
+      icon: '🌽',
+      title: lang === 'en' ? 'Corn Leaf' : 'Ngô',
+    },
+    {
+      key: 'tomato',
+      icon: '🍅',
+      title: lang === 'en' ? 'Tomato Leaf' : 'Cà chua',
+    },
+  ];
+  const activeCropOption = cropOptions.find((o) => o.key === scanCropHint) || cropOptions[0];
+  const getHistoryItemCropKey = (item = {}) => {
+    const raw = `${item.raw_label || ''} ${item.class_name || ''} ${item.crop_name || ''} ${item.disease_name || ''}`.toLowerCase();
+    if (raw.includes('tomato__') || raw.includes('cà chua') || raw.includes('tomato')) return 'tomato';
+    if (raw.includes('corn__') || raw.includes('ngô') || raw.includes('bắp') || raw.includes('corn')) return 'corn';
+    return 'rice';
+  };
   const filteredHistory = diagnosisHistory.filter(item => {
+    if (getHistoryItemCropKey(item) !== activeCropOption.key) return false;
     if (historyCropFilter !== 'ALL') {
       const sev = (item.severity || '').toLowerCase();
       const rawLbl = (item.raw_label || '').toLowerCase();
@@ -60,9 +107,191 @@ export default function ScannerPage({
         <div className="tag-eyebrow">
           {lang === 'en' ? 'AI DIAGNOSTIC MODULE' : 'MODULE CHẨN ĐOÁN AI'}
         </div>
-        <h2 style={{ fontSize: 28, fontWeight: 800, marginBottom: 18 }}>
-          {lang === 'en' ? 'Rice Leaf Disease Diagnosis' : 'Chẩn đoán bệnh lá lúa'}
-        </h2>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 12,
+            marginBottom: 18,
+          }}
+        >
+          <h2 style={{ fontSize: 28, fontWeight: 800, margin: 0 }}>
+            {lang === 'en' ? 'Crop Leaf Disease Diagnosis' : 'Chẩn đoán bệnh lá cây trồng'}
+          </h2>
+
+          {/* Custom Dropdown chọn loại lá cây trồng */}
+          <div ref={cropMenuRef} style={{ position: 'relative' }}>
+            <button
+              type="button"
+              disabled={isAnalyzing}
+              onClick={() => setCropMenuOpen((prev) => !prev)}
+              aria-haspopup="listbox"
+              aria-expanded={cropMenuOpen}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 10,
+                padding: '8px 14px 8px 10px',
+                borderRadius: 14,
+                background: cropMenuOpen
+                  ? 'linear-gradient(135deg, rgba(16,185,129,0.24), rgba(6,44,32,0.95))'
+                  : 'linear-gradient(135deg, rgba(16,185,129,0.14), rgba(6,34,25,0.9))',
+                border: cropMenuOpen
+                  ? '1.5px solid var(--neon)'
+                  : '1px solid rgba(52,211,153,0.4)',
+                color: '#ecfdf5',
+                cursor: isAnalyzing ? 'not-allowed' : 'pointer',
+                boxShadow: cropMenuOpen
+                  ? '0 0 0 3px rgba(52,211,153,0.16), 0 8px 24px rgba(0,0,0,0.35)'
+                  : '0 4px 14px rgba(0,0,0,0.22)',
+                transition: 'all 0.2s ease',
+              }}
+            >
+              <span
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 10,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  background: 'rgba(52,211,153,0.16)',
+                  fontSize: 16,
+                }}
+              >
+                {activeCropOption.icon}
+              </span>
+              <span style={{ textAlign: 'left', lineHeight: 1.2 }}>
+                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 600, color: 'rgba(167,243,208,0.75)', letterSpacing: 0.3, textTransform: 'uppercase' }}>
+                  {lang === 'en' ? 'Leaf Model' : 'Loại lá chẩn đoán'}
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13.5, fontWeight: 800, color: '#ffffff' }}>
+                  {activeCropOption.title}
+                </span>
+              </span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="#6ee7b7"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                style={{
+                  marginLeft: 2,
+                  transform: cropMenuOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 0.2s ease',
+                }}
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+
+            {cropMenuOpen && (
+              <div
+                role="listbox"
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 8px)',
+                  right: 0,
+                  minWidth: 255,
+                  padding: 6,
+                  borderRadius: 16,
+                  background: 'rgba(8, 24, 19, 0.97)',
+                  backdropFilter: 'blur(16px)',
+                  border: '1px solid rgba(52,211,153,0.32)',
+                  boxShadow: '0 18px 40px rgba(0,0,0,0.55)',
+                  zIndex: 40,
+                }}
+              >
+                <div style={{ padding: '6px 10px 8px', fontSize: 11, fontWeight: 700, color: 'rgba(167,243,208,0.65)', textTransform: 'uppercase', letterSpacing: 0.6 }}>
+                  {lang === 'en' ? 'Choose AI Crop Model' : 'Chọn mô hình AI theo loại lá'}
+                </div>
+                {cropOptions.map((opt) => {
+                  const isSelected = opt.key === activeCropOption.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        if (setScanCropHint) setScanCropHint(opt.key);
+                        setCropMenuOpen(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        padding: '10px 10px',
+                        borderRadius: 12,
+                        border: isSelected ? '1px solid rgba(52,211,153,0.45)' : '1px solid transparent',
+                        background: isSelected ? 'rgba(52,211,153,0.14)' : 'transparent',
+                        color: '#ecfdf5',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        marginBottom: 2,
+                        transition: 'background 0.15s ease',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!isSelected) e.currentTarget.style.background = 'rgba(255,255,255,0.06)';
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isSelected) e.currentTarget.style.background = 'transparent';
+                      }}
+                    >
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <span
+                          style={{
+                            width: 34,
+                            height: 34,
+                            borderRadius: 10,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            background: isSelected ? 'rgba(52,211,153,0.22)' : 'rgba(255,255,255,0.06)',
+                            fontSize: 18,
+                          }}
+                        >
+                          {opt.icon}
+                        </span>
+                        <span>
+                          <span style={{ display: 'block', fontSize: 14, fontWeight: 700, color: isSelected ? '#6ee7b7' : '#f1f5f9' }}>
+                            {opt.title}
+                          </span>
+                        </span>
+                      </span>
+                      {isSelected && (
+                        <span
+                          style={{
+                            width: 22,
+                            height: 22,
+                            borderRadius: '50%',
+                            background: 'var(--neon)',
+                            color: '#042f2e',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: 13,
+                            fontWeight: 900,
+                            flexShrink: 0,
+                          }}
+                        >
+                          ✓
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
 
         <div className="grid-2" style={{ gap: 20, alignItems: 'start' }}>
           {/* Upload & Preview Column */}
@@ -119,7 +348,7 @@ export default function ScannerPage({
                 <div>
                   <div style={{ fontSize: 42, marginBottom: 8 }}>🍃 📸</div>
                   <div style={{ fontWeight: 700, fontSize: 16, marginBottom: 4 }}>
-                    {lang === 'en' ? 'Select or Drag & Drop Rice Leaf Image' : 'Chọn hoặc Kéo Thả Ảnh Lá Lúa'}
+                    {lang === 'en' ? 'Select or Drag & Drop Crop Leaf Image' : 'Chọn hoặc Kéo Thả Ảnh Lá Cây Trồng'}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>
                     {lang === 'en' ? 'Supports JPG, PNG, WEBP (Max 50MB)' : 'Hỗ trợ JPG, PNG, WEBP (Tối đa 50MB)'}
@@ -162,11 +391,6 @@ export default function ScannerPage({
                   <div className="tag-eyebrow" style={{ margin: 0 }}>
                     {lang === 'en' ? 'CLINICAL DIAGNOSTIC REPORT' : 'BÁO CÁO CHẨN ĐOÁN LÂM SÀNG'}
                   </div>
-                  {scanResult.engine_mode && (
-                    <span style={{ fontSize: 9.5, padding: '2px 8px', borderRadius: 999, background: 'rgba(16,185,129,0.15)', color: '#34d399', border: '1px solid rgba(52,211,153,0.3)', fontWeight: 700 }}>
-                      ⚡ {scanResult.engine_mode}
-                    </span>
-                  )}
                 </div>
 
                 {/* 1. Tên thực vật & Tên bệnh lý */}
@@ -186,11 +410,14 @@ export default function ScannerPage({
                   )}
                 </div>
 
-                {/* 2. Ảnh khoanh vùng tổn thương YOLO11 */}
+                {/* 2. Ảnh khoanh vùng YOLO11 (Lúa: khoanh từng vết bệnh; Ngô & Cà chua: khoanh toàn bộ lá theo đúng file trained) */}
                 {scanResult.annotated_image && (
                   <div style={{ marginBottom: 16 }}>
                     <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
-                      {lang === 'en' ? '🎯 DETECTED LEAF ROI (YOLO11):' : '🎯 VÙNG LÁ BỆNH PHÁT HIỆN (YOLO11 ROI):'}
+                      {(String(scanResult.raw_label || '').toLowerCase().startsWith('rice__') ||
+                        String(scanResult.crop_name || '').toLowerCase().includes('lúa'))
+                        ? (lang === 'en' ? '🎯 DETECTED LESION ROI (YOLO11):' : '🎯 VÙNG VẾT BỆNH PHÁT HIỆN (YOLO11 ROI):')
+                        : (lang === 'en' ? '🎯 DETECTED LEAF ROI (YOLO11):' : '🎯 VÙNG LÁ PHÁT HIỆN (YOLO11 ROI):')}
                     </div>
                     <img
                       src={scanResult.annotated_image?.startsWith('data:') ? scanResult.annotated_image : `data:image/jpeg;base64,${scanResult.annotated_image}`}
@@ -291,9 +518,14 @@ export default function ScannerPage({
                                 : 'Chụp lại ảnh cận cảnh 1 chiếc lá rõ nét, đủ sáng tự nhiên (tránh mờ nhòe hoặc lẫn nhiều lá nền).'}
                             </li>
                             <li>
-                              {lang === 'en'
-                                ? 'Verify the YOLO11 ROI box above to check whether the model focused on real lesion spots.'
-                                : 'Kiểm tra khung khoanh vùng YOLO11 ROI ở trên xem mô hình có khoanh đúng vào các vết bệnh trên lá lúa hay không.'}
+                              {(String(scanResult.raw_label || '').toLowerCase().startsWith('rice__') ||
+                                String(scanResult.crop_name || '').toLowerCase().includes('lúa'))
+                                ? (lang === 'en'
+                                  ? 'Verify the YOLO11 ROI box above to check whether the model focused on real lesion spots.'
+                                  : 'Kiểm tra khung khoanh vùng YOLO11 ROI ở trên xem mô hình có khoanh đúng vào các vết bệnh trên lá lúa hay không.')
+                                : (lang === 'en'
+                                  ? 'Verify the YOLO11 ROI box above to check whether the model accurately framed the leaf.'
+                                  : 'Kiểm tra khung khoanh vùng YOLO11 ROI ở trên xem mô hình có khoanh đúng vào chiếc lá cây trồng hay không.')}
                             </li>
                             <li>
                               {lang === 'en'
@@ -452,8 +684,8 @@ export default function ScannerPage({
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   {lang === 'en'
-                    ? 'Please upload a rice leaf image from the panel on the left and click "Start AI Diagnosis".'
-                    : 'Vui lòng tải ảnh lá lúa lên từ khung bên trái và bấm nút "Bắt Đầu Chẩn Đoán AI".'}
+                    ? 'Please upload a crop leaf image from the panel on the left and click "Start AI Diagnosis".'
+                    : 'Vui lòng tải ảnh lá cây trồng lên từ khung bên trái và bấm nút "Bắt Đầu Chẩn Đoán AI".'}
                 </div>
               </div>
             )}
@@ -469,9 +701,12 @@ export default function ScannerPage({
             <div className="tag-eyebrow">
               {lang === 'en' ? 'AUDIT TRAIL & CLINICAL LOGS' : 'NHẬT KÝ LÂM SÀNG & HỒ SƠ BỆNH ÁN'}
             </div>
-            <h3 style={{ fontSize: 20, fontWeight: 800, color: '#ffffff', display: 'flex', alignItems: 'center', gap: 10, margin: 0 }}>
+            <h3 style={{ fontSize: 20, fontWeight: 800, color: '#ffffff', display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, margin: 0 }}>
               <span>📜</span>
               <span>{lang === 'en' ? 'Clinical Diagnosis History' : 'Lịch Sử Chẩn Đoán Gần Đây'}</span>
+              <span style={{ fontSize: 12, padding: '2px 10px', borderRadius: 999, background: 'rgba(56, 189, 248, 0.16)', color: '#7dd3fc', border: '1px solid rgba(56, 189, 248, 0.35)', fontWeight: 700 }}>
+                {activeCropOption.icon} {activeCropOption.title}
+              </span>
               <span style={{ fontSize: 12, padding: '2px 8px', borderRadius: 999, background: 'rgba(31, 214, 117, 0.15)', color: 'var(--neon)', border: '1px solid rgba(31, 214, 117, 0.3)', fontWeight: 700 }}>
                 {filteredHistory.length} {lang === 'en' ? 'records' : 'ca bệnh'}
               </span>
@@ -588,8 +823,8 @@ export default function ScannerPage({
             </h4>
             <p style={{ fontSize: 12, color: 'var(--text-muted)', maxWidth: 460, margin: '0 auto' }}>
               {lang === 'en'
-                ? 'Upload a rice leaf photo in the scanner above to start diagnosing. All completed scans will be automatically saved here.'
-                : 'Hãy tải ảnh lá lúa lên khung chẩn đoán phía trên để bắt đầu quét. Mọi kết quả phân tích sẽ tự động được lưu trữ tại đây.'}
+                ? 'Upload a crop leaf photo in the scanner above to start diagnosing. All completed scans will be automatically saved here.'
+                : 'Hãy tải ảnh lá cây trồng lên khung chẩn đoán phía trên để bắt đầu quét. Mọi kết quả phân tích sẽ tự động được lưu trữ tại đây.'}
             </p>
           </div>
         ) : (
@@ -599,10 +834,13 @@ export default function ScannerPage({
             gap: 16
           }}>
             {filteredHistory.map((item) => {
-              const isHighRisk = (item.severity || '').toLowerCase().includes('cao') ||
-                (item.severity || '').toLowerCase().includes('nặng') ||
-                (item.severity || '').toLowerCase().includes('báo động');
-              const isMedRisk = (item.severity || '').toLowerCase().includes('trung bình');
+              const sevLower = (item.severity || '').toLowerCase();
+              const isHighRisk = sevLower.includes('nghiêm trọng') ||
+                sevLower.includes('nguy kịch') ||
+                sevLower.includes('cao') ||
+                sevLower.includes('nặng') ||
+                sevLower.includes('báo động');
+              const isMedRisk = !isHighRisk && sevLower.includes('trung bình');
 
               const sevBg = isHighRisk ? 'rgba(239, 68, 68, 0.15)' : isMedRisk ? 'rgba(245, 158, 11, 0.15)' : 'rgba(16, 185, 129, 0.15)';
               const sevBorder = isHighRisk ? 'rgba(239, 68, 68, 0.4)' : isMedRisk ? 'rgba(245, 158, 11, 0.4)' : 'rgba(16, 185, 129, 0.4)';
@@ -687,7 +925,7 @@ export default function ScannerPage({
                         }}
                         title={item.disease_name}
                       >
-                        {item.disease_name || 'Bệnh lá lúa'}
+                        {item.disease_name || 'Bệnh lá cây trồng'}
                       </h4>
 
                       <div style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

@@ -299,17 +299,43 @@ export default function DigitalPestMap({
             const isBacterialDanger = humidity >= 80 && temp > 27 && rain > 0.2;
             const isInsectMigration = temp >= 28 && humidity < 75 && wind >= 10;
 
+            const zoneCropTxt = `${activeZone.crop || ''} ${activeZone.disease || ''}`.toLowerCase();
+            const isTomatoZone = zoneCropTxt.includes('cà chua') || zoneCropTxt.includes('tomato');
+            const isCornZone = !isTomatoZone && (zoneCropTxt.includes('ngô') || zoneCropTxt.includes('bắp') || zoneCropTxt.includes('corn'));
+
             const favorablePathogens = [];
             if (isFungalDanger) {
-              favorablePathogens.push(lang === 'en' ? 'Rice Leaf & Neck Blast (Pyricularia)' : 'Bệnh Đạo ôn lá & cổ bông (Pyricularia)');
-              favorablePathogens.push(lang === 'en' ? 'Rice Brown Spot (Bipolaris)' : 'Đốm nâu hại lúa (Bipolaris)');
-              favorablePathogens.push(lang === 'en' ? 'Rice Leaf Scald (Microdochium)' : 'Cháy lá lúa (Microdochium)');
+              if (isTomatoZone) {
+                favorablePathogens.push(lang === 'en' ? 'Tomato Late Blight (Phytophthora infestans)' : 'Bệnh Mốc sương cà chua (Phytophthora)');
+                favorablePathogens.push(lang === 'en' ? 'Tomato Early Blight (Alternaria)' : 'Bệnh Đốm vòng cà chua (Alternaria)');
+                favorablePathogens.push(lang === 'en' ? 'Tomato Leaf Mold (Passalora fulva)' : 'Bệnh Mốc lá cà chua (Passalora)');
+              } else if (isCornZone) {
+                favorablePathogens.push(lang === 'en' ? 'Corn Common Rust (Puccinia sorghi)' : 'Bệnh Gỉ sắt ngô (Puccinia sorghi)');
+                favorablePathogens.push(lang === 'en' ? 'Northern Corn Leaf Blight (Exserohilum)' : 'Bệnh Cháy lá lớn ngô (Exserohilum)');
+                favorablePathogens.push(lang === 'en' ? 'Corn Gray Leaf Spot (Cercospora)' : 'Bệnh Đốm lá xám ngô (Cercospora)');
+              } else {
+                favorablePathogens.push(lang === 'en' ? 'Rice Leaf & Neck Blast (Pyricularia)' : 'Bệnh Đạo ôn lá & cổ bông (Pyricularia)');
+                favorablePathogens.push(lang === 'en' ? 'Rice Brown Spot (Bipolaris)' : 'Đốm nâu hại lúa (Bipolaris)');
+                favorablePathogens.push(lang === 'en' ? 'Rice Leaf Scald (Microdochium)' : 'Cháy lá lúa (Microdochium)');
+              }
             }
             if (isBacterialDanger) {
-              favorablePathogens.push(lang === 'en' ? 'Bacterial Leaf Blight' : 'Bạc lá vi khuẩn (Xanthomonas)');
+              if (isTomatoZone) {
+                favorablePathogens.push(lang === 'en' ? 'Tomato Bacterial Spot (Xanthomonas)' : 'Đốm vi khuẩn cà chua (Xanthomonas)');
+              } else if (isCornZone) {
+                favorablePathogens.push(lang === 'en' ? 'Corn Stalk Rot / Bacterial Blight' : 'Thối thân & Cháy lá vi khuẩn ngô');
+              } else {
+                favorablePathogens.push(lang === 'en' ? 'Bacterial Leaf Blight' : 'Bạc lá vi khuẩn (Xanthomonas)');
+              }
             }
             if (isInsectMigration) {
-              favorablePathogens.push(lang === 'en' ? 'Brown Planthopper & Thrips' : 'Rầy nâu & Bọ trĩ di trú');
+              if (isTomatoZone) {
+                favorablePathogens.push(lang === 'en' ? 'Whiteflies (TYLCV Vector) & Spider Mites' : 'Bọ phấn trắng (truyền xoăn vàng) & Nhện đỏ');
+              } else if (isCornZone) {
+                favorablePathogens.push(lang === 'en' ? 'Fall Armyworm & Aphids' : 'Sâu keo mùa thu & Rệp cờ ngô');
+              } else {
+                favorablePathogens.push(lang === 'en' ? 'Brown Planthopper & Thrips' : 'Rầy nâu & Bọ trĩ di trú');
+              }
             }
 
             // Spray Golden Window (Khung giờ vàng phun thuốc BVTV)

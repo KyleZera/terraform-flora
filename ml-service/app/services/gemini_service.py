@@ -96,10 +96,19 @@ def find_matching_disease_in_kb(query: str) -> Optional[Dict[str, Any]]:
     best_score = 0
 
     disease_keywords = [
+        # Lúa (9 lớp)
         "đạo ôn", "cổ bông", "bạc lá", "cháy bìa lá", "đốm nâu hẹp", "đốm nâu",
         "sâu gai", "bọ gai", "cháy lá", "than lá", "đốm than", "vàng lá", "khỏe mạnh",
         "leaf blast", "neck blast", "bacterial leaf blight", "brown spot", "narrow brown",
-        "hispa", "leaf scald", "leaf smut", "healthy"
+        "hispa", "leaf scald", "leaf smut", "healthy",
+        # Ngô (4 lớp)
+        "rỉ sắt", "đốm lá xám", "cháy lá lớn",
+        "common rust", "gray leaf spot", "northern leaf blight",
+        # Cà chua (10 lớp)
+        "mốc sương", "đốm vòng", "đốm vi khuẩn", "mốc lá", "septoria",
+        "đốm đích", "nhện đỏ", "xoăn vàng", "khảm virus", "khảm lá",
+        "late blight", "early blight", "bacterial spot", "leaf mold",
+        "target spot", "spider mites", "yellow leaf curl", "mosaic virus"
     ]
 
     for key, data in diseases_dict.items():
@@ -307,7 +316,7 @@ async def generate_gemini_chat_reply(
                 "",
                 "**Recommended next steps:**",
                 "1. **Retake a sharper close-up:** Frame 1 representative diseased leaf cleanly in natural daylight and scan again.",
-                "2. **Inspect the YOLO11 ROI Box:** Check whether the bounding box actually aligns with real spots on the rice leaf rather than background edges.",
+                "2. **Inspect the YOLO11 ROI Box:** Check whether the bounding box actually aligns with the crop leaf/lesions rather than background edges.",
                 "3. **Do not spray immediately:** Describe the field symptoms here (spot color, underside mold/powder, upper vs. lower leaves) or consult an agronomist before applying pesticides."
             ]
         else:
@@ -317,7 +326,7 @@ async def generate_gemini_chat_reply(
                 "",
                 "**Các bước tiếp theo bạn nên làm:**",
                 "1. **Chụp lại ảnh cận cảnh rõ nét hơn:** Đưa 1 chiếc lá có vết bệnh rõ nhất vào giữa khung hình dưới ánh sáng tự nhiên rồi quét lại.",
-                "2. **Đối chiếu khung khoanh vùng YOLO11 ROI:** Kiểm tra xem khung khoanh có nằm đúng trên các vết bệnh thật của lá lúa hay đang lệch sang nền.",
+                "2. **Đối chiếu khung khoanh vùng YOLO11 ROI:** Kiểm tra xem khung khoanh có nằm đúng trên lá cây trồng / vết bệnh thật hay đang lệch sang nền.",
                 "3. **Chưa vội phun thuốc ngay:** Bạn có thể mô tả thêm triệu chứng thực tế tại đây (màu vết bệnh, mặt dưới lá có lớp mốc/phấn không, bệnh ở lá non hay lá già) hoặc tham vấn kỹ sư nông nghiệp."
             ]
         return {

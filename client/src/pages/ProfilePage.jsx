@@ -316,7 +316,7 @@ export default function ProfilePage({
         <div>
           <div style={{ fontSize: 14, fontWeight: 800, color: '#fff' }}>{t.shortcutsHeading || "Truy cập nhanh các phân hệ làm việc"}</div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-            {isMaster ? (t.shortcutsAdminDesc || 'Quản lý toàn diện người dùng, cấu hình mô hình YOLO11n và hệ thống') : (t.shortcutsUserDesc || 'Chẩn đoán bệnh lá lúa AI, phác đồ điều trị và cố vấn nông nghiệp')}
+            {isMaster ? (t.shortcutsAdminDesc || 'Quản lý toàn diện người dùng, cấu hình mô hình YOLO11n và hệ thống') : (t.shortcutsUserDesc || 'Chẩn đoán bệnh lá cây trồng AI, phác đồ điều trị và cố vấn nông nghiệp')}
           </div>
         </div>
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
