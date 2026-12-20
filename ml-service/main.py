@@ -51,7 +51,7 @@ async def lifespan(app: FastAPI):
     # 2. Đảm bảo Master Admin và người dùng mẫu được khởi tạo
     ensure_master_admin_seeded()
 
-    # 3. Nạp sẵn mô hình AI YOLOv11n (9 lớp bệnh lá lúa)
+    # 3. Nạp sẵn mô hình AI YOLOv11n Multi-Crop (23 lớp bệnh lá: Lúa, Ngô, Cà chua)
     get_active_yolo_model()
     log.info(f"✅ Hệ thống đã sẵn sàng phục vụ tại http://{HOST}:{PORT}")
 
@@ -78,7 +78,7 @@ OPENAPI_TAGS = [
     },
     {
         "name": "4. Agronomy Knowledge & Digital Pest Map",
-        "description": "Phân hệ Cơ sở dữ liệu Nông học & Bản đồ dịch tễ: Danh mục 28 chế phẩm thuốc BVTV lúa chuẩn VAAS (Bộ NN&PTNT), Bản đồ dịch tễ GPS tại 21 trạm quan trắc 7 vùng sinh thái, phác đồ điều trị 4 Đúng và cẩm nang kỹ thuật canh tác.",
+        "description": "Phân hệ Cơ sở dữ liệu Nông học & Bản đồ dịch tễ: Danh mục 43 chế phẩm thuốc BVTV chuẩn Cục BVTV (Lúa, Ngô & Cà chua), Bản đồ dịch tễ GPS tại 27 trạm quan trắc 7 vùng sinh thái, phác đồ điều trị 4 Đúng và cẩm nang kỹ thuật canh tác.",
     },
     {
         "name": "5. System Administration & Auditing",
@@ -90,7 +90,7 @@ OPENAPI_TAGS = [
     },
     {
         "name": "7. Agricultural Storefront & Order Management",
-        "description": "Phân hệ Cửa hàng vật tư nông nghiệp chuyên lúa: Đồng bộ 28 thuốc đặc trị chuẩn VAAS + vật tư canh tác, đặt hàng COD trừ tồn kho tự động và quản trị trạng thái đơn hàng.",
+        "description": "Phân hệ Cửa hàng vật tư nông nghiệp: Đồng bộ 43 thuốc đặc trị chuẩn Cục BVTV + 5 vật tư canh tác, trừ tồn kho nguyên tử qua Atomic RPC, đồng bộ WebSocket /ws/shop, đặt hàng COD và quản trị trạng thái đơn hàng.",
     },
     {
         "name": "8. Agricultural Community & Discussion Forum",
@@ -117,10 +117,10 @@ THESIS_DESCRIPTION = """
    * Kết hợp bộ lọc cân bằng tương phản thích ứng **CLAHE (Contrast Limited Adaptive Histogram Equalization)** và bộ lọc song phương **Bilateral Filter** giúp nổi bật viền tổn thương của mô bệnh trong điều kiện ánh sáng đồng ruộng chói lóa hoặc bóng râm.
    * Đo lường chỉ số nhiễu ảnh định lượng bằng **PSNR (Peak Signal-to-Noise Ratio)** nhằm đánh giá chất lượng ảnh trước khi suy luận.
 2. **Mô hình Nhận diện Vật thể (Object Detection Engine)**:
-   * Ứng dụng kiến trúc **YOLOv11n** tối ưu hóa trên tập dữ liệu chuyên biệt **9 lớp bệnh lá lúa** (Đạo ôn lá, Đạo ôn cổ bông, Bạc lá, Đốm nâu, Đốm nâu hẹp, Cháy lá, Than lá, Sâu gai, Lá khỏe).
+   * Ứng dụng kiến trúc **YOLOv11n Multi-Crop** tối ưu hóa trên **23 lớp bệnh lá cây trồng** (9 lớp Lúa, 4 lớp Ngô & 10 lớp Cà chua) kèm đối chiếu chéo 3 chiều (`Lúa ↔ Ngô ↔ Cà chua`).
    * Thuật toán **Phân cấp mức độ bệnh (Lesion Severity Staging)**: Tự động đo diện tích tổn thương mô lá (%) để xếp cấp độ dịch hại (*Nhẹ < 15%, Trung bình 15-40%, Nặng > 40%*).
 3. **Mô hình Ngôn ngữ Lớn Cố vấn Kỹ thuật (Generative AI Reasoning Engine)**:
-   * Tích hợp **Google Gemini API** (`gemini-flash-lite-latest`) với bộ quy tắc 4 Đúng theo chuẩn Cục Bảo Vệ Thực Vật (Bộ NN&PTNT).
+   * Tích hợp **Google Gemini API** (`gemini-3.5-flash-lite`) với bộ quy tắc 4 Đúng theo chuẩn Cục Bảo Vệ Thực Vật (Bộ NN&PTNT).
    * Cơ chế **Multi-turn Contextual Memory**: Duy trì ngữ cảnh cây trồng và ca bệnh vừa quét xuyên suốt cuộc trò chuyện.
    * Chế độ **Offline Knowledge Base Fallback**: Đảm bảo hệ thống vẫn phản hồi chuẩn xác khi mất kết nối Internet.
 4. **Hàng đợi Tác vụ Bất đồng bộ (Async In-Process Task Queue)**:
@@ -133,7 +133,7 @@ THESIS_DESCRIPTION = """
 * **Chẩn đoán sâu bệnh**: Dùng endpoint `POST /api/predict` (hoặc gửi `crop_name="Lúa"` và tệp ảnh lá).
 * **Cố vấn AI Chatbot**: Dùng endpoint `POST /api/ai/chat` (đã có sẵn JSON câu hỏi mẫu tiếng Việt).
 * **Tra cứu thuốc BVTV**: Dùng endpoint `GET /api/pesticides` với tham số `q=Beam` hoặc `crop=Lúa`.
-* **Bản đồ dịch tễ GPS**: Dùng endpoint `GET /api/map/zones` để lấy tọa độ 21 trạm quan trắc toàn quốc.
+* **Bản đồ dịch tễ GPS**: Dùng endpoint `GET /api/map/zones` để lấy tọa độ 27 trạm quan trắc toàn quốc (21 Lúa · 3 Ngô · 3 Cà chua).
 """
 
 app = FastAPI(
