@@ -225,6 +225,7 @@ export default function RecommendPage({
   const [searchQuery, setSearchQuery] = useState('');
   const [backendProfiles, setBackendProfiles] = useState({});
   const [showExtraDetails, setShowExtraDetails] = useState(false);
+  const [showAllDiseases, setShowAllDiseases] = useState(false);
   const [confirmedScanKey, setConfirmedScanKey] = useState(null);
   const [checkedConfirmItems, setCheckedConfirmItems] = useState({});
 
@@ -939,53 +940,86 @@ export default function RecommendPage({
                 {isEn ? 'No matching rice disease found.' : 'Không tìm thấy hồ sơ bệnh phù hợp.'}
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
-                {filteredKeys.map((k) => {
-                  const item = diseases[k] || {};
-                  const isSelected = selectedKey === k;
-                  const itemSev = getSeverityMeta(item.severity);
-                  return (
-                    <button
-                      key={k}
-                      onClick={() => handleSelectDisease(k)}
-                      style={{
-                        width: '100%',
-                        textAlign: 'left',
-                        padding: '10px 12px',
-                        borderRadius: 12,
-                        cursor: 'pointer',
-                        background: isSelected ? 'rgba(31, 214, 117, 0.16)' : 'rgba(255,255,255,0.025)',
-                        border: `1px solid ${isSelected ? 'var(--neon)' : 'rgba(255,255,255,0.07)'}`,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: 10,
-                        transition: 'all 0.15s ease',
-                      }}
-                    >
-                      <div style={{ minWidth: 0 }}>
-                        <div style={{ fontSize: 12.5, fontWeight: 700, color: isSelected ? '#fff' : 'var(--text-light)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {item.disease_name || k}
-                        </div>
-                        <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {item.pathogen || k}
-                        </div>
-                      </div>
-                      <span
-                        title={item.severity || ''}
+              <>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+                  {(() => {
+                    const INITIAL_VISIBLE = 7;
+                    let visibleKeys = showAllDiseases ? filteredKeys : filteredKeys.slice(0, INITIAL_VISIBLE);
+                    if (!showAllDiseases && selectedKey && filteredKeys.includes(selectedKey) && !visibleKeys.includes(selectedKey)) {
+                      visibleKeys = [selectedKey, ...visibleKeys.slice(0, INITIAL_VISIBLE - 1)];
+                    }
+                    return visibleKeys;
+                  })().map((k) => {
+                    const item = diseases[k] || {};
+                    const isSelected = selectedKey === k;
+                    const itemSev = getSeverityMeta(item.severity);
+                    return (
+                      <button
+                        key={k}
+                        onClick={() => handleSelectDisease(k)}
                         style={{
-                          width: 9,
-                          height: 9,
-                          borderRadius: '50%',
-                          background: itemSev.dot,
-                          boxShadow: `0 0 8px ${itemSev.dot}`,
-                          flexShrink: 0,
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '10px 12px',
+                          borderRadius: 12,
+                          cursor: 'pointer',
+                          background: isSelected ? 'rgba(31, 214, 117, 0.16)' : 'rgba(255,255,255,0.025)',
+                          border: `1px solid ${isSelected ? 'var(--neon)' : 'rgba(255,255,255,0.07)'}`,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 10,
+                          transition: 'all 0.15s ease',
                         }}
-                      />
-                    </button>
-                  );
-                })}
-              </div>
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontSize: 12.5, fontWeight: 700, color: isSelected ? '#fff' : 'var(--text-light)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {item.disease_name || k}
+                          </div>
+                          <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {item.pathogen || k}
+                          </div>
+                        </div>
+                        <span
+                          title={item.severity || ''}
+                          style={{
+                            width: 9,
+                            height: 9,
+                            borderRadius: '50%',
+                            background: itemSev.dot,
+                            boxShadow: `0 0 8px ${itemSev.dot}`,
+                            flexShrink: 0,
+                          }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+                {filteredKeys.length > 7 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllDiseases((prev) => !prev)}
+                    style={{
+                      width: '100%',
+                      marginTop: 10,
+                      padding: '8px 12px',
+                      borderRadius: 10,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: 'rgba(31, 214, 117, 0.1)',
+                      color: 'var(--neon)',
+                      border: '1px solid rgba(31, 214, 117, 0.3)',
+                    }}
+                  >
+                    {showAllDiseases
+                      ? (isEn ? 'Collapse list ▴' : 'Thu gọn danh sách ▴')
+                      : (isEn
+                          ? `Show more (${filteredKeys.length - 7} more) ▾`
+                          : `Xem thêm (còn ${filteredKeys.length - 7} bệnh) ▾`)}
+                  </button>
+                )}
+              </>
             )}
           </div>
 

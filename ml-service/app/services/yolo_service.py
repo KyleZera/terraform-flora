@@ -565,6 +565,11 @@ def find_best_available_model_path() -> Optional[Path]:
     """
     root_dir = BASE_DIR.parent
 
+    # 0. Ưu tiên đọc từ Model Registry tập trung (weights/models_registry.json)
+    reg_rice = resolve_registry_model_path("rice")
+    if reg_rice:
+        return reg_rice
+
     # 1. Các vị trí ưu tiên file best.pt / trained.pt trực tiếp
     explicit_trained = [
         BASE_DIR / "weights" / "best.pt",
@@ -637,20 +642,109 @@ LAST_LOADED_TOMATO_MODEL_PATH: Optional[str] = None
 LAST_LOADED_TOMATO_MODEL_MTIME: float = 0.0
 
 
+# ── Model Registry tập trung (weights/models_registry.json) ──────────────────
+MODELS_REGISTRY_PATH = BASE_DIR / "weights" / "models_registry.json"
+_REGISTRY_CACHE: Dict[str, Any] = {}
+_REGISTRY_CACHE_MTIME: float = -1.0
+_DYNAMIC_MODEL_CACHE: Dict[str, Dict[str, Any]] = {}
+
+
+def load_models_registry() -> Dict[str, Any]:
+    """Đọc và tự động cập nhật bảng cấu hình Model Registry theo mtime."""
+    global _REGISTRY_CACHE, _REGISTRY_CACHE_MTIME
+    if not MODELS_REGISTRY_PATH.exists():
+        return {}
+    try:
+        mtime = MODELS_REGISTRY_PATH.stat().st_mtime
+        if not _REGISTRY_CACHE or mtime != _REGISTRY_CACHE_MTIME:
+            with open(MODELS_REGISTRY_PATH, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                _REGISTRY_CACHE = data
+                _REGISTRY_CACHE_MTIME = mtime
+        return _REGISTRY_CACHE
+    except Exception as e:
+        log.warning(f"⚠️ Không thể đọc Model Registry ({MODELS_REGISTRY_PATH}): {e}")
+        return _REGISTRY_CACHE
+
+
+def resolve_registry_model_path(crop_key: str) -> Optional[Path]:
+    """Tra cứu đường dẫn tệp trọng số (.pt) từ Model Registry theo mã cây trồng."""
+    registry = load_models_registry()
+    models_cfg = registry.get("models") if isinstance(registry, dict) else None
+    if not isinstance(models_cfg, dict):
+        return None
+    entry = models_cfg.get(crop_key)
+    if not isinstance(entry, dict) or entry.get("enabled") is False:
+        return None
+    rel_path = str(entry.get("weights") or "").strip()
+    if not rel_path:
+        return None
+    root_dir = BASE_DIR.parent
+    for cand in (BASE_DIR / rel_path, root_dir / "ml-service" / rel_path, Path(rel_path)):
+        if cand.exists() and cand.is_file():
+            return cand
+    return None
+
+
+def get_registered_yolo_model(crop_key: str) -> Any:
+    """Nạp động mô hình YOLO bất kỳ đã khai báo trong Model Registry (không cần sửa code Backend)."""
+    model_path = resolve_registry_model_path(crop_key)
+    if not model_path:
+        return None
+    path_str = str(model_path.resolve())
+    mtime = model_path.stat().st_mtime
+    cached = _DYNAMIC_MODEL_CACHE.get(crop_key)
+    if cached and cached.get("path") == path_str and cached.get("mtime") == mtime:
+        return cached.get("model")
+    try:
+        from ultralytics import YOLO
+        log.info(f"🌱 [Model Registry] Đang nạp mô hình '{crop_key}' từ: {model_path}...")
+        loaded: Any = YOLO(path_str)
+        num_classes = len(getattr(loaded, "names", {}))
+        _DYNAMIC_MODEL_CACHE[crop_key] = {
+            "model": loaded,
+            "path": path_str,
+            "mtime": mtime,
+            "status": f"Ultralytics YOLO11 Registry ({model_path.name} — {num_classes} classes)",
+        }
+        return loaded
+    except Exception as e:
+        log.warning(f"⚠️ [Model Registry] Lỗi nạp mô hình '{crop_key}': {e}")
+        return None
+
+
 def normalize_crop_key(crop_type: Optional[str]) -> str:
-    """Chuẩn hóa loại cây trồng người dùng chọn sang khóa mô hình ('rice', 'corn' hoặc 'tomato')."""
+    """Chuẩn hóa loại cây trồng người dùng chọn sang khóa mô hình dựa trên Model Registry."""
+    registry = load_models_registry()
+    default_crop = str(registry.get("default_crop") or "rice") if isinstance(registry, dict) else "rice"
     if not crop_type:
-        return "rice"
+        return default_crop
     norm = crop_type.strip().lower()
+
+    models_cfg = registry.get("models") if isinstance(registry, dict) else None
+    if isinstance(models_cfg, dict):
+        if norm in models_cfg and models_cfg[norm].get("enabled", True):
+            return norm
+        for key, entry in models_cfg.items():
+            if not isinstance(entry, dict) or entry.get("enabled") is False:
+                continue
+            aliases = entry.get("aliases") or []
+            if any(str(a).strip().lower() in norm for a in aliases if str(a).strip()):
+                return key
+
     if any(k in norm for k in ("tomato", "cà chua", "ca chua")):
         return "tomato"
     if any(k in norm for k in ("corn", "ngô", "ngo", "maize", "bắp", "bap")):
         return "corn"
-    return "rice"
+    return default_crop
 
 
 def find_corn_model_path() -> Optional[Path]:
     """Tìm tệp trọng số YOLOv11n chuyên sâu cho bệnh lá ngô (4 lớp)."""
+    reg_path = resolve_registry_model_path("corn")
+    if reg_path:
+        return reg_path
     root_dir = BASE_DIR.parent
     candidates = [
         BASE_DIR / "weights" / "corn_best.pt",
@@ -665,6 +759,9 @@ def find_corn_model_path() -> Optional[Path]:
 
 def find_tomato_model_path() -> Optional[Path]:
     """Tìm tệp trọng số YOLOv11n chuyên sâu cho bệnh lá cà chua (10 lớp)."""
+    reg_path = resolve_registry_model_path("tomato")
+    if reg_path:
+        return reg_path
     root_dir = BASE_DIR.parent
     candidates = [
         BASE_DIR / "weights" / "tomato_best.pt",
@@ -748,14 +845,14 @@ def get_tomato_yolo_model() -> Any:
 
 
 def get_available_crop_models() -> Dict[str, Any]:
-    """Trả về thông tin tất cả các mô hình cây trồng đang sẵn sàng (Lúa, Ngô, Cà chua)."""
+    """Trả về thông tin tất cả các mô hình cây trồng đang sẵn sàng từ Model Registry."""
     rice_model = get_active_yolo_model("rice")
     corn_model = get_corn_yolo_model()
     tomato_model = get_tomato_yolo_model()
     rice_names = list(getattr(rice_model, "names", {}).values()) if rice_model else []
     corn_names = list(getattr(corn_model, "names", {}).values()) if corn_model else []
     tomato_names = list(getattr(tomato_model, "names", {}).values()) if tomato_model else []
-    return {
+    result: Dict[str, Any] = {
         "rice": {
             "crop_key": "rice",
             "label_vi": "Lá Lúa",
@@ -785,11 +882,32 @@ def get_available_crop_models() -> Dict[str, Any]:
         },
     }
 
+    # Hỗ trợ mở rộng động mọi cây trồng mới khai báo trong models_registry.json
+    registry = load_models_registry()
+    models_cfg = registry.get("models") if isinstance(registry, dict) else None
+    if isinstance(models_cfg, dict):
+        for crop_key, entry in models_cfg.items():
+            if crop_key in result or not isinstance(entry, dict) or entry.get("enabled") is False:
+                continue
+            dyn_model = get_registered_yolo_model(crop_key)
+            dyn_names = list(getattr(dyn_model, "names", {}).values()) if dyn_model else []
+            dyn_status = _DYNAMIC_MODEL_CACHE.get(crop_key, {}).get("status", "Not Installed")
+            result[crop_key] = {
+                "crop_key": crop_key,
+                "label_vi": entry.get("label_vi") or crop_key,
+                "label_en": entry.get("label_en") or crop_key,
+                "ready": dyn_model is not None,
+                "num_classes": len(dyn_names),
+                "classes": dyn_names,
+                "model_status": dyn_status,
+            }
+    return result
+
 
 def get_active_yolo_model(crop_type: str = "rice") -> Any:
     """
-    Trả về instance YOLO_MODEL đang hoạt động theo loại lá cây trồng ('rice', 'corn' hoặc 'tomato').
-    Tự động phát hiện khi người dùng thêm/cập nhật file trained (.pt) hoặc file data.yaml mới
+    Trả về instance YOLO_MODEL đang hoạt động theo loại lá cây trồng (tra cứu từ Model Registry).
+    Tự động phát hiện khi người dùng thêm/cập nhật file trained (.pt) hoặc models_registry.json
     và hot-reload ngay lập tức!
     """
     ckey = normalize_crop_key(crop_type)
@@ -801,6 +919,10 @@ def get_active_yolo_model(crop_type: str = "rice") -> Any:
         corn_m = get_corn_yolo_model()
         if corn_m is not None:
             return corn_m
+    elif ckey != "rice":
+        dyn_m = get_registered_yolo_model(ckey)
+        if dyn_m is not None:
+            return dyn_m
 
     global YOLO_MODEL, MODEL_STATUS, LAST_LOADED_MODEL_PATH, LAST_LOADED_MODEL_MTIME
     global LAST_LOADED_YAML_PATH, LAST_LOADED_YAML_CLASSES

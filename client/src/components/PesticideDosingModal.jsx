@@ -1,5 +1,81 @@
 import React, { useState, useMemo } from 'react';
 
+const getPesticideImageUrl = (name) => {
+  if (!name || name === 'Custom') return null;
+  const slug = String(name)
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return slug ? `/products/${slug}.webp` : null;
+};
+
+function PesticideThumb({ name, type = '', size = 46 }) {
+  const [failed, setFailed] = useState(false);
+  const [prevName, setPrevName] = useState(name);
+  if (name !== prevName) {
+    setPrevName(name);
+    setFailed(false);
+  }
+  const src = getPesticideImageUrl(name);
+  const fallbackEmoji = type.includes('NẤM')
+    ? '🍄'
+    : type.includes('SÂU')
+      ? '🐛'
+      : type.includes('VI KHUẨN')
+        ? '🦠'
+        : '🧪';
+
+  if (!src || failed) {
+    return (
+      <div
+        style={{
+          fontSize: Math.round(size * 0.48),
+          background: 'rgba(16, 185, 129, 0.2)',
+          width: size,
+          height: size,
+          borderRadius: 10,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        {fallbackEmoji}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        width: size,
+        height: size,
+        borderRadius: 10,
+        overflow: 'hidden',
+        background: '#ffffff',
+        border: '1px solid rgba(52, 211, 153, 0.35)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+      }}
+    >
+      <img
+        src={src}
+        alt={name}
+        onError={() => setFailed(true)}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'contain',
+          padding: 2,
+          display: 'block',
+        }}
+      />
+    </div>
+  );
+}
+
 /**
  * Danh mục các loại thuốc bảo vệ thực vật phổ biến tại Việt Nam
  * kèm định mức khuyến cáo của nhà sản xuất (Cục BVTV / Syngenta / Bayer / Corteva / Lộc Trời)
@@ -876,12 +952,38 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
       <div className="clinical-modal-wrapper" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 940, position: 'relative' }}>
         
         {/* Toolbar Header */}
-        <div className="clinical-toolbar" style={{ border: '1px solid rgba(16, 185, 129, 0.4)', background: '#0e1713' }}>
-          <div className="toolbar-left">
-            <span className="toolbar-badge" style={{ background: 'rgba(16, 185, 129, 0.2)', color: '#34d399', border: '1px solid rgba(52, 211, 153, 0.3)' }}>
-              🧮 {lang === 'en' ? 'PRECISION DOSING & TANK MIX CALCULATOR' : 'MÁY TÍNH LIỀU LƯỢNG PHA BÌNH THUỐC BVTV'}
+        <div
+          className="clinical-toolbar"
+          style={{
+            border: '1px solid rgba(52, 211, 153, 0.3)',
+            background: 'linear-gradient(135deg, #0f1c16 0%, #0b1410 100%)',
+            borderRadius: 14,
+            padding: '12px 16px',
+            marginBottom: 12,
+            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
+          }}
+        >
+          <div className="toolbar-left" style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'flex-start' }}>
+            <span
+              className="toolbar-badge"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 7,
+                padding: '5px 12px',
+                borderRadius: 999,
+                fontSize: 12.5,
+                fontWeight: 800,
+                letterSpacing: '0.03em',
+                background: 'linear-gradient(90deg, rgba(16, 185, 129, 0.22) 0%, rgba(52, 211, 153, 0.1) 100%)',
+                color: '#6ee7b7',
+                border: '1px solid rgba(52, 211, 153, 0.38)',
+              }}
+            >
+              <span>🧮</span>
+              <span>{lang === 'en' ? 'PRECISION DOSING & TANK MIX CALCULATOR' : 'MÁY TÍNH LIỀU LƯỢNG PHA BÌNH THUỐC BVTV'}</span>
             </span>
-            <span className="toolbar-sub" style={{ color: '#9ca3af' }}>
+            <span className="toolbar-sub" style={{ color: '#9ca3af', fontSize: 12, paddingLeft: 2 }}>
               {lang === 'en' ? 'Support from 1.5L mini hand sprayers to 200L tanks & Drones • 4 Rights Standard' : 'Hỗ trợ từ bình xịt mini 1.5L - 2L đến phuy 200L & Drone • Chuẩn 4 Đúng'}
             </span>
           </div>
@@ -1039,18 +1141,7 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                     title="Bấm để mở Bảng tra cứu & Đổi thuốc khác"
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0, flex: 1 }}>
-                      <div style={{
-                        fontSize: 22,
-                        background: 'rgba(16, 185, 129, 0.2)',
-                        width: 42,
-                        height: 42,
-                        borderRadius: 10,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center'
-                      }}>
-                        {activePesticide?.type.includes('NẤM') ? '🍄' : activePesticide?.type.includes('SÂU') ? '🐛' : activePesticide?.type.includes('VI KHUẨN') ? '🦠' : '🧪'}
-                      </div>
+                      <PesticideThumb name={activePesticide?.name} type={activePesticide?.type || ''} size={48} />
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                           <span style={{ fontSize: 15, color: '#fff', fontWeight: 900 }}>{activePesticide?.name}</span>
@@ -1420,54 +1511,6 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                   )}
                 </div>
               )}
-
-              {/* NÚT XÁC NHẬN TÍNH LIỀU LƯỢNG */}
-              <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                <button
-                  type="button"
-                  className="btn-neon"
-                  disabled={!selectedPestName}
-                  onClick={handleComputeDosing}
-                  style={{
-                    flex: 1,
-                    padding: '12px 16px',
-                    borderRadius: 12,
-                    fontWeight: 900,
-                    fontSize: 13.5,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 8,
-                    opacity: selectedPestName ? 1 : 0.45,
-                    cursor: selectedPestName ? 'pointer' : 'not-allowed',
-                    boxShadow: isResultStale
-                      ? '0 0 18px rgba(245, 158, 11, 0.45)'
-                      : '0 6px 20px rgba(31, 214, 117, 0.3)',
-                    background: isResultStale
-                      ? 'linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%)'
-                      : undefined,
-                    color: '#06140d',
-                  }}
-                >
-                  <span>{isResultStale ? '🔄' : '🧮'}</span>
-                  <span>
-                    {isResultStale
-                      ? (lang === 'en' ? 'Recalculate Dosage' : 'Tính Lại Liều Lượng')
-                      : (lang === 'en' ? 'Calculate Mixing Dosage' : 'Tính Liều Lượng Pha Thuốc')}
-                  </span>
-                </button>
-                {submittedSnapshot && (
-                  <button
-                    type="button"
-                    className="btn-dark"
-                    onClick={() => setSubmittedSnapshot(null)}
-                    title={lang === 'en' ? 'Clear result' : 'Xóa kết quả để chọn lại'}
-                    style={{ padding: '12px 14px', borderRadius: 12, fontSize: 12.5, fontWeight: 700 }}
-                  >
-                    {lang === 'en' ? 'Reset' : 'Làm mới'}
-                  </button>
-                )}
-              </div>
 
             </div>
 
@@ -1954,11 +1997,16 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                         </span>
                       </div>
 
-                      <h4 style={{ fontSize: 16, fontWeight: 900, color: '#fff', margin: '4px 0 2px' }}>
-                        {p.name}
-                      </h4>
-                      <div style={{ fontSize: 11.5, color: '#10b981', fontWeight: 600, marginBottom: 6 }}>
-                        {p.active_ingredient}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, margin: '6px 0 6px' }}>
+                        <PesticideThumb name={p.name} type={p.type || ''} size={44} />
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <h4 style={{ fontSize: 15.5, fontWeight: 900, color: '#fff', margin: '0 0 2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {p.name}
+                          </h4>
+                          <div style={{ fontSize: 11.5, color: '#10b981', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                            {p.active_ingredient}
+                          </div>
+                        </div>
                       </div>
 
                       <div style={{ fontSize: 11, color: '#9ca3af', lineHeight: 1.4, marginBottom: 4 }}>

@@ -21,7 +21,7 @@ except ImportError:
 
 
 def hash_password(plain_password: str) -> str:
-    """Băm mật khẩu bằng thuật toán bcrypt an toàn cao."""
+    """Băm mật khẩu bằng thuật toán bcrypt ."""
     if not plain_password:
         return ""
     if bcrypt is not None:
