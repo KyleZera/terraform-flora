@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 
 const getPesticideImageUrl = (name) => {
   if (!name || name === 'Custom') return null;
@@ -945,11 +945,23 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
     }
   };
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+    };
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="clinical-modal-backdrop" onClick={onClose} style={{ zIndex: 10000 }}>
-      <div className="clinical-modal-wrapper" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 940, position: 'relative' }}>
+    <div className="clinical-modal-backdrop" onClick={onClose} style={{ zIndex: 10000, padding: '10px 14px', alignItems: 'center', overscrollBehavior: 'contain' }}>
+      <div className="clinical-modal-wrapper" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 920, position: 'relative', margin: '0 auto' }}>
         
         {/* Toolbar Header */}
         <div
@@ -957,22 +969,22 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
           style={{
             border: '1px solid rgba(52, 211, 153, 0.3)',
             background: 'linear-gradient(135deg, #0f1c16 0%, #0b1410 100%)',
-            borderRadius: 14,
-            padding: '12px 16px',
-            marginBottom: 12,
+            borderRadius: 12,
+            padding: '8px 14px',
+            marginBottom: 8,
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
           }}
         >
-          <div className="toolbar-left" style={{ display: 'flex', flexDirection: 'column', gap: 5, alignItems: 'flex-start' }}>
+          <div className="toolbar-left" style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
             <span
               className="toolbar-badge"
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: 7,
-                padding: '5px 12px',
+                gap: 6,
+                padding: '4px 11px',
                 borderRadius: 999,
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: 800,
                 letterSpacing: '0.03em',
                 background: 'linear-gradient(90deg, rgba(16, 185, 129, 0.22) 0%, rgba(52, 211, 153, 0.1) 100%)',
@@ -983,8 +995,8 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
               <span>🧮</span>
               <span>{lang === 'en' ? 'PRECISION DOSING & TANK MIX CALCULATOR' : 'MÁY TÍNH LIỀU LƯỢNG PHA BÌNH THUỐC BVTV'}</span>
             </span>
-            <span className="toolbar-sub" style={{ color: '#9ca3af', fontSize: 12, paddingLeft: 2 }}>
-              {lang === 'en' ? 'Support from 1.5L mini hand sprayers to 200L tanks & Drones • 4 Rights Standard' : 'Hỗ trợ từ bình xịt mini 1.5L - 2L đến phuy 200L & Drone • Chuẩn 4 Đúng'}
+            <span className="toolbar-sub" style={{ color: '#9ca3af', fontSize: 11.5 }}>
+              {lang === 'en' ? '1.5L–200L tanks & Drones • 4 Rights' : 'Từ bình 1.5L đến phuy 200L & Drone • Chuẩn 4 Đúng'}
             </span>
           </div>
           <div className="toolbar-right">
@@ -998,8 +1010,8 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
         <div style={{
           background: 'linear-gradient(145deg, #111a15 0%, #0d1410 100%)',
           border: '1px solid rgba(52, 211, 153, 0.25)',
-          borderRadius: 16,
-          padding: '22px 20px',
+          borderRadius: 14,
+          padding: '14px 16px',
           color: '#e5e7eb',
           boxShadow: '0 20px 40px rgba(0,0,0,0.5)'
         }}>
@@ -1009,15 +1021,15 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
             <div style={{
               background: 'rgba(16, 185, 129, 0.1)',
               border: '1px solid rgba(52, 211, 153, 0.35)',
-              borderRadius: 12,
-              padding: '10px 14px',
-              marginBottom: 18,
+              borderRadius: 10,
+              padding: '7px 12px',
+              marginBottom: 10,
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
               flexWrap: 'wrap',
-              gap: 8,
-              fontSize: 12
+              gap: 6,
+              fontSize: 11.5
             }}>
               <div>
                 <span style={{ color: 'var(--neon)', fontWeight: 800 }}>🌱 ĐỒNG BỘ TỪ KẾT QUẢ QUÉT:</span>{' '}
@@ -1054,19 +1066,19 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
           )}
 
           {/* Tabs chuyển đổi chế độ tính toán: Pha 1 bình vs Tính theo diện tích */}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
             <button
               type="button"
               onClick={() => setCalcMode('single_tank')}
               style={{
                 flex: '1 1 220px',
-                padding: '10px 14px',
-                borderRadius: 10,
+                padding: '7px 12px',
+                borderRadius: 9,
                 background: calcMode === 'single_tank' ? 'rgba(16, 185, 129, 0.22)' : 'rgba(255,255,255,0.03)',
                 border: calcMode === 'single_tank' ? '1.5px solid var(--neon)' : '1px solid rgba(255,255,255,0.08)',
                 color: calcMode === 'single_tank' ? '#34d399' : '#9ca3af',
                 fontWeight: 800,
-                fontSize: 13,
+                fontSize: 12.5,
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
