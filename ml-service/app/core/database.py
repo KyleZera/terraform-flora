@@ -212,7 +212,7 @@ def init_supabase():
             # Safe probe query
             supabase_client.table("crops").select("id").limit(1).execute()
             is_supabase_connected = True
-            log.info("✅ Supabase PostgreSQL connected successfully (10 clean tables active)")
+            log.info("✅ Supabase PostgreSQL connected successfully (15 tables active)")
         except Exception as e:
             is_supabase_connected = False
             log.warning(f"⚠️  Supabase reachable check failed (running in offline fallback mode): {e}")

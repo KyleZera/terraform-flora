@@ -298,12 +298,12 @@ export default function AdminPage({
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'AI MODEL ORCHESTRATION' : 'ĐIỀU HÀNH MÔ HÌNH AI'}</div>
                     <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#6ee7b7' }}>YOLOv11n & Gemini AI</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'Analyzes 23 crop leaf disease classes (Rice, Corn & Tomato)' : 'Phân tích 23 lớp bệnh lá cây trồng (Lúa, Ngô & Cà chua)'}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? 'Analyzes 31 crop leaf disease classes (Rice, Corn, Tomato, Apple & Grape)' : 'Phân tích 31 lớp bệnh lá cây trồng (Lúa, Ngô, Cà chua, Táo & Nho)'}</div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'SMTP GMAIL GATEWAY' : 'HÒM THƯ SMTP GMAIL'}</div>
                     <div style={{ fontSize: 18, fontWeight: 800, marginTop: 4, color: '#93c5fd' }}>{lang === 'en' ? 'Active (+ Supabase)' : 'Hoạt động (+ Supabase)'}</div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? '43 BVTV pesticides & 21 zones' : '43 thuốc BVTV & 21 trạm dịch tễ'}</div>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>{lang === 'en' ? '43 BVTV pesticides & 27 zones' : '43 thuốc BVTV & 27 trạm dịch tễ'}</div>
                   </div>
                   <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 16 }}>
                     <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{lang === 'en' ? 'DATABASE ENGINE' : 'CƠ SỞ DỮ LIỆU'}</div>

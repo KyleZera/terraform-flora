@@ -92,7 +92,7 @@
     "spread_speed": "Chậm",
     "symptoms": "Xuất hiện các đốm nhỏ màu đen nhánh hoặc nâu đen hơi nổi gồ trên bề mặt lá, nằm rải rác giữa các gân lá.",
     "treatment": [
-      "Bệnh thường nhẹ, ít gây hại kinh tế; nếu lan rộng có thể phun Cuproxat 345 SC (Copper Sulfate Tribasic) hoặc Tilt Super 300 EC (Propiconazole + Difenoconazole) trong danh mục.",
+      "Bệnh thường nhẹ, ít gây hại kinh tế; nếu lan rộng có thể phun Cuproxat 345 SC (Copper Sulfate Tribasic) hoặc Tilt Super 300 EC (Propiconazole + Difenoconazole) trong danh mục Cục BVTV.",
       "Bón bổ sung Kali giúp lá lúa dày và tăng sức chống chịu."
     ],
     "prevention": "Thu gom và xử lý rơm rạ sau thu hoạch, không bón quá nhiều phân đạm vào giai đoạn cuối."
@@ -120,7 +120,7 @@
     "spread_speed": "Rất nhanh",
     "symptoms": "Cổ bông có vết thâm nâu đen, teo thắt lại khiến bông lúa không vận chuyển được dinh dưỡng, hạt bị lép trắng hoàn toàn hoặc gãy gục.",
     "treatment": [
-      "Phun phòng trừ kịp thời bằng thuốc đặc trị danh mục: Beam 75 WP (Tricyclazole), Filia 525 SE (Tricyclazole + Propiconazole), Kabim 30 WP hoặc Fuan 40 EC (Isoprothiolane) lúc lúa trỗ lẹt xẹt và trỗ đều.",
+      "Phun phòng trừ kịp thời bằng thuốc đặc trị danh mục Cục BVTV: Beam 75 WP (Tricyclazole), Filia 525 SE (Tricyclazole + Propiconazole), Kabim 30 WP hoặc Fuan 40 EC (Isoprothiolane) lúc lúa trỗ lẹt xẹt và trỗ đều.",
       "Phun kỹ vào vùng cổ bông vào sáng sớm hoặc chiều mát."
     ],
     "prevention": "Bắt buộc phun phòng ngừa ở giai đoạn trước và sau trỗ nếu ruộng đã từng bị đạo ôn lá hoặc thời tiết có sương mù, ẩm độ cao."
@@ -320,5 +320,117 @@
       "Bước 2 — Tỉa lá già thông thoáng: Cắt tỉa lá sát gốc khi cây bắt đầu đóng chùm quả."
     ],
     "prevention": "Thăm vườn định kỳ 3–5 ngày/lần, giữ giàn thông thoáng và luân canh cây trồng giữa các vụ."
+  },
+  "Apple__Scab": {
+    "plantdoc_label": "Apple__Scab",
+    "crop_name": "Táo",
+    "disease_name": "Bệnh ghẻ lá táo (Apple Scab)",
+    "pathogen": "Nấm Venturia inaequalis",
+    "severity": "Cao",
+    "spread_speed": "Nhanh",
+    "symptoms": "Xuất hiện các đốm tròn màu xanh ô-liu đến nâu đen có lớp phấn mịn trên mặt lá; bệnh nặng làm lá biến dạng, vàng và rụng sớm.",
+    "treatment": [
+      "Bước 1 — Vệ sinh tán cây: Thu gom và tiêu hủy lá rụng nhiễm bệnh để cắt nguồn bào tử nấm.",
+      "Bước 2 — Phun phòng trị nấm: Sử dụng hoạt chất trừ nấm phổ rộng phù hợp theo khuyến cáo danh mục Cục BVTV (đang cập nhật phác đồ thuốc riêng cho táo)."
+    ],
+    "prevention": "Cắt tỉa cành tạo tán thông thoáng, tránh tưới phun mưa lên tán lá vào chiều tối và bón phân cân đối."
+  },
+  "Apple__BlackRot": {
+    "plantdoc_label": "Apple__BlackRot",
+    "crop_name": "Táo",
+    "disease_name": "Bệnh thối đen lá táo (Apple Black Rot)",
+    "pathogen": "Nấm Botryosphaeria obtusa (Diplodia seriata)",
+    "severity": "Nghiêm trọng",
+    "spread_speed": "Trung bình",
+    "symptoms": "Trên lá xuất hiện vết đốm tím nhỏ rồi mở rộng thành đốm tròn màu nâu có viền tím sẫm (dạng mắt ếch); nặng gây cháy lá và rụng lá hàng loạt.",
+    "treatment": [
+      "Bước 1 — Cắt bỏ cành/lá bệnh: Cắt tỉa cành khô, quả khô mầm bệnh và thu gom lá rụng ra khỏi vườn.",
+      "Bước 2 — Xử lý nấm bảo vệ tán: Phun thuốc trừ nấm đặc trị theo khuyến cáo danh mục Cục BVTV (đang cập nhật phác đồ thuốc riêng cho táo)."
+    ],
+    "prevention": "Giữ vườn sạch tàn dư thực vật, vệ sinh cành chết sau thu hoạch và tránh gây vết thương cơ giới trên thân cành."
+  },
+  "Apple__CedarRust": {
+    "plantdoc_label": "Apple__CedarRust",
+    "crop_name": "Táo",
+    "disease_name": "Bệnh gỉ sắt lá táo (Apple Cedar Rust)",
+    "pathogen": "Nấm Gymnosporangium juniperi-virginianae",
+    "severity": "Trung bình",
+    "spread_speed": "Nhanh",
+    "symptoms": "Mặt trên lá xuất hiện các đốm tròn màu vàng cam sáng nổi rõ, giữa đốm có chấm đen nhỏ; mặt dưới lá mọc các cụm bào tử dạng ống nhỏ.",
+    "treatment": [
+      "Bước 1 — Giảm nguồn lây: Loại bỏ lá nhiễm nặng và kiểm soát cây ký chủ trung gian gần vườn nếu có.",
+      "Bước 2 — Phun phòng nấm gỉ sắt: Phun thuốc trừ nấm nhóm triazole/strobilurin theo khuyến cáo danh mục Cục BVTV (đang cập nhật phác đồ thuốc riêng cho táo)."
+    ],
+    "prevention": "Chọn giống táo có khả năng chống chịu gỉ sắt tốt, tỉa tán thông thoáng và phun phòng định kỳ giai đoạn ra lá non."
+  },
+  "Apple__Healthy": {
+    "plantdoc_label": "Apple__Healthy",
+    "crop_name": "Táo",
+    "disease_name": "Lá táo khỏe mạnh (Healthy Apple)",
+    "pathogen": "Không có mầm bệnh",
+    "severity": "An toàn",
+    "spread_speed": "Không",
+    "symptoms": "Lá táo xanh bóng tự nhiên, phiến lá nguyên vẹn, không có vết ghẻ ô-liu, đốm mắt ếch thối đen hay đốm vàng cam gỉ sắt.",
+    "treatment": [
+      "Bước 1 — Duy trì chăm sóc ổn định: Bón phân cân đối và tưới nước hợp lý theo giai đoạn sinh trưởng.",
+      "Bước 2 — Kiểm tra định kỳ: Thăm vườn thường xuyên để phát hiện sớm dấu hiệu sâu bệnh mới phát sinh."
+    ],
+    "prevention": "Giữ tán cây thông thoáng, vệ sinh gốc vườn định kỳ và bổ sung phân hữu cơ hoai mục tăng sức đề kháng."
+  },
+  "Grape__BlackRot": {
+    "plantdoc_label": "Grape__BlackRot",
+    "crop_name": "Nho",
+    "disease_name": "Bệnh thối đen lá nho (Grape Black Rot)",
+    "pathogen": "Nấm Guignardia bidwellii (Phyllosticta ampelicida)",
+    "severity": "Nghiêm trọng",
+    "spread_speed": "Nhanh",
+    "symptoms": "Trên lá xuất hiện các đốm tròn màu nâu đỏ có viền nâu sẫm rõ rệt, bên trong đốm có các chấm đen nhỏ li ti (ổ bào tử); bệnh nặng làm cháy lá và teo đen quả nho.",
+    "treatment": [
+      "Bước 1 — Vệ sinh giàn nho: Cắt bỏ lá bệnh, chùm quả khô đen trên giàn và thu gom tiêu hủy ngoài vườn.",
+      "Bước 2 — Phun phòng trị nấm: Sử dụng hoạt chất trừ nấm phù hợp theo danh mục Cục BVTV (đang cập nhật phác đồ thuốc riêng cho nho)."
+    ],
+    "prevention": "Tỉa cành tạo tán giàn nho thông thoáng, hạn chế ẩm độ cao kéo dài và vệ sinh tàn dư sau mỗi vụ thu hoạch."
+  },
+  "Grape__Esca": {
+    "plantdoc_label": "Grape__Esca",
+    "crop_name": "Nho",
+    "disease_name": "Bệnh sởi đen / Esca lá nho (Grape Esca — Black Measles)",
+    "pathogen": "Phức hợp nấm gỗ Phaeomoniella chlamydospora & Phaeoacremonium spp.",
+    "severity": "Nghiêm trọng",
+    "spread_speed": "Trung bình",
+    "symptoms": "Lá xuất hiện các dải sọc vàng xen nâu đỏ giữa các gân lá tạo hoa văn đặc trưng dạng sọc hổ; phần mép lá khô cháy dần và cây suy yếu nhanh vào mùa nóng.",
+    "treatment": [
+      "Bước 1 — Cô lập & xử lý cành nhiễm: Cắt bỏ cành bị nhiễm nấm gỗ nặng và bôi keo liền sẹo bảo vệ vết cắt.",
+      "Bước 2 — Hỗ trợ phục hồi & bảo vệ vết cắt: Áp dụng biện pháp phòng nấm theo khuyến cáo danh mục Cục BVTV (đang cập nhật phác đồ thuốc riêng cho nho)."
+    ],
+    "prevention": "Khử trùng kéo cắt cành giữa các gốc nho, tránh cắt tỉa khi trời mưa ẩm và giữ cân bằng dinh dưỡng cho cây."
+  },
+  "Grape__LeafBlight": {
+    "plantdoc_label": "Grape__LeafBlight",
+    "crop_name": "Nho",
+    "disease_name": "Bệnh cháy lá nho (Grape Leaf Blight — Isariopsis)",
+    "pathogen": "Nấm Pseudocercospora vitis (Isariopsis clavispora)",
+    "severity": "Cao",
+    "spread_speed": "Nhanh",
+    "symptoms": "Xuất hiện các đốm đa giác màu nâu sẫm đến tím đen rải rác trên phiến lá, sau liên kết thành mảng cháy lớn làm lá khô giòn và rụng sớm.",
+    "treatment": [
+      "Bước 1 — Tỉa lá bệnh sát gốc: Loại bỏ các lá già nhiễm bệnh ở tầng dưới để giảm độ ẩm và nguồn lây.",
+      "Bước 2 — Phun trừ nấm bảo vệ lá: Phun thuốc trừ nấm phù hợp theo danh mục Cục BVTV (đang cập nhật phác đồ thuốc riêng cho nho)."
+    ],
+    "prevention": "Thoát nước tốt cho vườn nho, bón phân cân đối tránh thừa đạm và thăm giàn định kỳ vào mùa mưa."
+  },
+  "Grape__Healthy": {
+    "plantdoc_label": "Grape__Healthy",
+    "crop_name": "Nho",
+    "disease_name": "Lá nho khỏe mạnh (Healthy Grape)",
+    "pathogen": "Không có mầm bệnh",
+    "severity": "An toàn",
+    "spread_speed": "Không",
+    "symptoms": "Lá nho xanh tươi đồng đều, gân lá rõ, phiến lá phẳng nguyên vẹn và không có vết thối đen, sọc hổ Esca hay mảng cháy lá.",
+    "treatment": [
+      "Bước 1 — Duy trì chế độ tưới tiêu hợp lý: Tưới gốc định kỳ, tránh làm ướt tán lá kéo dài vào buổi tối.",
+      "Bước 2 — Tỉa cành tạo tán: Giữ giàn nho thoáng gió và nhận đủ ánh nắng mặt trời."
+    ],
+    "prevention": "Thăm giàn định kỳ, vệ sinh lá rụng dưới gốc và bón phân hữu cơ kết hợp trung vi lượng."
   }
 }

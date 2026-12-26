@@ -26,8 +26,8 @@ export function AboutPage({ lang, navigate }) {
           </h1>
           <p style={{ fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.7, maxWidth: 680, margin: 0 }}>
             {isEn
-              ? 'AgriTech is an integrated web platform developed by TLA Group that bridges deep learning plant pathology with practical field operations — helping farmers detect crop leaf diseases (Rice, Corn & Tomato) early, follow official 4-Rights protocols with 43 BVTV pesticides, monitor regional outbreaks, and order verified agricultural supplies in one place.'
-              : 'AgriTech là nền tảng web nông nghiệp thông minh do TLA Group phát triển, kết nối trí tuệ nhân tạo nhận diện bệnh lá cây trồng (Lúa, Ngô & Cà chua) với quy trình vận hành đồng ruộng thực tế — giúp bà con phát hiện sớm dịch bệnh, tra cứu phác đồ & 43 loại thuốc chuẩn Cục BVTV, theo dõi bản đồ dịch tễ và đặt mua vật tư nông nghiệp ngay trên một hệ thống thống nhất.'}
+              ? 'AgriTech is an integrated web platform developed by TLA Group that bridges deep learning plant pathology with practical field operations — helping farmers detect crop leaf diseases (Rice, Corn, Tomato, Apple & Grape) early, follow official 4-Rights protocols with 43 BVTV pesticides, monitor regional outbreaks, and order verified agricultural supplies in one place.'
+              : 'AgriTech là nền tảng web nông nghiệp thông minh do TLA Group phát triển, kết nối trí tuệ nhân tạo nhận diện bệnh lá cây trồng (Lúa, Ngô, Cà chua, Táo & Nho) với quy trình vận hành đồng ruộng thực tế — giúp bà con phát hiện sớm dịch bệnh, tra cứu phác đồ & 43 loại thuốc chuẩn Cục BVTV, theo dõi bản đồ dịch tễ và đặt mua vật tư nông nghiệp ngay trên một hệ thống thống nhất.'}
           </p>
         </div>
 
@@ -59,8 +59,8 @@ export function AboutPage({ lang, navigate }) {
           </h3>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>
             {isEn
-              ? 'Specialized 23-class multi-crop leaf AI diagnosis (Rice, Corn & Tomato) combined with OpenCV leaf validation and clinical severity staging.'
-              : 'Chẩn đoán chuyên sâu 23 trạng thái bệnh lá cây trồng (9 lớp Lúa, 4 lớp Ngô & 10 lớp Cà chua) kết hợp bộ lọc ảnh lá OpenCV và phân cấp mức độ tổn thương mô lá.'}
+              ? 'Specialized 31-class multi-crop leaf AI diagnosis (Rice, Corn, Tomato, Apple & Grape) combined with OpenCV leaf validation and clinical severity staging.'
+              : 'Chẩn đoán chuyên sâu 31 trạng thái bệnh lá cây trồng (9 lớp Lúa, 4 lớp Ngô, 10 lớp Cà chua, 4 lớp Táo & 4 lớp Nho) kết hợp bộ lọc ảnh lá OpenCV và phân cấp mức độ tổn thương mô lá.'}
           </p>
         </div>
 
@@ -139,8 +139,8 @@ export function TechnologyPage({ lang }) {
       title: 'Computer Vision & AI Engine',
       tech: 'YOLOv11n · OpenCV CLAHE · HSV Gatekeeper',
       desc: isEn
-        ? '23-class multi-crop leaf disease detector (Rice, Corn & Tomato) paired with CLAHE contrast enhancement, HSV non-leaf rejection filter, and lesion staging.'
-        : 'Mô hình YOLOv11n Multi-Crop (23 lớp bệnh lá cây trồng: Lúa, Ngô & Cà chua) kết hợp tăng cường tương phản CLAHE, bộ lọc ảnh lá HSV chặn ảnh ngoài miền và đo tỷ lệ tổn thương.',
+        ? '31-class multi-crop leaf disease detector (Rice, Corn, Tomato, Apple & Grape) paired with CLAHE contrast enhancement, HSV non-leaf rejection filter, and lesion staging.'
+        : 'Mô hình YOLOv11n Multi-Crop (31 lớp bệnh lá cây trồng: Lúa, Ngô, Cà chua, Táo & Nho) kết hợp tăng cường tương phản CLAHE, bộ lọc ảnh lá HSV chặn ảnh ngoài miền và đo tỷ lệ tổn thương.',
     },
     {
       icon: '💬',

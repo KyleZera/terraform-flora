@@ -47,7 +47,7 @@ class TestAgriTechBackend(unittest.TestCase):
 
         r_diseases = self.client.get("/api/diseases")
         self.assertEqual(r_diseases.status_code, 200)
-        self.assertEqual(len(r_diseases.json()), 23)
+        self.assertEqual(len(r_diseases.json()), 31)
 
     # ── 2. JWT Security Guards & OpenAPI HTTPBearer ──────────────────────────
     def test_protected_routes_require_jwt(self):
@@ -88,7 +88,7 @@ class TestAgriTechBackend(unittest.TestCase):
     def test_recommendations_and_rule_scoring(self):
         r_all = self.client.get("/api/recommendations")
         self.assertEqual(r_all.status_code, 200)
-        self.assertEqual(r_all.json().get("total"), 23)
+        self.assertEqual(r_all.json().get("total"), 31)
 
         r_score = self.client.post(
             "/api/recommendations/score",

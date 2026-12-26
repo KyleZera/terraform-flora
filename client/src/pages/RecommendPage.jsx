@@ -17,6 +17,8 @@ const getSeverityMeta = (severity = '') => {
 };
 
 const getCropCode = (key = '') => {
+  if (key.startsWith('Grape__')) return 'Grape';
+  if (key.startsWith('Apple__')) return 'Apple';
   if (key.startsWith('Corn__')) return 'Corn';
   if (key.startsWith('Tomato__')) return 'Tomato';
   return 'Rice';
@@ -24,6 +26,8 @@ const getCropCode = (key = '') => {
 
 const getCropNameVi = (key = '') => {
   const c = getCropCode(key);
+  if (c === 'Grape') return 'Nho';
+  if (c === 'Apple') return 'Táo';
   if (c === 'Corn') return 'Ngô';
   if (c === 'Tomato') return 'Cà chua';
   return 'Lúa';
@@ -59,6 +63,12 @@ const SYMPTOM_PRESETS = [
   { id: 'kham_virus_ca_chua', crop: 'Tomato', vi: 'Lá cà chua loang lổ khảm xanh đậm nhạt, biến dạng hình dương xỉ', en: 'Mottled light/dark green mosaic pattern and fern-like distortion', keyword: 'khảm virus cà chua' },
   { id: 'xoan_vang_ca_chua', crop: 'Tomato', vi: 'Lá ngọn cà chua cuốn hình thìa, xoăn vàng rực', en: 'Upward curled yellow tomato top leaves', keyword: 'xoăn vàng lá cà chua' },
   { id: 'nhen_do_ca_chua', crop: 'Tomato', vi: 'Chấm vàng li ti kim châm, mạng tơ mặt dưới lá cà chua', en: 'Tiny yellow stippling and webbing under tomato leaf', keyword: 'nhện đỏ cà chua' },
+  { id: 'ghe_la_tao', crop: 'Apple', vi: 'Đốm tròn ô-liu đến nâu đen có lớp phấn mịn trên lá táo', en: 'Olive-green to dark brown velvety scab spots on apple leaf', keyword: 'ghẻ lá táo' },
+  { id: 'thoi_den_tao', crop: 'Apple', vi: 'Đốm tròn nâu có viền tím sẫm dạng mắt ếch trên lá táo', en: 'Frogeye brown spots with purple border on apple leaf', keyword: 'thối đen lá táo' },
+  { id: 'gi_sat_tao', crop: 'Apple', vi: 'Đốm tròn màu vàng cam sáng nổi rõ trên mặt lá táo', en: 'Bright orange-yellow cedar rust spots on apple leaf', keyword: 'gỉ sắt lá táo' },
+  { id: 'thoi_den_nho', crop: 'Grape', vi: 'Đốm nâu đỏ viền sẫm có chấm đen li ti trên lá nho', en: 'Reddish-brown black rot spots with tiny black pycnidia on grape leaf', keyword: 'thối đen lá nho' },
+  { id: 'esca_nho', crop: 'Grape', vi: 'Dải sọc vàng xen nâu đỏ dạng sọc hổ giữa gân lá nho', en: 'Tiger-stripe yellow and reddish-brown bands on grape leaf', keyword: 'esca lá nho' },
+  { id: 'chay_la_nho', crop: 'Grape', vi: 'Đốm đa giác nâu sẫm liên kết thành mảng cháy trên lá nho', en: 'Irregular dark brown blight patches on grape leaf', keyword: 'cháy lá nho' },
   { id: 'la_khoe', crop: 'ALL', vi: 'Lá xanh tươi, không có đốm lạ', en: 'Lush green leaf, no lesions', keyword: 'lá xanh tươi' },
 ];
 
@@ -358,7 +368,13 @@ export default function RecommendPage({
       return;
     }
     setScoringLoading(true);
-    const cropPayloadName = scorerCrop === 'Rice' ? 'Lúa' : scorerCrop === 'Corn' ? 'Ngô' : scorerCrop === 'Tomato' ? 'Cà chua' : '';
+    const cropPayloadName =
+      scorerCrop === 'Rice' ? 'Lúa'
+      : scorerCrop === 'Corn' ? 'Ngô'
+      : scorerCrop === 'Tomato' ? 'Cà chua'
+      : scorerCrop === 'Apple' ? 'Táo'
+      : scorerCrop === 'Grape' ? 'Nho'
+      : '';
     try {
       const res = await fetch(`${API_BASE_URL}/api/recommendations/score`, {
         method: 'POST',
@@ -591,6 +607,8 @@ export default function RecommendPage({
     { id: 'Rice', label: isEn ? '🌾 Rice' : '🌾 Lúa' },
     { id: 'Corn', label: isEn ? '🌽 Corn' : '🌽 Ngô' },
     { id: 'Tomato', label: isEn ? '🍅 Tomato' : '🍅 Cà chua' },
+    { id: 'Apple', label: isEn ? '🍎 Apple' : '🍎 Táo' },
+    { id: 'Grape', label: isEn ? '🍇 Grape' : '🍇 Nho' },
   ];
 
   const filterPills = [

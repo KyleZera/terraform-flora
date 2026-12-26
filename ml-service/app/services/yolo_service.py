@@ -687,6 +687,14 @@ def resolve_registry_model_path(crop_key: str) -> Optional[Path]:
     return None
 
 
+def get_registered_model_status(crop_key: str, default: str = "Not Installed") -> str:
+    """Trả về chuỗi trạng thái mô hình đã đăng ký trong Model Registry."""
+    entry = _DYNAMIC_MODEL_CACHE.get(crop_key)
+    if isinstance(entry, dict):
+        return str(entry.get("status") or default)
+    return default
+
+
 def get_registered_yolo_model(crop_key: str) -> Any:
     """Nạp động mô hình YOLO bất kỳ đã khai báo trong Model Registry (không cần sửa code Backend)."""
     model_path = resolve_registry_model_path(crop_key)
@@ -724,7 +732,8 @@ def normalize_crop_key(crop_type: Optional[str]) -> str:
 
     models_cfg = registry.get("models") if isinstance(registry, dict) else None
     if isinstance(models_cfg, dict):
-        if norm in models_cfg and models_cfg[norm].get("enabled", True):
+        norm_entry = models_cfg.get(norm)
+        if isinstance(norm_entry, dict) and norm_entry.get("enabled", True):
             return norm
         for key, entry in models_cfg.items():
             if not isinstance(entry, dict) or entry.get("enabled") is False:
@@ -891,7 +900,7 @@ def get_available_crop_models() -> Dict[str, Any]:
                 continue
             dyn_model = get_registered_yolo_model(crop_key)
             dyn_names = list(getattr(dyn_model, "names", {}).values()) if dyn_model else []
-            dyn_status = _DYNAMIC_MODEL_CACHE.get(crop_key, {}).get("status", "Not Installed")
+            dyn_status = get_registered_model_status(crop_key, "Not Installed")
             result[crop_key] = {
                 "crop_key": crop_key,
                 "label_vi": entry.get("label_vi") or crop_key,

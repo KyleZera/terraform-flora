@@ -319,9 +319,13 @@ def execute_diagnostic_pipeline(
         if image_quality["mean_brightness"] < 22.0:
             raise ValueError("Ảnh quá tối (thiếu sáng nghiêm trọng), không thể nhận diện vết bệnh trên lá cây trồng. Vui lòng chụp lại ở nơi đủ sáng tự nhiên!")
 
-        # Trích xuất gợi ý cây trồng từ tên tệp (hỗ trợ Lúa 9 lớp, Ngô 4 lớp & Cà chua 10 lớp)
+        # Trích xuất gợi ý cây trồng từ tên tệp (hỗ trợ 5 cây: Lúa 9, Ngô 4, Cà chua 10, Táo 4, Nho 4)
         fn_lower = filename.lower() if filename else ""
-        if any(k in fn_lower for k in ["tomato", "ca_chua", "cachua", "septoria", "spidermite", "leafmold", "yellowleafcurl", "earlyblight", "lateblight", "targetspot", "mosaicvirus"]):
+        if any(k in fn_lower for k in ["grape", "nho", "esca"]):
+            file_crop_hint = "Nho"
+        elif any(k in fn_lower for k in ["apple", "tao", "táo", "blackrot", "cedarrust", "scab"]):
+            file_crop_hint = "Táo"
+        elif any(k in fn_lower for k in ["tomato", "ca_chua", "cachua", "septoria", "spidermite", "leafmold", "yellowleafcurl", "earlyblight", "lateblight", "targetspot", "mosaicvirus"]):
             file_crop_hint = "Cà chua"
         elif any(k in fn_lower for k in ["corn", "ngo", "ngô", "maize", "commonrust", "grayleafspot", "northernleafblight"]):
             file_crop_hint = "Ngô"
@@ -332,8 +336,12 @@ def execute_diagnostic_pipeline(
 
         passed_crop = crop_name.strip() if isinstance(crop_name, str) and crop_name.strip() else ""
         if passed_crop and passed_crop.lower() not in ["auto", "cây trồng", ""]:
-            if passed_crop.lower() in ["tomato", "cà chua", "ca chua"]:
-                crop_name_str: str = "Cà chua"
+            if passed_crop.lower() in ["grape", "nho"]:
+                crop_name_str: str = "Nho"
+            elif passed_crop.lower() in ["apple", "táo", "tao"]:
+                crop_name_str = "Táo"
+            elif passed_crop.lower() in ["tomato", "cà chua", "ca chua"]:
+                crop_name_str = "Cà chua"
             elif passed_crop.lower() in ["corn", "ngô", "ngo", "maize", "bắp"]:
                 crop_name_str = "Ngô"
             elif passed_crop.lower() in ["rice", "lúa", "lua"]:
@@ -369,7 +377,7 @@ def execute_diagnostic_pipeline(
         is_plant_disease_model = (
             active_yolo is not None and (
                 len(names_dict) != 80 or
-                any("Rice__" in str(v) or "Corn__" in str(v) or "Tomato__" in str(v) or "___" in str(v) for v in names_dict.values())
+                any("Rice__" in str(v) or "Corn__" in str(v) or "Tomato__" in str(v) or "Apple__" in str(v) or "Grape__" in str(v) or "___" in str(v) for v in names_dict.values())
             )
         )
 
@@ -500,8 +508,54 @@ def execute_diagnostic_pipeline(
                     detected_crop_from_yolo = p_info_best.get("crop_name", crop_name_str or "Cây trồng")
                     calc_lesion_pct = min(85.0, round((total_lesion_area / total_area) * 100, 1))
 
+                    # Zoom-in ROI Re-score tự động khi độ tin cậy thấp (< 65%) trên ảnh chụp xa/nhiều lá
+                    zoom_annotated_base64 = ""
+                    zoom_confidence_pct = None
+                    zoom_improved = False
+                    if best_conf < 0.65 and primary_item and active_yolo is not None:
+                        try:
+                            h_img, w_img = img_bgr.shape[:2]
+                            zx1, zy1, zx2, zy2 = [int(v) for v in primary_item["xyxy"]]
+                            bw = max(1, zx2 - zx1)
+                            bh = max(1, zy2 - zy1)
+                            pad_x = int(bw * 0.22)
+                            pad_y = int(bh * 0.22)
+                            cx1 = max(0, zx1 - pad_x)
+                            cy1 = max(0, zy1 - pad_y)
+                            cx2 = min(w_img, zx2 + pad_x)
+                            cy2 = min(h_img, zy2 + pad_y)
+                            crop_bgr = img_bgr[cy1:cy2, cx1:cx2]
+                            if crop_bgr.size > 0 and crop_bgr.shape[0] >= 32 and crop_bgr.shape[1] >= 32:
+                                zoom_res_list = active_yolo(crop_bgr, conf=0.15, imgsz=640, verbose=False)
+                                zoom_vis = crop_bgr.copy()
+                                z_boxes = zoom_res_list[0].boxes if (zoom_res_list and len(zoom_res_list) > 0) else []
+                                z_best_conf = 0.0
+                                for zb in (z_boxes or []):
+                                    zc = float(zb.conf[0])
+                                    zcls = int(zb.cls[0])
+                                    zname = str(names_dict.get(zcls, best_cls_name))
+                                    zxy = [int(v) for v in zb.xyxy[0].tolist()]
+                                    cv2.rectangle(zoom_vis, (zxy[0], zxy[1]), (zxy[2], zxy[3]), (153, 211, 52), 2)
+                                    lbl_txt = f"{zname.split('__')[-1]} {zc:.2f}"
+                                    cv2.putText(zoom_vis, lbl_txt, (zxy[0], max(18, zxy[1] - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (153, 211, 52), 2)
+                                    if zc > z_best_conf:
+                                        z_best_conf = zc
+                                ok_z, buf_z = cv2.imencode(".jpg", zoom_vis, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+                                if ok_z:
+                                    zoom_annotated_base64 = base64.b64encode(buf_z.tobytes()).decode("utf-8")
+                                if z_best_conf > 0:
+                                    zoom_confidence_pct = round(z_best_conf * 100, 2)
+                                    if z_best_conf > best_conf:
+                                        best_conf = z_best_conf
+                                        zoom_improved = True
+                        except Exception as ze:
+                            log.warning(f"Zoom-in ROI Re-score skipped: {ze}")
+
                     detection_result = {
                         "annotated_image": annotated_base64,
+                        "zoom_annotated_image": zoom_annotated_base64,
+                        "zoom_confidence": zoom_confidence_pct,
+                        "zoom_improved": zoom_improved,
                         "bounding_boxes": bounding_boxes,
                         "box_count": len(bounding_boxes) if has_disease else 0,
                         "confidence": round(best_conf * 100, 2),
@@ -538,10 +592,12 @@ def execute_diagnostic_pipeline(
                 "rice": ("Lá Lúa", "🌾 Lá Lúa"),
                 "corn": ("Lá Ngô", "🌽 Lá Ngô"),
                 "tomato": ("Lá Cà chua", "🍅 Lá Cà chua"),
+                "apple": ("Lá Táo", "🍎 Lá Táo"),
+                "grape": ("Lá Nho", "🍇 Lá Nho"),
             }
             best_other_key = ""
             best_other_conf = 0.0
-            for candidate_key in ("rice", "corn", "tomato"):
+            for candidate_key in ("rice", "corn", "tomato", "apple", "grape"):
                 if candidate_key == selected_crop_key:
                     continue
                 other_yolo = get_active_yolo_model(candidate_key)
@@ -622,17 +678,27 @@ def execute_diagnostic_pipeline(
         disease_info = get_disease_profile_info(raw_label_str)
         is_corn_model_active = any("Corn__" in str(v) for v in names_dict.values())
         is_tomato_model_active = any("Tomato__" in str(v) for v in names_dict.values())
+        is_apple_model_active = any("Apple__" in str(v) for v in names_dict.values())
+        is_grape_model_active = any("Grape__" in str(v) for v in names_dict.values())
         from app.services import yolo_service as _ys
         active_engine_mode = (
             "Two-Stage Deep Learning (YOLOv11 + ViT-Base/16)"
             if vit_authoritative
             else (
-                _ys.TOMATO_MODEL_STATUS
-                if is_tomato_model_active
+                _ys.get_registered_model_status("grape", "Ultralytics YOLO11 Registry (grape_best.pt — 4 classes)")
+                if is_grape_model_active
                 else (
-                    _ys.CORN_MODEL_STATUS
-                    if is_corn_model_active
-                    else ("YOLOv11n Rice Leaf Detector" if is_rice_model_active else _ys.MODEL_STATUS)
+                    _ys.get_registered_model_status("apple", "Ultralytics YOLO11 Registry (apple_best.pt — 4 classes)")
+                    if is_apple_model_active
+                    else (
+                        _ys.TOMATO_MODEL_STATUS
+                        if is_tomato_model_active
+                        else (
+                            _ys.CORN_MODEL_STATUS
+                            if is_corn_model_active
+                            else ("YOLOv11n Rice Leaf Detector" if is_rice_model_active else _ys.MODEL_STATUS)
+                        )
+                    )
                 )
             )
         )
@@ -939,6 +1005,9 @@ def execute_diagnostic_pipeline(
             "box_count": box_count_val,
             "bounding_boxes": detection_result.get("bounding_boxes", []),
             "annotated_image": detection_result.get("annotated_image", ""),
+            "zoom_annotated_image": detection_result.get("zoom_annotated_image", ""),
+            "zoom_confidence": detection_result.get("zoom_confidence"),
+            "zoom_improved": bool(detection_result.get("zoom_improved", False)),
             "attention_image": attention_img_full,
             "vit_used": bool(active_vit is not None and attention_img_full),
             "lesion_percentage": final_lesion_pct,

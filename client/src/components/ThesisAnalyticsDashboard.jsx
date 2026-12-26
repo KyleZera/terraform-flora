@@ -15,6 +15,8 @@ export default function ThesisAnalyticsDashboard({
 
   const detectCropTag = (d = {}) => {
     const raw = `${d.raw_label || ''} ${d.crop_name || ''} ${d.disease_name || ''}`.toLowerCase();
+    if (raw.includes('grape__') || raw.includes('nho') || raw.includes('grape')) return 'GRAPE';
+    if (raw.includes('apple__') || raw.includes('táo') || raw.includes('apple')) return 'APPLE';
     if (raw.includes('corn__') || raw.includes('ngô') || raw.includes('corn')) return 'CORN';
     if (raw.includes('tomato__') || raw.includes('cà chua') || raw.includes('tomato')) return 'TOMATO';
     return 'RICE';
@@ -76,11 +78,17 @@ export default function ThesisAnalyticsDashboard({
       const isHealthy = rawLbl.includes('healthy') || rawName.toLowerCase().includes('khỏe');
 
       let displayName = rawName.split('(')[0].trim() || rawLbl || (isEn ? 'Unknown' : 'Chưa xác định');
-      let icon = cropTag === 'CORN' ? '🌽' : cropTag === 'TOMATO' ? '🍅' : '🌾';
+      let icon = cropTag === 'GRAPE' ? '🍇' : cropTag === 'APPLE' ? '🍎' : cropTag === 'CORN' ? '🌽' : cropTag === 'TOMATO' ? '🍅' : '🌾';
       if (isHealthy) {
         icon = '✅';
         displayName = cropFilter === 'ALL'
-          ? (cropTag === 'CORN' ? (isEn ? 'Healthy Corn Leaf' : 'Lá ngô khỏe mạnh') : cropTag === 'TOMATO' ? (isEn ? 'Healthy Tomato Leaf' : 'Lá cà chua khỏe mạnh') : (isEn ? 'Healthy Rice Leaf' : 'Lá lúa khỏe mạnh'))
+          ? (
+              cropTag === 'GRAPE' ? (isEn ? 'Healthy Grape Leaf' : 'Lá nho khỏe mạnh')
+              : cropTag === 'APPLE' ? (isEn ? 'Healthy Apple Leaf' : 'Lá táo khỏe mạnh')
+              : cropTag === 'CORN' ? (isEn ? 'Healthy Corn Leaf' : 'Lá ngô khỏe mạnh')
+              : cropTag === 'TOMATO' ? (isEn ? 'Healthy Tomato Leaf' : 'Lá cà chua khỏe mạnh')
+              : (isEn ? 'Healthy Rice Leaf' : 'Lá lúa khỏe mạnh')
+            )
           : (isEn ? 'Healthy Leaf' : 'Lá khỏe mạnh');
       }
 
@@ -119,6 +127,8 @@ export default function ThesisAnalyticsDashboard({
       { id: 'RICE', label: isEn ? '🌾 Rice' : '🌾 Lúa' },
       { id: 'CORN', label: isEn ? '🌽 Corn' : '🌽 Ngô' },
       { id: 'TOMATO', label: isEn ? '🍅 Tomato' : '🍅 Cà chua' },
+      { id: 'APPLE', label: isEn ? '🍎 Apple' : '🍎 Táo' },
+      { id: 'GRAPE', label: isEn ? '🍇 Grape' : '🍇 Nho' },
     ];
 
     return {
@@ -160,7 +170,13 @@ export default function ThesisAnalyticsDashboard({
       const dName = String(d.disease_name || '').trim();
       const isHealthyRow = rawLbl.includes('healthy') || dName.toLowerCase().includes('khỏe');
       const cropTag = detectCropTag(d);
-      const cropDisplay = d.crop_name || (cropTag === 'CORN' ? 'Ngô' : cropTag === 'TOMATO' ? 'Cà chua' : 'Lúa');
+      const cropDisplay = d.crop_name || (
+        cropTag === 'GRAPE' ? 'Nho'
+        : cropTag === 'APPLE' ? 'Táo'
+        : cropTag === 'CORN' ? 'Ngô'
+        : cropTag === 'TOMATO' ? 'Cà chua'
+        : 'Lúa'
+      );
       const lesionVal = d.lesion_percentage ?? 0;
       const boxVal = d.box_count ?? (Array.isArray(d.bounding_boxes) ? d.bounding_boxes.length : 0);
       const pestVal = d.recommended_pesticide || (isHealthyRow ? 'Không cần dùng thuốc' : 'Theo phác đồ Cục BVTV');

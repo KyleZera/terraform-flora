@@ -293,12 +293,12 @@ export default function StorePage({
           <h2 style={{ fontSize: 28, fontWeight: 900, margin: '0 0 6px', color: '#0f172a' }}>
             {lang === 'en'
               ? 'Crop Protection Pesticides, Fertilizers & Certified Seeds'
-              : 'Vật tư & Thuốc BVTV chuẩn phác đồ (Lúa · Ngô · Cà chua)'}
+              : 'Vật tư & Thuốc BVTV'}
           </h2>
           <p style={{ fontSize: 13, color: '#475569', margin: 0, lineHeight: 1.55 }}>
             {lang === 'en'
-              ? 'Order crop-specific treatments (Rice, Corn, Tomato), fertilizers, certified seeds and sprayers based on your field needs. Free shipping on orders from 500,000đ (COD).'
-              : 'Đặt mua lẻ từng loại thuốc đặc trị chuẩn Cục BVTV cho Lúa, Ngô, Cà chua cùng phân bón, hạt giống và bình phun theo đúng nhu cầu vườn / ruộng. Miễn phí vận chuyển cho đơn từ 500.000đ (COD).'}
+              ? 'Order crop-specific treatments, fertilizers, certified seeds and sprayers based on your field needs. Free shipping on orders from 500,000đ (COD).'
+              : 'Đặt mua lẻ từng loại thuốc đặc trị chuẩn Cục BVTV cùng phân bón, hạt giống và bình phun theo đúng nhu cầu vườn / ruộng. Miễn phí vận chuyển cho đơn từ 500.000đ (COD).'}
           </p>
         </div>
 

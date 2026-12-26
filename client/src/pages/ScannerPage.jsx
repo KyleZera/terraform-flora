@@ -34,6 +34,13 @@ export default function ScannerPage({
   triggerAnalyze,
 }) {
   const [cropMenuOpen, setCropMenuOpen] = useState(false);
+  const [roiViewIndex, setRoiViewIndex] = useState(0);
+  const [prevScanId, setPrevScanId] = useState(null);
+  const currentScanSig = scanResult?.record_id || scanResult?.filename || null;
+  if (currentScanSig !== prevScanId) {
+    setPrevScanId(currentScanSig);
+    setRoiViewIndex(0);
+  }
   const cropMenuRef = useRef(null);
 
   useEffect(() => {
@@ -69,10 +76,22 @@ export default function ScannerPage({
       icon: '🍅',
       title: lang === 'en' ? 'Tomato Leaf' : 'Cà chua',
     },
+    {
+      key: 'apple',
+      icon: '🍎',
+      title: lang === 'en' ? 'Apple Leaf' : 'Táo',
+    },
+    {
+      key: 'grape',
+      icon: '🍇',
+      title: lang === 'en' ? 'Grape Leaf' : 'Nho',
+    },
   ];
   const activeCropOption = cropOptions.find((o) => o.key === scanCropHint) || cropOptions[0];
   const getHistoryItemCropKey = (item = {}) => {
     const raw = `${item.raw_label || ''} ${item.class_name || ''} ${item.crop_name || ''} ${item.disease_name || ''}`.toLowerCase();
+    if (raw.includes('grape__') || raw.includes('nho') || raw.includes('grape')) return 'grape';
+    if (raw.includes('apple__') || raw.includes('táo') || raw.includes('apple')) return 'apple';
     if (raw.includes('tomato__') || raw.includes('cà chua') || raw.includes('tomato')) return 'tomato';
     if (raw.includes('corn__') || raw.includes('ngô') || raw.includes('bắp') || raw.includes('corn')) return 'corn';
     return 'rice';
@@ -351,7 +370,7 @@ export default function ScannerPage({
                     {lang === 'en' ? 'Select or Drag & Drop Crop Leaf Image' : 'Chọn hoặc Kéo Thả Ảnh Lá Cây Trồng'}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 16 }}>
-                    {lang === 'en' ? 'Supports JPG, PNG, WEBP (Max 50MB)' : 'Hỗ trợ JPG, PNG, WEBP (Tối đa 50MB)'}
+                    {lang === 'en' ? 'Supports JPG, PNG, WEBP (Max 15MB)' : 'Hỗ trợ JPG, PNG, WEBP (Tối đa 15MB)'}
                   </div>
                   <button className="btn-dark" onClick={() => fileInputRef.current?.click()}>
                     {lang === 'en' ? '📁 Choose Image From Computer' : '📁 Chọn Ảnh Từ Máy Tính'}
@@ -410,22 +429,97 @@ export default function ScannerPage({
                   )}
                 </div>
 
-                {/* 2. Ảnh khoanh vùng YOLO11 (Lúa: khoanh từng vết bệnh; Ngô & Cà chua: khoanh toàn bộ lá theo đúng file trained) */}
-                {scanResult.annotated_image && (
-                  <div style={{ marginBottom: 16 }}>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, marginBottom: 6 }}>
-                      {(String(scanResult.raw_label || '').toLowerCase().startsWith('rice__') ||
-                        String(scanResult.crop_name || '').toLowerCase().includes('lúa'))
-                        ? (lang === 'en' ? '🎯 DETECTED LESION ROI (YOLO11):' : '🎯 VÙNG VẾT BỆNH PHÁT HIỆN (YOLO11 ROI):')
-                        : (lang === 'en' ? '🎯 DETECTED LEAF ROI (YOLO11):' : '🎯 VÙNG LÁ PHÁT HIỆN (YOLO11 ROI):')}
+                {/* 2. Ảnh khoanh vùng YOLO11 (hỗ trợ chuyển qua lại Toàn cảnh <-> Phóng to vùng ROI) */}
+                {scanResult.annotated_image && (() => {
+                  const hasZoom = Boolean(scanResult.zoom_annotated_image);
+                  const activeIdx = hasZoom ? (roiViewIndex % 2) : 0;
+                  const rawImg = activeIdx === 1 ? scanResult.zoom_annotated_image : scanResult.annotated_image;
+                  const imgSrc = rawImg?.startsWith('data:') ? rawImg : `data:image/jpeg;base64,${rawImg}`;
+                  return (
+                    <div style={{ marginBottom: 16 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>
+                          {activeIdx === 1
+                            ? (lang === 'en' ? '🔍 ZOOMED ROI RE-SCORE (YOLO11):' : '🔍 PHÓNG TO VÙNG LÁ ROI (SUY LUẬN LẠI):')
+                            : ((String(scanResult.raw_label || '').toLowerCase().startsWith('rice__') ||
+                              String(scanResult.crop_name || '').toLowerCase().includes('lúa'))
+                              ? (lang === 'en' ? '🎯 DETECTED LESION ROI (YOLO11):' : '🎯 VÙNG VẾT BỆNH PHÁT HIỆN (YOLO11 ROI):')
+                              : (lang === 'en' ? '🎯 DETECTED LEAF ROI (YOLO11):' : '🎯 VÙNG LÁ PHÁT HIỆN (YOLO11 ROI):'))}
+                        </div>
+                        {hasZoom && (
+                          <span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: 'rgba(16, 185, 129, 0.16)', color: '#6ee7b7', border: '1px solid rgba(52, 211, 153, 0.35)' }}>
+                            {activeIdx === 0
+                              ? (lang === 'en' ? '1/2 Overview' : '1/2 Toàn cảnh')
+                              : (lang === 'en'
+                                  ? `2/2 Zoomed ROI${scanResult.zoom_confidence ? ` (${scanResult.zoom_confidence}%)` : ''}`
+                                  : `2/2 Phóng to ROI${scanResult.zoom_confidence ? ` (${scanResult.zoom_confidence}%)` : ''}`)}
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ position: 'relative' }}>
+                        <img
+                          src={imgSrc}
+                          alt="AI Detection"
+                          style={{ width: '100%', maxHeight: 260, objectFit: 'contain', borderRadius: 12, border: '1px solid rgba(52, 211, 153, 0.4)', background: '#000', display: 'block' }}
+                        />
+                        {hasZoom && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => setRoiViewIndex((prev) => (prev === 0 ? 1 : 0))}
+                              title={lang === 'en' ? 'Previous view' : 'Chuyển ảnh trước'}
+                              style={{
+                                position: 'absolute',
+                                left: 10,
+                                top: '50%',
+                                transform: 'translateY(-50%)',
+                                width: 34,
+                                height: 34,
+                                borderRadius: '50%',
+                                border: '1px solid rgba(52, 211, 153, 0.5)',
+                                background: 'rgba(7, 17, 13, 0.82)',
+                                color: '#6ee7b7',
+                                fontSize: 16,
+                                fontWeight: 900,
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              ◀
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setRoiViewIndex((prev) => (prev === 0 ? 1 : 0))}
+                              title={lang === 'en' ? 'Next view (Zoomed ROI)' : 'Chuyển sang ảnh phóng to ROI'}
+                              style={{
+                                position: 'absolute',
+                                right: 10,
+                                top: '50%',
+                                transform: 'translateY(-50%)',
+                                width: 34,
+                                height: 34,
+                                borderRadius: '50%',
+                                border: '1px solid rgba(52, 211, 153, 0.5)',
+                                background: 'rgba(7, 17, 13, 0.82)',
+                                color: '#6ee7b7',
+                                fontSize: 16,
+                                fontWeight: 900,
+                                cursor: 'pointer',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                              }}
+                            >
+                              ▶
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                    <img
-                      src={scanResult.annotated_image?.startsWith('data:') ? scanResult.annotated_image : `data:image/jpeg;base64,${scanResult.annotated_image}`}
-                      alt="AI Detection"
-                      style={{ width: '100%', maxHeight: 260, objectFit: 'contain', borderRadius: 12, border: '1px solid rgba(52, 211, 153, 0.4)', background: '#000' }}
-                    />
-                  </div>
-                )}
+                  );
+                })()}
 
                 {/* 3. Bảng chỉ số bệnh học: Mức độ bệnh, Tác nhân gây bệnh, Tốc độ lây lan */}
                 <div style={{ background: 'rgba(0,0,0,0.25)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 12, padding: 14, marginBottom: 16, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13 }}>

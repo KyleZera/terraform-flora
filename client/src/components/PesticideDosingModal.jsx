@@ -575,6 +575,8 @@ export default function PesticideDosingModal({
   // ── Khởi tạo tham số tính toán từ ngữ cảnh chẩn đoán ─────────────────────────
   const normalizeCropLabel = (val = '') => {
     const s = String(val || '').toLowerCase();
+    if (s.includes('nho') || s.includes('grape')) return 'Nho';
+    if (s.includes('táo') || s.includes('apple')) return 'Táo';
     if (s.includes('cà chua') || s.includes('tomato')) return 'Cà chua';
     if (s.includes('ngô') || s.includes('bắp') || s.includes('corn')) return 'Ngô';
     return 'Lúa';
@@ -802,7 +804,7 @@ export default function PesticideDosingModal({
 
     // 3. Định mức nước phun chuẩn theo loại cây trồng (Lúa 450 L/ha, Ngô 500 L/ha, Cà chua 600 L/ha; Drone ULV 25 L/ha)
     const isDrone = !isCustomTank && (effectiveTankCapacity === 30 || effectiveTankCapacity === 50);
-    const cropWaterRates = { 'Lúa': 450, 'Ngô': 500, 'Cà chua': 600 };
+    const cropWaterRates = { 'Lúa': 450, 'Ngô': 500, 'Cà chua': 600, 'Táo': 600, 'Nho': 600 };
     const standardWaterPerHa = cropWaterRates[selectedCrop] || 450;
     const waterRateLitersPerHa = isDrone ? 25 : standardWaterPerHa;
     // Khi phun Drone ULV (25L/ha), tổng lượng thuốc trên 1 ha vẫn giữ nguyên nên nồng độ đậm đặc hơn
@@ -1486,11 +1488,13 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
                   </div>
 
                   {/* Chọn loại cây trồng để tự động điều chỉnh định mức nước/ha */}
-                  <div style={{ display: 'flex', gap: 6, marginTop: 8, marginBottom: 4 }}>
+                  <div style={{ display: 'flex', gap: 6, marginTop: 8, marginBottom: 4, flexWrap: 'wrap' }}>
                     {[
                       { id: 'Lúa', label: '🌾 Lúa (450L/ha)' },
                       { id: 'Ngô', label: '🌽 Ngô (500L/ha)' },
-                      { id: 'Cà chua', label: '🍅 Cà chua (600L/ha)' }
+                      { id: 'Cà chua', label: '🍅 Cà chua (600L/ha)' },
+                      { id: 'Táo', label: '🍎 Táo (600L/ha)' },
+                      { id: 'Nho', label: '🍇 Nho (600L/ha)' }
                     ].map((c) => {
                       const isSel = selectedCrop === c.id;
                       return (

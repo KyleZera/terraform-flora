@@ -25,6 +25,20 @@
       "weights": "weights/tomato_best.pt",
       "dataset_yaml": "weights/tomato_data.yaml",
       "enabled": true
+    },
+    "apple": {
+      "label_vi": "Lá Táo",
+      "label_en": "Apple Leaf",
+      "aliases": ["apple", "táo", "tao"],
+      "weights": "weights/apple_best.pt",
+      "enabled": true
+    },
+    "grape": {
+      "label_vi": "Lá Nho",
+      "label_en": "Grape Leaf",
+      "aliases": ["grape", "nho"],
+      "weights": "weights/grape_best.pt",
+      "enabled": true
     }
   }
 }
