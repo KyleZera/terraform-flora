@@ -12,6 +12,7 @@ from app.core.security import require_admin_user, require_authenticated_user  # 
 from app.services.email_service import send_order_confirmation_email  # pyrefly: ignore[missing-import] # type: ignore
 from app.services.shop_ws import emit_shop_event, LOW_STOCK_THRESHOLD  # pyrefly: ignore[missing-import] # type: ignore
 from app.core import database as db  # pyrefly: ignore[missing-import] # type: ignore
+from app.core.config import SUPABASE_URL  # pyrefly: ignore[missing-import] # type: ignore
 from app.core.database import (  # pyrefly: ignore[missing-import] # type: ignore
     safe_db_select,
     safe_db_insert,
@@ -143,16 +144,20 @@ def _infer_origin_from_manufacturer(manufacturer: str) -> str:
         return "Đức"
     if "dow" in m or "corteva" in m or "fmc" in m or "dupont" in m:
         return "Hoa Kỳ"
-    if "sumitomo" in m or "hokko" in m or "nihon" in m or "kumiai" in m or "ishihara" in m or "oshima" in m:
+    if "sumitomo" in m or "hokko" in m or "nihon" in m or "kumiai" in m or "ishihara" in m or "oshima" in m or "nippon" in m:
         return "Nhật Bản"
     if "nufarm" in m:
-        return "Úc"
+        return "Malaysia / Úc"
+    if "iqv" in m or "tây ban nha" in m:
+        return "Tây Ban Nha"
     if "adama" in m:
         return "Israel"
     if "nordox" in m:
         return "Na Uy"
-    if "upl" in m:
+    if "upl" in m or "ấn độ" in m:
         return "Ấn Độ"
+    if "shenzhen" in m:
+        return "Trung Quốc"
     return "Việt Nam"
 
 
@@ -268,6 +273,26 @@ PRODUCT_IMAGE_KEYWORDS: List[tuple] = [
     ("score 250", "/products/score-250-ec.webp"),
     ("norshield", "/products/norshield-86-2-wg.webp"),
     ("agrilife", "/products/agrilife-100-sl.webp"),
+    ("rally 40", "/products/rally-40-wsp.webp"),
+    ("topsin m", "/products/topsin-m-70-wp.webp"),
+    ("cabrio top", "/products/cabrio-top-600-wg.webp"),
+    ("carbio top", "/products/cabrio-top-600-wg.webp"),
+    ("manozeb", "/products/manozeb-80-wp.webp"),
+    ("champion 57.6", "/products/champion-57-6-dp.webp"),
+    ("imunox", "/products/imunox.webp"),
+    ("eagle 20", "/products/eagle-20-ew.webp"),
+    ("folicur", "/products/folicur-250-ew.webp"),
+    ("coc 85", "/products/coc-85.webp"),
+    ("byphan", "/products/byphan-800-wp.webp"),
+    ("aliette", "/products/aliette-800-wg.webp"),
+    ("merpan", "/products/merpan-80-wdg.webp"),
+    ("phos-f", "/products/phos-f-80-wp.webp"),
+    ("phos f", "/products/phos-f-80-wp.webp"),
+    ("kocide", "/products/kocide-53-8-df.webp"),
+    ("nano đồng", "/products/nano-dong.webp"),
+    ("nano dong", "/products/nano-dong.webp"),
+    ("champion 77", "/products/champion-77-wp.webp"),
+    ("dithane", "/products/dithane-m-45-80-wp.webp"),
     ("st25", "/products/st25-seed.webp"),
     ("om18", "/products/om18-seed.webp"),
     ("npk 20-20-15", "/products/npk-20-20-15.webp"),
@@ -276,13 +301,25 @@ PRODUCT_IMAGE_KEYWORDS: List[tuple] = [
 ]
 
 
+def _to_storage_or_local_url(path: str) -> str:
+    if not path:
+        return ""
+    if path.startswith(("http://", "https://")):
+        return path
+    if db.is_supabase_connected and SUPABASE_URL and path.startswith("/products/"):
+        filename = path.split("/products/")[-1].strip("/")
+        if filename:
+            return f"{SUPABASE_URL.rstrip('/')}/storage/v1/object/public/products/{filename}"
+    return path
+
+
 def _resolve_product_image(name: str, existing_url: str = "") -> str:
     if existing_url:
-        return existing_url
+        return _to_storage_or_local_url(existing_url)
     n_low = (name or "").lower()
     for kw, url in PRODUCT_IMAGE_KEYWORDS:
         if kw in n_low:
-            return url
+            return _to_storage_or_local_url(url)
     return ""
 
 
@@ -329,7 +366,13 @@ def _pesticide_to_product(p: Dict[str, Any], idx: int) -> Dict[str, Any]:
         full_desc = full_desc + f" Liều lượng: {dosage}."
 
     crops_low = str(p.get("target_crops") or "").lower()
-    if ("cà chua" in crops_low or "tomato" in crops_low) and "lúa" not in crops_low:
+    if ("táo" in crops_low or "apple" in crops_low) and "lúa" not in crops_low:
+        prod_category = "Thuốc đặc trị táo"
+        prod_id = f"prod-apple-{idx + 1}"
+    elif ("nho" in crops_low or "grape" in crops_low) and "lúa" not in crops_low and "cà chua" not in crops_low:
+        prod_category = "Thuốc đặc trị nho"
+        prod_id = f"prod-grape-{idx + 1}"
+    elif ("cà chua" in crops_low or "tomato" in crops_low) and "lúa" not in crops_low:
         prod_category = "Thuốc đặc trị cà chua"
         prod_id = f"prod-tomato-{idx + 1}"
     elif ("ngô" in crops_low or "corn" in crops_low) and "lúa" not in crops_low:
@@ -851,7 +894,7 @@ async def create_shop_order(payload: CreateOrderRequest, background_tasks: Backg
         "created_at": utc_now_iso(),
     })
 
-    email_queued = bool(new_order["user_email"] and "@" in new_order["user_email"])
+    email_queued = "@" in str(new_order.get("user_email") or "")
     if email_queued:
         background_tasks.add_task(send_order_confirmation_email, new_order)
 

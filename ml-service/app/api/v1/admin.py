@@ -236,7 +236,7 @@ async def update_admin_user(user_id: str, payload: AdminUserUpdateRequest):
         if target is not None:
             target["role"] = norm_role
     if payload.is_locked is not None:
-        over_updates["is_locked"] = bool(payload.is_locked)
+        over_updates["is_locked"] = payload.is_locked
         over_updates["status"] = "locked" if payload.is_locked else "active"
         profile_updates["status"] = over_updates["status"]
         if target is not None:

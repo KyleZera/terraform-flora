@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { API_BASE_URL } from '../constants/config';
+import { handleProductImageError } from '../constants/productImages';
 
 const loadSavedCart = (key) => {
   try {
@@ -125,6 +126,8 @@ export default function StorePage({
     'Thuốc đặc trị lúa',
     'Thuốc đặc trị ngô',
     'Thuốc đặc trị cà chua',
+    'Thuốc đặc trị táo',
+    'Thuốc đặc trị nho',
     'Phân bón lúa',
     'Giống lúa',
     'Nông cụ & Phun xịt',
@@ -539,6 +542,7 @@ export default function StorePage({
                       src={prod.image_url}
                       alt={prod.name}
                       loading="lazy"
+                      onError={(e) => handleProductImageError(e, prod.name)}
                       style={{
                         maxWidth: '100%',
                         maxHeight: '100%',
@@ -713,6 +717,7 @@ export default function StorePage({
                     <img
                       src={detailProduct.image_url}
                       alt={detailProduct.name}
+                      onError={(e) => handleProductImageError(e, detailProduct.name)}
                       style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', display: 'block' }}
                     />
                   ) : (
@@ -900,6 +905,7 @@ export default function StorePage({
                               src={rel.image_url}
                               alt={rel.name}
                               loading="lazy"
+                              onError={(e) => handleProductImageError(e, rel.name)}
                               style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
                             />
                           ) : (
@@ -981,6 +987,7 @@ export default function StorePage({
                             <img
                               src={item.image_url}
                               alt={item.name}
+                              onError={(e) => handleProductImageError(e, item.name)}
                               style={{
                                 width: 42,
                                 height: 42,

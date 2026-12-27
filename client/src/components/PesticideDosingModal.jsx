@@ -1,7 +1,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { resolvePesticideImage, resolveLocalPesticideImage } from '../constants/productImages';
 
 const getPesticideImageUrl = (name) => {
   if (!name || name === 'Custom') return null;
+  const resolved = resolvePesticideImage(name, '');
+  if (resolved) return resolved;
   const slug = String(name)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -63,7 +66,18 @@ function PesticideThumb({ name, type = '', size = 46 }) {
       <img
         src={src}
         alt={name}
-        onError={() => setFailed(true)}
+        onError={(e) => {
+          const img = e.currentTarget;
+          if (img.dataset.fallbackApplied !== '1') {
+            const localUrl = resolveLocalPesticideImage(name, src);
+            if (localUrl && !img.src.endsWith(localUrl)) {
+              img.dataset.fallbackApplied = '1';
+              img.src = localUrl;
+              return;
+            }
+          }
+          setFailed(true);
+        }}
         style={{
           width: '100%',
           height: '100%',
@@ -334,8 +348,8 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [10, 60],
     pricePerPack: 32000,
     isolationDays: 14,
-    targets: 'Gỉ sắt ngô, đốm lá xám ngô, cháy lá lớn ngô, khô vằn ngô',
-    suitableCrops: ['Ngô', 'Lúa']
+    targets: 'Gỉ sắt ngô, đốm lá xám ngô, cháy lá lớn ngô; thối đen, cháy lá & phấn trắng nho',
+    suitableCrops: ['Ngô', 'Lúa', 'Nho']
   },
   {
     id: 'ridomil_gold_68wg',
@@ -530,8 +544,8 @@ const POPULAR_PESTICIDES_PRESETS = [
     packSizes: [100, 500],
     pricePerPack: 85000,
     isolationDays: 7,
-    targets: 'Đốm vi khuẩn cà chua, héo xanh, mốc sương, thán thư cà chua',
-    suitableCrops: ['Cà chua']
+    targets: 'Đốm vi khuẩn cà chua, héo xanh, mốc sương; thán thư, sởi đen Esca & rửa vườn nho',
+    suitableCrops: ['Cà chua', 'Nho']
   },
   {
     id: 'agrilife_100sl',
@@ -548,6 +562,263 @@ const POPULAR_PESTICIDES_PRESETS = [
     targets: 'Đốm vi khuẩn cà chua, héo xanh, thối nhũn, mốc sương cà chua',
     suitableCrops: ['Cà chua']
   },
+  // ── THUỐC ĐẶC TRỊ TÁO (7 sản phẩm) ──────────────────────────────────────────
+  {
+    id: 'rally_40wsp',
+    name: 'Rally 40 WSP',
+    active_ingredient: 'Myclobutanil 40% w/w (FRAC 3)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 1.25, // 15-25g / 16-20L
+    unit: 'g',
+    packSizes: [100, 250],
+    pricePerPack: 135000,
+    isolationDays: 14,
+    targets: 'Đặc trị ghẻ lá táo (Apple Scab), gỉ sắt lá táo, phấn trắng',
+    suitableCrops: ['Táo']
+  },
+  {
+    id: 'topsin_m_70wp',
+    name: 'Topsin M 70 WP',
+    active_ingredient: 'Thiophanate-Methyl 70% w/w (FRAC 1)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 0.75, // 6-10g / 10-12L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 95000,
+    isolationDays: 14,
+    targets: 'Thối đen lá táo (Apple Black Rot), thán thư, đốm lá, phấn trắng, gỉ sắt',
+    suitableCrops: ['Táo']
+  },
+  {
+    id: 'cabrio_top_600wg',
+    name: 'Cabrio Top 600 WG',
+    active_ingredient: 'Metiram 550g/kg + Pyraclostrobin 50g/kg (FRAC M03+11)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 2.8, // 30-60g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 125000,
+    isolationDays: 14,
+    targets: 'Ghẻ lá táo, thối đen lá táo, gỉ sắt lá táo, thán thư, sương mai',
+    suitableCrops: ['Táo']
+  },
+  {
+    id: 'manozeb_80wp',
+    name: 'Manozeb 80 WP',
+    active_ingredient: 'Mancozeb 80% w/w + Zn & Mn (FRAC M03)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 4.4, // 38-50g / 10L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 75000,
+    isolationDays: 14,
+    targets: 'Ghẻ lá táo, thối đen, thán thư, đốm lá, gỉ sắt phổ rộng trên táo',
+    suitableCrops: ['Táo']
+  },
+  {
+    id: 'champion_576dp',
+    name: 'Champion 57.6 DP',
+    active_ingredient: 'Copper Hydroxide 57.6% w/w (FRAC M01)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ VI KHUẨN',
+    type_code: 'bacteria',
+    defaultDosagePerLiter: 1.5, // ~24g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 88000,
+    isolationDays: 7,
+    targets: 'Nấm phổ rộng & vi khuẩn trên táo: ghẻ sẹo, thối đen, loét (Không pha chung Fosetyl-Al)',
+    suitableCrops: ['Táo']
+  },
+  {
+    id: 'imunox',
+    name: 'Imunox',
+    active_ingredient: 'Fosetyl-Al / Azoxystrobin (đối chiếu nhãn lô hàng)',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 1.5, // 20-30ml / 16L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 145000,
+    isolationDays: 10,
+    targets: 'Tăng đề kháng, phòng trừ sương mai, thán thư, đốm lá & thối đen táo',
+    suitableCrops: ['Táo']
+  },
+  {
+    id: 'eagle_20ew',
+    name: 'Eagle 20 EW',
+    active_ingredient: 'Myclobutanil 200g/L (20% EW — FRAC 3)',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 1.25, // 15-25ml / 16-20L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 158000,
+    isolationDays: 14,
+    targets: 'Đặc trị gỉ sắt lá táo (Cedar Rust), ghẻ táo, phấn trắng, đốm đen',
+    suitableCrops: ['Táo']
+  },
+  // ── THUỐC ĐẶC TRỊ NHO (10 sản phẩm mới; Nativo & Norshield đã hỗ trợ Nho) ───
+  {
+    id: 'folicur_250ew',
+    name: 'Folicur 250 EW',
+    active_ingredient: 'Tebuconazole 250g/L (FRAC 3)',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 1.0, // 25ml / 25L
+    unit: 'ml',
+    packSizes: [100, 250],
+    pricePerPack: 165000,
+    isolationDays: 14,
+    targets: 'Thối đen lá nho (Black Rot), cháy lá nho, phấn trắng, thán thư',
+    suitableCrops: ['Nho']
+  },
+  {
+    id: 'coc_85',
+    name: 'COC 85',
+    active_ingredient: 'Copper Oxychloride 85% w/w (FRAC M01)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ VI KHUẨN',
+    type_code: 'bacteria',
+    defaultDosagePerLiter: 3.1, // 40-60g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 78000,
+    isolationDays: 7,
+    targets: 'Sởi đen Esca (bảo vệ vết cắt), mốc sương, thối đen, cháy lá nho (Không pha chung Fosetyl-Al)',
+    suitableCrops: ['Nho']
+  },
+  {
+    id: 'byphan_800wp',
+    name: 'Byphan 800 WP',
+    active_ingredient: 'Mancozeb 800g/kg (FRAC M03)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 1.8, // 40-50g / 25L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 68000,
+    isolationDays: 14,
+    targets: 'Cháy lá nho (Leaf Blight), mốc sương, thối đen, thán thư, gỉ sắt nho',
+    suitableCrops: ['Nho']
+  },
+  {
+    id: 'aliette_800wg',
+    name: 'Aliette 800 WG',
+    active_ingredient: 'Fosetyl-Aluminium 800g/kg (FRAC P07)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 2.1, // 28-40g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 118000,
+    isolationDays: 14,
+    targets: 'Lưu dẫn 2 chiều: sương mai, thối trái, tăng đề kháng Esca nho (KHÔNG pha chung gốc Đồng)',
+    suitableCrops: ['Nho']
+  },
+  {
+    id: 'merpan_80wdg',
+    name: 'Merpan 80 WDG',
+    active_ingredient: 'Captan 80% w/w (FRAC M04)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 1.8, // 25-35g / 16-20L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 112000,
+    isolationDays: 14,
+    targets: 'Thối đen lá nho, cháy lá nho, sương mai, thán thư, thối trái nho',
+    suitableCrops: ['Nho']
+  },
+  {
+    id: 'phos_f_80wp',
+    name: 'Phos-F 80 WP',
+    active_ingredient: 'Fosetyl-Aluminium 80% w/w (FRAC P07)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 2.2, // 30-40g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 92000,
+    isolationDays: 14,
+    targets: 'Mốc sương, thối rễ, xì mủ nho (KHÔNG pha chung gốc Đồng)',
+    suitableCrops: ['Nho']
+  },
+  {
+    id: 'kocide_538df',
+    name: 'Kocide 53.8 DF',
+    active_ingredient: 'Copper Hydroxide 53.8% w/w (FRAC M01)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ VI KHUẨN',
+    type_code: 'bacteria',
+    defaultDosagePerLiter: 1.0, // 15-16g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 105000,
+    isolationDays: 7,
+    targets: 'Cháy lá nho, thối đen, sương mai, thán thư, loét vi khuẩn (Không pha chung Fosetyl-Al)',
+    suitableCrops: ['Nho']
+  },
+  {
+    id: 'nano_dong',
+    name: 'Nano Đồng',
+    active_ingredient: 'Nano Đồng Cu / Copper Oxychloride siêu mịn (FRAC M01)',
+    formulation: 'liquid',
+    type: 'THUỐC TRỪ VI KHUẨN',
+    type_code: 'bacteria',
+    defaultDosagePerLiter: 1.8, // 20-50ml / 16-25L
+    unit: 'ml',
+    packSizes: [250, 500],
+    pricePerPack: 110000,
+    isolationDays: 5,
+    targets: 'Sương mai, thán thư, cháy lá nho, vi khuẩn & bổ sung vi lượng đồng',
+    suitableCrops: ['Nho']
+  },
+  {
+    id: 'champion_77wp',
+    name: 'Champion 77 WP',
+    active_ingredient: 'Copper Hydroxide 77% w/w (FRAC M01)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ VI KHUẨN',
+    type_code: 'bacteria',
+    defaultDosagePerLiter: 2.8, // 40-50g / 16L
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 86000,
+    isolationDays: 7,
+    targets: 'Rửa vườn nho sau cắt tỉa, sởi đen Esca, nấm hồng, thán thư, sương mai (Không pha chung Fosetyl-Al)',
+    suitableCrops: ['Nho']
+  },
+  {
+    id: 'dithane_m45_80wp',
+    name: 'Dithane M-45 80 WP',
+    active_ingredient: 'Mancozeb 80% w/w + Zn & Mn (FRAC M03)',
+    formulation: 'powder',
+    type: 'THUỐC TRỪ NẤM',
+    type_code: 'fungus',
+    defaultDosagePerLiter: 5.0, // 80-100g / 16L trên nho
+    unit: 'g',
+    packSizes: [100, 500],
+    pricePerPack: 82000,
+    isolationDays: 14,
+    targets: 'Đặc trị mốc sương, cháy lá nho (Isariopsis), thối đen & thán thư nho',
+    suitableCrops: ['Nho']
+  },
   {
     id: 'custom_pest',
     name: 'Custom',
@@ -561,7 +832,7 @@ const POPULAR_PESTICIDES_PRESETS = [
     pricePerPack: 50000,
     isolationDays: 7,
     targets: 'Tùy chỉnh theo đơn thuốc ngoài đại lý',
-    suitableCrops: ['Lúa', 'Ngô', 'Cà chua']
+    suitableCrops: ['Lúa', 'Ngô', 'Cà chua', 'Táo', 'Nho']
   }
 ];
 
@@ -639,8 +910,16 @@ export default function PesticideDosingModal({
       }
     }
 
-    // 3. Ánh xạ chuẩn theo 23 lớp bệnh lá cây trồng (Lúa · Ngô · Cà chua) sang thuốc đặc trị
+    // 3. Ánh xạ chuẩn theo 31 lớp bệnh lá cây trồng (Lúa · Ngô · Cà chua · Táo · Nho) sang thuốc đặc trị
     const findByName = (n) => POPULAR_PESTICIDES_PRESETS.find(p => p.name === n);
+    // Táo
+    if (diseaseStr.includes('apple__scab') || diseaseStr.includes('ghẻ lá táo') || diseaseStr.includes('apple scab')) return findByName('Rally 40 WSP');
+    if (diseaseStr.includes('apple__blackrot') || diseaseStr.includes('thối đen lá táo')) return findByName('Topsin M 70 WP');
+    if (diseaseStr.includes('apple__cedarrust') || diseaseStr.includes('gỉ sắt lá táo') || diseaseStr.includes('cedar rust')) return findByName('Eagle 20 EW');
+    // Nho
+    if (diseaseStr.includes('grape__blackrot') || diseaseStr.includes('thối đen lá nho')) return findByName('Nativo 750 WG');
+    if (diseaseStr.includes('grape__esca') || diseaseStr.includes('sởi đen') || diseaseStr.includes('esca')) return findByName('COC 85');
+    if (diseaseStr.includes('grape__leafblight') || diseaseStr.includes('cháy lá nho') || diseaseStr.includes('isariopsis')) return findByName('Dithane M-45 80 WP');
     // Cà chua
     if (diseaseStr.includes('lateblight') || diseaseStr.includes('mốc sương')) return findByName('Phytocide 50 WP');
     if (diseaseStr.includes('earlyblight') || diseaseStr.includes('đốm vòng')) return findByName('Score 250 EC');
@@ -1875,13 +2154,15 @@ Xin chuyên gia nông nghiệp tư vấn giúp tôi:
               )}
             </div>
 
-            {/* Lọc theo cây trồng (Lúa · Ngô · Cà chua) */}
+            {/* Lọc theo cây trồng (Lúa · Ngô · Cà chua · Táo · Nho) */}
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {[
                 { id: 'all', label: `Tất cả (${POPULAR_PESTICIDES_PRESETS.length - 1})` },
                 { id: 'Lúa', label: '🌾 Lúa' },
                 { id: 'Ngô', label: '🌽 Ngô' },
-                { id: 'Cà chua', label: '🍅 Cà chua' }
+                { id: 'Cà chua', label: '🍅 Cà chua' },
+                { id: 'Táo', label: '🍎 Táo' },
+                { id: 'Nho', label: '🍇 Nho' }
               ].map((cp) => {
                 const isSel = pickerCrop === cp.id;
                 return (

@@ -26,8 +26,8 @@ export function AboutPage({ lang, navigate }) {
           </h1>
           <p style={{ fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.7, maxWidth: 680, margin: 0 }}>
             {isEn
-              ? 'AgriTech is an integrated web platform developed by TLA Group that bridges deep learning plant pathology with practical field operations — helping farmers detect crop leaf diseases (Rice, Corn, Tomato, Apple & Grape) early, follow official 4-Rights protocols with 43 BVTV pesticides, monitor regional outbreaks, and order verified agricultural supplies in one place.'
-              : 'AgriTech là nền tảng web nông nghiệp thông minh do TLA Group phát triển, kết nối trí tuệ nhân tạo nhận diện bệnh lá cây trồng (Lúa, Ngô, Cà chua, Táo & Nho) với quy trình vận hành đồng ruộng thực tế — giúp bà con phát hiện sớm dịch bệnh, tra cứu phác đồ & 43 loại thuốc chuẩn Cục BVTV, theo dõi bản đồ dịch tễ và đặt mua vật tư nông nghiệp ngay trên một hệ thống thống nhất.'}
+              ? 'AgriTech is an integrated web platform developed by TLA Group that bridges deep learning plant pathology with practical field operations — helping farmers detect crop leaf diseases (Rice, Corn, Tomato, Apple & Grape) early, follow official 4-Rights protocols with 60 BVTV pesticides, monitor regional outbreaks, and order verified agricultural supplies in one place.'
+              : 'AgriTech là nền tảng web nông nghiệp thông minh do TLA Group phát triển, kết nối trí tuệ nhân tạo nhận diện bệnh lá cây trồng (Lúa, Ngô, Cà chua, Táo & Nho) với quy trình vận hành đồng ruộng thực tế — giúp bà con phát hiện sớm dịch bệnh, tra cứu phác đồ & 60 loại thuốc chuẩn Cục BVTV, theo dõi bản đồ dịch tễ và đặt mua vật tư nông nghiệp ngay trên một hệ thống thống nhất.'}
           </p>
         </div>
 
@@ -71,8 +71,8 @@ export function AboutPage({ lang, navigate }) {
           </h3>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>
             {isEn
-              ? '43 official crop protection formulations with safe pre-harvest intervals (PHI) and tank-mix dosing calculator.'
-              : 'Danh mục 43 chế phẩm thuốc BVTV chuẩn Cục Bảo vệ Thực vật kèm thời gian cách ly và máy tính liều pha.'}
+              ? '60 official crop protection formulations with safe pre-harvest intervals (PHI) and tank-mix dosing calculator.'
+              : 'Danh mục 60 chế phẩm thuốc BVTV chuẩn Cục Bảo vệ Thực vật kèm thời gian cách ly và máy tính liều pha.'}
           </p>
         </div>
 

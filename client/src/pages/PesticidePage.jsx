@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { resolvePesticideImage } from '../constants/productImages';
+import { resolvePesticideImage, handleProductImageError } from '../constants/productImages';
 import DigitalPestMap from '../components/DigitalPestMap';
 
 export default function PesticidePage({
@@ -37,6 +37,8 @@ export default function PesticidePage({
     ? pesticides.filter(p => pesticideFilterContext.matchedIds.includes(p.id) || pesticideFilterContext.matchedIds.includes(p.name))
     : pesticides;
 
+  const [pestCropFilter, setPestCropFilter] = useState('ALL');
+
   const filteredPest = basePestList.filter(p => {
     const q = (pesticideSearch || '').toLowerCase().trim();
     const qCompact = q.replace(/\s+/g, '');
@@ -50,7 +52,14 @@ export default function PesticidePage({
       normMatch(p.crops) ||
       normMatch(p.target);
     const matchType = pesticideTypeFilter === 'ALL' || p.type === pesticideTypeFilter;
-    return matchQ && matchType;
+    const cropsTxt = `${p.crops || ''} ${p.target || ''}`.toLowerCase();
+    const matchCrop = pestCropFilter === 'ALL' ||
+      (pestCropFilter === 'Lúa' && (cropsTxt.includes('lúa') || cropsTxt.includes('rice'))) ||
+      (pestCropFilter === 'Ngô' && (cropsTxt.includes('ngô') || cropsTxt.includes('bắp') || cropsTxt.includes('corn'))) ||
+      (pestCropFilter === 'Cà chua' && (cropsTxt.includes('cà chua') || cropsTxt.includes('tomato'))) ||
+      (pestCropFilter === 'Táo' && (cropsTxt.includes('táo') || cropsTxt.includes('apple'))) ||
+      (pestCropFilter === 'Nho' && (cropsTxt.includes('nho') || cropsTxt.includes('grape')));
+    return matchQ && matchType && matchCrop;
   });
 
   const [mapCropFilter, setMapCropFilter] = useState('ALL');
@@ -184,7 +193,7 @@ export default function PesticidePage({
           )}
 
           {/* Filter & Search Bar */}
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 18, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 10, alignItems: 'center' }}>
             <input
               className="input-field"
               style={{ maxWidth: 320 }}
@@ -209,6 +218,27 @@ export default function PesticidePage({
             </button>
           </div>
 
+          {/* Crop Filter Bar */}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18, alignItems: 'center' }}>
+            {[
+              { id: 'ALL', label: lang === 'en' ? `🌱 All Crops (${basePestList.length})` : `🌱 Tất cả cây (${basePestList.length})` },
+              { id: 'Lúa', label: lang === 'en' ? '🌾 Rice' : '🌾 Lúa' },
+              { id: 'Ngô', label: lang === 'en' ? '🌽 Corn' : '🌽 Ngô' },
+              { id: 'Cà chua', label: lang === 'en' ? '🍅 Tomato' : '🍅 Cà chua' },
+              { id: 'Táo', label: lang === 'en' ? '🍎 Apple' : '🍎 Táo' },
+              { id: 'Nho', label: lang === 'en' ? '🍇 Grape' : '🍇 Nho' },
+            ].map((cp) => (
+              <button
+                key={cp.id}
+                className={pestCropFilter === cp.id ? 'btn-neon' : 'btn-dark'}
+                style={{ padding: '6px 13px', fontSize: 12 }}
+                onClick={() => setPestCropFilter(cp.id)}
+              >
+                {cp.label}
+              </button>
+            ))}
+          </div>
+
           <div>
             <div>
               {filteredPest.length === 0 ? (
@@ -225,8 +255,8 @@ export default function PesticidePage({
                         ? 'No products matched the exact clinical criteria. You can clear the protocol filter to explore the full catalog.'
                         : 'Không tìm thấy thuốc đặc thù trong danh mục hiện tại. Bạn có thể bấm bỏ lọc để tra cứu toàn bộ danh mục thuốc.')
                       : (lang === 'en'
-                        ? 'The pesticide catalog is empty. You can automatically seed 43 BVTV formulations via the API button below.'
-                        : 'Danh mục thuốc bảo vệ thực vật hiện chưa có dữ liệu. Bạn có thể nạp ngay 43 thuốc BVTV chuẩn Cục BVTV qua API bên dưới.')}
+                        ? 'The pesticide catalog is empty. You can automatically seed 60 BVTV formulations via the API button below.'
+                        : 'Danh mục thuốc bảo vệ thực vật hiện chưa có dữ liệu. Bạn có thể nạp ngay 60 thuốc BVTV chuẩn Cục BVTV qua API bên dưới.')}
                   </p>
                   {pesticideFilterContext ? (
                     <button className="btn-neon" onClick={() => setPesticideFilterContext(null)}>
@@ -278,6 +308,7 @@ export default function PesticidePage({
                               src={imgUrl}
                               alt={item.name}
                               loading="lazy"
+                              onError={(e) => handleProductImageError(e, item.name)}
                               style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', display: 'block' }}
                             />
                           </div>

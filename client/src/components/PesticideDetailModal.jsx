@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { resolvePesticideImage } from '../constants/productImages';
+import { resolvePesticideImage, handleProductImageError } from '../constants/productImages';
 
 /**
  * Modal hiển thị thông tin giới thiệu chi tiết về loại thuốc BVTV
@@ -128,6 +128,7 @@ export default function PesticideDetailModal({
                 <img
                   src={imgUrl}
                   alt={pesticide.name}
+                  onError={(e) => handleProductImageError(e, pesticide.name)}
                   style={{ maxWidth: '100%', maxHeight: '100%', objectFit: 'contain', display: 'block' }}
                 />
               </div>

@@ -677,13 +677,17 @@ def resolve_registry_model_path(crop_key: str) -> Optional[Path]:
     entry = models_cfg.get(crop_key)
     if not isinstance(entry, dict) or entry.get("enabled") is False:
         return None
-    rel_path = str(entry.get("weights") or "").strip()
-    if not rel_path:
-        return None
+    rel_paths = [
+        str(entry.get("weights") or "").strip(),
+        str(entry.get("fallback_weights") or "").strip(),
+    ]
     root_dir = BASE_DIR.parent
-    for cand in (BASE_DIR / rel_path, root_dir / "ml-service" / rel_path, Path(rel_path)):
-        if cand.exists() and cand.is_file():
-            return cand
+    for rel_path in rel_paths:
+        if not rel_path:
+            continue
+        for cand in (BASE_DIR / rel_path, root_dir / "ml-service" / rel_path, Path(rel_path)):
+            if cand.exists() and cand.is_file():
+                return cand
     return None
 
 
@@ -708,7 +712,7 @@ def get_registered_yolo_model(crop_key: str) -> Any:
     try:
         from ultralytics import YOLO
         log.info(f"🌱 [Model Registry] Đang nạp mô hình '{crop_key}' từ: {model_path}...")
-        loaded: Any = YOLO(path_str)
+        loaded: Any = YOLO(path_str, task="detect")
         num_classes = len(getattr(loaded, "names", {}))
         _DYNAMIC_MODEL_CACHE[crop_key] = {
             "model": loaded,
@@ -803,7 +807,7 @@ def get_corn_yolo_model() -> Any:
         try:
             from ultralytics import YOLO
             log.info(f"🌽 Đang nạp mô hình AI bệnh lá ngô từ: {corn_candidate}...")
-            loaded_corn: Any = YOLO(candidate_str)
+            loaded_corn: Any = YOLO(candidate_str, task="detect")
             CORN_YOLO_MODEL = loaded_corn
             LAST_LOADED_CORN_MODEL_PATH = candidate_str
             LAST_LOADED_CORN_MODEL_MTIME = current_mtime
@@ -838,7 +842,7 @@ def get_tomato_yolo_model() -> Any:
         try:
             from ultralytics import YOLO
             log.info(f"🍅 Đang nạp mô hình AI bệnh lá cà chua từ: {tomato_candidate}...")
-            loaded_tomato: Any = YOLO(candidate_str)
+            loaded_tomato: Any = YOLO(candidate_str, task="detect")
             TOMATO_YOLO_MODEL = loaded_tomato
             LAST_LOADED_TOMATO_MODEL_PATH = candidate_str
             LAST_LOADED_TOMATO_MODEL_MTIME = current_mtime
@@ -957,7 +961,7 @@ def get_active_yolo_model(crop_type: str = "rice") -> Any:
         try:
             from ultralytics import YOLO
             log.info(f"🔄 Đang nạp mô hình AI từ: {best_candidate}...")
-            loaded_model: Any = YOLO(candidate_str)
+            loaded_model: Any = YOLO(candidate_str, task="detect")
             YOLO_MODEL = loaded_model
             LAST_LOADED_MODEL_PATH = candidate_str
             LAST_LOADED_MODEL_MTIME = current_mtime
@@ -1231,9 +1235,9 @@ def opencv_detect_lesions(img: np.ndarray, crop_name: str = "Lúa") -> Dict[str,
         px_yellow = 0
         px_brown = 0
         for (bx, by, bw, bh, _ba, _sr) in all_lesion_boxes[:3]:
-            px_tan += int(cv2.countNonZero(mask_necrotic_tan[by:by + bh, bx:bx + bw]))
-            px_yellow += int(cv2.countNonZero(mask_yellow[by:by + bh, bx:bx + bw]))
-            px_brown += int(cv2.countNonZero(mask_brown[by:by + bh, bx:bx + bw]))
+            px_tan += cv2.countNonZero(mask_necrotic_tan[by:by + bh, bx:bx + bw])
+            px_yellow += cv2.countNonZero(mask_yellow[by:by + bh, bx:bx + bw])
+            px_brown += cv2.countNonZero(mask_brown[by:by + bh, bx:bx + bw])
 
         p_x, p_y, p_w, p_h, p_area, _ = all_lesion_boxes[0]
         p_aspect = max(p_h / max(1, p_w), p_w / max(1, p_h))

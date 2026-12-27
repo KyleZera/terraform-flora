@@ -315,6 +315,10 @@ export default function AdminStorePanel({ lang, showToast }) {
             <input className="input-field" placeholder={lang === 'en' ? 'Product name *' : 'Tên sản phẩm *'} value={newProd.name} onChange={(e) => setNewProd({ ...newProd, name: e.target.value })} required />
             <select className="input-field" value={newProd.category} onChange={(e) => setNewProd({ ...newProd, category: e.target.value })}>
               <option value="Thuốc đặc trị lúa">Thuốc đặc trị lúa</option>
+              <option value="Thuốc đặc trị ngô">Thuốc đặc trị ngô</option>
+              <option value="Thuốc đặc trị cà chua">Thuốc đặc trị cà chua</option>
+              <option value="Thuốc đặc trị táo">Thuốc đặc trị táo</option>
+              <option value="Thuốc đặc trị nho">Thuốc đặc trị nho</option>
               <option value="Phân bón lúa">Phân bón lúa</option>
               <option value="Giống lúa">Giống lúa</option>
               <option value="Nông cụ & Phun xịt">Nông cụ & Phun xịt</option>

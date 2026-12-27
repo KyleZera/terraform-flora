@@ -540,7 +540,7 @@ def execute_diagnostic_pipeline(
                                     cv2.putText(zoom_vis, lbl_txt, (zxy[0], max(18, zxy[1] - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (153, 211, 52), 2)
                                     if zc > z_best_conf:
                                         z_best_conf = zc
-                                ok_z, buf_z = cv2.imencode(".jpg", zoom_vis, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
+                                ok_z, buf_z = cv2.imencode(".jpg", zoom_vis, [cv2.IMWRITE_JPEG_QUALITY, 88])
                                 if ok_z:
                                     zoom_annotated_base64 = base64.b64encode(buf_z.tobytes()).decode("utf-8")
                                 if z_best_conf > 0:
@@ -638,35 +638,43 @@ def execute_diagnostic_pipeline(
         vit_chosen_label = ""
         vit_chosen_conf = 0.0
 
-        # 3B. GIAI ĐOẠN 3: Thẩm định đa phương thức qua Gemini Vision (có thể bật/tắt qua ENABLE_GEMINI_VISION)
+        # 3B. GIAI ĐOẠN 3: Hội chẩn chéo qua Gemini Vision khi YOLO có độ tin cậy thấp (< 65%)
+        # hoặc khi bật ENABLE_GEMINI_VISION=true (giữ nguyên tốc độ ONNX ~82ms cho các ảnh rõ nét >= 65%)
         gemini_vision_res = None
         is_rice_model_active = any("Rice__" in str(v) for v in names_dict.values())
-        prelim_label_for_gemini = ""
-        prelim_crop_hint = "Lúa" if is_rice_model_active else (detected_crop_from_yolo or "Lúa")
-        if ENABLE_GEMINI_VISION:
-            prelim_label_for_gemini = (
-                str(detection_result.get("raw_label", ""))
-                if is_rice_model_active
-                else (vit_chosen_label or (vit_top_predictions[0]["label"] if vit_top_predictions else str(detection_result.get("raw_label", ""))))
-            )
-            prelim_info_for_gemini = get_disease_profile_info(prelim_label_for_gemini) if prelim_label_for_gemini else {}
-            prelim_crop_hint = "Lúa" if is_rice_model_active else (prelim_info_for_gemini.get("crop_name") or detected_crop_from_yolo)
+        yolo_prelim_conf = float(detection_result.get("confidence", 0.0))
+        low_conf_second_opinion = yolo_prelim_conf < 65.0
+        prelim_label_for_gemini = str(detection_result.get("raw_label", ""))
+        prelim_info_for_gemini = get_disease_profile_info(prelim_label_for_gemini) if prelim_label_for_gemini else {}
+        prelim_crop_hint = (
+            "Lúa"
+            if is_rice_model_active
+            else (prelim_info_for_gemini.get("crop_name") or detected_crop_from_yolo or "Lúa")
+        )
+        if ENABLE_GEMINI_VISION or low_conf_second_opinion:
             prelim_disease_hint = prelim_info_for_gemini.get("disease_name") or prelim_label_for_gemini
-            prelim_conf_hint = (
-                float(detection_result.get("confidence", 0.0))
-                if is_rice_model_active
-                else (vit_chosen_conf or (vit_top_predictions[0]["confidence"] if vit_top_predictions else float(detection_result.get("confidence", 0.0))))
-            )
+            allowed_model_labels = [str(v) for v in names_dict.values()]
 
             if task_id:
-                update_task_progress(task_id, 89, "multimodal_ai", "Đang thẩm định & chẩn đoán lại bằng Gemini Multimodal Vision...")
+                update_task_progress(
+                    task_id,
+                    89,
+                    "multimodal_ai",
+                    "Đang phân tích sâu đặc trưng vết bệnh...",
+                )
             try:
                 gemini_vision_res = gemini_multimodal_diagnose(
                     raw_bytes,
                     crop_hint=prelim_crop_hint,
                     preliminary_disease=prelim_disease_hint,
-                    preliminary_conf=prelim_conf_hint,
+                    preliminary_conf=yolo_prelim_conf,
+                    allowed_labels=allowed_model_labels,
                 )
+                if gemini_vision_res:
+                    log.info(
+                        f"🤖 [Gemini Second-Opinion] YOLO={prelim_label_for_gemini} ({yolo_prelim_conf:.1f}%) "
+                        f"→ Gemini={gemini_vision_res.get('raw_label')} ({gemini_vision_res.get('confidence')}%)"
+                    )
             except Exception as e:
                 log.warning(f"Gemini Multimodal Vision call failed: {e}")
 
@@ -703,59 +711,66 @@ def execute_diagnostic_pipeline(
             )
         )
 
-        if gemini_vision_res and gemini_vision_res.get("disease_name"):
-            crop_name_str = gemini_vision_res.get("crop_name", prelim_crop_hint or "Cây trồng")
-            disease_name_str = gemini_vision_res.get("disease_name", disease_info.get("disease_name", raw_label_str))
-            gemini_is_healthy = bool(gemini_vision_res.get("is_healthy", False)) or is_healthy_plant_label(disease_name_str)
-
-            # Đồng bộ mã nhãn chuẩn theo kết luận của Gemini + YOLOv11n
-            if is_rice_model_active:
-                dn_lower = disease_name_str.lower()
-                if gemini_is_healthy:
-                    raw_label_str = "Rice__Healthy"
-                elif "bạc lá" in dn_lower or "bacterial" in dn_lower:
-                    raw_label_str = "Rice__BacterialLeafBlight"
-                elif "đốm nâu hẹp" in dn_lower or "narrow brown" in dn_lower:
-                    raw_label_str = "Rice__NarrowBrownLeafSpot"
-                elif "đốm nâu" in dn_lower or "brown spot" in dn_lower:
-                    raw_label_str = "Rice__BrownSpot"
-                elif "cổ bông" in dn_lower or "neck blast" in dn_lower:
-                    raw_label_str = "Rice__NeckBlast"
-                elif "đạo ôn" in dn_lower or "leaf blast" in dn_lower:
-                    raw_label_str = "Rice__LeafBlast"
-                elif "sâu gai" in dn_lower or "bọ gai" in dn_lower or "hispa" in dn_lower:
-                    raw_label_str = "Rice__Hispa"
-                elif "cháy lá" in dn_lower or "leaf scald" in dn_lower:
-                    raw_label_str = "Rice__LeafScald"
-                elif "than lá" in dn_lower or "leaf smut" in dn_lower:
-                    raw_label_str = "Rice__LeafSmut"
-                else:
-                    raw_label_str = prelim_label_for_gemini or disease_name_str
-            elif not prelim_label_for_gemini or crop_name_str.lower() != str(prelim_crop_hint or "").lower():
-                raw_label_str = disease_name_str
-            elif gemini_is_healthy != is_healthy_plant_label(prelim_label_for_gemini):
-                raw_label_str = "Rice__Healthy" if crop_name_str.lower() in ("lúa", "rice") and gemini_is_healthy else (f"{crop_name_str}___healthy" if gemini_is_healthy else disease_name_str)
+        if gemini_vision_res and (gemini_vision_res.get("raw_label") or gemini_vision_res.get("disease_name")):
+            gemini_raw_label = str(gemini_vision_res.get("raw_label") or "").strip()
+            allowed_label_set = {str(v) for v in names_dict.values()}
+            if gemini_raw_label and gemini_raw_label in allowed_label_set:
+                raw_label_str = gemini_raw_label
+            elif gemini_raw_label and get_disease_profile_info(gemini_raw_label).get("disease_name"):
+                raw_label_str = gemini_raw_label
             else:
-                raw_label_str = prelim_label_for_gemini
+                dn_lower = str(gemini_vision_res.get("disease_name") or "").lower()
+                if is_rice_model_active:
+                    if bool(gemini_vision_res.get("is_healthy", False)) or is_healthy_plant_label(dn_lower):
+                        raw_label_str = "Rice__Healthy"
+                    elif "bạc lá" in dn_lower or "bacterial" in dn_lower:
+                        raw_label_str = "Rice__BacterialLeafBlight"
+                    elif "đốm nâu hẹp" in dn_lower or "narrow brown" in dn_lower:
+                        raw_label_str = "Rice__NarrowBrownLeafSpot"
+                    elif "đốm nâu" in dn_lower or "brown spot" in dn_lower:
+                        raw_label_str = "Rice__BrownSpot"
+                    elif "cổ bông" in dn_lower or "neck blast" in dn_lower:
+                        raw_label_str = "Rice__NeckBlast"
+                    elif "đạo ôn" in dn_lower or "leaf blast" in dn_lower:
+                        raw_label_str = "Rice__LeafBlast"
+                    elif "sâu gai" in dn_lower or "bọ gai" in dn_lower or "hispa" in dn_lower:
+                        raw_label_str = "Rice__Hispa"
+                    elif "cháy lá" in dn_lower or "leaf scald" in dn_lower:
+                        raw_label_str = "Rice__LeafScald"
+                    elif "than lá" in dn_lower or "leaf smut" in dn_lower:
+                        raw_label_str = "Rice__LeafSmut"
+
+            # Nạp hồ sơ bệnh học chuẩn theo mã raw_label vừa hội chẩn (giữ trọn phác đồ thuốc BVTV chuẩn)
+            canonical_info = get_disease_profile_info(raw_label_str)
+            crop_name_str = canonical_info.get("crop_name") or gemini_vision_res.get("crop_name") or prelim_crop_hint or "Cây trồng"
+            disease_name_str = canonical_info.get("disease_name") or gemini_vision_res.get("disease_name") or raw_label_str
+            gemini_is_healthy = bool(gemini_vision_res.get("is_healthy", False)) or is_healthy_plant_label(raw_label_str)
+
+            reasoning_note = str(gemini_vision_res.get("reasoning") or "").strip()
+            base_symptoms = canonical_info.get("symptoms") or gemini_vision_res.get("symptoms") or disease_info.get("symptoms", "Tổn thương mô tế bào")
+            combined_symptoms = (
+                f"{base_symptoms} (Hội chẩn Gemini Vision: {reasoning_note})"
+                if reasoning_note and reasoning_note not in base_symptoms
+                else base_symptoms
+            )
 
             disease_info = {
                 "crop_name": crop_name_str,
                 "disease_name": disease_name_str,
-                "pathogen": gemini_vision_res.get("pathogen") or disease_info.get("pathogen", "Nấm / Vi khuẩn gây hại"),
-                "severity": "An toàn" if gemini_is_healthy else (gemini_vision_res.get("severity") or disease_info.get("severity", "Cao")),
-                "spread_speed": "Không" if gemini_is_healthy else (gemini_vision_res.get("spread_speed") or disease_info.get("spread_speed", "Nhanh")),
-                "symptoms": gemini_vision_res.get("symptoms") or disease_info.get("symptoms", "Tổn thương mô tế bào"),
-                "treatment": gemini_vision_res.get("treatment") or disease_info.get("treatment", []),
-                "prevention": gemini_vision_res.get("prevention") or disease_info.get("prevention", ""),
+                "pathogen": canonical_info.get("pathogen") or gemini_vision_res.get("pathogen") or disease_info.get("pathogen", "Nấm / Vi khuẩn gây hại"),
+                "severity": "An toàn" if gemini_is_healthy else (canonical_info.get("severity") or gemini_vision_res.get("severity") or disease_info.get("severity", "Cao")),
+                "spread_speed": "Không" if gemini_is_healthy else (canonical_info.get("spread_speed") or gemini_vision_res.get("spread_speed") or disease_info.get("spread_speed", "Nhanh")),
+                "symptoms": combined_symptoms,
+                "treatment": canonical_info.get("treatment") or gemini_vision_res.get("treatment") or disease_info.get("treatment", []),
+                "prevention": canonical_info.get("prevention") or gemini_vision_res.get("prevention") or disease_info.get("prevention", ""),
             }
-            conf_gemini = gemini_vision_res.get("confidence", 94.0)
-            gemini_conf_val = float(conf_gemini) if isinstance(conf_gemini, (int, float)) else 94.0
-            # Kết hợp độ tin cậy thẩm định của Gemini và YOLO/ViT
-            confidence_val = round(max(gemini_conf_val, vit_chosen_conf if vit_authoritative else 0.0), 2)
+            conf_gemini = gemini_vision_res.get("confidence", 85.0)
+            gemini_conf_val = float(conf_gemini) if isinstance(conf_gemini, (int, float)) else 85.0
+            confidence_val = round(min(96.0, max(gemini_conf_val, yolo_prelim_conf)), 2)
             active_engine_mode = (
-                "Three-Stage AI (YOLOv11 + ViT-Base/16 + Gemini Vision)"
-                if vit_authoritative
-                else "Two-Stage AI (YOLOv11n + Gemini Vision)"
+                "Two-Stage AI (YOLOv11n ONNX + Gemini Vision Second-Opinion)"
+                if low_conf_second_opinion
+                else "Two-Stage AI (YOLOv11n ONNX + Gemini Vision)"
             )
 
             if gemini_is_healthy:
@@ -954,7 +969,7 @@ def execute_diagnostic_pipeline(
                     if max(dh, dw) > 480:
                         scale = 480.0 / float(max(dh, dw))
                         dec = cv2.resize(dec, (max(1, int(dw * scale)), max(1, int(dh * scale))), interpolation=cv2.INTER_AREA)
-                    ok_enc, enc_buf = cv2.imencode(".jpg", dec, [int(cv2.IMWRITE_JPEG_QUALITY), 72])
+                    ok_enc, enc_buf = cv2.imencode(".jpg", dec, [cv2.IMWRITE_JPEG_QUALITY, 72])
                     if ok_enc:
                         annotated_img_db = "data:image/jpeg;base64," + base64.b64encode(enc_buf.tobytes()).decode("utf-8")
             except Exception:

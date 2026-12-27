@@ -128,7 +128,7 @@ class TestAgriTechBackend(unittest.TestCase):
         self.assertEqual(r_shop.status_code, 200)
         prods = r_shop.json().get("products", [])
         self.assertGreaterEqual(len(prods), 5)
-        self.assertTrue(any(p.get("image_url", "").startswith("/products/") for p in prods))
+        self.assertTrue(any("/products/" in (p.get("image_url") or "") for p in prods))
 
     def test_shop_order_rejects_invalid_vn_phone(self):
         r_shop = self.client.get("/api/shop/products")

@@ -557,17 +557,64 @@ async def generate_gemini_chat_reply(
     }
 
 
+_CROP_CLASS_CATALOG: Dict[str, List[str]] = {
+    "lúa": [
+        "Rice__BacterialLeafBlight — Bệnh bạc lá lúa (Bacterial Leaf Blight)",
+        "Rice__BrownSpot — Bệnh đốm nâu lúa (Brown Spot)",
+        "Rice__Healthy — Lá lúa khỏe mạnh (Healthy Rice)",
+        "Rice__Hispa — Sâu gai hại lúa (Rice Hispa)",
+        "Rice__LeafBlast — Bệnh đạo ôn lá lúa (Leaf Blast)",
+        "Rice__LeafScald — Bệnh cháy lá lúa (Leaf Scald)",
+        "Rice__LeafSmut — Bệnh than lá lúa (Leaf Smut)",
+        "Rice__NarrowBrownLeafSpot — Bệnh đốm nâu hẹp lúa (Narrow Brown Leaf Spot)",
+        "Rice__NeckBlast — Bệnh đạo ôn cổ bông lúa (Neck Blast)",
+    ],
+    "ngô": [
+        "Corn__CommonRust — Bệnh gỉ sắt ngô (Common Rust)",
+        "Corn__GrayLeafSpot — Bệnh đốm lá xám ngô (Gray Leaf Spot)",
+        "Corn__NorthernLeafBlight — Bệnh cháy lá lớn ngô (Northern Leaf Blight)",
+        "Corn__Healthy — Lá ngô khỏe mạnh (Healthy Corn)",
+    ],
+    "cà chua": [
+        "Tomato__BacterialSpot — Bệnh đốm vi khuẩn cà chua (Bacterial Spot)",
+        "Tomato__EarlyBlight — Bệnh đốm vòng cà chua (Early Blight)",
+        "Tomato__LateBlight — Bệnh mốc sương cà chua (Late Blight)",
+        "Tomato__LeafMold — Bệnh mốc lá cà chua (Leaf Mold)",
+        "Tomato__SeptoriaLeafSpot — Bệnh đốm lá Septoria cà chua",
+        "Tomato__SpiderMites — Nhện đỏ hại cà chua (Spider Mites)",
+        "Tomato__TargetSpot — Bệnh đốm đích cà chua (Target Spot)",
+        "Tomato__YellowLeafCurl — Bệnh xoăn vàng lá cà chua (TYLCV)",
+        "Tomato__MosaicVirus — Bệnh khảm virus cà chua (Mosaic Virus)",
+        "Tomato__Healthy — Lá cà chua khỏe mạnh (Healthy Tomato)",
+    ],
+    "táo": [
+        "Apple__Scab — Bệnh ghẻ lá táo (Apple Scab: đốm xanh ô-liu đến nâu đen bề mặt mịn như nhung)",
+        "Apple__BlackRot — Bệnh thối đen / đốm mắt ếch lá táo (Apple Black Rot / Frogeye Leaf Spot: đốm tròn màu nâu đỏ / nâu sẫm có viền tím-nâu rõ rệt, hay cháy khô đầu/mép lá)",
+        "Apple__CedarRust — Bệnh gỉ sắt lá táo (Apple Cedar Rust: đốm tròn vàng cam sáng nổi rõ, giữa có chấm đen)",
+        "Apple__Healthy — Lá táo khỏe mạnh (Healthy Apple)",
+    ],
+    "nho": [
+        "Grape__BlackRot — Bệnh thối đen lá nho (Grape Black Rot: đốm tròn nâu đỏ viền sẫm, có chấm đen li ti ổ bào tử)",
+        "Grape__Esca — Bệnh sởi đen / Esca lá nho (Grape Esca: dải sọc hổ vàng xen nâu đỏ giữa các gân lá)",
+        "Grape__LeafBlight — Bệnh cháy lá nho (Grape Leaf Blight — Isariopsis: đốm đa giác nâu sẫm/tím đen liên kết thành mảng cháy)",
+        "Grape__Healthy — Lá nho khỏe mạnh (Healthy Grape)",
+    ],
+}
+
+
 def gemini_multimodal_diagnose(
     img_bytes: bytes,
     crop_hint: Optional[str] = None,
     preliminary_disease: Optional[str] = None,
     preliminary_conf: Optional[float] = None,
+    allowed_labels: Optional[List[str]] = None,
 ) -> Optional[Dict[str, Any]]:
     """
-    Chẩn đoán & Thẩm định thị giác đa phương thức (Multimodal Vision) qua Gemini API (Stage 3):
-    - Nhận hình ảnh thực tế cùng kết quả dự đoán sơ bộ từ YOLOv11 + ViT-Base/16.
-    - Thẩm định và xác nhận lại chính xác loại cây trồng, tên bệnh (hoặc lá khỏe mạnh),
-      độ tin cậy, tỷ lệ tổn thương và phác đồ điều trị 4 đúng tại Việt Nam.
+    Hội chẩn thị giác đa phương thức (Second-Opinion Cross-Check) qua Gemini Vision API:
+    - Kích hoạt khi YOLOv11n ONNX có độ tin cậy thấp (< 65%) trên ảnh vườn thực địa phức tạp,
+      hoặc khi bật ENABLE_GEMINI_VISION=true.
+    - Đối chiếu độc lập hình thái vết bệnh (màu sắc, viền đốm, ổ bào tử, hoại tử) với danh mục
+      lớp bệnh chuẩn của cây trồng tương ứng.
     """
     if not GEMINI_API_KEY or "your-" in GEMINI_API_KEY:
         return None
@@ -575,42 +622,51 @@ def gemini_multimodal_diagnose(
     try:
         img_b64 = base64.b64encode(img_bytes).decode("utf-8")
 
-        prelim_clauses = []
-        if crop_hint and crop_hint not in ("auto", "Auto", "Cây trồng"):
-            prelim_clauses.append(f"loài cây gợi ý: '{crop_hint}'")
+        crop_clean = (crop_hint or "Lúa").strip()
+        crop_key = crop_clean.lower()
+        if "táo" in crop_key or "apple" in crop_key:
+            crop_key, crop_clean = "táo", "Táo"
+        elif "nho" in crop_key or "grape" in crop_key:
+            crop_key, crop_clean = "nho", "Nho"
+        elif "cà chua" in crop_key or "tomato" in crop_key:
+            crop_key, crop_clean = "cà chua", "Cà chua"
+        elif "ngô" in crop_key or "bắp" in crop_key or "corn" in crop_key:
+            crop_key, crop_clean = "ngô", "Ngô"
+        else:
+            crop_key, crop_clean = "lúa", "Lúa"
+
+        catalog_lines = _CROP_CLASS_CATALOG.get(crop_key, _CROP_CLASS_CATALOG["lúa"])
+        if allowed_labels:
+            allowed_str = ", ".join(allowed_labels)
+        else:
+            allowed_str = ", ".join(line.split(" — ")[0] for line in catalog_lines)
+
+        prelim_clause = ""
         if preliminary_disease:
-            conf_txt = f" (độ tự tin sơ bộ {preliminary_conf:.1f}%)" if preliminary_conf else ""
-            prelim_clauses.append(f"mô hình YOLOv11 + ViT đang dự đoán sơ bộ là: '{preliminary_disease}'{conf_txt}")
-        hint_clause = (
-            f" Thông tin tham khảo từ mô hình thị giác giai đoạn 1-2 ({', '.join(prelim_clauses)})."
-            if prelim_clauses else ""
-        )
+            conf_txt = f" (độ tin cậy thấp: {preliminary_conf:.1f}%)" if preliminary_conf else ""
+            prelim_clause = (
+                f" Mô hình YOLOv11n giai đoạn 1 dự đoán sơ bộ là '{preliminary_disease}'{conf_txt}, "
+                "nhưng ảnh có thể là ảnh thực địa phức tạp nên dự đoán sơ bộ CÓ THỂ NHẦM. "
+                "Hãy quan sát ĐỘC LẬP hình thái vết bệnh thực tế trong ảnh, KHÔNG đồng ý mù quáng với YOLO nếu triệu chứng không khớp."
+            )
 
         prompt = (
-            f"Bạn là chuyên gia giám định bệnh học cây lúa và bảo vệ thực vật Việt Nam.{hint_clause} "
-            "Hệ thống hiện tập trung chẩn đoán 9 nhóm trạng thái lá lúa chuẩn: "
-            "Bạc lá lúa (Rice Bacterial Leaf Blight), Đốm nâu (Rice Brown Spot), Lá lúa khỏe (Healthy Rice), "
-            "Sâu gai hại lúa (Rice Hispa), Đạo ôn lá (Rice Leaf Blast), Cháy lá (Rice Leaf Scald), "
-            "Than lá (Rice Leaf Smut), Đốm nâu hẹp (Rice Narrow Brown Leaf Spot), và Đạo ôn cổ bông (Rice Neck Blast). "
-            "Hãy quan sát thật kỹ hình ảnh lá lúa đính kèm để thẩm định và xác nhận chẩn đoán chính xác nhất. "
-            "Trả về duy nhất chuỗi JSON chuẩn mực theo cấu trúc sau:\n"
+            f"Bạn là chuyên gia bệnh học thực vật đang hội chẩn hình ảnh lá cây **{crop_clean}**.{prelim_clause}\n"
+            f"Danh sách các lớp bệnh chuẩn của cây {crop_clean} trong hệ thống:\n"
+            + "\n".join(f"- {item}" for item in catalog_lines)
+            + "\n\nHãy phân tích kỹ màu sắc vết bệnh, đường viền, bề mặt vết và kiểu cháy khô lá, sau đó chọn CHÍNH XÁC 1 mã `raw_label` phù hợp nhất trong danh sách: "
+            f"[{allowed_str}].\n"
+            "Trả về duy nhất 1 đối tượng JSON hợp lệ theo cấu trúc sau:\n"
             "{\n"
-            '  "crop_name": "Lúa",\n'
-            '  "disease_name": "Tên bệnh hại trên lúa bằng tiếng Việt kèm tên tiếng Anh trong ngoặc (ví dụ: Bệnh đạo ôn lá lúa (Rice Leaf Blast), hoặc Lá lúa khỏe mạnh (Healthy Rice))",\n'
+            f'  "raw_label": "Một trong các mã: {allowed_str}",\n'
+            f'  "crop_name": "{crop_clean}",\n'
+            '  "disease_name": "Tên bệnh tiếng Việt kèm tiếng Anh trong ngoặc",\n'
             '  "is_healthy": false,\n'
-            '  "pathogen": "Tác nhân gây bệnh cụ thể (Tên khoa học của nấm / vi khuẩn / virus / côn trùng, hoặc \'Không có mầm bệnh\' nếu lá khỏe)",\n'
-            '  "severity": "An toàn | Nhẹ | Trung bình | Cao | Nghiêm trọng",\n'
-            '  "estimated_lesion_percentage": 14.5,\n'
-            '  "spread_speed": "Không | Chậm | Trung bình | Nhanh | Rất nhanh",\n'
-            '  "confidence": 94.5,\n'
-            '  "symptoms": "Mô tả chi tiết đặc điểm vết bệnh quan sát thấy trên hình ảnh (màu sắc, hình dạng, viền, quầng vàng, hoại tử)",\n'
-            '  "treatment": [\n'
-            '    "Tên thuốc BVTV danh mục đặc trị lúa 1 (ví dụ Beam 75 WP, Filia 525 SE, Starner 20 WP, Amistar Top 325 SC, Ofatox 400 WP) - Liều lượng pha theo bình 16L",\n'
-            '    "Tên thuốc BVTV luân phiên danh mục 2 (Hoạt chất) - Liều lượng pha cụ thể"\n'
-            '  ],\n'
-            '  "prevention": "Biện pháp canh tác lúa, quản lý nước ruộng, bón phân N-P-K cân đối và vệ sinh đồng ruộng"\n'
+            '  "confidence": 86.5,\n'
+            '  "estimated_lesion_percentage": 15.0,\n'
+            '  "reasoning": "Giải thích ngắn gọn 1-2 câu lý do chọn nhãn này dựa trên màu sắc/hình thái vết bệnh quan sát được"\n'
             "}\n"
-            "Chỉ trả về nội dung JSON hợp lệ, không thêm lời dẫn giải Markdown."
+            "Chỉ trả về JSON thuần, không kèm Markdown."
         )
 
         payload = {
@@ -621,8 +677,8 @@ def gemini_multimodal_diagnose(
                 ]
             }],
             "generationConfig": {
-                "temperature": 0.2,
-                "maxOutputTokens": 1500,
+                "temperature": 0.15,
+                "maxOutputTokens": 600,
                 "responseMimeType": "application/json"
             }
         }
@@ -638,7 +694,7 @@ def gemini_multimodal_diagnose(
                 if isinstance(diag_data, list):
                     diag_data = diag_data[0] if (diag_data and isinstance(diag_data[0], dict)) else {}
                 if isinstance(diag_data, dict) and diag_data:
-                    diag_data["provider"] = "Two-Stage AI (YOLOv11n + Gemini Multimodal Vision)"
+                    diag_data["provider"] = "Two-Stage AI (YOLOv11n ONNX + Gemini Vision Second-Opinion)"
                     return diag_data
     except Exception as e:
         log.warning(f"Gemini Multimodal Vision inference error: {e}")

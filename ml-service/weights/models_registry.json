@@ -6,7 +6,8 @@
       "label_vi": "Lá Lúa",
       "label_en": "Rice Leaf",
       "aliases": ["rice", "lúa", "lua", "paddy"],
-      "weights": "weights/best.pt",
+      "weights": "weights/best.onnx",
+      "fallback_weights": "weights/best.pt",
       "dataset_yaml": "weights/data.yaml",
       "enabled": true
     },
@@ -14,7 +15,8 @@
       "label_vi": "Lá Ngô",
       "label_en": "Corn Leaf",
       "aliases": ["corn", "ngô", "ngo", "maize", "bắp", "bap"],
-      "weights": "weights/corn_best.pt",
+      "weights": "weights/corn_best.onnx",
+      "fallback_weights": "weights/corn_best.pt",
       "dataset_yaml": "weights/corn_data.yaml",
       "enabled": true
     },
@@ -22,7 +24,8 @@
       "label_vi": "Lá Cà chua",
       "label_en": "Tomato Leaf",
       "aliases": ["tomato", "cà chua", "ca chua"],
-      "weights": "weights/tomato_best.pt",
+      "weights": "weights/tomato_best.onnx",
+      "fallback_weights": "weights/tomato_best.pt",
       "dataset_yaml": "weights/tomato_data.yaml",
       "enabled": true
     },
@@ -30,14 +33,16 @@
       "label_vi": "Lá Táo",
       "label_en": "Apple Leaf",
       "aliases": ["apple", "táo", "tao"],
-      "weights": "weights/apple_best.pt",
+      "weights": "weights/apple_best.onnx",
+      "fallback_weights": "weights/apple_best.pt",
       "enabled": true
     },
     "grape": {
       "label_vi": "Lá Nho",
       "label_en": "Grape Leaf",
       "aliases": ["grape", "nho"],
-      "weights": "weights/grape_best.pt",
+      "weights": "weights/grape_best.onnx",
+      "fallback_weights": "weights/grape_best.pt",
       "enabled": true
     }
   }

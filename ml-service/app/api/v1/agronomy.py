@@ -1278,15 +1278,15 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
         ],
         "protocols": [
             "Bước 1 — Vệ sinh tán & gốc cây: Quét dọn lá rụng nhiễm bệnh mang ra khỏi vườn tiêu hủy.",
-            "Bước 2 — Phun phòng trị nấm: Sử dụng hoạt chất trừ nấm phổ rộng theo danh mục Cục BVTV (đang cập nhật danh mục thuốc đặc trị riêng cho táo).",
-            "Bước 3 — Luân phiên hoạt chất: Phun nhắc sau 7–10 ngày nếu thời tiết tiếp tục ẩm mưa."
+            "Bước 2 — Phun đặc trị ghẻ táo: Phun Rally 40 WSP (Myclobutanil 40%, FRAC 3) hoặc Cabrio Top 600 WG (FRAC M03+11) phủ đều hai mặt lá non.",
+            "Bước 3 — Luân phiên chống kháng: Sau 7–10 ngày nếu trời còn mưa ẩm, luân phiên sang Manozeb 80 WP (Mancozeb, FRAC M03) hoặc Champion 57.6 DP (FRAC M01) — không phun nối tiếp Rally 40 WSP với Eagle 20 EW (cùng gốc Myclobutanil)."
         ],
         "stage_plans": [
-            {"phase": "Xử lý ngay (Trong 24–48h)", "title": "Vệ sinh nguồn bào tử & phun bảo vệ lá non", "action": "Thu gom lá rụng nhiễm bệnh và phun trừ nấm phổ rộng vào sáng sớm hoặc chiều mát."},
-            {"phase": "Theo dõi (Sau 7 ngày)", "title": "Kiểm tra chồi non mới ra", "action": "Đánh giá độ khô của vết ghẻ cũ và phun nhắc nếu độ ẩm vườn vẫn cao."}
+            {"phase": "Xử lý ngay (Trong 24–48h)", "title": "Vệ sinh nguồn bào tử & phun Rally 40 WSP / Cabrio Top 600 WG", "action": "Thu gom lá rụng nhiễm bệnh và phun trừ nấm đặc trị vào sáng sớm hoặc chiều mát."},
+            {"phase": "Theo dõi (Sau 7 ngày)", "title": "Kiểm tra chồi non & luân phiên Manozeb 80 WP", "action": "Đánh giá độ khô của vết ghẻ cũ và phun luân phiên khác nhóm FRAC nếu độ ẩm vườn vẫn cao."}
         ],
-        "recommended_pesticide": "Đang cập nhật thuốc đặc trị riêng cho Táo (tham khảo nhóm trừ nấm phổ rộng)",
-        "recommended_pesticides": [],
+        "recommended_pesticide": "Rally 40 WSP / Cabrio Top 600 WG / Manozeb 80 WP",
+        "recommended_pesticides": ["Rally 40 WSP", "Cabrio Top 600 WG", "Manozeb 80 WP", "Eagle 20 EW", "Champion 57.6 DP"],
         "prevention": "Cắt tỉa cành tạo tán thông thoáng, tránh tưới phun mưa lên tán lá vào chiều tối và bón phân cân đối."
     },
     {
@@ -1307,15 +1307,15 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
         ],
         "protocols": [
             "Bước 1 — Cắt nguồn bệnh: Loại bỏ cành khô, cành loét vỏ và lá nhiễm nặng ra khỏi vườn.",
-            "Bước 2 — Phun bảo vệ tán: Áp dụng hoạt chất trừ nấm phù hợp theo danh mục Cục BVTV (đang cập nhật thuốc đặc trị riêng cho táo).",
-            "Bước 3 — Kiểm soát vết thương: Bảo vệ cây khỏi sâu đục thân/cành làm cửa ngõ cho nấm xâm nhập."
+            "Bước 2 — Phun đặc trị thối đen lá táo: Phun Topsin M 70 WP (Thiophanate-Methyl 70%, FRAC 1) hoặc Cabrio Top 600 WG (FRAC M03+11) phủ đều tán lá và quả non.",
+            "Bước 3 — Bảo vệ vết cắt & luân phiên: Quét/phun Champion 57.6 DP (Copper Hydroxide, FRAC M01) bảo vệ vết cắt lớn; luân phiên Manozeb 80 WP hoặc Imunox ở đợt tiếp theo."
         ],
         "stage_plans": [
-            {"phase": "Xử lý ngay (Trong 24h)", "title": "Cắt tỉa cành khô & tiêu hủy nguồn bệnh", "action": "Dọn sạch cành khô, quả thối đen trên cây và sát khuẩn kéo tỉa."},
-            {"phase": "Phục hồi (Sau 7–10 ngày)", "title": "Phun bảo vệ tán & tăng sức đề kháng", "action": "Bổ sung phân hữu cơ, Kali-Canxi giúp lá khỏe và hạn chế tái nhiễm."}
+            {"phase": "Xử lý ngay (Trong 24h)", "title": "Cắt tỉa cành khô & phun Topsin M 70 WP / Cabrio Top 600 WG", "action": "Dọn sạch cành khô, quả thối đen trên cây, sát khuẩn kéo tỉa và phun trừ nấm đặc trị."},
+            {"phase": "Phục hồi (Sau 7–10 ngày)", "title": "Bảo vệ vết cắt bằng Champion 57.6 DP & tăng đề kháng", "action": "Phun luân phiên Manozeb 80 WP / Imunox và bổ sung Kali-Canxi giúp lá dày khỏe."}
         ],
-        "recommended_pesticide": "Đang cập nhật thuốc đặc trị riêng cho Táo (tham khảo nhóm trừ nấm phổ rộng)",
-        "recommended_pesticides": [],
+        "recommended_pesticide": "Topsin M 70 WP / Cabrio Top 600 WG / Champion 57.6 DP",
+        "recommended_pesticides": ["Topsin M 70 WP", "Cabrio Top 600 WG", "Champion 57.6 DP", "Manozeb 80 WP", "Imunox"],
         "prevention": "Giữ vườn sạch tàn dư thực vật, vệ sinh cành chết sau thu hoạch và tránh gây vết thương cơ giới trên thân cành."
     },
     {
@@ -1335,15 +1335,15 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
         ],
         "protocols": [
             "Bước 1 — Giảm nguồn lây: Loại bỏ lá bệnh nặng và kiểm soát cây ký chủ trung gian quanh vườn nếu có.",
-            "Bước 2 — Phun phòng nấm gỉ sắt: Phun thuốc trừ nấm nhóm triazole/strobilurin theo danh mục Cục BVTV (đang cập nhật thuốc riêng cho táo).",
-            "Bước 3 — Theo dõi định kỳ: Phun phòng tập trung vào giai đoạn cây ra lộc non và sau khi rụng cánh hoa."
+            "Bước 2 — Phun đặc trị gỉ sắt lá táo: Phun Eagle 20 EW (Myclobutanil 200g/L, FRAC 3) hoặc Rally 40 WSP (FRAC 3) ngay khi chớm đốm vàng cam.",
+            "Bước 3 — Luân phiên bảo vệ lộc non: Luân phiên Cabrio Top 600 WG (FRAC M03+11) hoặc Manozeb 80 WP (FRAC M03) sau 7–10 ngày; tránh dùng nối tiếp Eagle 20 EW và Rally 40 WSP."
         ],
         "stage_plans": [
-            {"phase": "Xử lý ngay (Trong 24–48h)", "title": "Loại bỏ lá bệnh nặng & phun bảo vệ lộc non", "action": "Tỉa lá nhiễm nặng và phun phòng nấm bảo vệ tán lá non."},
-            {"phase": "Theo dõi (Sau 7–10 ngày)", "title": "Đánh giá vết bệnh trên lá mới", "action": "Kiểm tra lại tán lá sau mưa ẩm để quyết định có cần phun nhắc hay không."}
+            {"phase": "Xử lý ngay (Trong 24–48h)", "title": "Loại bỏ lá bệnh nặng & phun Eagle 20 EW / Rally 40 WSP", "action": "Tỉa lá nhiễm nặng và phun đặc trị gỉ sắt bảo vệ tán lộc non."},
+            {"phase": "Theo dõi (Sau 7–10 ngày)", "title": "Luân phiên Cabrio Top 600 WG / Manozeb 80 WP", "action": "Kiểm tra lại tán lá sau mưa ẩm và phun luân phiên khác nhóm FRAC nếu phát sinh đốm mới."}
         ],
-        "recommended_pesticide": "Đang cập nhật thuốc đặc trị riêng cho Táo (tham khảo nhóm trừ nấm gỉ sắt)",
-        "recommended_pesticides": [],
+        "recommended_pesticide": "Eagle 20 EW / Rally 40 WSP / Cabrio Top 600 WG",
+        "recommended_pesticides": ["Eagle 20 EW", "Rally 40 WSP", "Cabrio Top 600 WG", "Manozeb 80 WP", "Topsin M 70 WP"],
         "prevention": "Chọn giống táo có khả năng chống chịu gỉ sắt tốt, tỉa tán thông thoáng và phun phòng định kỳ giai đoạn ra lá non."
     },
     {
@@ -1391,15 +1391,15 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
         ],
         "protocols": [
             "Bước 1 — Vệ sinh giàn nho: Thu gom sạch lá rụng, quả khô đen trên giàn và dưới gốc.",
-            "Bước 2 — Phun phòng trị nấm: Sử dụng hoạt chất trừ nấm phù hợp theo danh mục Cục BVTV (đang cập nhật danh mục thuốc riêng cho nho).",
-            "Bước 3 — Kiểm soát ẩm độ: Hạn chế tưới phun lên tán lá, ưu tiên tưới nhỏ giọt ở gốc."
+            "Bước 2 — Phun đặc trị thối đen nho: Phun Nativo 750 WG (FRAC 3+11) hoặc Folicur 250 EW (Tebuconazole, FRAC 3) để chặn đứng ổ bào tử nấm Guignardia bidwellii.",
+            "Bước 3 — Luân phiên bảo vệ chùm quả: Phun luân phiên Merpan 80 WDG (Captan, FRAC M04) hoặc Dithane M-45 80 WP (Mancozeb, FRAC M03) sau 7–10 ngày nếu trời mưa kéo dài."
         ],
         "stage_plans": [
-            {"phase": "Xử lý ngay (Trong 24h)", "title": "Loại bỏ ổ bào tử & làm thoáng giàn", "action": "Cắt tỉa lá bệnh, quả khô đen và phun phòng trừ nấm kịp thời."},
-            {"phase": "Theo dõi (Sau 7 ngày)", "title": "Kiểm tra chùm quả & lá non", "action": "Đánh giá tình trạng khô vết bệnh trên giàn và luân phiên hoạt chất nếu trời tiếp tục mưa."}
+            {"phase": "Xử lý ngay (Trong 24h)", "title": "Loại bỏ ổ bào tử & phun Nativo 750 WG / Folicur 250 EW", "action": "Cắt tỉa lá bệnh, quả khô đen và phun đặc trị thối đen phủ đều mặt lá & chùm quả."},
+            {"phase": "Theo dõi (Sau 7 ngày)", "title": "Phun luân phiên Merpan 80 WDG / Dithane M-45", "action": "Đánh giá vết bệnh trên giàn và luân phiên hoạt chất đa điểm chống kháng thuốc."}
         ],
-        "recommended_pesticide": "Đang cập nhật thuốc đặc trị riêng cho Nho (tham khảo nhóm trừ nấm phổ rộng)",
-        "recommended_pesticides": [],
+        "recommended_pesticide": "Nativo 750 WG / Merpan 80 WDG / Folicur 250 EW",
+        "recommended_pesticides": ["Nativo 750 WG", "Merpan 80 WDG", "Folicur 250 EW", "Dithane M-45 80 WP", "COC 85"],
         "prevention": "Tỉa cành tạo tán giàn nho thông thoáng, hạn chế ẩm độ cao kéo dài và vệ sinh tàn dư sau mỗi vụ thu hoạch."
     },
     {
@@ -1419,15 +1419,15 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
         ],
         "protocols": [
             "Bước 1 — Cô lập & sát khuẩn dụng cụ: Khử trùng kéo cắt cành bằng cồn 70% giữa các gốc nho.",
-            "Bước 2 — Xử lý vết cắt & chăm sóc gốc: Bôi chế phẩm bảo vệ vết cắt và áp dụng biện pháp phòng nấm theo danh mục Cục BVTV (đang cập nhật thuốc riêng cho nho).",
-            "Bước 3 — Giảm stress nhiệt: Tưới nước đều vào mùa nắng nóng và bổ sung hữu cơ phục hồi bộ rễ."
+            "Bước 2 — Sát khuẩn vết cắt & rửa vườn: Quét/phun thuốc gốc đồng COC 85, Champion 77 WP hoặc Norshield 86.2 WG (FRAC M01) bảo vệ mọi vết cắt lớn; có thể dùng luân phiên Aliette 800 WG (Fosetyl-Al lưu dẫn 2 chiều) ở đợt riêng biệt để tăng đề kháng mạch gỗ.",
+            "Bước 3 — Lưu ý tương kỵ & giảm stress nhiệt: TUYỆT ĐỐI KHÔNG pha chung thuốc gốc Đồng (COC 85, Champion 77 WP, Kocide, Norshield) với Aliette 800 WG hoặc Phos-F 80 WP (gây kết tủa, cháy lá)."
         ],
         "stage_plans": [
-            {"phase": "Xử lý ngay (Trong 24–48h)", "title": "Đánh dấu gốc bệnh & bảo vệ vết cắt", "action": "Loại bỏ cành suy kiệt, khử trùng dụng cụ và bôi keo bảo vệ vết cắt."},
-            {"phase": "Quản lý dài hạn", "title": "Phục hồi sức cây & tránh cắt tỉa lúc mưa", "action": "Chỉ cắt tỉa cành vào ngày nắng khô và theo dõi mật độ lá sọc hổ mỗi vụ."}
+            {"phase": "Xử lý ngay (Trong 24–48h)", "title": "Bảo vệ vết cắt bằng COC 85 / Champion 77 WP", "action": "Loại bỏ cành suy kiệt, khử trùng kéo cắt và quét/phun thuốc gốc đồng bảo vệ vết cắt."},
+            {"phase": "Quản lý dài hạn", "title": "Tăng đề kháng mạch dẫn với Aliette 800 WG (đợt riêng)", "action": "Phun cách ly hoàn toàn với gốc đồng, tưới đều mùa nắng nóng và tránh cắt tỉa lúc mưa."}
         ],
-        "recommended_pesticide": "Đang cập nhật thuốc đặc trị riêng cho Nho (ưu tiên vệ sinh cành & bảo vệ vết cắt)",
-        "recommended_pesticides": [],
+        "recommended_pesticide": "COC 85 / Champion 77 WP / Norshield 86.2 WG (bảo vệ vết cắt & rửa vườn)",
+        "recommended_pesticides": ["COC 85", "Champion 77 WP", "Norshield 86.2 WG", "Aliette 800 WG", "Kocide 53.8 DF"],
         "prevention": "Khử trùng kéo cắt cành giữa các gốc nho, tránh cắt tỉa khi trời mưa ẩm và giữ cân bằng dinh dưỡng cho cây."
     },
     {
@@ -1446,16 +1446,16 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
             "Khơi thông rãnh thoát nước, ngừng bón phân giàu đạm trong giai đoạn bệnh đang lan."
         ],
         "protocols": [
-            "Bước 1 — Tỉa lá bệnh sát gốc: Loại bỏ lá cháy nặng và thu gom tiêu hủy ngoài vườn.",
-            "Bước 2 — Phun trừ nấm bảo vệ lá: Phun thuốc trừ nấm phù hợp theo danh mục Cục BVTV (đang cập nhật danh mục thuốc riêng cho nho).",
-            "Bước 3 — Bổ sung Kali: Tăng cường Kali giúp lá dày, cứng và chống chịu tốt hơn."
+            "Bước 1 — Tỉa lá bệnh sát gốc: Loại bỏ lá cháy nặng ở tầng dưới và thu gom tiêu hủy ngoài vườn.",
+            "Bước 2 — Phun đặc trị cháy lá nho: Phun Dithane M-45 80 WP (Mancozeb, FRAC M03) hoặc Kocide 53.8 DF / Nano Đồng (FRAC M01) phủ đều hai mặt lá.",
+            "Bước 3 — Luân phiên & bổ sung Kali: Luân phiên sang Nativo 750 WG hoặc Merpan 80 WDG (FRAC M04) sau 7 ngày (không phun nối tiếp Dithane M-45 và Byphan 800 WP vì trùng hoạt chất Mancozeb)."
         ],
         "stage_plans": [
-            {"phase": "Xử lý ngay (Trong 24h)", "title": "Tỉa lá bệnh tầng dưới & phun trừ nấm", "action": "Làm thoáng giàn nho và phun trừ nấm phủ đều hai mặt lá."},
-            {"phase": "Theo dõi (Sau 7 ngày)", "title": "Đánh giá mảng cháy lá mới", "action": "Kiểm tra tầng lá giữa và lá ngọn để đảm bảo bệnh đã dừng lan rộng."}
+            {"phase": "Xử lý ngay (Trong 24h)", "title": "Tỉa lá bệnh tầng dưới & phun Dithane M-45 / Kocide 53.8 DF", "action": "Làm thoáng giàn nho và phun trừ nấm đặc trị phủ đều hai mặt lá."},
+            {"phase": "Theo dõi (Sau 7 ngày)", "title": "Luân phiên Nativo 750 WG / Merpan 80 WDG", "action": "Kiểm tra tầng lá giữa và lá ngọn, bổ sung Kali giúp lá dày và chống chịu tốt hơn."}
         ],
-        "recommended_pesticide": "Đang cập nhật thuốc đặc trị riêng cho Nho (tham khảo nhóm trừ nấm phổ rộng)",
-        "recommended_pesticides": [],
+        "recommended_pesticide": "Dithane M-45 80 WP / Kocide 53.8 DF / Byphan 800 WP",
+        "recommended_pesticides": ["Dithane M-45 80 WP", "Kocide 53.8 DF", "Byphan 800 WP", "Nano Đồng", "Merpan 80 WDG", "Nativo 750 WG"],
         "prevention": "Thoát nước tốt cho vườn nho, bón phân cân đối tránh thừa đạm và thăm giàn định kỳ vào mùa mưa."
     },
     {
@@ -1490,11 +1490,11 @@ DEFAULT_RICE_PROTOCOLS: list[dict[str, Any]] = [
 
 @router.get(
     "/api/recommendations",
-    summary="Danh sách hồ sơ phác đồ điều trị chuẩn 23 bệnh lá cây trồng (Lúa, Ngô, Cà chua)"
+    summary="Danh sách hồ sơ phác đồ điều trị chuẩn 31 bệnh lá cây trồng (Lúa, Ngô, Cà chua, Táo, Nho)"
 )
 async def get_all_recommendations():
     db_records = safe_db_select("disease_assistant_profiles")
-    # Merge: prioritize our 23 canonical multi-crop profiles, enriching with any DB metadata if present
+    # Merge: prioritize our 31 canonical multi-crop profiles, enriching with any DB metadata if present
     by_label: dict[str, dict[str, Any]] = {str(p["raw_label"]): dict(p) for p in DEFAULT_RICE_PROTOCOLS}
     for rec in (db_records or []):
         lbl = str(rec.get("raw_label") or rec.get("disease_code") or "")
@@ -1582,6 +1582,8 @@ async def score_recommendation(payload: RecommendationScoreRequest):
             or ("rice" in crop_name and raw_lbl.startswith("Rice__"))
             or ("corn" in crop_name and raw_lbl.startswith("Corn__"))
             or ("tomato" in crop_name and raw_lbl.startswith("Tomato__"))
+            or ("apple" in crop_name and raw_lbl.startswith("Apple__"))
+            or ("grape" in crop_name and raw_lbl.startswith("Grape__"))
         )
 
         if not symptoms:
@@ -1631,8 +1633,8 @@ async def run_recommendation_ai_tool(payload: RecommendationAiToolRequest):
         (p for p in DEFAULT_RICE_PROTOCOLS if p["disease_name"].lower() in disease_name.lower() or disease_name.lower() in p["disease_name"].lower() or p["raw_label"].lower() == disease_name.lower()),
         None
     )
-    is_healthy_target = bool(
-        (matched_prof and str(matched_prof.get("raw_label") or "").endswith("__Healthy"))
+    is_healthy_target = (
+        (matched_prof is not None and str(matched_prof.get("raw_label") or "").endswith("__Healthy"))
         or "khỏe" in disease_name.lower()
         or "healthy" in disease_name.lower()
     )
