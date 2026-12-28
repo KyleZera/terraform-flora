@@ -1509,7 +1509,7 @@ async def get_all_recommendations():
     "/api/recommendations/score",
     response_model=RecommendationScoreResponse,
     summary="Chấm điểm phác đồ điều trị theo triệu chứng quan sát (Rule-Based Scoring)",
-    description="So khớp triệu chứng thực tế trên đồng ruộng với cơ sở dữ liệu 23 bệnh lá cây trồng (Lúa, Ngô, Cà chua) để xếp hạng phác đồ phù hợp nhất."
+    description="So khớp triệu chứng thực tế trên đồng ruộng với cơ sở dữ liệu 31 bệnh lá cây trồng (Lúa, Ngô, Cà chua, Táo, Nho) để xếp hạng phác đồ phù hợp nhất."
 )
 async def score_recommendation(payload: RecommendationScoreRequest):
     crop_name = (payload.crop_name or "").strip().lower()

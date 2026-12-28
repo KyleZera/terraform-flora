@@ -264,7 +264,7 @@ export default function PesticidePage({
                     </button>
                   ) : (
                     <button className="btn-neon" onClick={handleApiSeedPesticides} disabled={apiSeedLoading}>
-                      {apiSeedLoading ? (lang === 'en' ? 'Seeding via API...' : 'Đang nạp qua API...') : (lang === 'en' ? '⚡ Seed 28 Formulations via API' : '⚡ Nạp 28 Thuốc Lúa qua API')}
+                      {apiSeedLoading ? (lang === 'en' ? 'Seeding via API...' : 'Đang nạp qua API...') : (lang === 'en' ? '⚡ Seed 60 BVTV Formulations via API' : '⚡ Nạp 60 Thuốc BVTV qua API')}
                     </button>
                   )}
                 </div>

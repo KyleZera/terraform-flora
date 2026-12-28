@@ -571,7 +571,7 @@ export default function AdminPage({
                     <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-dark)', borderRadius: 14, padding: 20 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                         <div style={{ fontWeight: 800, fontSize: 16, color: 'var(--text-main)' }}>
-                          🧪 {lang === 'en' ? 'Rice Pesticides (28 Formulations)' : 'Danh Mục Thuốc Lúa (28 Chế Phẩm)'}
+                          🧪 {lang === 'en' ? 'BVTV Pesticides (60 Formulations)' : 'Danh Mục Thuốc BVTV (60 Chế Phẩm)'}
                         </div>
                         <span className="pill-badge" style={{ background: 'rgba(16,185,129,0.15)', color: '#10b981' }}>POST /api/pesticides/seed</span>
                       </div>

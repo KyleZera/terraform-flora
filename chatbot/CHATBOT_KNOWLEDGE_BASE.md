@@ -1,13 +1,13 @@
 # 🤖 Cơ Sở Tri Thức Cố Vấn AI Nông Nghiệp — AgriTech AI Advisor
 
-Tài liệu đặc tả hệ tri thức bệnh học cây trồng (**Lúa · Ngô · Cà chua**) và quy trình tư vấn kỹ thuật cho phân hệ **AgriTech AI Advisor** (`chatbot_knowledge_base.json`, `diseases.json`, `gemini_service.py`).
+Tài liệu đặc tả hệ tri thức bệnh học cây trồng (**Lúa · Ngô · Cà chua · Táo · Nho**) và quy trình tư vấn kỹ thuật cho phân hệ **AgriTech AI Advisor** (`chatbot_knowledge_base.json`, `diseases.json`, `gemini_service.py`).
 
 ---
 
 ## 1. Thông Tin Chung (System Info)
 - **Tên phân hệ:** AgriTech AI Advisor
-- **Cây trồng mục tiêu:** **Lúa** (*9 lớp*), **Ngô** (*4 lớp*), **Cà chua** (*10 lớp*) — tổng **23 lớp bệnh & trạng thái lá cây trồng (YOLOv11n Multi-Crop)**
-- **Nguồn chuẩn thuốc BVTV:** Danh mục thuốc BVTV chuẩn Cục Bảo vệ Thực vật — **43 chế phẩm đặc trị** (Lúa, Ngô & Cà chua).
+- **Cây trồng mục tiêu:** **Lúa** (*9 lớp*), **Ngô** (*4 lớp*), **Cà chua** (*10 lớp*), **Táo** (*4 lớp*), **Nho** (*4 lớp*) — tổng **31 lớp bệnh & trạng thái lá cây trồng (YOLOv11n ONNX Multi-Crop)**
+- **Nguồn chuẩn thuốc BVTV:** Danh mục thuốc BVTV chuẩn Cục Bảo vệ Thực vật — **60 chế phẩm đặc trị** (Lúa, Ngô, Cà chua, Táo & Nho) kèm quy tắc tương kỵ phối trộn & luân phiên FRAC.
 - **Nguyên tắc cốt lõi (4 Đúng + PHI):**
   1. **Đúng thuốc:** Chọn đúng nhóm nấm, vi khuẩn, virus hay sâu/nhện theo từng bệnh trên lá cây trồng.
   2. **Đúng lúc:** Phun khi vết bệnh mới chớm xuất hiện, vào sáng sớm hoặc chiều mát đứng gió.
@@ -19,13 +19,13 @@ Tài liệu đặc tả hệ tri thức bệnh học cây trồng (**Lúa · Ng�
 ## 2. Cơ Chế Hoạt Động (Hybrid Online + Offline Fallback)
 1. **Chế độ trực tuyến (Online — Gemini LLM + KB Grounding):**
    - Duy trì ngữ cảnh hội thoại đa lượt (`history` tối đa 10 lượt gần nhất) và ngữ cảnh ca bệnh vừa quét từ Vision Scanner.
-   - Tự động nhận diện ngôn ngữ (`VI` / `EN`) và ground tri thức với **23 lớp bệnh lá cây trồng** + **43 thuốc BVTV**.
+   - Tự động nhận diện ngôn ngữ (`VI` / `EN`) và ground tri thức với **31 lớp bệnh lá cây trồng**, **60 thuốc BVTV** và **quy tắc tương kỵ gốc Đồng ↔ Fosetyl-Al / luân phiên FRAC**.
 2. **Chế độ ngoại tuyến (Offline Knowledge Base & Intent Engine Fallback):**
    - Tự động đối chiếu ý định (`greetings`, `bot_identity`, `fertilizer_guide`, `irrigation_guide`, `pesticide_safety`, `organic_farming`, `thanks`, `farewell`), độ tin cậy thấp (`< 65%`), hoặc câu hỏi chuyên sâu về triệu chứng / liều pha / PHI / giải pháp sinh học IPM cho từng bệnh lá cây trồng.
 
 ---
 
-## 3. Thư Viện 23 Lớp Trạng Thái & Bệnh Lá Cây Trồng (YOLOv11n Multi-Crop)
+## 3. Thư Viện 31 Lớp Trạng Thái & Bệnh Lá Cây Trồng (YOLOv11n ONNX Multi-Crop)
 
 ### 🌾 Lúa — `best.pt` (9 lớp)
 | STT | Mã nhãn | Tên bệnh hại | Tác nhân | Thuốc khuyến nghị |
@@ -61,6 +61,22 @@ Tài liệu đặc tả hệ tri thức bệnh học cây trồng (**Lúa · Ng�
 | 21 | `Tomato__SpiderMites` | Nhện đỏ hại cà chua | Nhện đỏ *Tetranychus urticae* | **Betakill 150 SC**, **Sherzol 205 EC** |
 | 22 | `Tomato__TargetSpot` | Bệnh đốm mắt cua cà chua | Nấm *Corynespora cassiicola* | **Envio 250 SC**, **Azosaic 16ml**, **Score 250 EC** |
 | 23 | `Tomato__YellowLeafCurlVirus` | Bệnh xoăn vàng lá virus cà chua | Virus *TYLCV* (bọ phấn trắng) | Diệt bọ phấn trắng (**Sherzol 205 EC**, **Ofatox 400 WP**) + bẫy dính vàng |
+
+### 🍎 Táo — `apple_best.onnx` (4 lớp)
+| STT | Mã nhãn | Tên bệnh hại | Tác nhân | Thuốc khuyến nghị |
+|---|---|---|---|---|
+| 24 | `Apple__Scab` | Bệnh ghẻ lá táo (Apple Scab) | Nấm *Venturia inaequalis* | **Rally 40 WSP**, **Cabrio Top 600 WG**, **Manozeb 80 WP**, **Champion 57.6 DP** |
+| 25 | `Apple__BlackRot` | Bệnh thối đen / đốm mắt ếch lá táo | Nấm *Botryosphaeria obtusa* | **Topsin M 70 WP**, **Cabrio Top 600 WG**, **Champion 57.6 DP**, **Imunox** |
+| 26 | `Apple__CedarRust` | Bệnh gỉ sắt lá táo (Cedar Rust) | Nấm *Gymnosporangium* | **Eagle 20 EW**, **Rally 40 WSP**, **Cabrio Top 600 WG**, **Manozeb 80 WP** |
+| 27 | `Apple__Healthy` | Lá táo khỏe mạnh | Không có mầm bệnh | Không cần phun thuốc; tỉa tán thông thoáng |
+
+### 🍇 Nho — `grape_best.onnx` (4 lớp)
+| STT | Mã nhãn | Tên bệnh hại | Tác nhân | Thuốc khuyến nghị |
+|---|---|---|---|---|
+| 28 | `Grape__BlackRot` | Bệnh thối đen lá nho | Nấm *Guignardia bidwellii* | **Nativo 750 WG**, **Folicur 250 EW**, **Merpan 80 WDG**, **Dithane M-45 80 WP** |
+| 29 | `Grape__Esca` | Bệnh sởi đen / Esca lá nho | Phức hợp nấm gỗ *Phaeomoniella* | **COC 85**, **Champion 77 WP**, **Norshield 86.2 WG**, **Aliette 800 WG** *(đợt riêng, không pha gốc Đồng)* |
+| 30 | `Grape__LeafBlight` | Bệnh cháy lá nho (Isariopsis) | Nấm *Pseudocercospora vitis* | **Dithane M-45 80 WP**, **Kocide 53.8 DF**, **Byphan 800 WP**, **Nano Đồng** |
+| 31 | `Grape__Healthy` | Lá nho khỏe mạnh | Không có mầm bệnh | Không cần phun thuốc; tưới gốc & vệ sinh giàn nho |
 
 ---
 

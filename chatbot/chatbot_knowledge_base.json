@@ -1,9 +1,9 @@
 {
   "system_info": {
-    "agent_name": "AgroPro AI",
+    "agent_name": "AgriTech AI Advisor",
     "role": "Cố vấn Kỹ thuật Nông nghiệp & Bảo vệ Thực vật Thông minh",
     "platform": "AgriTech",
-    "version": "2.5.0",
+    "version": "3.0.0",
     "language": "vi-VN",
     "core_principles": [
       "Nguyên tắc 4 đúng trong BVTV: Đúng thuốc, Đúng lúc, Đúng liều lượng & nồng độ, Đúng cách.",
@@ -13,9 +13,10 @@
       "Hướng dẫn rõ ràng, thực tế, dễ thực thi cho bà con nông dân."
     ],
     "copyright": "Bản quyền thuộc về TLA Group",
-    "name": "AgriTech OS — Rice Leaf Pathology Knowledge Base",
-    "focus_crop": "Lúa (Oryza sativa)",
-    "total_classes": 9
+    "name": "AgriTech OS — Multi-Crop Leaf Pathology & BVTV Knowledge Base",
+    "focus_crop": "Lúa, Ngô, Cà chua, Táo, Nho (5 loại cây trồng)",
+    "total_classes": 31,
+    "total_pesticides": 60
   },
   "intents": {
     "greetings": {
@@ -793,6 +794,222 @@
       "prevention": [
         "Thăm vườn định kỳ 3–5 ngày/lần, giữ giàn thông thoáng và luân canh cây trồng giữa các vụ."
       ]
+    },
+    "Apple__Scab": {
+      "crop_name": "Táo",
+      "disease_name": "Bệnh ghẻ lá táo (Apple Scab)",
+      "pathogen_type": "FUNGAL",
+      "pathogen": "Nấm Venturia inaequalis",
+      "severity": "Cao",
+      "favorable_conditions": "Nấm tồn lưu trên lá rụng qua đông, phát tán bào tử mạnh khi trời ẩm ướt, mưa phùn và nhiệt độ mát 16–24°C.",
+      "symptoms": [
+        "Xuất hiện các đốm tròn màu xanh ô-liu đến nâu đen có lớp phấn mịn như nhung trên mặt lá; bệnh nặng làm lá nhăn, biến dạng, vàng và rụng sớm."
+      ],
+      "treatment": {
+        "chemical": [
+          "Rally 40 WSP (Myclobutanil 40%, FRAC 3) — 15–25g / bình 16–20L",
+          "Cabrio Top 600 WG (Metiram + Pyraclostrobin, FRAC M03+11) — 30–60g / bình 16L",
+          "Manozeb 80 WP (Mancozeb 80% + Zn/Mn, FRAC M03) — 38–50g / 10L",
+          "Champion 57.6 DP (Copper Hydroxide 57.6%, FRAC M01) — 24g / bình 16L"
+        ],
+        "biological": [
+          "Thu gom tiêu hủy toàn bộ lá rụng nhiễm bệnh dưới tán cây để cắt nguồn bào tử.",
+          "Tỉa thưa tán cây giúp thông thoáng và nhanh khô sương."
+        ],
+        "dosage": "Luân phiên nhóm FRAC khác nhau sau 7–10 ngày; KHÔNG phun nối tiếp Rally 40 WSP với Eagle 20 EW (trùng hoạt chất Myclobutanil — FRAC 3).",
+        "phi_days": "14 ngày (Champion 57.6 DP: 7 ngày)."
+      },
+      "prevention": [
+        "Cắt tỉa tán cây thông thoáng, dọn sạch lá rụng cuối vụ, tránh tưới phun mưa lên tán vào chiều tối."
+      ]
+    },
+    "Apple__BlackRot": {
+      "crop_name": "Táo",
+      "disease_name": "Bệnh thối đen / đốm mắt ếch lá táo (Apple Black Rot)",
+      "pathogen_type": "FUNGAL",
+      "pathogen": "Nấm Botryosphaeria obtusa (Diplodia seriata)",
+      "severity": "Nghiêm trọng",
+      "favorable_conditions": "Nấm xâm nhập qua vết thương cơ giới, vết cắt cành và phát tán từ cành khô, quả khô mầm bệnh tồn lưu trên cây.",
+      "symptoms": [
+        "Trên lá xuất hiện vết đốm tím nhỏ rồi mở rộng thành đốm tròn màu nâu đỏ có viền tím sẫm rõ rệt (dạng mắt ếch / Frogeye leaf spot); nặng gây cháy khô đầu lá và rụng lá."
+      ],
+      "treatment": {
+        "chemical": [
+          "Topsin M 70 WP (Thiophanate-Methyl 70%, FRAC 1) — 6–10g / bình 10–12L",
+          "Cabrio Top 600 WG (Metiram + Pyraclostrobin, FRAC M03+11) — 30–60g / bình 16L",
+          "Champion 57.6 DP (Copper Hydroxide 57.6%, FRAC M01) — 24g / bình 16L (bảo vệ vết cắt)",
+          "Manozeb 80 WP (Mancozeb 80%, FRAC M03) hoặc Imunox"
+        ],
+        "biological": [
+          "Cắt bỏ triệt để cành khô, cành loét vỏ và quả khô bám trên cây đem tiêu hủy.",
+          "Sát khuẩn dụng cụ cắt tỉa giữa các cây và bôi keo liền sẹo vết cắt lớn."
+        ],
+        "dosage": "Không pha chung Champion 57.6 DP (gốc Đồng) với thuốc gốc Fosetyl-Al.",
+        "phi_days": "14 ngày (Champion 57.6 DP: 7 ngày)."
+      },
+      "prevention": [
+        "Giữ vườn sạch tàn dư thực vật, vệ sinh cành chết sau thu hoạch và tránh gây vết thương cơ giới trên thân cành."
+      ]
+    },
+    "Apple__CedarRust": {
+      "crop_name": "Táo",
+      "disease_name": "Bệnh gỉ sắt lá táo (Apple Cedar Rust)",
+      "pathogen_type": "FUNGAL",
+      "pathogen": "Nấm Gymnosporangium juniperi-virginianae",
+      "severity": "Trung bình",
+      "favorable_conditions": "Nấm phát tán bào tử theo gió trong mùa xuân ẩm ướt, đặc biệt mạnh khi gần vườn có cây ký chủ họ bách xù.",
+      "symptoms": [
+        "Mặt trên lá xuất hiện đốm tròn màu vàng cam sáng nổi rõ, giữa đốm có chấm đen nhỏ; mặt dưới lá mọc các cụm bào tử dạng ống nhỏ."
+      ],
+      "treatment": {
+        "chemical": [
+          "Eagle 20 EW (Myclobutanil 200g/L, FRAC 3) — 15–25ml / bình 16–20L",
+          "Rally 40 WSP (Myclobutanil 40%, FRAC 3) — 15–25g / bình 16–20L",
+          "Cabrio Top 600 WG (FRAC M03+11) — 30–60g / bình 16L",
+          "Manozeb 80 WP (Mancozeb 80%, FRAC M03) — 38–50g / 10L"
+        ],
+        "biological": [
+          "Ngắt bỏ lá nhiễm gỉ sắt nặng và kiểm soát cây ký chủ trung gian họ bách xù quanh vườn."
+        ],
+        "dosage": "Phun tập trung giai đoạn ra lộc non; không phun nối tiếp Eagle 20 EW với Rally 40 WSP (cùng hoạt chất Myclobutanil).",
+        "phi_days": "14 ngày."
+      },
+      "prevention": [
+        "Chọn giống táo chống chịu gỉ sắt tốt, tỉa tán thông thoáng và phun phòng định kỳ giai đoạn ra lá non."
+      ]
+    },
+    "Apple__Healthy": {
+      "crop_name": "Táo",
+      "disease_name": "Lá táo khỏe mạnh (Healthy Apple)",
+      "pathogen_type": "HEALTHY",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Cây táo sinh trưởng ổn định, chưa ghi nhận nấm bệnh trên tán lá.",
+      "symptoms": [
+        "Lá táo xanh bóng tự nhiên, phiến lá nguyên vẹn, không có vết ghẻ ô-liu, đốm mắt ếch thối đen hay đốm vàng cam gỉ sắt."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần phun thuốc BVTV."
+        ],
+        "biological": [
+          "Duy trì chăm sóc cân đối dinh dưỡng, bổ sung phân hữu cơ hoai mục."
+        ],
+        "dosage": "Không cần sử dụng thuốc hóa học.",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Giữ tán cây thông thoáng, vệ sinh gốc vườn định kỳ và quét AI kiểm tra sớm khi giao mùa ẩm ướt."
+      ]
+    },
+    "Grape__BlackRot": {
+      "crop_name": "Nho",
+      "disease_name": "Bệnh thối đen lá nho (Grape Black Rot)",
+      "pathogen_type": "FUNGAL",
+      "pathogen": "Nấm Guignardia bidwellii (Phyllosticta ampelicida)",
+      "severity": "Nghiêm trọng",
+      "favorable_conditions": "Bùng phát mạnh trong điều kiện nóng ẩm 25–30°C kèm mưa rào, lây lan nhanh từ chùm quả khô và lá rụng dưới giàn.",
+      "symptoms": [
+        "Trên lá xuất hiện các đốm tròn màu nâu đỏ có viền nâu sẫm rõ rệt, bên trong đốm có các chấm đen nhỏ li ti (ổ bào tử); bệnh nặng làm cháy lá và teo đen quả nho."
+      ],
+      "treatment": {
+        "chemical": [
+          "Nativo 750 WG (Tebuconazole + Trifloxystrobin, FRAC 3+11) — 6g / bình 16L",
+          "Folicur 250 EW (Tebuconazole 250g/L, FRAC 3) — 25ml / bình 25L",
+          "Merpan 80 WDG (Captan 80%, FRAC M04) — 25–35g / bình 16–20L",
+          "Dithane M-45 80 WP (Mancozeb 80%, FRAC M03) — 80–100g / bình 16L"
+        ],
+        "biological": [
+          "Cắt bỏ lá nhiễm bệnh và chùm quả khô đen trên giàn đem tiêu hủy ngoài vườn.",
+          "Tỉa lá già che khuất chùm quả cho giàn nho thoáng gió, ưu tiên tưới nhỏ giọt ở gốc."
+        ],
+        "dosage": "Luân phiên hoạt chất khác nhóm FRAC sau 7–10 ngày; không phun nối tiếp Dithane M-45 với Byphan 800 WP (cùng gốc Mancozeb).",
+        "phi_days": "14 ngày."
+      },
+      "prevention": [
+        "Tỉa cành tạo tán giàn nho thông thoáng, hạn chế ẩm độ cao kéo dài và vệ sinh tàn dư sau mỗi vụ."
+      ]
+    },
+    "Grape__Esca": {
+      "crop_name": "Nho",
+      "disease_name": "Bệnh sởi đen / Esca lá nho (Grape Esca — Black Measles)",
+      "pathogen_type": "FUNGAL",
+      "pathogen": "Phức hợp nấm gỗ Phaeomoniella chlamydospora & Phaeoacremonium spp.",
+      "severity": "Nghiêm trọng",
+      "favorable_conditions": "Nấm hại mạch gỗ xâm nhập chủ yếu qua vết cắt tỉa cành chưa được bảo vệ, tích tụ nhiều năm và bùng phát mạnh khi cây stress nhiệt.",
+      "symptoms": [
+        "Lá xuất hiện các dải sọc vàng xen nâu đỏ giữa các gân lá tạo hoa văn đặc trưng dạng sọc hổ; phần mép lá khô cháy dần và cây suy yếu nhanh vào mùa nóng."
+      ],
+      "treatment": {
+        "chemical": [
+          "COC 85 (Copper Oxychloride 85%, FRAC M01) — 40–60g / bình 16L (rửa vườn & bảo vệ vết cắt)",
+          "Champion 77 WP (Copper Hydroxide 77%, FRAC M01) — 40–50g / bình 16L",
+          "Norshield 86.2 WG (Cuprous Oxide 86.2%, FRAC M01) — 20–24g / bình 16L",
+          "Aliette 800 WG (Fosetyl-Al 800g/kg, FRAC P07 — lưu dẫn 2 chiều tăng đề kháng, phun đợt RIÊNG BIỆT) — 28–40g / bình 16L"
+        ],
+        "biological": [
+          "Đánh dấu gốc bệnh cắt tỉa riêng sau cùng, khử trùng kéo cắt bằng cồn 70% giữa các gốc.",
+          "Bôi keo liền sẹo bảo vệ mọi vết cắt lớn và chỉ cắt tỉa vào ngày nắng khô."
+        ],
+        "dosage": "CẢNH BÁO TƯƠNG KỴ: TUYỆT ĐỐI KHÔNG pha chung thuốc gốc Đồng (COC 85, Champion 77 WP, Kocide 53.8 DF, Norshield 86.2 WG) với Aliette 800 WG hoặc Phos-F 80 WP (gốc Fosetyl-Al) vì gây kết tủa và cháy lá.",
+        "phi_days": "7 ngày (gốc Đồng), 14 ngày (Aliette 800 WG)."
+      },
+      "prevention": [
+        "Khử trùng kéo cắt cành giữa các gốc nho, tránh cắt tỉa khi trời mưa ẩm và giữ cân bằng dinh dưỡng + tưới đều mùa nắng nóng."
+      ]
+    },
+    "Grape__LeafBlight": {
+      "crop_name": "Nho",
+      "disease_name": "Bệnh cháy lá nho (Grape Leaf Blight — Isariopsis)",
+      "pathogen_type": "FUNGAL",
+      "pathogen": "Nấm Pseudocercospora vitis (Isariopsis clavispora)",
+      "severity": "Cao",
+      "favorable_conditions": "Phát triển mạnh vào cuối mùa mưa, đặc biệt trên các vườn nho rậm rạp, thoát nước kém hoặc bón thừa đạm.",
+      "symptoms": [
+        "Xuất hiện các đốm đa giác màu nâu sẫm đến tím đen rải rác trên phiến lá, sau liên kết thành mảng cháy lớn làm lá khô giòn và rụng sớm."
+      ],
+      "treatment": {
+        "chemical": [
+          "Dithane M-45 80 WP (Mancozeb 80% + Zn/Mn, FRAC M03) — 80–100g / bình 16L",
+          "Kocide 53.8 DF (Copper Hydroxide 53.8%, FRAC M01) — 15–16g / bình 16L",
+          "Byphan 800 WP (Mancozeb 800g/kg, FRAC M03) — 40–50g / bình 25L",
+          "Nano Đồng (FRAC M01) — 20–50ml / bình 16–25L",
+          "Merpan 80 WDG (Captan 80%, FRAC M04) hoặc Nativo 750 WG (FRAC 3+11)"
+        ],
+        "biological": [
+          "Tỉa bỏ lá già nhiễm bệnh ở tầng dưới, khơi thông rãnh thoát nước và ngừng bón đạm.",
+          "Bổ sung Kali giúp lá dày, cứng và tăng khả năng chống chịu."
+        ],
+        "dosage": "Không phun nối tiếp Dithane M-45 với Byphan 800 WP (cùng gốc Mancozeb); không pha Kocide/Nano Đồng chung với Aliette/Phos-F.",
+        "phi_days": "14 ngày (Mancozeb/Captan), 5–7 ngày (gốc Đồng)."
+      },
+      "prevention": [
+        "Thoát nước tốt cho vườn nho, bón phân cân đối tránh thừa đạm và thăm giàn định kỳ vào mùa mưa."
+      ]
+    },
+    "Grape__Healthy": {
+      "crop_name": "Nho",
+      "disease_name": "Lá nho khỏe mạnh (Healthy Grape)",
+      "pathogen_type": "HEALTHY",
+      "pathogen": "Không có mầm bệnh",
+      "severity": "An toàn",
+      "favorable_conditions": "Giàn nho sinh trưởng khỏe mạnh, chưa ghi nhận nấm bệnh hay sâu hại lá.",
+      "symptoms": [
+        "Lá nho xanh tươi đồng đều, gân lá rõ, phiến lá phẳng nguyên vẹn, không có vết thối đen, sọc hổ Esca hay mảng cháy lá."
+      ],
+      "treatment": {
+        "chemical": [
+          "Không cần phun thuốc BVTV."
+        ],
+        "biological": [
+          "Tưới gốc sáng sớm, tỉa chồi phụ giữ giàn thông thoáng."
+        ],
+        "dosage": "Không cần sử dụng thuốc hóa học.",
+        "phi_days": "0 ngày."
+      },
+      "prevention": [
+        "Thăm giàn định kỳ, vệ sinh lá rụng dưới gốc và bón phân hữu cơ kết hợp trung vi lượng."
+      ]
     }
   },
   "pesticides_reference_table": [
@@ -800,253 +1017,661 @@
       "name": "Beam 75 WP",
       "active_ingredient": "Tricyclazole (min 95%)",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Đặc trị đạo ôn lá, đạo ôn cổ bông hại lúa (Rice Leaf Blast, Neck Blast)",
       "dosage": "15-20g / bình 16L nước (250-300g/ha)",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Dow AgroSciences B.V",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Filia 525 SE",
       "active_ingredient": "Tricyclazole 400g/l + Propiconazole 125g/l",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Đạo ôn lá, đạo ôn cổ bông hại lúa (Rice Blast)",
       "dosage": "15-20ml / bình 16L nước (0.3-0.4 L/ha)",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Syngenta Vietnam Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Fuan 40 EC",
       "active_ingredient": "Isoprothiolane (min 96%)",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Bệnh đạo ôn lá, đạo ôn cổ bông hại lúa (Rice Blast)",
       "dosage": "25-30ml / bình 16L nước (1.0-1.2 L/ha)",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Công ty CP BVTV An Giang",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Kasumin 2 L",
       "active_ingredient": "Kasugamycin (min 70%)",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Bệnh đạo ôn hại lúa (Rice Leaf Blast)",
       "dosage": "25-30ml / bình 16L nước (1.0-1.5 L/ha)",
       "phi_days": "7 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Hokko Chem Ind Co., Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Kasai 21.2 WP",
       "active_ingredient": "Fthalide 20% + Kasugamycin 1.2%",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Bệnh đạo ôn, lem lép hạt, vàng lá hại lúa",
       "dosage": "25-30g / bình 16L nước (1.0-1.5 kg/ha)",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Hokko Chem Ind Co., Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Kabim 30 WP",
       "active_ingredient": "Tricyclazole 28% + Kasugamycin 2%",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Đạo ôn lá, đạo ôn cổ bông hại lúa",
       "dosage": "20-25g / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Công ty CP BVTV I TW",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Difusan 40 EC",
       "active_ingredient": "Edifenphos 20% + Isoprothiolane 20%",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Bệnh đạo ôn hại lúa (Rice Blast)",
       "dosage": "20-25ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Công ty CP BVTV I TW",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Starner 20 WP",
       "active_ingredient": "Oxolinic acid (min 93%)",
       "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Bệnh bạc lá (cháy bìa lá), lem lép hạt vi khuẩn hại lúa (Bacterial Leaf Blight)",
       "dosage": "15-20g / bình 16L nước (0.4-0.5 kg/ha)",
       "phi_days": "7 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Sumitomo Chemical Co., Ltd.",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Bion 50 WG",
       "active_ingredient": "Acibenzolar-S-methyl (min 96%)",
       "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Bệnh bạc lá hại lúa (Rice Bacterial Leaf Blight)",
       "dosage": "10-12g / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Syngenta Vietnam Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Sasumi 70 WP",
       "active_ingredient": "Copper Oxychloride 60% + Oxolinic acid 10%",
       "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Bệnh bạc lá hại lúa (Rice Bacterial Leaf Blight)",
       "dosage": "20-25g / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Sumitomo Chemical Co., Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Cuproxat 345 SC",
       "active_ingredient": "Copper Sulfate (Tribasic min 98%)",
       "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Bạc lá lúa, than lá lúa (Bacterial Leaf Blight, Leaf Smut)",
       "dosage": "25-30ml / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Nufarm Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Batocide 12 WP",
       "active_ingredient": "Copper Oxychloride 6.6% + Streptomycin 5.4%",
       "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Bệnh bạc lá hại lúa (Bacterial Leaf Blight)",
       "dosage": "20-25g / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Công ty Thuốc sát trùng Việt Nam",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Ditacin 8 L",
       "active_ingredient": "Ningnanmycin",
       "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Bạc lá hại lúa (Rice Bacterial Leaf Blight)",
       "dosage": "25-30ml / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Viện Di truyền Nông nghiệp",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Xanthomix 20 WP",
       "active_ingredient": "Sai ku zuo (MBAMT min 90%)",
       "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Bệnh bạc lá hại lúa (Bacterial Leaf Blight)",
       "dosage": "20g / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Công ty CP Nicotex",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "TP - Zep 18 EC",
       "active_ingredient": "Tổ hợp dầu thực vật (dầu màng tang, sả, hồng, hương nhu, chanh)",
       "type": "THUỐC SINH HỌC",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Đạo ôn, bạc lá, lem lép hạt, đốm sọc vi khuẩn, khô vằn hại lúa",
       "dosage": "20-25ml / bình 16L nước",
       "phi_days": "3 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Công ty TNHH Thành Phương",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Vectra 200 EC",
       "active_ingredient": "Bromuconazole (min 96%)",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Đốm nâu, đạo ôn, khô vằn hại lúa (Brown Spot, Leaf Blast)",
       "dosage": "15-20ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Bayer Vietnam Ltd (BVL)",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Fortamin 2 L",
       "active_ingredient": "Kasugamycin (min 70%)",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Đốm nâu, đạo ôn, bạc lá hại lúa (Brown Spot, Blast, Bacterial Blight)",
       "dosage": "25-30ml / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Công ty TNHH – TM Tân Thành",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Carbenda 50 SC / 60 WP",
       "active_ingredient": "Carbendazim (min 98%)",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Đốm nâu, đốm nâu hẹp, vàng lá, khô vằn, lem lép hạt hại lúa",
       "dosage": "20-25ml (hoặc g) / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Công ty CP Nông dược H.A.I",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Antracol 70 WP",
       "active_ingredient": "Propineb 700g/kg",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Cháy lá, đốm nâu, đạo ôn, lem lép hạt, vàng lá lúa",
       "dosage": "40-50g / bình 16L nước (1.5-2 kg/ha)",
       "phi_days": "7 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Bayer Vietnam Ltd (BVL)",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Tilt Super 300 EC",
       "active_ingredient": "Propiconazole 150g/L + Difenoconazole 150g/L",
       "type": "THUỐC TRỪ NẤM",
-      "target_diseases": "Đốm nâu hẹp, cháy lá, than lá, khô vằn, lem lép hạt lúa",
-      "dosage": "12-15ml / bình 16L nước (0.3-0.4 L/ha)",
+      "target_crops": "Lúa (Rice), Ngô (Corn)",
+      "target_diseases": "Đốm nâu hẹp, cháy lá, than lá, khô vằn lúa; gỉ sắt ngô, đốm lá xám ngô, cháy lá lớn ngô",
+      "dosage": "10-15ml / bình 16-20L nước (0.3-0.5 L/ha)",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Syngenta Vietnam Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Amistar Top 325 SC",
       "active_ingredient": "Azoxystrobin 200g/L + Difenoconazole 125g/L",
       "type": "THUỐC TRỪ NẤM",
-      "target_diseases": "Đốm nâu, đốm nâu hẹp, cháy lá, đạo ôn cổ bông, vàng lá chín sớm lúa",
-      "dosage": "15ml / bình 16L nước (0.4-0.5 L/ha)",
+      "target_crops": "Lúa (Rice), Ngô (Corn)",
+      "target_diseases": "Đốm nâu, đốm nâu hẹp, cháy lá, đạo ôn cổ bông lúa; đốm lá xám ngô, cháy lá lớn ngô, gỉ sắt ngô, khô vằn ngô",
+      "dosage": "15-20ml / bình 16-20L nước (0.4-0.5 L/ha)",
       "phi_days": "10 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Syngenta Vietnam Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Nevo 330 EC",
       "active_ingredient": "Propiconazole 250g/l + Cyproconazole 80g/l",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Vàng lá, cháy lá, khô vằn, lem lép hạt hại lúa",
       "dosage": "12-15ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Syngenta Vietnam Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Anvil 5 SC",
       "active_ingredient": "Hexaconazole (min 85%)",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Đốm nâu hẹp, khô vằn, lem lép hạt lúa",
       "dosage": "20-25ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Syngenta Vietnam Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Bemyl 50 WP",
       "active_ingredient": "Benomyl (min 95%)",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Vàng lá, cháy lá, đốm lá hại lúa (Leaf Scald, Leaf Spot)",
       "dosage": "15-20g / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Công ty CP Nông dược H.A.I",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Bavistin 50 FL (SC)",
       "active_ingredient": "Carbendazim (min 98%)",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Vàng lá, cháy lá, lem lép hạt hại lúa",
       "dosage": "20-25ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "BASF Singapore Pte Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Validacin 5 L",
       "active_ingredient": "Validamycin A (min 40%)",
       "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Khô vằn, cháy lá hại lúa",
       "dosage": "30-40ml / bình 16L nước",
       "phi_days": "7 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Sumitomo Chemical Takeda Agro Co., Ltd",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Ofatox 400 WP",
       "active_ingredient": "Fenitrothion 200g/kg + Trichlorfon 200g/kg",
       "type": "THUỐC TRỪ SÂU",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Đặc trị sâu gai, bọ trĩ, bọ xít hại lúa (Rice Hispa)",
       "dosage": "25-30g / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Công ty CP BVTV I TW",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     },
     {
       "name": "Sherzol 205 EC",
       "active_ingredient": "Phosalone 175g/l + Cypermethrin 30g/l",
       "type": "THUỐC TRỪ SÂU",
+      "target_crops": "Lúa (Rice)",
       "target_diseases": "Sâu gai, sâu cuốn lá, sâu keo, bọ xít hại lúa (Rice Hispa)",
       "dosage": "20-25ml / bình 16L nước",
       "phi_days": "14 ngày",
-      "source": "Cục BVTV Danh mục thuốc BVTV hại lúa"
+      "manufacturer": "Công ty TNHH 1 TV BVTV Sài Gòn",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Nativo 750 WG",
+      "active_ingredient": "Tebuconazole 500g/kg + Trifloxystrobin 250g/kg",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Lúa (Rice), Ngô (Corn), Nho (Grape)",
+      "target_diseases": "Đạo ôn lá, lem lép hạt hại lúa; gỉ sắt ngô, đốm lá ngô; thối đen lá nho, cháy lá nho, phấn trắng & thán thư nho",
+      "dosage": "6-8g / bình 16-20L nước (0.15-0.2 kg/ha)",
+      "phi_days": "14 ngày",
+      "manufacturer": "Bayer CropScience",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Ridomil Gold 68 WG",
+      "active_ingredient": "Metalaxyl-M 40g/kg + Mancozeb 640g/kg",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Ngô (Corn)",
+      "target_diseases": "Sương mai ngô, cháy lá lớn ngô, thối thân, thối rễ, chết cây con trên ngô",
+      "dosage": "40-50g / bình 16L nước (1.5-2.0 kg/ha)",
+      "phi_days": "14 ngày",
+      "manufacturer": "Syngenta",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Betakill 150 SC",
+      "active_ingredient": "Indoxacarb 150g/L",
+      "type": "THUỐC TRỪ SÂU",
+      "target_crops": "Ngô (Corn)",
+      "target_diseases": "Sâu keo mùa thu, sâu đục thân, sâu ăn lá hại ngô",
+      "dosage": "10-20ml / bình 16-20L nước",
+      "phi_days": "14 ngày",
+      "manufacturer": "Công ty CP Kỹ nghệ Hoàng Gia Anh",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Tiktot 60 EC",
+      "active_ingredient": "Emamectin benzoate + hoạt chất đặc trị sâu ăn lá (60g/L)",
+      "type": "THUỐC TRỪ SÂU",
+      "target_crops": "Ngô (Corn)",
+      "target_diseases": "Sâu keo mùa thu, sâu tơ, sâu xanh, sâu đục thân hại ngô",
+      "dosage": "15-25ml / bình 16-20L nước",
+      "phi_days": "14 ngày",
+      "manufacturer": "Zenta Thụy Sỹ",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Topzaza 9 SE",
+      "active_ingredient": "Hoạt chất đặc trị sâu miệng nhai kháng thuốc dạng SE (9%)",
+      "type": "THUỐC TRỪ SÂU",
+      "target_crops": "Ngô (Corn)",
+      "target_diseases": "Sâu keo mùa thu, sâu xanh da láng, sâu đục thân hại ngô",
+      "dosage": "15-25ml / bình 16-20L nước",
+      "phi_days": "14 ngày",
+      "manufacturer": "Công ty TNHH Nam Bắc",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Envitein 50 SC",
+      "active_ingredient": "Hoạt chất chuyên dụng dạng huyền phù đậm đặc (50g/L)",
+      "type": "THUỐC TRỪ SÂU",
+      "target_crops": "Ngô (Corn)",
+      "target_diseases": "Sâu hại và dịch hại trên cây trồng cạn như ngô",
+      "dosage": "10-20ml / bình 16-20L nước",
+      "phi_days": "14 ngày",
+      "manufacturer": "Công ty Cổ phần Tập đoàn Lộc Trời",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Envio 250 SC",
+      "active_ingredient": "Azoxystrobin 250g/L",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Cà chua (Tomato)",
+      "target_diseases": "Mốc sương cà chua, đốm lá Septoria, đốm vòng, thán thư cà chua",
+      "dosage": "10-15ml / bình 16-20L nước",
+      "phi_days": "7 ngày",
+      "manufacturer": "Công ty Cổ phần Hợp Trí Summit",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Ortiva 600 SC",
+      "active_ingredient": "Azoxystrobin / Strobilurin đậm đặc (SC)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Cà chua (Tomato)",
+      "target_diseases": "Mốc sương cà chua, đốm lá, mốc lá, thán thư cà chua",
+      "dosage": "10-20ml / bình 16-20L nước",
+      "phi_days": "7 ngày",
+      "manufacturer": "Syngenta",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Azosaic 16ml",
+      "active_ingredient": "Azoxystrobin + hoạt chất phối trộn",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Cà chua (Tomato)",
+      "target_diseases": "Đốm vòng cà chua, mốc sương, đốm mắt cua, thán thư, phấn trắng cà chua",
+      "dosage": "1 gói 16ml / bình 16-20L nước",
+      "phi_days": "7 ngày",
+      "manufacturer": "Công ty CP Hóa chất Nông nghiệp và Công nghiệp AIC",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Phytocide 50 WP",
+      "active_ingredient": "Dimethomorph 500g/kg",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Cà chua (Tomato)",
+      "target_diseases": "Mốc sương cà chua (Phytophthora infestans), thối thân, thối rễ cà chua",
+      "dosage": "15-25g / bình 16-20L nước (0.4-0.5 kg/ha)",
+      "phi_days": "7 ngày",
+      "manufacturer": "Công ty Cổ phần Hợp Trí Summit",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Thalonil 75 WP",
+      "active_ingredient": "Chlorothalonil 750g/kg",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Cà chua (Tomato)",
+      "target_diseases": "Mốc sương cà chua, đốm lá Septoria, đốm vòng, thán thư, thối quả cà chua",
+      "dosage": "30-40g / bình 16-20L nước (1.0-1.5 kg/ha)",
+      "phi_days": "7 ngày",
+      "manufacturer": "Công ty TNHH Agriscience",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Anti XO 200 WP",
+      "active_ingredient": "Oxolinic acid 200g/kg",
+      "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Cà chua (Tomato)",
+      "target_diseases": "Đốm vi khuẩn cà chua, héo xanh vi khuẩn, loét cà chua",
+      "dosage": "15-25g / bình 16-20L nước",
+      "phi_days": "7 ngày",
+      "manufacturer": "Công ty TNHH Phú Nông",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Score 250 EC",
+      "active_ingredient": "Difenoconazole 250g/L",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Cà chua (Tomato)",
+      "target_diseases": "Đốm vòng cà chua, đốm lá Septoria, đốm mắt cua, phấn trắng, thán thư cà chua",
+      "dosage": "10-15ml / bình 16-20L nước (0.3-0.5 L/ha)",
+      "phi_days": "7 ngày",
+      "manufacturer": "Syngenta",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Norshield 86.2 WG",
+      "active_ingredient": "Cuprous Oxide 862g/kg (75% đồng nguyên chất)",
+      "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Cà chua (Tomato), Nho (Grape)",
+      "target_diseases": "Đốm vi khuẩn cà chua, héo xanh, mốc sương; thán thư, gỉ sắt, sởi đen Esca (rửa vườn & vết cắt), nấm và vi khuẩn hại lá/trái nho",
+      "dosage": "15-25g / bình 16-20L nước (0.8-1.2 kg/ha)",
+      "phi_days": "7 ngày",
+      "manufacturer": "Nordox AS",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Agrilife 100 SL",
+      "active_ingredient": "Kasugamycin / hoạt chất sinh học dạng dung dịch (100g/L)",
+      "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Cà chua (Tomato)",
+      "target_diseases": "Đốm vi khuẩn cà chua, héo xanh, thối nhũn, mốc sương cà chua",
+      "dosage": "20-30ml / bình 16-20L nước",
+      "phi_days": "7 ngày",
+      "manufacturer": "Công ty Cổ phần Hợp Trí Summit",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Rally 40 WSP",
+      "active_ingredient": "Myclobutanil 40% w/w (FRAC 3)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Táo (Apple)",
+      "target_diseases": "Ghẻ lá táo (Apple Scab), phấn trắng, gỉ sắt lá táo (Apple Cedar Rust)",
+      "dosage": "15-25g / bình 16-20L nước (0.2-0.3 kg/ha)",
+      "phi_days": "14 ngày",
+      "manufacturer": "Dow AgroSciences / Corteva Agriscience",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Topsin M 70 WP",
+      "active_ingredient": "Thiophanate-Methyl 70% w/w (FRAC 1)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Táo (Apple)",
+      "target_diseases": "Thối đen lá táo (Apple Black Rot), phấn trắng, thán thư, đốm lá, gỉ sắt lá táo",
+      "dosage": "6-10g / bình 10-12L nước (0.4 kg/ha; 400-800L/ha)",
+      "phi_days": "14 ngày",
+      "manufacturer": "Nippon Soda (Nhật Bản) / Việt Thắng (Vithaco)",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Cabrio Top 600 WG",
+      "active_ingredient": "Metiram 550 g/kg + Pyraclostrobin 50 g/kg (FRAC M03 + 11)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Táo (Apple)",
+      "target_diseases": "Ghẻ lá táo (Apple Scab), thối đen lá táo, gỉ sắt lá táo, thán thư, sương mai",
+      "dosage": "30-60g / bình 16L nước (300g / 100L nước)",
+      "phi_days": "14 ngày",
+      "manufacturer": "BASF (Đức) / TNHH BASF Việt Nam",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Manozeb 80 WP",
+      "active_ingredient": "Mancozeb 80% w/w bổ sung Zn & Mn (FRAC M03)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Táo (Apple)",
+      "target_diseases": "Ghẻ lá táo (Apple Scab), thối đen lá táo, thán thư, sương mai, gỉ sắt lá táo",
+      "dosage": "38-50g / 10L nước (1.5-2.0 kg/ha)",
+      "phi_days": "14 ngày",
+      "manufacturer": "CP Nông Dược H.A.I",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Champion 57.6 DP",
+      "active_ingredient": "Copper Hydroxide 57.6% w/w (FRAC M01)",
+      "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Táo (Apple)",
+      "target_diseases": "Phòng trừ nấm phổ rộng và vi khuẩn trên táo: ghẻ sẹo, thối đen, thán thư, tảo đỏ, loét",
+      "dosage": "24g / bình 16L nước (150g / 100L nước). Không pha chung Fosetyl-Al.",
+      "phi_days": "7 ngày",
+      "manufacturer": "Nufarm Malaysia / CP Khử trùng VN (VFC)",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Imunox",
+      "active_ingredient": "Fosetyl-Aluminium / Azoxystrobin (theo nhãn lô hàng)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Táo (Apple)",
+      "target_diseases": "Tăng đề kháng, phòng trừ sương mai, thán thư, đốm lá và thối đen trên táo",
+      "dosage": "20-30g (hoặc ml) / bình 16L nước (đối chiếu nhãn bao bì cụ thể của lô hàng)",
+      "phi_days": "10 ngày",
+      "manufacturer": "Hãng BVTV (Đối chiếu nhãn lô hàng)",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Eagle 20 EW",
+      "active_ingredient": "Myclobutanil 200 g/L (20% EW — FRAC 3)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Táo (Apple)",
+      "target_diseases": "Ghẻ lá táo (Apple Scab), gỉ sắt lá táo (Apple Cedar Rust), phấn trắng, đốm đen",
+      "dosage": "15-25ml / bình 16-20L nước",
+      "phi_days": "14 ngày",
+      "manufacturer": "Dow AgroSciences / Corteva Agriscience",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Folicur 250 EW",
+      "active_ingredient": "Tebuconazole 250 g/L (FRAC 3)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Nho (Grape)",
+      "target_diseases": "Thối đen lá nho (Grape Black Rot), cháy lá nho (Grape Leaf Blight), phấn trắng, thán thư",
+      "dosage": "25ml / bình 25L nước (80ml / 100L nước)",
+      "phi_days": "14 ngày",
+      "manufacturer": "Bayer / TNHH Bayer Việt Nam",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "COC 85",
+      "active_ingredient": "Copper Oxychloride 85% w/w (FRAC M01)",
+      "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Nho (Grape)",
+      "target_diseases": "Mốc sương, thối đen lá nho, cháy lá nho, sởi đen Esca (bảo vệ vết cắt), thán thư, vi khuẩn",
+      "dosage": "40-60g / bình 16L nước (500-750g / phuy 200L). Không pha chung Fosetyl-Al.",
+      "phi_days": "7 ngày",
+      "manufacturer": "IQV (Tây Ban Nha) / TNHH Ngân Anh (Tân Qui)",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Byphan 800 WP",
+      "active_ingredient": "Mancozeb 800 g/kg (80% — FRAC M03)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Nho (Grape)",
+      "target_diseases": "Cháy lá nho (Grape Leaf Blight), thối đen lá nho, mốc sương, thán thư, gỉ sắt",
+      "dosage": "40-50g / bình 25L nước (nồng độ 0.18-0.20%)",
+      "phi_days": "14 ngày",
+      "manufacturer": "Shenzhen Dehao Pesticides / Agritech",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Aliette 800 WG",
+      "active_ingredient": "Fosetyl-Aluminium 800 g/kg (FRAC P07)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Nho (Grape)",
+      "target_diseases": "Lưu dẫn 2 chiều: đặc trị sương mai, thối trái, sởi đen/Esca (tăng đề kháng mạch dẫn), vi khuẩn trên nho",
+      "dosage": "28-40g / bình 16L nước (1.0 kg/ha). TUYỆT ĐỐI không pha chung thuốc gốc Đồng.",
+      "phi_days": "14 ngày",
+      "manufacturer": "Bayer AG (Pháp/Đức) / TNHH Bayer Việt Nam",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Merpan 80 WDG",
+      "active_ingredient": "Captan 80% w/w (800 g/kg — FRAC M04)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Nho (Grape)",
+      "target_diseases": "Thối đen lá nho (Grape Black Rot), cháy lá nho, sương mai, thán thư, thối trái",
+      "dosage": "25-35g / bình 16-20L nước (1.5-2.0 kg/ha)",
+      "phi_days": "14 ngày",
+      "manufacturer": "ADAMA Agricultural Solutions",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Phos-F 80 WP",
+      "active_ingredient": "Fosetyl-Aluminium 80% w/w (FRAC P07)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Nho (Grape)",
+      "target_diseases": "Mốc sương (sương mai), thối rễ, xì mủ, hỗ trợ tăng đề kháng nấm gỗ trên nho",
+      "dosage": "30-40g / bình 16L nước. Không pha chung thuốc gốc Đồng.",
+      "phi_days": "14 ngày",
+      "manufacturer": "Hãng BVTV (Đối chiếu nhãn lô hàng)",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Kocide 53.8 DF",
+      "active_ingredient": "Copper Hydroxide 53.8% w/w (FRAC M01)",
+      "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Nho (Grape)",
+      "target_diseases": "Cháy lá nho, thối đen lá nho, sởi đen Esca (bảo vệ vết cắt), sương mai, thán thư, loét vi khuẩn",
+      "dosage": "15-16g / bình 16L nước (nồng độ ~0.1%). Không pha chung Fosetyl-Al.",
+      "phi_days": "7 ngày",
+      "manufacturer": "DuPont / Corteva Agriscience",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Nano Đồng",
+      "active_ingredient": "Nano Đồng (Cu / Copper Oxychloride dạng hạt siêu mịn — FRAC M01)",
+      "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Nho (Grape)",
+      "target_diseases": "Sương mai, thán thư, cháy lá nho, gỉ sắt, nấm và vi khuẩn; bổ sung vi lượng đồng bảo vệ lá",
+      "dosage": "20-50ml (hoặc g) / bình 16-25L nước tùy dạng dung dịch/bột (đối chiếu nhãn chai)",
+      "phi_days": "5 ngày",
+      "manufacturer": "Việt Nam (Đối chiếu nhãn bao bì)",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Champion 77 WP",
+      "active_ingredient": "Copper Hydroxide 77% w/w (FRAC M01)",
+      "type": "THUỐC TRỪ VI KHUẨN",
+      "target_crops": "Nho (Grape)",
+      "target_diseases": "Nấm hồng, thán thư, sương mai, sởi đen Esca (rửa vườn & vết cắt), nấm và vi khuẩn phổ rộng trên nho",
+      "dosage": "40-50g / bình 16L nước (~300g / 100L; 1.2 kg/ha). Không pha chung Fosetyl-Al.",
+      "phi_days": "7 ngày",
+      "manufacturer": "Nufarm Malaysia / TNHH ADC",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
+    },
+    {
+      "name": "Dithane M-45 80 WP",
+      "active_ingredient": "Mancozeb 80% w/w bổ sung Zn & Mn (FRAC M03)",
+      "type": "THUỐC TRỪ NẤM",
+      "target_crops": "Nho (Grape)",
+      "target_diseases": "Đặc trị mốc sương, cháy lá nho (Grape Leaf Blight), thối đen lá nho, thán thư, gỉ sắt",
+      "dosage": "Trên Nho: 80-100g / bình 16L nước (2.5-3.5 kg/ha; 500-600L/ha)",
+      "phi_days": "14 ngày",
+      "manufacturer": "Dow AgroSciences / Corteva (Mỹ) / TNHH ADC",
+      "source": "Danh mục thuốc BVTV chuẩn Cục BVTV — AgriTech OS"
     }
   ],
   "faq": [
@@ -1065,6 +1690,35 @@
     {
       "question": "Bà con cần tuân thủ thời gian cách ly (PHI) ra sao?",
       "answer": "Thời gian cách ly là số ngày tối thiểu từ khi phun thuốc lần cuối đến khi thu hoạch quả/lá/củ. Luôn xem kỹ chỉ số PHI trên bao bì (thường từ 5 đến 14 ngày) để đảm bảo nông sản sạch tồn dư hóa chất trước khi đưa ra thị trường."
+    }
+  ],
+  "compatibility_rules": [
+    {
+      "rule": "KHÔNG PHA CHUNG GỐC ĐỒNG VỚI FOSETYL-ALUMINIUM",
+      "copper_products": [
+        "Champion 57.6 DP",
+        "Champion 77 WP",
+        "Norshield 86.2 WG",
+        "COC 85",
+        "Kocide 53.8 DF",
+        "Nano Đồng",
+        "Cuproxat 345 SC"
+      ],
+      "fosetyl_products": [
+        "Aliette 800 WG",
+        "Phos-F 80 WP"
+      ],
+      "reason": "Gây phản ứng hóa học tạo kết tủa, mất hiệu lực thuốc và dễ gây cháy lá, rụng hoa/quả non."
+    },
+    {
+      "rule": "TRÁNH DÙNG NỐI TIẾP THUỐC TRÙNG NHÓM HOẠT CHẤT (FRAC)",
+      "duplicate_groups": [
+        "Mancozeb (FRAC M03): Manozeb 80 WP = Byphan 800 WP = Dithane M-45 80 WP",
+        "Myclobutanil (FRAC 3): Rally 40 WSP = Eagle 20 EW",
+        "Fosetyl-Aluminium (FRAC P07): Aliette 800 WG = Phos-F 80 WP",
+        "Copper Hydroxide (FRAC M01): Champion 57.6 DP = Champion 77 WP = Kocide 53.8 DF"
+      ],
+      "reason": "Phun nối tiếp các sản phẩm cùng nhóm FRAC làm nấm nhanh kháng thuốc; cần luân phiên khác nhóm FRAC (ví dụ FRAC 3 luân phiên FRAC M03 hoặc M04)."
     }
   ]
 }

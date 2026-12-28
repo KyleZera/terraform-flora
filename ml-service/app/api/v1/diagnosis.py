@@ -1311,11 +1311,11 @@ async def delete_diagnosis_record(diagnosis_id: str):
 
 @router.get(
     "/api/diseases",
-    summary="Tra cứu từ điển 23 lớp bệnh lá cây trồng (Lúa, Ngô, Cà chua)",
-    description="Danh mục 23 lớp bệnh học và lá khỏe mạnh (9 lớp Lúa, 4 lớp Ngô, 10 lớp Cà chua) được chuẩn hóa nhãn tiếng Anh và tiếng Việt."
+    summary="Tra cứu từ điển 31 lớp bệnh lá cây trồng (Lúa, Ngô, Cà chua, Táo, Nho)",
+    description="Danh mục 31 lớp bệnh học và lá khỏe mạnh (9 lớp Lúa, 4 lớp Ngô, 10 lớp Cà chua, 4 lớp Táo, 4 lớp Nho) được chuẩn hóa nhãn tiếng Anh và tiếng Việt."
 )
 async def get_diseases():
-    """Từ điển 23 lớp bệnh lá cây trồng."""
+    """Từ điển 31 lớp bệnh lá cây trồng."""
     return JSONResponse(DISEASES)
 
 

@@ -1,7 +1,7 @@
 # 🌿 AgriTech OS — Nền Tảng Web Chẩn Đoán Bệnh Lá Cây Trồng & Quản Lý Vật Tư Nông Nghiệp
 
 > **Đồ Án Tốt Nghiệp · Bản quyền thuộc về TLA Group**  
-> Nền tảng Web theo mô hình **Client – Server** tích hợp dịch vụ suy luận **YOLOv11n Multi-Crop (23 lớp bệnh lá cây trồng: 9 lớp Lúa + 4 lớp Ngô + 10 lớp Cà chua) + OpenCV**, hệ khuyến nghị phác đồ & **43 thuốc BVTV chuẩn Cục BVTV**, Cố vấn AI đa lượt (**Google Gemini `gemini-3.5-flash-lite`**), Cửa hàng vật tư nông nghiệp, Bản đồ dịch tễ **27 trạm quan trắc** và Diễn đàn Cộng đồng — đóng gói **Docker Compose** phía sau **Nginx Reverse Proxy (HTTPS TLS 1.3 + HTTP/2 + Gzip)** và kiểm thử tự động bằng **GitHub Actions CI**.
+> Nền tảng Web theo mô hình **Client – Server** tích hợp dịch vụ suy luận **YOLOv11n Multi-Crop ONNX Runtime (5 cây trồng · 31 lớp bệnh: 9 Lúa + 4 Ngô + 10 Cà chua + 4 Táo + 4 Nho) + Model Registry**, hệ khuyến nghị phác đồ & **60 thuốc BVTV chuẩn Cục BVTV**, Cố vấn AI đa lượt (**Google Gemini + Context Grounding 31 bệnh & 60 thuốc**), Cửa hàng vật tư (**65 sản phẩm · 61 ảnh WebP trên Supabase Storage + Local Fallback**), Bản đồ dịch tễ **27 trạm quan trắc** và Diễn đàn Cộng đồng — đóng gói **Docker Compose** phía sau **Nginx Reverse Proxy (HTTPS TLS 1.3 + HTTP/2 + Gzip)** và kiểm thử tự động bằng **GitHub Actions CI**.
 
 [![AgriTech OS CI](https://github.com/KyleZera/terraform-flora/actions/workflows/ci.yml/badge.svg)](https://github.com/KyleZera/terraform-flora/actions/workflows/ci.yml)
 ![React](https://img.shields.io/badge/React-19.3-61DAFB?logo=react)
@@ -37,7 +37,8 @@ Người dùng (Trình duyệt / Mobile)
 ┌──────────────────────────────────────────────────────────┐
 │  agritech-backend (FastAPI v3 · Python 3.12 · non-root)  │
 │  • OpenCV Leaf Gatekeeper + Blur/Brightness + CLAHE      │
-│  • YOLOv11n Multi-Crop (Lúa 9 + Ngô 4 + Cà chua 10 lớp)  │
+│  • YOLOv11n ONNX Runtime + Model Registry (5 cây · 31 lớp)│
+│  • Auto Zoom-in ROI + Gemini Vision Second-Opinion (<65%)│
 │  • WebSocket /ws/shop (3 kênh: store, admin_store, user) │
 │  • Rule-Based Scoring + Xác nhận lâm sàng < 50%          │
 │  • In-Memory TTL Cache (60s) tự xóa cache khi ghi        │
@@ -47,9 +48,10 @@ Người dùng (Trình duyệt / Mobile)
                              │ HTTPS / REST & RPC
                              ▼
 ┌──────────────────────────────────────────────────────────┐
-│  Supabase PostgreSQL Cloud                               │
+│  Supabase PostgreSQL Cloud & Storage CDN                 │
 │  • 15 Bảng (Quan hệ + JSONB) + B-Tree & 4 GIN Index      │
 │  • RLS + Triggers tự động + Atomic Stock RPC             │
+│  • Storage Bucket `products` (61 ảnh WebP + RLS SELECT)  │
 └──────────────────────────────────────────────────────────┘
 ```
 
@@ -59,11 +61,11 @@ Người dùng (Trình duyệt / Mobile)
 
 | Phân hệ | Mô tả chi tiết |
 |---|---|
-| **🔬 Chẩn Đoán AI** | Chọn loại lá (**🌾 Lá Lúa** / **🌽 Lá Ngô** / **🍅 Lá Cà chua**), tải ảnh → Tiền xử lý **Resize (`≤1280px`) + HSV Leaf Gatekeeper + Kiểm tra độ nét Laplacian & độ sáng + Bilateral Filter + LAB-CLAHE + PSNR** → Nhận diện **23 lớp bệnh lá cây trồng** bằng **YOLOv11n (`best.pt` 9 lớp Lúa, `corn_best.pt` 4 lớp Ngô, `tomato_best.pt` 10 lớp Cà chua)** + **Đối chiếu chéo 3 mô hình (Lúa ↔ Ngô ↔ Cà chua)** chống chọn nhầm cây + **Class-agnostic NMS**, phân cấp tổn thương FAO, nén thumbnail lưu DB (`-80%` dung lượng), xuất **Phiếu Bệnh Án A4**. |
-| **💬 Cố Vấn AI (Chatbot)** | Hội thoại đa lượt tự nhiên (**Google Gemini `gemini-3.5-flash-lite`** + tri thức nông học cục bộ), **đồng bộ lịch sử hội thoại lên Supabase (`chat_sessions` JSONB)** theo từng tài khoản, tìm kiếm/đổi tên/xóa phiên chat, nút **Dừng**, **Sao chép**, **Tạo lại**, nối trực tiếp ngữ cảnh từ kết quả Chẩn đoán. |
-| **🩺 Khuyến Nghị & Phác Đồ** | Bố cục 2 cột Master–Detail cho **23 hồ sơ bệnh lá cây trồng (9 Lúa + 4 Ngô + 10 Cà chua)**, tự bật hộp **Xác nhận triệu chứng lâm sàng (Human-in-the-Loop)** khi độ tin cậy AI `< 50%`, bộ **Chấm điểm triệu chứng ngoài đồng (Rule-Based Scoring)** có lọc stop-words & loại trừ nhãn phủ định, bộ **Công cụ Phác đồ AI** và **In phiếu A4 trắng sạch**. |
-| **🧪 Thuốc BVTV & Bản Đồ** | Thư viện **43 thuốc đặc trị chuẩn Cục BVTV** (Lúa, Ngô & Cà chua) kèm ảnh bao bì thật WebP, hoạt chất, liều lượng, thời gian cách ly PHI + **Máy tính liều lượng thuốc (31 chế phẩm, định mức 450/500/600 L/ha)** + **Bản đồ dịch tễ số 27 trạm quan trắc** (`21 Lúa · 3 Ngô · 3 Cà chua`) toàn quốc. |
-| **🛒 Cửa Hàng Vật Tư** | **48 sản phẩm** (43 thuốc BVTV + 5 vật tư canh tác, **44 ảnh WebP tối ưu**), lọc theo cây/bệnh AI vừa quét, chi tiết sản phẩm 4 phần (công dụng, xuất xứ, hướng dẫn pha, sản phẩm liên quan), **đồng bộ realtime qua WebSocket (`/ws/shop` — 3 kênh, 5 sự kiện)**, **trừ tồn kho nguyên tử (Atomic RPC)** chống Race Condition, đặt hàng **COD** + **gửi Gmail xác nhận đơn tự động**, **Hủy đơn hoàn tồn kho** & **In hóa đơn A4**. |
+| **🔬 Chẩn Đoán AI** | Chọn loại lá (**🌾 Lúa · 🌽 Ngô · 🍅 Cà chua · 🍎 Táo · 🍇 Nho**), tải ảnh → Kiểm tra hợp lệ đầu vào & chất lượng ảnh → Nhận diện **31 lớp bệnh lá cây trồng** bằng **YOLOv11n ONNX Runtime (`82,7 ms/ảnh` trên CPU — nhanh hơn `2,12×` so với PyTorch)** qua **Model Registry (`models_registry.json`)** + **Auto Zoom-in ROI (`1/2 Toàn cảnh` ↔ `2/2 Phóng to`)** + **Hội chẩn chéo Gemini Vision khi độ tin cậy `< 65%`**, phân cấp tổn thương FAO, nén thumbnail lưu DB (`-80%` dung lượng), xuất **Phiếu Bệnh Án A4**. |
+| **💬 Cố Vấn AI (Chatbot)** | Hội thoại đa lượt tự nhiên (**Google Gemini + Context Grounding 31 bệnh, 60 thuốc BVTV & quy tắc tương kỵ FRAC**), **đồng bộ lịch sử hội thoại lên Supabase (`chat_sessions` JSONB)** theo từng tài khoản, gợi ý nhanh động theo ngữ cảnh, tìm kiếm/đổi tên/xóa phiên chat, nút **Dừng**, **Sao chép**, **Tạo lại**. |
+| **🩺 Khuyến Nghị & Phác Đồ** | Bố cục 2 cột Master–Detail cho **31 hồ sơ bệnh lá cây trồng (9 Lúa + 4 Ngô + 10 Cà chua + 4 Táo + 4 Nho)**, tự bật hộp **Xác nhận triệu chứng lâm sàng (Human-in-the-Loop)** khi độ tin cậy AI `< 50%`, bộ **Chấm điểm triệu chứng ngoài đồng (Rule-Based Scoring)**, bộ **Công cụ Phác đồ AI** và **In phiếu A4 trắng sạch**. |
+| **🧪 Thuốc BVTV & Bản Đồ** | Thư viện **60 thuốc đặc trị chuẩn Cục BVTV** (Lúa, Ngô, Cà chua, Táo & Nho) kèm ảnh bao bì WebP trên **Supabase Storage + Local Fallback**, hoạt chất, liều lượng, cảnh báo tương kỵ, thời gian cách ly PHI + **Máy tính liều lượng pha bình thuốc (lọc 5 cây trồng)** + **Bản đồ dịch tễ số 27 trạm quan trắc** toàn quốc. |
+| **🛒 Cửa Hàng Vật Tư** | **65 sản phẩm** (60 thuốc BVTV + 5 vật tư canh tác, **61 ảnh WebP trên Supabase Storage + Local Fallback**), lọc theo 5 cây trồng & bệnh AI vừa quét, chi tiết sản phẩm 4 phần, **đồng bộ realtime qua WebSocket (`/ws/shop` — 3 kênh, 5 sự kiện)**, **trừ tồn kho nguyên tử (Atomic RPC)** chống Race Condition, đặt hàng **COD** + **gửi Gmail xác nhận đơn tự động**, **Hủy đơn hoàn tồn kho** & **In hóa đơn A4**. |
 | **🗣️ Cộng Đồng Nông Dân** | Diễn đàn trao đổi kinh nghiệm canh tác: đăng bài, gắn thẻ, bình chọn (upvote), bình luận và quản trị nội dung — **bảo vệ bằng JWT `HTTPBearer`**. |
 | **👤 Cổng Người Dùng & ⚙️ Admin** | Đăng ký/đăng nhập **Bcrypt + JWT** (`JWT_SECRET_KEY` 64 ký tự), gửi email chào mừng qua Gmail SMTP, đổi mật khẩu, cập nhật hồ sơ/avatar; bảng quản trị Admin (**44 endpoint khóa JWT**) quản lý người dùng, đơn hàng, sản phẩm, cộng đồng, audit logs và thống kê đồ án. |
 
@@ -94,14 +96,14 @@ terraform-flora/
 │   └── supabase_migration_sync.sql   # Migration đồng bộ & dọn bảng cũ
 │
 ├── chatbot/                          # Cơ sở tri thức Cố vấn AI & từ điển bệnh
-│   ├── chatbot_knowledge_base.json   # Intents, 23 lớp bệnh lá cây trồng, hoạt chất & FAQ
-│   └── diseases.json                 # Từ điển 23 lớp bệnh lá cây trồng (Lúa, Ngô, Cà chua)
+│   ├── chatbot_knowledge_base.json   # Intents, 31 lớp bệnh, 60 thuốc BVTV, tương kỵ FRAC & FAQ
+│   └── diseases.json                 # Từ điển 31 lớp bệnh lá cây trồng (Lúa, Ngô, Cà chua, Táo, Nho)
 │
 ├── client/                           # Frontend React 19 + Vite 8
 │   ├── public/
 │   │   ├── logo-icon.webp / logo-full.webp  # Logo nén WebP (-88% dung lượng)
 │   │   ├── logo-icon.png             # Favicon 64x64 tối ưu (9.28 KB)
-│   │   └── products/                 # 44 ảnh sản phẩm WebP đã tối ưu
+│   │   └── products/                 # 61 ảnh sản phẩm WebP (Local Fallback cho Supabase Storage)
 │   └── src/
 │       ├── App.jsx                   # Điều phối ứng dụng, Code-Splitting, WS /ws/shop & chat_sessions
 │       ├── constants/                # config.js (auto Dev/Prod), i18n.js, productImages.js
@@ -114,19 +116,19 @@ terraform-flora/
 │   ├── requirements.txt              # Thư viện Python gọn nhẹ
 │   ├── tests/test_api.py             # 10 bài kiểm thử tự động (unittest)
 │   ├── scripts/benchmark_system.py   # Script đo độ trễ, tải đồng thời & tỷ lệ nén Gzip
-│   ├── weights/                      # best.pt (Lúa 9), corn_best.pt (Ngô 4), tomato_best.pt (Cà chua 10)
+│   ├── weights/                      # models_registry.json + 5 mô hình ONNX (.onnx) & fallback (.pt)
 │   └── app/
 │       ├── core/                     # config.py, database.py (TTL Cache 60s), security.py (HTTPBearer)
 │       ├── schemas/                  # Pydantic v2 schemas cho 7 nhóm API
 │       ├── services/                 # yolo_service.py, gemini_service.py, email_service.py, task_service.py, shop_ws.py
-│       ├── data/                     # 43 thuốc BVTV & 27 trạm dịch tễ Việt Nam
+│       ├── data/                     # 60 thuốc BVTV & 27 trạm dịch tễ Việt Nam
 │       └── api/v1/                   # auth, diagnosis, chatbot, agronomy, shop, community, admin
 └── README.md
 ```
 
 ---
 
-## 🌾 23 Lớp Bệnh Lá Cây Trồng Được Huấn Luyện (`best.pt`, `corn_best.pt`, `tomato_best.pt`)
+## 🌾 31 Lớp Bệnh Lá Cây Trồng (5 Mô Hình ONNX Runtime — `models_registry.json`)
 
 | ID | Nhãn Mô Hình (`raw_label`) | Tên Tiếng Việt | Tác nhân |
 |---|---|---|---|
@@ -153,6 +155,14 @@ terraform-flora/
 | `20` | `Tomato__SpiderMites` | Nhện đỏ hại cà chua | Nhện đỏ *Tetranychus urticae* |
 | `21` | `Tomato__TargetSpot` | Bệnh đốm mắt cua cà chua | Nấm *Corynespora cassiicola* |
 | `22` | `Tomato__YellowLeafCurlVirus` | Bệnh xoăn vàng lá virus cà chua | Virus *TYLCV* (bọ phấn trắng) |
+| `23` | `Apple__Scab` | Bệnh ghẻ lá táo | Nấm *Venturia inaequalis* |
+| `24` | `Apple__BlackRot` | Bệnh thối đen / đốm mắt ếch lá táo | Nấm *Botryosphaeria obtusa* |
+| `25` | `Apple__CedarRust` | Bệnh gỉ sắt lá táo | Nấm *Gymnosporangium juniperi-virginianae* |
+| `26` | `Apple__Healthy` | Lá táo khỏe mạnh | Không có mầm bệnh |
+| `27` | `Grape__BlackRot` | Bệnh thối đen lá nho | Nấm *Guignardia bidwellii* |
+| `28` | `Grape__Esca` | Bệnh sởi đen / Esca lá nho | Phức hợp nấm gỗ *Phaeomoniella / Phaeoacremonium* |
+| `29` | `Grape__LeafBlight` | Bệnh cháy lá nho (Isariopsis) | Nấm *Pseudocercospora vitis* |
+| `30` | `Grape__Healthy` | Lá nho khỏe mạnh | Không có mầm bệnh |
 
 ---
 
@@ -160,8 +170,8 @@ terraform-flora/
 
 Chạy duy nhất file `ai-pipeline/supabase_schema.sql` trong **Supabase SQL Editor** để khởi tạo toàn bộ 15 bảng, B-Tree/GIN Index, Triggers, RLS và 2 hàm RPC tồn kho nguyên tử:
 - **Người dùng & Quản trị (3):** `profiles`, `admin_user_over`, `admin_audit_logs`
-- **Chẩn đoán & Nông học (6):** `crops` *(Lúa, Ngô, Cà chua)*, `diagnoses` *(nén thumbnail 480px giảm ~80%)*, `disease_assistant_profiles` *(23 hồ sơ: 9 Lúa + 4 Ngô + 10 Cà chua)*, `pesticide_library` *(43 thuốc)*, `library_articles`, `pest_map_zones` *(27 trạm VN: 21 Lúa · 3 Ngô · 3 Cà chua)*
-- **Cửa hàng Vật tư (3):** `shop_products` *(48 sản phẩm + Atomic RPC `decrement_product_stock` / `increment_product_stock`)*, `shop_carts`, `shop_orders`
+- **Chẩn đoán & Nông học (6):** `crops` *(Lúa, Ngô, Cà chua, Táo, Nho)*, `diagnoses` *(nén thumbnail 480px giảm ~80%)*, `disease_assistant_profiles` *(31 hồ sơ: 9 Lúa + 4 Ngô + 10 Cà chua + 4 Táo + 4 Nho)*, `pesticide_library` *(60 thuốc BVTV)*, `library_articles`, `pest_map_zones` *(27 trạm VN)*
+- **Cửa hàng Vật tư & Storage (3 bảng + 1 Bucket):** `shop_products` *(65 sản phẩm + Atomic RPC `decrement_product_stock` / `increment_product_stock`)*, `shop_carts`, `shop_orders`, và bucket `products` *(61 ảnh WebP công khai + RLS chỉ đọc)*
 - **Cộng đồng & Cố vấn AI (3):** `community_posts`, `community_comments`, `chat_sessions` *(lưu lịch sử hội thoại AI dạng JSONB)*
 
 ---

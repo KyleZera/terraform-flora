@@ -800,7 +800,7 @@ export default function StorePage({
                     <div style={{ fontSize: 12, color: '#475569', display: 'flex', flexDirection: 'column', gap: 4 }}>
                       <div>
                         🌱 <strong>{lang === 'en' ? 'Target crop:' : 'Cây trồng:'}</strong>{' '}
-                        {detailProduct.target_crops || 'Cây trồng (Lúa · Ngô · Cà chua)'}
+                        {detailProduct.target_crops || 'Cây trồng (Lúa · Ngô · Cà chua · Táo · Nho)'}
                       </div>
                       {Array.isArray(detailProduct.target_diseases) && detailProduct.target_diseases.length > 0 && (
                         <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', alignItems: 'center', marginTop: 2 }}>

@@ -108,7 +108,13 @@ def find_matching_disease_in_kb(query: str) -> Optional[Dict[str, Any]]:
         "mốc sương", "đốm vòng", "đốm vi khuẩn", "mốc lá", "septoria",
         "đốm đích", "nhện đỏ", "xoăn vàng", "khảm virus", "khảm lá",
         "late blight", "early blight", "bacterial spot", "leaf mold",
-        "target spot", "spider mites", "yellow leaf curl", "mosaic virus"
+        "target spot", "spider mites", "yellow leaf curl", "mosaic virus",
+        # Táo (4 lớp)
+        "ghẻ lá táo", "ghẻ táo", "thối đen lá táo", "đốm mắt ếch", "rỉ sắt lá táo",
+        "apple scab", "apple black rot", "frogeye", "cedar rust", "apple cedar rust",
+        # Nho (4 lớp)
+        "thối đen lá nho", "sởi đen", "esca", "sọc hổ", "cháy lá nho", "isariopsis",
+        "grape black rot", "grape esca", "black measles", "grape leaf blight"
     ]
 
     for key, data in diseases_dict.items():
@@ -148,6 +154,67 @@ def find_matching_disease_in_kb(query: str) -> Optional[Dict[str, Any]]:
             best_match = data
 
     return best_match if best_score >= 40 else None
+
+
+def find_matching_pesticides_in_kb(query: str, max_items: int = 4) -> List[Dict[str, Any]]:
+    """Truy xuất trực tiếp các chế phẩm thuốc BVTV khớp từ khóa từ danh mục 60 thuốc chuẩn (Context Grounding)."""
+    if not query:
+        return []
+    q_low = query.lower()
+    q_compact = q_low.replace(" ", "").replace("-", "")
+    table = CHATBOT_KB.get("pesticides_reference_table", [])
+    scored: List[tuple[int, Dict[str, Any]]] = []
+
+    for item in table:
+        name = str(item.get("name") or "")
+        name_low = name.lower()
+        name_compact = name_low.replace(" ", "").replace("-", "")
+        first_token = name_low.split()[0] if name_low else ""
+        active_low = str(item.get("active_ingredient") or "").lower()
+
+        score = 0
+        if name_low and name_low in q_low:
+            score += 100
+        elif name_compact and len(name_compact) >= 5 and name_compact in q_compact:
+            score += 90
+        elif first_token and len(first_token) >= 5 and first_token in q_low:
+            score += 65
+        elif first_token == "coc" and ("coc 85" in q_low or "coc85" in q_compact):
+            score += 90
+        elif "nano đồng" in name_low and ("nano đồng" in q_low or "nano dong" in q_low):
+            score += 95
+
+        # Khớp theo tên hoạt chất chính (ví dụ: myclobutanil, fosetyl, mancozeb, tebuconazole, captan...)
+        for act_kw in (
+            "myclobutanil", "thiophanate", "pyraclostrobin", "metiram", "mancozeb",
+            "copper hydroxide", "copper oxychloride", "cuprous oxide", "fosetyl",
+            "captan", "tebuconazole", "trifloxystrobin", "tricyclazole", "azoxystrobin",
+            "difenoconazole", "chlorothalonil", "oxolinic", "metalaxyl", "propiconazole",
+        ):
+            if act_kw in q_low and act_kw in active_low:
+                score += 45
+
+        if score > 0:
+            scored.append((score, item))
+
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [item for _, item in scored[:max_items]]
+
+
+def _needs_compatibility_context(query: str, matched_pesticides: List[Dict[str, Any]]) -> bool:
+    q_low = (query or "").lower()
+    mix_keywords = (
+        "pha chung", "phối trộn", "trộn chung", "tương kỵ", "tương ky", "kết tủa",
+        "luân phiên", "frac", "chống kháng", "mix", "compatible", "incompatib",
+        "gốc đồng", "fosetyl", "aliette", "phos-f", "phos f", "champion", "coc 85", "kocide", "norshield"
+    )
+    if any(k in q_low for k in mix_keywords):
+        return True
+    for p in matched_pesticides:
+        ai_low = str(p.get("active_ingredient") or "").lower()
+        if any(k in ai_low for k in ("copper", "đồng", "fosetyl", "mancozeb", "myclobutanil")):
+            return True
+    return False
 
 
 def find_matching_intent(query: str) -> Optional[Dict[str, Any]]:
@@ -205,20 +272,32 @@ async def generate_gemini_chat_reply(
                         matched = h_match
                         break
 
+    matched_pesticides = find_matching_pesticides_in_kb(f"{message} {context}", max_items=4)
+    if not matched_pesticides and history:
+        for turn in reversed(history[-4:]):
+            t_hist = turn.get("text") or turn.get("content") or ""
+            if t_hist:
+                hp = find_matching_pesticides_in_kb(t_hist, max_items=3)
+                if hp:
+                    matched_pesticides = hp
+                    break
+    needs_compat = _needs_compatibility_context(f"{message} {context}", matched_pesticides)
+
     is_en = (lang == "en") or any(
-        w in message.lower().split() for w in ["hi", "hello", "what", "how", "why", "when", "where", "can", "is", "are", "tell", "explain", "pesticide", "disease", "treatment", "rice", "blast", "blight", "fertilizer", "leaf"]
+        w in message.lower().split() for w in ["hi", "hello", "what", "how", "why", "when", "where", "can", "is", "are", "tell", "explain", "pesticide", "disease", "treatment", "rice", "corn", "tomato", "apple", "grape", "blast", "blight", "scab", "fertilizer", "leaf"]
     )
 
     system_prompt = (
-        "You are AgriTech AI Advisor — a friendly, smart, and natural conversational AI assistant specializing in Vietnamese agriculture and rice crop protection (AgriTech OS).\n"
-        "- Conversational Style (VERY IMPORTANT): Talk naturally, warmly, and fluidly like a real human expert chatting 1-on-1 (similar to Gemini chat). DO NOT sound robotic, stiff, or repetitive.\n"
+        "You are AgriTech AI Advisor — a friendly, smart, and natural conversational AI assistant specializing in Vietnamese agriculture and multi-crop plant protection (AgriTech OS).\n"
+        "- Conversational Style (VERY IMPORTANT): Talk naturally, warmly, and fluidly like a real human expert chatting 1-on-1. DO NOT sound robotic, stiff, or repetitive.\n"
         "  * Match the user's tone and length: if the user greets you casually or asks a short question, reply briefly and naturally first, then ask a helpful follow-up if needed. Don't dump a giant rigid template for simple questions.\n"
         "  * If the user asks about general topics, weather, farming tips, or follows up on earlier messages, answer naturally and thoughtfully while remembering the full conversation history.\n"
         "  * Avoid starting every message with the same cliché greeting or repeating canned disclaimers.\n"
         "- Identity: Call yourself 'AgriTech AI Advisor' (or 'mình' / 'tôi' naturally in Vietnamese). Never mention underlying model names like Gemini, Google, or OpenAI.\n"
         "- Language: Automatically reply in the exact language the user writes in (natural Vietnamese or natural English).\n"
         f"- Active Context: {context}.\n"
-        "- Core Domain Knowledge: Vietnamese rice cultivation, 9 rice leaf conditions (Bạc lá / Bacterial Leaf Blight, Đốm nâu / Brown Spot, Đạo ôn lá / Leaf Blast, Đạo ôn cổ bông / Neck Blast, Cháy lá / Leaf Scald, Than lá / Leaf Smut, Đốm nâu hẹp / Narrow Brown Leaf Spot, Sâu gai / Rice Hispa, Lá lúa khỏe / Healthy Rice), NPK + Silic fertilization, AWD irrigation, and registered pesticides.\n"
+        "- Core Domain Knowledge: 5 crops · 31 leaf pathology classes supported by AgriTech OS: Rice (9 classes), Corn (4 classes), Tomato (10 classes), Apple (4 classes: Scab, Black Rot, Cedar Rust, Healthy), and Grape (4 classes: Black Rot, Esca, Leaf Blight, Healthy), grounded on 60 registered BVTV pesticides with dosage, PHI, FRAC rotation, and tank-mix compatibility safety.\n"
+        "- Accuracy Rule: When pesticide reference data or compatibility rules are provided below, ALWAYS strictly follow those exact dosages, PHI days, and tank-mix warnings — never invent contradictory dosages.\n"
         "- Formatting: Use clean Markdown (**bold** key terms, bullet points only when listing steps or products). Only mention 4 Rights / PHI safety naturally when actually recommending pesticides — not on casual chat."
     )
 
@@ -228,11 +307,34 @@ async def generate_gemini_chat_reply(
             f"- Disease: {matched.get('disease_name')} on {matched.get('crop_name')}\n"
             f"- Pathogen: {matched.get('pathogen')} ({matched.get('pathogen_type')}) - Severity: {matched.get('severity')}\n"
             f"- Symptoms: {'; '.join(matched.get('symptoms', []))}\n"
-            f"- Recommended Active Ingredients: {', '.join(matched.get('treatment', {}).get('chemical', []))}\n"
+            f"- Recommended Pesticides: {', '.join(matched.get('treatment', {}).get('chemical', []))}\n"
+            f"- Dosage / Notes: {matched.get('treatment', {}).get('dosage', '')}\n"
             f"- Pre-Harvest Interval (PHI): {matched.get('treatment', {}).get('phi_days', '7-14 days')}\n"
             f"- Prevention & Cultural Practices: {', '.join(matched.get('prevention', []))}\n"
             "Naturally interpret and synthesize this knowledge into your response in the requested language."
         )
+
+    if matched_pesticides:
+        pest_lines = [
+            f"- {p.get('name')} | Hoạt chất: {p.get('active_ingredient')} | Cây: {p.get('target_crops')} | Đặc trị: {p.get('target_diseases')} | Liều lượng: {p.get('dosage')} | Cách ly (PHI): {p.get('phi_days')}"
+            for p in matched_pesticides
+        ]
+        system_prompt += "\n\n[GROUNDED PESTICIDE CATALOG DATA (60 BVTV)]:\n" + "\n".join(pest_lines)
+
+    if needs_compat:
+        compat_rules = CHATBOT_KB.get("compatibility_rules", [])
+        if compat_rules:
+            rule_lines = []
+            for r in compat_rules:
+                if "copper_products" in r:
+                    rule_lines.append(
+                        f"- {r['rule']}: Gốc Đồng ({', '.join(r['copper_products'])}) KHÔNG pha chung với Fosetyl-Al ({', '.join(r['fosetyl_products'])}). Lý do: {r['reason']}"
+                    )
+                elif "duplicate_groups" in r:
+                    rule_lines.append(
+                        f"- {r['rule']}: {'; '.join(r['duplicate_groups'])}. Lý do: {r['reason']}"
+                    )
+            system_prompt += "\n\n[CRITICAL TANK-MIX COMPATIBILITY & FRAC ROTATION RULES]:\n" + "\n".join(rule_lines)
 
     if mode == "checklist":
         system_prompt += "\n\nFormat the response as a concise [ ] Checklist."
@@ -241,15 +343,54 @@ async def generate_gemini_chat_reply(
     elif mode == "mistakes":
         system_prompt += "\n\nHighlight common farmer mistakes and actionable corrective measures."
 
-    quick_replies = [
-        "Dosage and dilution guide",
-        "Pre-Harvest Interval (PHI) safety",
-        "Biological and IPM prevention"
-    ] if is_en else [
-        "Tư vấn liều lượng pha thuốc",
-        "Thời gian cách ly an toàn (PHI)",
-        "Biện pháp phòng ngừa sinh học"
-    ]
+    # Gợi ý câu hỏi nhanh động theo ngữ cảnh bệnh / cây trồng / thuốc BVTV
+    crop_label_qr = str(matched.get("crop_name") or "").strip() if matched else ""
+    if is_en:
+        if needs_compat or crop_label_qr in ("Táo", "Nho"):
+            quick_replies = [
+                "Check Copper vs Fosetyl-Al tank-mix safety",
+                "How to rotate FRAC fungicide groups?",
+                "Dosage & Pre-Harvest Interval (PHI)"
+            ]
+        elif matched_pesticides:
+            first_p = matched_pesticides[0].get("name", "this pesticide")
+            quick_replies = [
+                f"Tank-mix compatibility for {first_p}",
+                f"Exact dilution for 16L sprayer ({first_p})",
+                "Alternative biological & IPM options"
+            ]
+        else:
+            quick_replies = [
+                "Dosage and dilution guide",
+                "Pre-Harvest Interval (PHI) safety",
+                "Biological and IPM prevention"
+            ]
+    else:
+        if needs_compat or crop_label_qr in ("Táo", "Nho"):
+            quick_replies = [
+                "Kiểm tra tương kỵ gốc Đồng & Fosetyl-Al",
+                "Cách luân phiên nhóm hoạt chất FRAC",
+                f"Liều pha thuốc an toàn cho {crop_label_qr or 'cây trồng'}"
+            ]
+        elif matched_pesticides:
+            first_p = matched_pesticides[0].get("name", "thuốc này")
+            quick_replies = [
+                f"{first_p} có pha chung thuốc khác được không?",
+                f"Cách pha {first_p} cho bình 16 lít",
+                "Thời gian cách ly an toàn (PHI)"
+            ]
+        elif crop_label_qr:
+            quick_replies = [
+                f"Tư vấn liều pha thuốc cho {crop_label_qr}",
+                "Thời gian cách ly an toàn (PHI)",
+                "Biện pháp phòng ngừa sinh học (IPM)"
+            ]
+        else:
+            quick_replies = [
+                "Tư vấn liều lượng pha thuốc",
+                "Thời gian cách ly an toàn (PHI)",
+                "Biện pháp phòng ngừa sinh học"
+            ]
 
     # Xây dựng danh sách contents hội thoại nhiều lượt cho AI API
     contents: List[Dict[str, Any]] = []
@@ -532,11 +673,36 @@ async def generate_gemini_chat_reply(
             "reply": "\n".join(reply_lines),
             "source": "AgriTech Knowledge Base (Offline)",
             "provider": "AgriTech AI Advisor",
-            "quick_replies": [
-                "Có liệu pháp khác không",
-                "Tư vấn liều lượng pha thuốc",
-                "Thời gian cách ly an toàn (PHI)"
-            ]
+            "quick_replies": quick_replies
+        }
+
+    # Fallback tra cứu trực tiếp danh mục 60 thuốc BVTV & quy tắc tương kỵ khi ngoại tuyến
+    if matched_pesticides or needs_compat:
+        lines: List[str] = []
+        if matched_pesticides:
+            lines.append("🧪 **Thông tin tra cứu từ danh mục 60 thuốc BVTV (AgriTech OS):**")
+            for p in matched_pesticides:
+                lines.append(
+                    f"• **{p.get('name')}** ({p.get('active_ingredient')}) — Cây: {p.get('target_crops')} | "
+                    f"Liều pha: **{p.get('dosage')}** | Cách ly (PHI): **{p.get('phi_days')}**"
+                )
+        if needs_compat:
+            lines.append("")
+            lines.append("⚠️ **Lưu ý tương kỵ phối trộn & luân phiên hoạt chất (FRAC):**")
+            lines.append(
+                "• **KHÔNG pha chung gốc Đồng** (Champion 57.6 DP, Champion 77 WP, COC 85, Kocide 53.8 DF, Norshield 86.2 WG, Nano Đồng) "
+                "với **Fosetyl-Aluminium** (Aliette 800 WG, Phos-F 80 WP) vì gây kết tủa và cháy lá."
+            )
+            lines.append(
+                "• **Luân phiên khác nhóm FRAC:** Tránh phun nối tiếp thuốc trùng hoạt chất (Manozeb = Byphan = Dithane M-45 [Mancozeb]; "
+                "Rally 40 WSP = Eagle 20 EW [Myclobutanil])."
+            )
+        return {
+            "status": "ok",
+            "reply": "\n".join(lines).strip(),
+            "source": "AgriTech Pesticide Catalog Grounding (Offline)",
+            "provider": "AgriTech AI Advisor",
+            "quick_replies": quick_replies
         }
 
     if is_en:

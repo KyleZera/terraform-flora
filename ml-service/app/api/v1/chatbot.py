@@ -127,10 +127,10 @@ def delete_chat_session(
     "/api/ai/knowledge-base",
     response_model=KnowledgeBaseResponse,
     summary="Truy xuất cơ sở tri thức AgriTech AI",
-    description="Trả về toàn bộ cây tri thức nạp sẵn (Intents, phân loại 23 lớp bệnh lá cây trồng: Lúa, Ngô, Cà chua, danh mục hoạt chất bảo vệ thực vật, quy trình canh tác và câu hỏi thường gặp FAQ)."
+    description="Trả về toàn bộ cây tri thức nạp sẵn (Intents, phân loại 31 lớp bệnh lá cây trồng: Lúa, Ngô, Cà chua, Táo, Nho, danh mục 60 thuốc BVTV, quy tắc tương kỵ FRAC và câu hỏi thường gặp FAQ)."
 )
 async def get_ai_knowledge_base():
-    """Trả về toàn bộ tri thức chatbot AgriTech AI (Intents, 23 lớp bệnh lá cây trồng, hoạt chất, quy trình, FAQ)."""
+    """Trả về toàn bộ tri thức chatbot AgriTech AI (Intents, 31 lớp bệnh lá cây trồng, 60 thuốc BVTV, tương kỵ FRAC, FAQ)."""
     return JSONResponse(CHATBOT_KB)
 
 
@@ -144,7 +144,7 @@ async def ai_chat(payload: ChatMessageRequest):
     """
     Trò chuyện với Cố vấn AI nông nghiệp AgriTech AI Advisor:
     - Hỗ trợ hội thoại song ngữ (Tiếng Việt và Tiếng Anh)
-    - Tự động nhận diện ngữ cảnh và đối chiếu 23 lớp bệnh lá cây trồng (Lúa, Ngô, Cà chua)
+    - Tự động nhận diện ngữ cảnh và đối chiếu 31 lớp bệnh lá cây trồng (Lúa, Ngô, Cà chua, Táo, Nho) & 60 thuốc BVTV
     - Duy trì lịch sử trò chuyện đa lượt (Multi-turn conversational context)
     """
     message = payload.message or "Tư vấn cách chăm sóc cây trồng"
